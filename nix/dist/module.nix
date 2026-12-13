@@ -242,6 +242,7 @@ in
 
         hardware.graphics.enable = lib.mkDefault true;
         boot.kernelModules = [ "i2c-dev" ];
+        boot.kernelParams = [ "nouveau.atomic=1" ];
         services.udev.packages = [
           (pkgs.writeTextDir "lib/udev/rules.d/70-rikka-ddc.rules" ''
             SUBSYSTEM=="i2c-dev", KERNEL=="i2c-[0-9]*", ATTRS{class}=="0x03*", TAG+="uaccess"

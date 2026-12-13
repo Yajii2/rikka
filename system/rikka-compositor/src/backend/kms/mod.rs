@@ -76,19 +76,25 @@ impl Kms {
         let (renderer, rendering) = render_on(&gpus)?;
         tracing::info!("rendering on {}", rendering.path().display());
         let mut mailboxes = HashMap::new();
+        let mut refusal = None;
         let cards: BTreeMap<CardId, Card> = gpus
             .iter()
             .filter_map(|gpu| {
                 let renders = gpu.device_number() == rendering.device_number();
-                let card = open_card(&session, reactor, &mut mailboxes, gpu, renders)?;
-                Some((card.id(), card))
+                match open_card(&session, reactor, &mut mailboxes, gpu, renders) {
+                    Ok(card) => Some((card.id(), card)),
+                    Err(error) => {
+                        refusal = Some(error);
+                        None
+                    }
+                }
             })
             .collect();
         nice.leave_state_thread();
         if cards.is_empty() {
-            return Err(Error::Kms(rikka_compositor_kms::Error::NoGpu(
-                session.seat().to_owned(),
-            )));
+            return Err(Error::Kms(refusal.unwrap_or_else(|| {
+                rikka_compositor_kms::Error::NoGpu(session.seat().to_owned())
+            })));
         }
         let hotplug = Hotplug::watch(reactor, session.seat(), Kms::hotplug).map_err(Error::Kms)?;
         let pointer = Pointer::start(reactor, &session, devices)?;
@@ -123,7 +129,7 @@ impl Kms {
             return false;
         }
         let renders = gpu.device_number() == self.rendering.device_number();
-        let Some(card) = open_card(
+        let Ok(card) = open_card(
             &self.session,
             &self.reactor,
             &mut self.mailboxes,
@@ -820,7 +826,7 @@ fn open_card(
     mailboxes: &mut HashMap<CardId, Sender<KmsEvent>>,
     gpu: &Gpu,
     renders: bool,
-) -> Option<Card> {
+) -> Result<Card, rikka_compositor_kms::Error> {
     let id = gpu.device_number();
     let events = match mailboxes.get(&id) {
         Some(events) => events.clone(),
@@ -832,7 +838,7 @@ fn open_card(
                 Ok(events) => mailboxes.entry(id).or_insert(events).clone(),
                 Err(error) => {
                     tracing::warn!("cannot watch {}: {error}", gpu.path().display());
-                    return None;
+                    return Err(rikka_compositor_kms::Error::Reactor(error));
                 }
             }
         }
@@ -844,11 +850,11 @@ fn open_card(
                 gpu.path().display(),
                 if renders { " and renders" } else { "" }
             );
-            Some(Card::new(device, renders))
+            Ok(Card::new(device, renders))
         }
         Err(error) => {
             tracing::warn!("{} cannot drive outputs: {error}", gpu.path().display());
-            None
+            Err(error)
         }
     }
 }
