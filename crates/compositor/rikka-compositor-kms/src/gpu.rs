@@ -1,5 +1,10 @@
 use std::ffi::OsStr;
+use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+use rustix::event::{PollFd, PollFlags, Timespec, poll};
+use rustix::io::Errno;
 
 use crate::error::{Error, Result};
 
@@ -11,10 +16,34 @@ pub struct Gpu {
     name: String,
     number: u64,
     boots: bool,
+    renders: bool,
 }
 
 impl Gpu {
-    pub fn all(seat: &str) -> Result<Vec<Self>> {
+    pub fn all(seat: &str, patience: Duration) -> Result<Vec<Self>> {
+        let monitor = udev::MonitorBuilder::new()
+            .and_then(|builder| builder.match_subsystem("drm"))
+            .and_then(|builder| builder.listen())
+            .map_err(Error::Udev)?;
+        let mut gpus = Self::scan(seat)?;
+        if !any_renders(&gpus) {
+            tracing::info!(
+                "waiting up to {} s for a GPU that renders on {seat}",
+                patience.as_secs()
+            );
+            let deadline = Instant::now() + patience;
+            while !any_renders(&gpus) && readable(&monitor, deadline)? {
+                monitor.iter().for_each(drop);
+                gpus = Self::scan(seat)?;
+            }
+        }
+        if gpus.is_empty() {
+            return Err(Error::NoGpu(seat.to_owned()));
+        }
+        Ok(gpus)
+    }
+
+    fn scan(seat: &str) -> Result<Vec<Self>> {
         let mut enumerator = udev::Enumerator::new().map_err(Error::Udev)?;
         enumerator.match_subsystem("drm").map_err(Error::Udev)?;
         enumerator
@@ -26,9 +55,6 @@ impl Gpu {
             .filter(|device| is_card(device) && on_seat(device, seat))
             .filter_map(|device| Self::from_udev(&device))
             .collect();
-        if gpus.is_empty() {
-            return Err(Error::NoGpu(seat.to_owned()));
-        }
         gpus.sort_by_key(|gpu| (!gpu.boots, gpu.number));
         Ok(gpus)
     }
@@ -47,6 +73,7 @@ impl Gpu {
             name: device.sysname().to_string_lossy().into_owned(),
             number,
             boots,
+            renders: has_render_node(device),
         })
     }
 
@@ -68,6 +95,36 @@ impl Gpu {
 
     pub fn minor(&self) -> u32 {
         rustix::fs::minor(self.number)
+    }
+}
+
+fn any_renders(gpus: &[Gpu]) -> bool {
+    gpus.iter().any(|gpu| gpu.renders)
+}
+
+fn has_render_node(card: &udev::Device) -> bool {
+    let Ok(minors) = fs::read_dir(card.syspath().join("device/drm")) else {
+        return false;
+    };
+    minors
+        .flatten()
+        .any(|minor| minor.file_name().to_string_lossy().starts_with("renderD"))
+}
+
+fn readable(monitor: &udev::MonitorSocket, deadline: Instant) -> Result<bool> {
+    loop {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Ok(false);
+        }
+        let timeout = Timespec::try_from(remaining).expect("a GPU patience fits a timespec");
+        let mut polled = [PollFd::new(monitor, PollFlags::IN)];
+        match poll(&mut polled, Some(&timeout)) {
+            Ok(0) => return Ok(false),
+            Ok(_) => return Ok(true),
+            Err(Errno::INTR) => continue,
+            Err(error) => return Err(Error::Udev(error.into())),
+        }
     }
 }
 

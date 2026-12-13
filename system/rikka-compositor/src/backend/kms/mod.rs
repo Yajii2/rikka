@@ -42,6 +42,8 @@ use link::{Formats, Tier};
 use pointer::Pointer;
 use screen::{Drawing, Screen};
 
+const GPU_PATIENCE: Duration = Duration::from_secs(60);
+
 pub(crate) struct Kms {
     pointer: Pointer,
     boost: Booster,
@@ -70,7 +72,7 @@ impl Kms {
         nice: NiceCapability,
     ) -> Result<Self> {
         let session = Session::open(reactor, Kms::session_changed).map_err(Error::Kms)?;
-        let gpus = Gpu::all(session.seat()).map_err(Error::Kms)?;
+        let gpus = Gpu::all(session.seat(), GPU_PATIENCE).map_err(Error::Kms)?;
         let (renderer, rendering) = render_on(&gpus)?;
         tracing::info!("rendering on {}", rendering.path().display());
         let mut mailboxes = HashMap::new();
