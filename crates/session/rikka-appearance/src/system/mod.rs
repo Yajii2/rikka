@@ -6,7 +6,7 @@ mod watch;
 
 use rikka_settings::session::appearance::{self, Background};
 use rikka_theme::winui::{self, AccentPalette, SystemColors};
-use rikka_theme::{MaterialYou, Result, Theme, ThemeRegistry, Translucency, Variant};
+use rikka_theme::{MaterialYou, MicaKind, Result, Theme, ThemeRegistry, Translucency, Variant};
 use windows::UI::ViewManagement::UISettings;
 
 use crate::dress;
@@ -123,6 +123,8 @@ fn worn(theme: Theme, background: Background) -> Theme {
         Background::Solid => theme,
         Background::Glass => theme.glass(),
         Background::Liquid => theme.liquid(),
+        Background::Mica => theme.mica(MicaKind::Base),
+        Background::MicaAlt => theme.mica(MicaKind::Alt),
     }
 }
 

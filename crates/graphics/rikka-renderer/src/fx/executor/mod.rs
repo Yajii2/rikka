@@ -10,6 +10,7 @@ use std::sync::{Arc, LazyLock};
 use std::time::Instant;
 
 use ash::vk;
+use rikka_colorimetry::Encoding;
 use rikka_types::{Point, Rect};
 
 use crate::fx::anchor::Anchor;
@@ -19,7 +20,7 @@ use crate::fx::frame_target::FrameTarget;
 use crate::fx::pipelines::FxPipelines;
 use crate::fx::pool::{FX_FORMAT, FxTargetPool, HDR_FX_FORMAT};
 use crate::fx::recipe::{Plan, StaleRegion};
-use crate::fx::{blur, refract};
+use crate::fx::{blur, mica, refract};
 use rikka_gpu::core::device::RenderDevice;
 use rikka_gpu::core::frame_ctx::GpuFrameCtx;
 use rikka_gpu::core::image::record_barriers;
@@ -45,7 +46,10 @@ fn family() -> Vec<(BackdropShader, vk::Format, Blend)> {
     let pq = OUTPUT_PQ_SHADER.clone();
     let mut family = Vec::new();
     for format in [FX_FORMAT, HDR_FX_FORMAT] {
-        for shader in blur::shaders().into_iter().chain([refract::shader()]) {
+        for shader in blur::shaders()
+            .into_iter()
+            .chain([refract::shader(), mica::shader()])
+        {
             family.push((shader, format, Blend::Opaque));
         }
     }
@@ -78,6 +82,7 @@ pub(crate) struct FxExecutor {
     pending_barriers: Vec<vk::ImageMemoryBarrier2<'static>>,
     sampled: Option<SampledSlot>,
     format: vk::Format,
+    encoding: Encoding,
     frame_now: Instant,
     scratch: FxScratch,
 }
@@ -95,13 +100,15 @@ impl FxExecutor {
             pending_barriers: Vec::new(),
             sampled: None,
             format: FX_FORMAT,
+            encoding: Encoding::Gamma22,
             frame_now: Instant::now(),
             scratch: FxScratch::default(),
         }
     }
 
-    pub(crate) fn begin_frame(&mut self, format: vk::Format, now: Instant) {
+    pub(crate) fn begin_frame(&mut self, format: vk::Format, encoding: Encoding, now: Instant) {
         self.format = format;
+        self.encoding = encoding;
         self.frame_now = now;
     }
 

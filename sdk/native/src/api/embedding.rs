@@ -77,6 +77,8 @@ fn chosen(background: ffi::ThemeBackground) -> Option<Background> {
         ffi::ThemeBackground::Solid => Some(Background::Solid),
         ffi::ThemeBackground::Glass => Some(Background::Glass),
         ffi::ThemeBackground::Liquid => Some(Background::Liquid),
+        ffi::ThemeBackground::Mica => Some(Background::Mica),
+        ffi::ThemeBackground::MicaAlt => Some(Background::MicaAlt),
     }
 }
 

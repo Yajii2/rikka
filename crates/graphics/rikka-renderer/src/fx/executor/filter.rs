@@ -154,7 +154,7 @@ impl FxExecutor {
             Recorded {
                 label: "rikka.fx.kept",
                 shader: &last.shader,
-                params: last.params_clamped_to(current.uv_bounds()),
+                params: last.params_for(current.uv_bounds(), self.encoding),
                 input: current,
                 src_scene: Some(anchor.scene_rect(out_region)),
                 output,

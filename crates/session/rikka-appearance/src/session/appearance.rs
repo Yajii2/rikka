@@ -1,7 +1,6 @@
 use rikka_settings::Store;
 use rikka_settings::session::appearance::{self, Background};
 use rikka_theme::{Accent, MaterialYou, Result, Theme, ThemeRegistry, ThemeSpec, Translucency};
-use rikka_types::Lens;
 
 use crate::dress;
 use crate::session::read;
@@ -59,13 +58,7 @@ impl Appearance {
     }
 
     pub fn theme(&self) -> Theme {
-        self.theme_and_lens().0
-    }
-
-    pub fn theme_and_lens(&self) -> (Theme, Option<Lens>) {
-        let theme = Theme::from_spec(&self.spec());
-        let lens = theme.translucency().declared_lens();
-        (theme.with_translucency(self.glaze), lens)
+        Theme::from_spec(&self.spec()).with_translucency(self.glaze)
     }
 
     fn spec(&self) -> ThemeSpec {

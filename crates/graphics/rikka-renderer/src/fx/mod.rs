@@ -9,6 +9,7 @@ mod blur;
 mod effect;
 mod field;
 mod joined;
+mod mica;
 mod recipe;
 mod refract;
 mod spread;

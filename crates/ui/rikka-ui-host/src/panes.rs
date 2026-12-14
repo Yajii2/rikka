@@ -1,6 +1,6 @@
 use rikka_renderer::{Blur, Node, NodeId, Scene};
 use rikka_theme::Translucency;
-use rikka_types::{Color, Lens, RoundedRect};
+use rikka_types::{Color, Lens, Mica, RoundedRect};
 
 const PANE_Z: i32 = -1;
 
@@ -8,6 +8,7 @@ const PANE_Z: i32 = -1;
 struct Frost {
     radius: f32,
     lens: Option<Lens>,
+    mica: Option<Mica>,
 }
 
 #[derive(Debug, Default)]
@@ -30,6 +31,7 @@ impl Panes {
         let frost = translucency.blur_radius().map(|radius| Frost {
             radius: radius * lens.map_or(1.0, Lens::frost) * scale,
             lens: lens.map(|lens| lens.scaled(scale)),
+            mica: translucency.mica(),
         });
         if self.frost == frost && self.scale == scale && self.shapes == shapes {
             return;
@@ -48,7 +50,7 @@ impl Panes {
             let placed = shape.scale(scale);
             let pane = Node::rounded_rect(placed.rect, placed.radii)
                 .fill(Color::TRANSPARENT)
-                .backdrop(Blur::with_radius(frost.radius))
+                .backdrop(Blur::with_radius(frost.radius).with_mica(frost.mica))
                 .z(PANE_Z);
             scene.insert(match frost.lens {
                 Some(lens) => pane.lens(lens),

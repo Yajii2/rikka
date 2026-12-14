@@ -67,7 +67,7 @@ impl AccentPreset {
 
     #[must_use]
     pub fn fitted(self, theme_accent: Color) -> Color {
-        tone::shifted(self.color(), tone::measure(theme_accent), |chroma| chroma)
+        tone::retoned(self.color(), tone::measure(theme_accent))
     }
 }
 

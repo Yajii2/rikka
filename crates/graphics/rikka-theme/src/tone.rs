@@ -36,6 +36,10 @@ pub(crate) fn muted(color: Color, tone: f32, chroma: f64) -> Color {
     shifted(color, tone, |own| own.min(chroma))
 }
 
+pub(crate) fn retoned(color: Color, tone: f32) -> Color {
+    shifted(color, tone, |chroma| chroma)
+}
+
 pub(crate) fn shifted(color: Color, tone: f32, chroma: impl FnOnce(f64) -> f64) -> Color {
     let hct = Hct::of(rgb(color));
     let adjusted = Hct::solve(

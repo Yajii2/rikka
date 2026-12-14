@@ -68,13 +68,13 @@ impl Turn {
             target,
             self.variant,
             Contrast::Body.ratio(),
-            |target| tone::shifted(color, target, |chroma| chroma),
+            |target| tone::retoned(color, target),
         )
     }
 }
 
 fn mirrored(color: Color) -> Color {
-    tone::shifted(color, 100.0 - tone::measure(color), |chroma| chroma)
+    tone::retoned(color, 100.0 - tone::measure(color))
 }
 
 fn turned_all<K: ColorKey>(

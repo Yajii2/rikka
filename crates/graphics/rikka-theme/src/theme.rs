@@ -5,6 +5,7 @@ use crate::builtin::{self, builtin_theme};
 use crate::colors::Role;
 use crate::editor::EditorColors;
 use crate::hues::{Hue, Hues};
+use crate::mica;
 use crate::palette::Palette;
 use crate::spec::ThemeSpec;
 use crate::surfaces::Surfaces;
@@ -41,7 +42,12 @@ impl Theme {
         let c = |role: Role| resolved.get(role);
         let surfaces = Surfaces::derive(c(Role::Base), c(Role::Surface), c(Role::Overlay), variant);
         let selection = surfaces.selection(c(Role::Accent));
-        let translucency = Translucency::new(spec.opacity).with_lens(spec.lens);
+        let translucency = Translucency::new(spec.opacity)
+            .with_lens(spec.lens)
+            .with_mica(
+                spec.mica
+                    .map(|kind| mica::material(kind, variant, surfaces.background)),
+            );
         let hues = Hues::from_fn(|hue| c(hue.into()));
         let ink = Ink {
             background: surfaces.background,

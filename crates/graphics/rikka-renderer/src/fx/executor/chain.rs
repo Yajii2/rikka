@@ -74,7 +74,7 @@ impl FxExecutor {
                     Recorded {
                         label: pass.shader.label(),
                         shader: &pass.shader,
-                        params: pass.params_clamped_to(current.uv_bounds()),
+                        params: pass.params_for(current.uv_bounds(), self.encoding),
                         input: current,
                         src_scene: Some(step.scene_rect(region)),
                         output,

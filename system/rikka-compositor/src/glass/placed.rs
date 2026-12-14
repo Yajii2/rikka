@@ -1,6 +1,6 @@
 use rikka_compositor_geometry::{Physical, Point, Rect, Size};
 use rikka_renderer::{Blur, Joined, Spread};
-use rikka_types::{Lens, Rect as SceneRect, RoundedRect};
+use rikka_types::{Lens, Mica, Rect as SceneRect, RoundedRect};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Piece {
@@ -20,11 +20,23 @@ impl Piece {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Material {
+    pub(crate) radius: f32,
+    pub(crate) lens: Option<Lens>,
+    pub(crate) mica: Option<Mica>,
+}
+
+impl Material {
+    pub(crate) fn blur(&self) -> Blur {
+        Blur::with_radius(self.radius).with_mica(self.mica)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Pane {
     pub(crate) key: u64,
     pub(crate) piece: Piece,
-    pub(crate) radius: f32,
-    pub(crate) lens: Option<Lens>,
+    pub(crate) material: Material,
     pub(crate) alpha: f32,
     spread: Spread,
 }
@@ -32,24 +44,22 @@ pub(crate) struct Pane {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct Look {
     pub(super) piece: Piece,
-    pub(super) radius: f32,
-    pub(super) lens: Option<Lens>,
+    pub(super) material: Material,
 }
 
 impl Pane {
-    pub(crate) fn new(key: u64, piece: Piece, radius: f32, lens: Option<Lens>, alpha: f32) -> Self {
+    pub(crate) fn new(key: u64, piece: Piece, material: Material, alpha: f32) -> Self {
         Self {
             key,
             piece,
-            radius,
-            lens,
+            material,
             alpha,
-            spread: Spread::new(piece.shape, &Blur::with_radius(radius), lens, piece.joined),
+            spread: Spread::new(piece.shape, &material.blur(), material.lens, piece.joined),
         }
     }
 
-    pub(crate) fn cut_like(&self, piece: Piece, radius: f32, lens: Option<Lens>) -> bool {
-        self.piece == piece && self.radius == radius && self.lens == lens
+    pub(crate) fn cut_like(&self, piece: Piece, material: Material) -> bool {
+        self.piece == piece && self.material == material
     }
 
     pub(crate) fn faded(self, alpha: f32) -> Self {
@@ -93,7 +103,7 @@ impl Pane {
     ) -> bool {
         let (now, then) = (self.piece, was.piece);
         let plain = now.joined.is_none() && then.joined.is_none() && now.hollow == then.hollow;
-        if !plain || was.radius != self.radius || was.lens != self.lens {
+        if !plain || was.material != self.material {
             return false;
         }
         let Some(corners) = now.shape.changed_corners(&then.shape) else {
@@ -119,8 +129,7 @@ impl Pane {
     pub(super) fn look(&self) -> Look {
         Look {
             piece: self.piece,
-            radius: self.radius,
-            lens: self.lens,
+            material: self.material,
         }
     }
 }

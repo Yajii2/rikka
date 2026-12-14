@@ -1,17 +1,29 @@
 use rikka_theme::Translucency;
-use rikka_types::Lens;
+use rikka_types::{Lens, Mica};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct Glass {
     radius: f32,
     lens: Option<Lens>,
+    mica: Option<Mica>,
 }
 
 impl Glass {
-    pub(crate) fn new(radius: f32, lens: Option<Lens>) -> Glass {
-        Glass {
-            radius,
-            lens: lens.filter(|_| radius > 0.0),
+    pub(crate) fn new(blur: Option<f32>, lens: Option<Lens>, mica: Option<Mica>) -> Glass {
+        let Some(radius) = blur else {
+            return Glass::none();
+        };
+        match mica {
+            Some(_) => Glass {
+                radius: Mica::BLUR_RADIUS,
+                lens: None,
+                mica,
+            },
+            None => Glass {
+                radius,
+                lens: lens.filter(|_| radius > 0.0),
+                mica: None,
+            },
         }
     }
 
@@ -23,6 +35,7 @@ impl Glass {
         Glass {
             radius: Translucency::SCRIM_BLUR,
             lens: None,
+            mica: None,
         }
     }
 
@@ -36,5 +49,9 @@ impl Glass {
 
     pub(crate) fn lens(&self, scale: f32) -> Option<Lens> {
         Some(self.lens?.scaled(scale))
+    }
+
+    pub(crate) fn mica(&self) -> Option<Mica> {
+        self.mica
     }
 }

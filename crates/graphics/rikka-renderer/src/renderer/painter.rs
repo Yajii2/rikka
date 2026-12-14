@@ -176,7 +176,11 @@ impl Painter {
         let scene_size = Size::new(viewport.width(), viewport.height());
         let now = Instant::now();
 
-        self.fx.begin_frame(Targets::scene_format(&plan.space), now);
+        self.fx.begin_frame(
+            Targets::scene_format(&plan.space),
+            plan.space.encoding(),
+            now,
+        );
         self.preparer.prepare(scene)?;
         let retire_at = gpu.next_value();
         if sources

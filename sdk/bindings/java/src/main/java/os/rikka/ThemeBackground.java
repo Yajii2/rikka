@@ -21,7 +21,16 @@ public enum ThemeBackground {
     /**
      * Glass whose edges also refract what lies beneath.
      */
-    LIQUID(3);
+    LIQUID(3),
+    /**
+     * Translucent surfaces over a deep blur of what lies beneath, holding the theme's
+     * luminosity and tinted by its ground like Windows' Mica.
+     */
+    MICA(4),
+    /**
+     * Mica tinted more deeply, letting more of the colour beneath through.
+     */
+    MICA_ALT(5);
 
     private final int value;
 

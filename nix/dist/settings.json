@@ -403,12 +403,14 @@
         {
           "name": "background",
           "default": "solid",
-          "summary": "What a surface's background is made of: solid colour, glass or liquid glass",
+          "summary": "What a surface's background is made of: solid colour, glass, liquid glass, Mica or Mica Alt",
           "constraint": {
             "choices": [
               "solid",
               "glass",
-              "liquid"
+              "liquid",
+              "mica",
+              "mica-alt"
             ]
           }
         },

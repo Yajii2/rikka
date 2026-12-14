@@ -56,6 +56,10 @@ fn rejects_missing_or_invalid_values() {
         ThemeSpec::from_toml_str(&format!("opacity = 1.5\n{sample}")),
         Err(Error::InvalidOpacity(_))
     ));
+    assert!(matches!(
+        ThemeSpec::from_toml_str(&format!("mica = \"base\"\n{sample}\n[lens]\nbevel = 40\n")),
+        Err(Error::LensWithMica)
+    ));
 }
 
 #[test]

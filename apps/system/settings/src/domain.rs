@@ -1,6 +1,7 @@
 use rikka_app::prelude::*;
 use rikka_settings::seam::{Announcement, Settings};
 use rikka_settings::{Error, Schema, Store, Value};
+use rikka_types::Choice;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
@@ -98,6 +99,12 @@ impl Domain {
 
     pub(crate) fn get<T: DeserializeOwned>(&self, key: &str) -> Option<T> {
         self.adopted()?.get(key).ok()
+    }
+
+    pub(crate) fn choice<C: Choice>(&self, key: &str) -> C {
+        self.adopted()
+            .map(|settings| settings.choice(key))
+            .unwrap_or_default()
     }
 
     pub(crate) fn non_empty_string(&self, key: &str) -> Option<String> {

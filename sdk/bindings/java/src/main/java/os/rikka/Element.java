@@ -478,8 +478,8 @@ public final class Element {
 
     /**
      * Makes the current box a glass pane with the theme's surface colour and rounded corners.
-     * Under a glass theme what lies beneath it shows through blurred, and refracted under a
-     * liquid one; in an embedded surface that is what the program drew.
+     * Under a glass theme what lies beneath it shows through blurred, refracted under a liquid
+     * one and tinted under a Mica one; in an embedded surface that is what the program drew.
      *
      * @return this element
      */

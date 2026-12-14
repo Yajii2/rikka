@@ -557,6 +557,11 @@ const (
 	ThemeBackgroundGlass ThemeBackground = 2
 	// Glass whose edges also refract what lies beneath.
 	ThemeBackgroundLiquid ThemeBackground = 3
+	// Translucent surfaces over a deep blur of what lies beneath, holding the theme's luminosity
+	// and tinted by its ground like Windows' Mica.
+	ThemeBackgroundMica ThemeBackground = 4
+	// Mica tinted more deeply, letting more of the colour beneath through.
+	ThemeBackgroundMicaAlt ThemeBackground = 5
 )
 
 // String names the constant value holds.
@@ -570,6 +575,10 @@ func (value ThemeBackground) String() string {
 		return "ThemeBackgroundGlass"
 	case ThemeBackgroundLiquid:
 		return "ThemeBackgroundLiquid"
+	case ThemeBackgroundMica:
+		return "ThemeBackgroundMica"
+	case ThemeBackgroundMicaAlt:
+		return "ThemeBackgroundMicaAlt"
 	}
 	return fmt.Sprintf("ThemeBackground(%#x)", uint32(value))
 }
@@ -3823,8 +3832,8 @@ func (e Element) Surface() Element {
 }
 
 // Glass makes the current box a glass pane with the theme's surface colour and rounded corners.
-// Under a glass theme what lies beneath it shows through blurred, and refracted under a liquid
-// one; in an embedded surface that is what the program drew.
+// Under a glass theme what lies beneath it shows through blurred, refracted under a liquid one
+// and tinted under a Mica one; in an embedded surface that is what the program drew.
 func (e Element) Glass() Element {
 	C.rk_glass(e.current())
 	return e

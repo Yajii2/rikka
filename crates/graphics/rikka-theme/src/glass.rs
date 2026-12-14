@@ -44,6 +44,7 @@ impl ThemeSpec {
     pub fn glass(mut self) -> ThemeSpec {
         let pane = pane(self.variant);
         self.opacity = self.opacity.min(pane.glass_opacity);
+        self.mica = None;
         let border = rim(self.colors.accent(), pane);
         self.colors.set(Role::Border, border);
         self

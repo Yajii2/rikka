@@ -39,7 +39,7 @@ impl AccentPalette {
                 true => own + (MAX_TONE - own) * (target - origin) / (MAX_TONE - origin),
                 false => own * target / origin,
             };
-            tone::shifted(accent, tone, |chroma| chroma)
+            tone::retoned(accent, tone)
         };
         AccentPalette {
             accent,

@@ -1,8 +1,9 @@
 use std::sync::LazyLock;
 
-use rikka_types::Size;
+use rikka_types::{Mica, Size};
 
 use crate::fx::effect::{BackdropPass, BackdropShader, PassExtent, PassList, PostEffect};
+use crate::fx::mica;
 
 static DOWN_SHADER: LazyLock<BackdropShader> =
     LazyLock::new(|| BackdropShader::builtin(shaders::BLUR_DOWN_FRAG, "rikka.fx.blur_down"));
@@ -22,13 +23,20 @@ const MAX_STEPS: u32 = 6;
 #[must_use]
 pub struct Blur {
     sigma: f32,
+    mica: Option<Mica>,
 }
 
 impl Blur {
     pub fn new(sigma: f32) -> Self {
         Self {
             sigma: sigma.max(0.0),
+            mica: None,
         }
+    }
+
+    pub fn with_mica(mut self, mica: Option<Mica>) -> Self {
+        self.mica = mica;
+        self
     }
 
     pub fn with_radius(radius: f32) -> Self {
@@ -55,32 +63,8 @@ impl Blur {
         let (spread, floor) = accumulated(MAX_STEPS);
         Some((MAX_STEPS, ((variance - floor) / spread).max(0.0).sqrt()))
     }
-}
 
-fn accumulated(steps: u32) -> (f32, f32) {
-    let mut spread = 0.0;
-    let mut floor = 0.0;
-    for step in 1..=steps {
-        let above = 4f32.powi(step as i32 - 1);
-        spread += DOWN_SPREAD * above;
-        floor += DOWN_FLOOR * above;
-        if step > 1 {
-            let level = above * 4.0;
-            spread += UP_SPREAD * level;
-            floor += UP_FLOOR * level;
-        }
-    }
-    (spread, floor)
-}
-
-const DOWN_MARGIN: f32 = 1.5;
-const UP_MARGIN: f32 = 0.75;
-impl PostEffect for Blur {
-    fn name(&self) -> &str {
-        "blur"
-    }
-
-    fn passes(&self, _region: Size, list: &mut PassList) {
+    fn soften(&self, list: &mut PassList) {
         let Some((steps, offset)) = self.chain() else {
             return;
         };
@@ -101,6 +85,41 @@ impl PostEffect for Blur {
                     .taps(0.5 * offset + UP_MARGIN)
                     .extent(PassExtent::Plan),
             );
+        }
+    }
+}
+
+fn accumulated(steps: u32) -> (f32, f32) {
+    let mut spread = 0.0;
+    let mut floor = 0.0;
+    for step in 1..=steps {
+        let above = 4f32.powi(step as i32 - 1);
+        spread += DOWN_SPREAD * above;
+        floor += DOWN_FLOOR * above;
+        if step > 1 {
+            let level = above * 4.0;
+            spread += UP_SPREAD * level;
+            floor += UP_FLOOR * level;
+        }
+    }
+    (spread, floor)
+}
+
+const DOWN_MARGIN: f32 = 1.5;
+const UP_MARGIN: f32 = 0.75;
+
+impl PostEffect for Blur {
+    fn name(&self) -> &str {
+        match self.mica {
+            Some(_) => "mica",
+            None => "blur",
+        }
+    }
+
+    fn passes(&self, _region: Size, list: &mut PassList) {
+        self.soften(list);
+        if let Some(mica) = self.mica {
+            mica::tint(mica, list);
         }
     }
 }

@@ -1,7 +1,7 @@
 use std::hash::Hash;
 
 use rikka_compositor_geometry::{Damage, Physical, Rect};
-use rikka_types::{Lens, Rect as SceneRect, RoundedRect};
+use rikka_types::{Lens, Mica, Rect as SceneRect, RoundedRect};
 use rustc_hash::FxHashMap;
 
 use super::placed::{Look, Pane};
@@ -316,15 +316,18 @@ fn coalesce(rects: &mut Vec<Rect<i32, Physical>>, merged: &mut Vec<Rect<i32, Phy
 struct Filter {
     radius: u32,
     lens: Option<Lens>,
+    mica: Option<Mica>,
     cut_to: Option<Rect<i32, Physical>>,
 }
 
 fn filter_of(current: &PaneState) -> Option<Filter> {
     let look = current.look?;
     Some(Filter {
-        radius: look.radius.to_bits(),
-        lens: look.lens,
+        radius: look.material.radius.to_bits(),
+        lens: look.material.lens,
+        mica: look.material.mica,
         cut_to: look
+            .material
             .lens
             .filter(|lens| lens.refracts())
             .map(|_| current.geometry),
