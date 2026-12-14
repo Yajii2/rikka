@@ -10,12 +10,14 @@ use crate::palette::Palette;
 use crate::spec::ThemeSpec;
 use crate::surfaces::Surfaces;
 use crate::syntax::Syntax;
+use crate::tone;
 use crate::translucency::Translucency;
 use crate::typography::Typography;
 use crate::variant::Variant;
 
 const HOVER_ALPHA: f32 = 0.08;
 const PRESS_ALPHA: f32 = 0.14;
+const BRIGHT_TONE: f32 = 80.0;
 
 #[derive(Clone, Debug, PartialEq)]
 #[must_use]
@@ -98,7 +100,7 @@ impl Theme {
             hues: *hues,
             ansi: Ansi::derive(hues, ink, variant),
             syntax: Syntax::derive(hues, ink, variant),
-            editor: EditorColors::derive(&opaque_palette),
+            editor: EditorColors::derive(&opaque_palette, variant),
             variant,
             typography: Typography::default(),
         }
@@ -142,6 +144,15 @@ impl Theme {
     #[must_use]
     pub fn hue(&self, hue: Hue) -> Color {
         self.hues.get(hue)
+    }
+
+    #[must_use]
+    pub fn bright_hue(&self, hue: Hue) -> Color {
+        let ink = self.hues.get(hue);
+        match tone::measure(ink) >= BRIGHT_TONE {
+            true => ink,
+            false => tone::with_tone(ink, BRIGHT_TONE),
+        }
     }
 
     pub fn translucency(&self) -> Translucency {

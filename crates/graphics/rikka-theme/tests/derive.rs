@@ -1,5 +1,5 @@
 use rikka_theme::{
-    Accent, AccentPreset, ColorKey, Role, Theme, ThemeColors, ThemeSpec, Token, Variant,
+    Accent, AccentPreset, ColorKey, Hue, Role, Theme, ThemeColors, ThemeSpec, Token, Variant,
     builtin_themes,
 };
 use rikka_types::Color;
@@ -7,6 +7,7 @@ use rikka_types::Color;
 const DARK_BASES: [u32; 4] = [0x000000, 0x1e1e2e, 0x282828, 0x3b2f2f];
 const LIGHT_BASES: [u32; 4] = [0xffffff, 0xeff1f5, 0xfdf6e3, 0xd8d8d0];
 const ACCENTS: [u32; 6] = [0x7aa2f7, 0xff5555, 0x50fa7b, 0xf1fa8c, 0x6f8396, 0x101010];
+const BRIGHT_LUMINANCE: f32 = 0.55;
 
 fn minimal(base: u32, accent: u32, variant: Variant) -> ThemeSpec {
     ThemeSpec::new(
@@ -90,6 +91,21 @@ fn turned_themes_stay_legible_in_the_other_variant() {
             );
         }
         assert_eq!(spec.clone().turned(spec.variant), *spec);
+    }
+}
+
+#[test]
+fn bright_hues_stay_bright_in_every_theme() {
+    for spec in builtin_themes() {
+        let theme = Theme::from_spec(spec);
+        for hue in Hue::ALL {
+            let luminance = theme.bright_hue(hue).relative_luminance();
+            assert!(
+                luminance >= BRIGHT_LUMINANCE,
+                "{} {hue:?}: {luminance:.3}",
+                spec.slug
+            );
+        }
     }
 }
 

@@ -10,7 +10,7 @@ pub(crate) fn folder(open: bool) -> MaterialSymbol {
 }
 
 pub(crate) fn folder_tint() -> Color {
-    theme().hue(Hue::Yellow)
+    theme().bright_hue(Hue::Yellow)
 }
 
 pub(crate) fn file(path: &Path) -> MaterialSymbol {

@@ -2,11 +2,15 @@ use rikka_types::Color;
 
 use crate::overrides::{ColorKey, Overrides};
 use crate::palette::Palette;
+use crate::tone;
+use crate::variant::Variant;
 
 const FIND_HIGHLIGHT_ALPHA: f32 = 0.28;
 const FIND_MATCH_ALPHA: f32 = 0.62;
 const DEBUG_LINE_ALPHA: f32 = 0.22;
-const DIFF_ALPHA: f32 = 0.18;
+const DIFF_ALPHA: f32 = 0.6;
+const LIGHT_CONTAINER_TONE: f32 = 90.0;
+const DARK_CONTAINER_TONE: f32 = 30.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EditorColor {
@@ -89,14 +93,20 @@ impl EditorColors {
         }
     }
 
-    pub(crate) fn derive(palette: &Palette) -> EditorColors {
+    pub(crate) fn derive(palette: &Palette, variant: Variant) -> EditorColors {
+        let container_tone = match variant {
+            Variant::Light => LIGHT_CONTAINER_TONE,
+            Variant::Dark => DARK_CONTAINER_TONE,
+        };
+        let diff_fill =
+            |status: Color| tone::with_tone(status, container_tone).with_alpha(DIFF_ALPHA);
         let colors = EditorColor::ALL.map(|color| match color {
             EditorColor::Selection => palette.selection,
             EditorColor::FindMatch => palette.warning.with_alpha(FIND_MATCH_ALPHA),
             EditorColor::FindHighlight => palette.warning.with_alpha(FIND_HIGHLIGHT_ALPHA),
             EditorColor::DebugLine => palette.warning.with_alpha(DEBUG_LINE_ALPHA),
-            EditorColor::Inserted => palette.success.with_alpha(DIFF_ALPHA),
-            EditorColor::Removed => palette.danger.with_alpha(DIFF_ALPHA),
+            EditorColor::Inserted => diff_fill(palette.success),
+            EditorColor::Removed => diff_fill(palette.danger),
             EditorColor::GutterAdded => palette.success,
             EditorColor::GutterModified => palette.warning,
             EditorColor::GutterDeleted => palette.danger,
