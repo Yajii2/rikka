@@ -1,10 +1,14 @@
 use proton_config::Config;
 use rikka_app::prelude::*;
+use rikka_proton_account::{Quota, Storage, User};
 use rikka_proton_client::Session;
 use rikka_widgets::{column, row};
 
 use crate::desk::Desk;
 use crate::{pane, wording};
+
+const FILLING: f32 = 0.8;
+const NEARLY_FULL: f32 = 0.9;
 
 #[derive(Debug, State)]
 pub(crate) struct Account {
@@ -23,10 +27,7 @@ impl Account {
     }
 
     pub(crate) fn opened(&mut self) {
-        match self.cleared {
-            true => self.cleared = false,
-            false => skip_view(),
-        }
+        self.cleared = false;
     }
 
     pub(crate) fn describe(&mut self, session: Session) {
@@ -45,9 +46,6 @@ impl Account {
 pub(crate) fn view(account: &Account, config: &Config) -> impl View {
     let keys = account.session.keys();
     let user = keys.user();
-    let used = user.used_space;
-    let most = user.max_space.max(1);
-    let share = (used as f64 / most as f64) as f32;
 
     page([
         section(
@@ -79,18 +77,7 @@ pub(crate) fn view(account: &Account, config: &Config) -> impl View {
         ),
         section(
             tr!("proton.account.storage"),
-            column! {
-                gauge(share).fill_width();
-                text(tr!(
-                    "proton.account.storage-said",
-                    used = &wording::size(used as i64),
-                    all = &wording::size(most as i64),
-                ))
-                .caption()
-                .muted();
-            }
-            .gap(Space::SNUG)
-            .fill_width(),
+            storage(user),
         ),
         section(
             tr!("proton.account.mail-addresses"),
@@ -172,4 +159,52 @@ pub(crate) fn view(account: &Account, config: &Config) -> impl View {
     ])
     .fill()
     .build()
+}
+
+fn storage(user: &User) -> Element {
+    match user.storage() {
+        Storage::Pooled(total) => motion::swap("pooled", meter(None, total)),
+        Storage::Split { base, drive } => motion::swap(
+            "split",
+            column! {
+                meter(Some(tr!("proton.account.storage-mail")), base);
+                meter(Some(tr!("proton.product.drive")), drive);
+            }
+            .gap(Space::NORMAL)
+            .fill_width(),
+        ),
+    }
+}
+
+fn meter(name: Option<Label>, quota: Quota) -> impl View {
+    let share = quota.share();
+    let tone = match share {
+        share if share >= NEARLY_FULL => palette().danger,
+        share if share >= FILLING => palette().warning,
+        _ => palette().accent,
+    };
+
+    column! {
+        row! {
+            if let Some(name) = name {
+                text(name).caption().semibold().no_wrap();
+            }
+            spacer().grow(1.0);
+            text(tr!(
+                "proton.account.storage-said",
+                used = &wording::size(quota.used),
+                all = &wording::size(quota.max),
+            ))
+            .caption()
+            .muted()
+            .no_wrap()
+            .odometer(Counting::Value(quota.used as f64));
+        }
+        .gap(Space::SNUG)
+        .align_items(Align::Center)
+        .fill_width();
+        progress(share).color(tone).fill_width();
+    }
+    .gap(Space::SNUG)
+    .fill_width()
 }

@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::identifier::{KeyId, UserId};
+use crate::storage::{Quota, Storage};
 use crate::user_key::UserKey;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -23,6 +24,14 @@ pub struct User {
     pub used_space: u64,
     #[serde(default)]
     pub max_space: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub used_base_space: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_base_space: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub used_drive_space: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_drive_space: Option<u64>,
     #[serde(default)]
     pub max_upload: u64,
     #[serde(default, with = "rikka_proton_api::unix_seconds")]
@@ -59,6 +68,26 @@ impl User {
             .iter()
             .find(|key| key.is_primary())
             .or_else(|| self.keys.first())
+    }
+
+    #[must_use]
+    pub fn storage(&self) -> Storage {
+        match (self.max_base_space, self.max_drive_space) {
+            (Some(base), Some(drive)) if base > 0 && drive > 0 => Storage::Split {
+                base: Quota {
+                    used: self.used_base_space.unwrap_or_default(),
+                    max: base,
+                },
+                drive: Quota {
+                    used: self.used_drive_space.unwrap_or_default(),
+                    max: drive,
+                },
+            },
+            _ => Storage::Pooled(Quota {
+                used: self.used_space,
+                max: self.max_space,
+            }),
+        }
     }
 
     #[must_use]

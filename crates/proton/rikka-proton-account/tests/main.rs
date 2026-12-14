@@ -14,4 +14,5 @@ mod sessions;
 mod settings;
 mod setup;
 mod signed_key_lists;
+mod storage;
 mod support;

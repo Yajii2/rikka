@@ -76,7 +76,8 @@ impl Widget for Progress {
         let bounds = ctx.bounds();
         let thickness = bounds.height();
         let radius = thickness / 2.0;
-        let fill = self.color.unwrap_or(ctx.theme().palette().accent);
+        let target = self.color.unwrap_or(ctx.theme().palette().accent);
+        let fill = ctx.animate_curve("color", target, motion::COLOR);
 
         ctx.draw_quad(
             Quad::new(bounds)

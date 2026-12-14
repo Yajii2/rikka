@@ -65,6 +65,7 @@ mod settings_writes;
 mod signed_key_list;
 mod srp;
 mod sso;
+mod storage;
 mod two_factor;
 mod unlock;
 mod unlock_scope;
@@ -137,6 +138,7 @@ pub use settings::{
 pub use settings_change::SettingsChange;
 pub use signed_key_list::{SIGNED_KEY_LIST_CONTEXT, SignedKeyList, SignedKeyListCheck};
 pub use sso::Sso;
+pub use storage::{Quota, Storage};
 pub use two_factor::TwoFactor;
 pub use unlock_scope::UnlockScope;
 pub use unlocked::Unlocked;

@@ -34,8 +34,8 @@ pub(crate) fn whole(at: Timestamp) -> String {
 }
 
 #[must_use]
-pub(crate) fn size(bytes: i64) -> String {
-    rikka_format::format_bytes(u64::try_from(bytes).unwrap_or_default())
+pub(crate) fn size(bytes: impl TryInto<u64>) -> String {
+    rikka_format::format_bytes(bytes.try_into().unwrap_or_default())
 }
 
 #[must_use]

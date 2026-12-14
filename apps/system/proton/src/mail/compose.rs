@@ -329,7 +329,7 @@ fn files(compose: &Compose) -> Collapsible {
                             .extent(Length::px(14.0))
                             .color(palette().text_muted);
                         text(file.name.clone()).caption().no_wrap().grow(1.0);
-                        text(wording::size(i64::try_from(file.size()).unwrap_or_default()))
+                        text(wording::size(file.size()))
                             .caption()
                             .muted();
                         button(icon(MaterialSymbol::CLOSE).extent(Length::px(13.0)))
