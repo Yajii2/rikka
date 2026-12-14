@@ -48,9 +48,9 @@ impl Compositor {
 
     fn policy_changed(&mut self, read: Policy) {
         let keymap = self.policy.keymap().cloned();
-        let looks = (self.policy.palette(), self.policy.caption());
+        let looks = self.policy.looks();
         self.policy.follow(read);
-        if (self.policy.palette(), self.policy.caption()) != looks {
+        if self.policy.looks() != looks {
             self.frames.request_all();
         }
         if self.scenes.set_decor(self.policy.decor()) {

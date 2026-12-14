@@ -10,7 +10,7 @@ use std::sync::{Arc, MutexGuard};
 
 pub(crate) use descs::{Descs, SurfaceId};
 pub(crate) use positioner_state::{PositionerState, Unmapping};
-use rikka_blur::Glass;
+use rikka_blur::{Glass, ShadowCasting};
 use rikka_present::Presenter;
 use rikka_renderer::Renderer;
 use rikka_seat::Seats;
@@ -64,6 +64,7 @@ pub(super) struct Surfaces {
     compositor: WlCompositor,
     layer_shell: ZwlrLayerShellV1,
     glass: Option<Glass>,
+    shadow_casting: Option<ShadowCasting>,
     alpha_modifier: Option<WpAlphaModifierV1>,
     window_views: Option<WindowViews>,
     embedder: Hosts,
@@ -77,6 +78,7 @@ pub(crate) struct Wayland {
     pub(crate) compositor: WlCompositor,
     pub(super) layer_shell: ZwlrLayerShellV1,
     pub(crate) glass: Option<Glass>,
+    pub(crate) shadow_casting: Option<ShadowCasting>,
     pub(crate) alpha_modifier: Option<WpAlphaModifierV1>,
     pub(super) window_views: Option<WindowViews>,
     pub(super) locker: Locker,
@@ -98,6 +100,7 @@ impl Surfaces {
             compositor,
             layer_shell,
             glass,
+            shadow_casting,
             alpha_modifier,
             window_views,
             locker,
@@ -113,6 +116,7 @@ impl Surfaces {
             compositor,
             layer_shell,
             glass,
+            shadow_casting,
             alpha_modifier,
             window_views,
             embedder,
@@ -287,6 +291,7 @@ impl Surfaces {
                 SurfaceEffects {
                     glass: self.glass.as_ref(),
                     blurs,
+                    shadow_casting: self.shadow_casting.as_ref(),
                     window_views: self.window_views.as_ref(),
                 },
             ),
@@ -425,6 +430,10 @@ impl Surfaces {
                 .state
                 .glazing
                 .set_regions(drawing.ui.glass(), drawing.ui.opaque());
+            drawing
+                .state
+                .glazing
+                .set_casters(drawing.ui.shadow_casters());
             if let Some(driving) = &mut drawing.state.driving {
                 driving.draw();
             }

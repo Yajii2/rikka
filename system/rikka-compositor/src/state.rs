@@ -3,7 +3,7 @@ use std::fmt;
 use std::time::Instant;
 
 use rikka_compositor_desktop::WindowId;
-use rikka_compositor_output::{BackgroundEffects, Captures};
+use rikka_compositor_output::{BackgroundEffects, Captures, ShadowCasters};
 use rikka_compositor_reactor::Reactor;
 use rikka_compositor_seat::Seats;
 use rikka_compositor_server::{DisplayHandle, Socket};
@@ -51,6 +51,7 @@ pub struct Compositor {
     pub(crate) captures: Captures<WindowId>,
     pub(crate) capture: Capture,
     pub(crate) effects: BackgroundEffects,
+    pub(crate) shadows: ShadowCasters,
     pub(crate) leasing: Leasing,
     pub(crate) sandboxes: Sandboxes,
     pub(crate) workspace_list: WorkspaceList,

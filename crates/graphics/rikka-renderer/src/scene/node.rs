@@ -291,6 +291,11 @@ impl Node {
         self
     }
 
+    #[must_use]
+    pub fn bounds(&self) -> Rect {
+        self.rect
+    }
+
     pub fn clip(mut self, clip: impl Into<RoundedRect>) -> Self {
         self.clip = Some(clip.into());
         self

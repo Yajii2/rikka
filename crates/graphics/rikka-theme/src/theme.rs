@@ -7,6 +7,7 @@ use crate::editor::EditorColors;
 use crate::hues::{Hue, Hues};
 use crate::mica;
 use crate::palette::Palette;
+use crate::shadows::Shadows;
 use crate::spec::ThemeSpec;
 use crate::surfaces::Surfaces;
 use crate::syntax::Syntax;
@@ -29,6 +30,7 @@ pub struct Theme {
     editor: EditorColors,
     variant: Variant,
     typography: Typography,
+    shadows: Option<Shadows>,
 }
 
 impl Theme {
@@ -101,6 +103,7 @@ impl Theme {
             editor: EditorColors::derive(&opaque_palette),
             variant,
             typography: Typography::default(),
+            shadows: None,
         }
     }
 
@@ -172,6 +175,16 @@ impl Theme {
         self.editor.follow_selection(was, now);
         self.ansi.follow_selection(was, now);
         self.update_palette()
+    }
+
+    pub fn with_shadows(mut self, shadows: Option<Shadows>) -> Self {
+        self.shadows = shadows;
+        self
+    }
+
+    #[must_use]
+    pub fn shadows(&self) -> Option<Shadows> {
+        self.shadows
     }
 
     pub fn with_translucency(mut self, session: Translucency) -> Self {

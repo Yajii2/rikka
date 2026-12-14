@@ -90,6 +90,17 @@ blur = "背景のぼかし"
 reach = "ぼかしの半径"
 opacity = "不透明度"
 
+[settings.appearance.shadows]
+title = "影"
+cast = "ドロップシャドウ"
+softness = "ぼかし"
+spread = "広がり"
+offset-x = "横方向のずれ"
+offset-y = "縦方向のずれ"
+opacity = "濃さ"
+unfocused-opacity = "非アクティブなウィンドウの濃さ"
+color = "色"
+
 [settings.appearance.material]
 style = "配色"
 contrast = "コントラスト"

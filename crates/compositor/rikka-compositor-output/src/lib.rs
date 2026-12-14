@@ -3,6 +3,7 @@ mod capture;
 mod ids;
 mod lease;
 mod outputs;
+mod shadow;
 
 pub use background::{
     BackgroundEffectHost, BackgroundEffectProtocols, BackgroundEffects, blur_region,
@@ -21,3 +22,4 @@ pub use outputs::{
     Millimetres, Mode, OutputHost, OutputInfo, OutputProtocols, Outputs, Publication,
 };
 pub use rikka_compositor_protocols::wl_output::Subpixel;
+pub use shadow::{ShadowCasters, ShadowHost, ShadowProtocols, shadow_region};

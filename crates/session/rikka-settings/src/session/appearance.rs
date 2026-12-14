@@ -41,6 +41,22 @@ pub const BLUR: &str = "blur";
 
 pub const BLUR_RADIUS: &str = "blur-radius";
 
+pub const SHADOWS: &str = "shadows";
+
+pub const SHADOW_SOFTNESS: &str = "shadow-softness";
+
+pub const SHADOW_SPREAD: &str = "shadow-spread";
+
+pub const SHADOW_OFFSET_X: &str = "shadow-offset-x";
+
+pub const SHADOW_OFFSET_Y: &str = "shadow-offset-y";
+
+pub const SHADOW_COLOR: &str = "shadow-color";
+
+pub const SHADOW_OPACITY: &str = "shadow-opacity";
+
+pub const SHADOW_UNFOCUSED_OPACITY: &str = "shadow-unfocused-opacity";
+
 pub const UNSET: &str = "";
 
 pub const TASKBAR_DEFAULT: bool = true;
@@ -234,6 +250,41 @@ pub const BLUR_RADIUS_DEFAULT: f64 = 32.0;
 
 pub const BLUR_RADIUS_MAX: f64 = 128.0;
 
+pub const SHADOW_KEYS: [&str; 8] = [
+    SHADOWS,
+    SHADOW_SOFTNESS,
+    SHADOW_SPREAD,
+    SHADOW_OFFSET_X,
+    SHADOW_OFFSET_Y,
+    SHADOW_COLOR,
+    SHADOW_OPACITY,
+    SHADOW_UNFOCUSED_OPACITY,
+];
+
+pub const SHADOWS_DEFAULT: bool = false;
+
+pub const SHADOW_SOFTNESS_DEFAULT: f64 = 30.0;
+
+pub const SHADOW_SOFTNESS_MAX: f64 = 128.0;
+
+pub const SHADOW_SPREAD_DEFAULT: f64 = 4.0;
+
+pub const SHADOW_SPREAD_MIN: f64 = -32.0;
+
+pub const SHADOW_SPREAD_MAX: f64 = 64.0;
+
+pub const SHADOW_OFFSET_X_DEFAULT: f64 = 0.0;
+
+pub const SHADOW_OFFSET_Y_DEFAULT: f64 = 6.0;
+
+pub const SHADOW_OFFSET_MAX: f64 = 64.0;
+
+pub const SHADOW_COLOR_DEFAULT: &str = "#000000";
+
+pub const SHADOW_OPACITY_DEFAULT: f64 = 0.45;
+
+pub const SHADOW_UNFOCUSED_OPACITY_DEFAULT: f64 = 0.25;
+
 pub const ICON_THEME_DEFAULT: &str = "Adwaita";
 
 #[must_use]
@@ -311,5 +362,42 @@ pub fn schema() -> Schema {
             Key::float(BLUR_RADIUS, BLUR_RADIUS_DEFAULT)
                 .range(0.0..=BLUR_RADIUS_MAX)
                 .summary("How far that blur reaches, in logical pixels"),
+        )
+        .key(Key::bool(SHADOWS, SHADOWS_DEFAULT).summary(
+            "Whether windows, the taskbar, panels, widgets and popups cast drop shadows",
+        ))
+        .key(
+            Key::float(SHADOW_SOFTNESS, SHADOW_SOFTNESS_DEFAULT)
+                .range(0.0..=SHADOW_SOFTNESS_MAX)
+                .summary("How far a shadow's edge blurs, in logical pixels"),
+        )
+        .key(
+            Key::float(SHADOW_SPREAD, SHADOW_SPREAD_DEFAULT)
+                .range(SHADOW_SPREAD_MIN..=SHADOW_SPREAD_MAX)
+                .summary("How far a shadow grows past its surface before blurring, in logical pixels"),
+        )
+        .key(
+            Key::float(SHADOW_OFFSET_X, SHADOW_OFFSET_X_DEFAULT)
+                .range(-SHADOW_OFFSET_MAX..=SHADOW_OFFSET_MAX)
+                .summary("How far a shadow falls to the right, in logical pixels"),
+        )
+        .key(
+            Key::float(SHADOW_OFFSET_Y, SHADOW_OFFSET_Y_DEFAULT)
+                .range(-SHADOW_OFFSET_MAX..=SHADOW_OFFSET_MAX)
+                .summary("How far a shadow falls downwards, in logical pixels"),
+        )
+        .key(
+            Key::string(SHADOW_COLOR, SHADOW_COLOR_DEFAULT)
+                .summary("The colour of shadows, as `#rrggbb`"),
+        )
+        .key(
+            Key::float(SHADOW_OPACITY, SHADOW_OPACITY_DEFAULT)
+                .range(0.0..=1.0)
+                .summary("Opacity of the focused window's shadow and of every other shadow"),
+        )
+        .key(
+            Key::float(SHADOW_UNFOCUSED_OPACITY, SHADOW_UNFOCUSED_OPACITY_DEFAULT)
+                .range(0.0..=1.0)
+                .summary("Opacity of the shadows of windows without focus"),
         )
 }

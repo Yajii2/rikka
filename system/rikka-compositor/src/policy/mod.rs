@@ -6,7 +6,7 @@ mod windows;
 use rikka_compositor_planes::Tearing;
 use rikka_ime::Keymap;
 use rikka_session::profile::Profile;
-use rikka_theme::{Palette, Theme};
+use rikka_theme::{Palette, Shadows, Theme};
 
 pub(crate) use caption::CaptionLook;
 pub(crate) use decor::Decor;
@@ -14,6 +14,13 @@ pub(crate) use glass::Glass;
 pub(crate) use windows::{LayoutMode, SnapRules, WindowRules};
 
 use crate::settings::SessionSettings;
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Looks {
+    palette: Palette,
+    caption: CaptionLook,
+    shadows: Option<Shadows>,
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Policy {
@@ -24,6 +31,7 @@ pub(crate) struct Policy {
     keymap: Option<Keymap>,
     palette: Palette,
     caption: CaptionLook,
+    shadows: Option<Shadows>,
     tearing: Tearing,
 }
 
@@ -38,6 +46,7 @@ impl Policy {
             keymap: None,
             palette: theme.palette(),
             caption: CaptionLook::of(&theme),
+            shadows: None,
             tearing: Tearing::Allowed,
         }
     }
@@ -51,6 +60,7 @@ impl Policy {
             keymap: Some(settings.keymap()),
             palette: settings.palette(),
             caption: settings.caption(),
+            shadows: settings.shadows(),
             tearing: settings.tearing(),
         }
     }
@@ -69,6 +79,18 @@ impl Policy {
 
     pub(crate) fn caption(&self) -> CaptionLook {
         self.caption
+    }
+
+    pub(crate) fn shadows(&self) -> Option<Shadows> {
+        self.shadows
+    }
+
+    pub(crate) fn looks(&self) -> Looks {
+        Looks {
+            palette: self.palette,
+            caption: self.caption,
+            shadows: self.shadows,
+        }
     }
 
     pub(crate) fn minimizes_windows(&self) -> bool {
@@ -113,6 +135,9 @@ impl Policy {
                     "refuses"
                 }
             );
+        }
+        if next.shadows != self.shadows {
+            tracing::debug!("shadows: {:?}", next.shadows);
         }
         if next.tearing != self.tearing {
             tracing::debug!("fullscreen tearing: {:?}", next.tearing);

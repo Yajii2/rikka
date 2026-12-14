@@ -163,7 +163,7 @@ impl Widget for Body {
             let fill = ctx.palette().background;
             let limb = RoundedRect::new(edge.place(frame, swell).translate(origin), radii);
             ctx.draw_quad(Quad::new(limb.rect).fill(fill).radius(radii));
-            ctx.glass(limb);
+            ctx.glass_with_shadow(limb);
             let strip = edge
                 .place(frame, Rect::new(0.0, 0.0, edge.length(frame), DEPTH))
                 .translate(origin);

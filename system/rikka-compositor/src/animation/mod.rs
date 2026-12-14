@@ -8,6 +8,7 @@ mod motion;
 mod rounding;
 mod scrim;
 mod settle;
+mod shadow;
 mod slide;
 mod stage;
 mod stepper;

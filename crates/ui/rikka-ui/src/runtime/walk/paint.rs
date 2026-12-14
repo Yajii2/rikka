@@ -23,6 +23,8 @@ impl Walk<'_> {
         let mut grounded = false;
         let mut glass = std::mem::take(&mut instance.outputs.glass);
         glass.clear();
+        let mut casters = std::mem::take(&mut instance.outputs.casters);
+        casters.clear();
         let mut opaque = std::mem::take(&mut instance.outputs.opaque);
         opaque.clear();
         let mut windows = std::mem::take(&mut instance.outputs.windows);
@@ -59,6 +61,7 @@ impl Walk<'_> {
             prefetch: &mut wanted_prefetch,
             reveal: &mut self.reveal,
             glass: &mut glass,
+            casters: &mut casters,
             opaque: &mut opaque,
             windows: &mut windows,
             pulses: &mut self.out.pulses,
@@ -103,6 +106,7 @@ impl Walk<'_> {
         outputs.reads = reads;
         outputs.grounded = grounded;
         outputs.glass = glass;
+        outputs.casters = casters;
         outputs.opaque = opaque;
         outputs.windows = windows;
         outputs.sections.clone_from(&self.spare.sections);
@@ -114,6 +118,7 @@ impl Walk<'_> {
         outputs.topmost = self.spare.scratch.iter().any(|painted| painted.topmost);
         let hosts = grounded
             || !outputs.glass.is_empty()
+            || !outputs.casters.is_empty()
             || !outputs.opaque.is_empty()
             || !outputs.windows.is_empty();
         if hosts != instance.hosts {

@@ -3,7 +3,7 @@ use std::ffi::OsString;
 use rikka_activation::{Inherited, Role, XDisplay};
 use rikka_compositor_output::{
     BackgroundEffectProtocols, BackgroundEffects, CaptureProtocols, Captures, DrmLeaseProtocols,
-    OutputProtocols,
+    OutputProtocols, ShadowCasters, ShadowProtocols,
 };
 use rikka_compositor_pixels::SHM_FORMATS;
 use rikka_compositor_reactor::Reactor;
@@ -260,6 +260,7 @@ impl Launch {
             captures: Captures::new(),
             capture: Capture::default(),
             effects,
+            shadows: ShadowCasters::default(),
             leasing: Leasing::default(),
             sandboxes: Sandboxes::default(),
             workspace_list: WorkspaceList::default(),
@@ -350,6 +351,7 @@ fn install_protocols(display: &DisplayHandle<Compositor>, profile: Profile) {
     display.install(OutputProtocols);
     display.install(CaptureProtocols);
     display.install(BackgroundEffectProtocols);
+    display.install(ShadowProtocols);
     display.install(DrmLeaseProtocols);
     display.install(SelectionProtocols);
     display.install(SandboxProtocol);

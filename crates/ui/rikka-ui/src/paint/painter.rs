@@ -39,6 +39,10 @@ pub(crate) fn settled(rect: Rect) -> Rect {
     )
 }
 
+fn clamped(shape: RoundedRect) -> RoundedRect {
+    RoundedRect::new(shape.rect, shape.radii.clamp_for_size(shape.rect.size))
+}
+
 pub(crate) const READS_CHILDREN: u8 = 1;
 pub(crate) const READS_CLIP: u8 = 1 << 1;
 pub(crate) const READS_VIEWPORT: u8 = 1 << 2;
@@ -459,6 +463,7 @@ pub struct PaintCtx<'a> {
     pub(crate) build: &'a mut bool,
     pub(crate) prefetch: &'a mut bool,
     pub(crate) glass: &'a mut Vec<RoundedRect>,
+    pub(crate) casters: &'a mut Vec<RoundedRect>,
     pub(crate) opaque: &'a mut Vec<RoundedRect>,
     pub(crate) windows: &'a mut Vec<WindowView>,
     pub(crate) pulses: &'a mut Vec<rikka_picture::Pulse>,
@@ -955,33 +960,43 @@ impl PaintCtx<'_> {
         self.pane(shape.into());
     }
 
+    pub fn glass_with_shadow(&mut self, shape: impl Into<RoundedRect>) {
+        let shape = shape.into();
+        self.glass(shape);
+        if let Some(placed) = self.placed_within_clip(shape) {
+            self.casters.push(placed);
+        }
+    }
+
     pub fn opaque(&mut self, shape: impl Into<RoundedRect>) {
         if self.faded() < 1.0 {
             return;
         }
-        let shape: RoundedRect = shape.into();
-        let shape = RoundedRect::new(shape.rect, shape.radii.clamp_for_size(shape.rect.size));
-        let placed = self.place_shape(shape);
-        let placed = match self.physical_clip() {
+        if let Some(placed) = self.placed_within_clip(shape.into()) {
+            self.opaque.push(placed);
+        }
+    }
+
+    fn placed_within_clip(&self, shape: RoundedRect) -> Option<RoundedRect> {
+        let placed = self.place_shape(clamped(shape));
+        match self.physical_clip() {
             Some(clip) => {
                 self.read(READS_CLIP);
-                match placed.intersect(clip) {
-                    Some(both) => both,
-                    None => return,
-                }
+                placed.intersect(clip)
             }
-            None => placed,
-        };
-        self.opaque.push(placed);
+            None => Some(placed),
+        }
     }
 
     fn pane(&mut self, shape: RoundedRect) {
-        let shape = RoundedRect::new(shape.rect, shape.radii.clamp_for_size(shape.rect.size));
-        self.glass.push(self.place_shape(shape));
+        self.glass.push(self.place_shape(clamped(shape)));
     }
 
     pub fn draw_pane(&mut self, quad: Quad) {
         let shape = RoundedRect::new(quad.rect, quad.radii);
+        if let Some(shadows) = self.theme.shadows() {
+            self.draw_shadow(shape, Shadow::from(shadows));
+        }
         let translucency = self.theme.translucency();
         let frost = translucency
             .blur_radius()

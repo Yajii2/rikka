@@ -11,7 +11,7 @@ use super::pane_shapes::PaneShapes;
 use super::placed::{Material, Pane, Piece};
 use super::repaint::{Occupant, Repaint};
 use crate::policy::Glass;
-use crate::render::Depth;
+use crate::render::{Depth, placed_shape};
 use crate::wayland::ViewId;
 
 #[derive(Debug, Clone, Copy)]
@@ -33,13 +33,7 @@ pub(crate) struct Behind {
 
 impl Behind {
     fn place(&self, shape: RoundedRect) -> RoundedRect {
-        let (x, y) = (self.scale.x as f32, self.scale.y as f32);
-        let left = ((self.origin.x as f32 + shape.rect.x()) * x).round();
-        let top = ((self.origin.y as f32 + shape.rect.y()) * y).round();
-        RoundedRect::new(
-            SceneRect::new(left, top, shape.rect.width() * x, shape.rect.height() * y),
-            shape.radii * x.min(y),
-        )
+        placed_shape(self.origin, self.scale, shape)
     }
 }
 

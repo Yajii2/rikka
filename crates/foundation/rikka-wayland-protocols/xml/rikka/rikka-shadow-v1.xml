@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<protocol name="rikka_shadow_v1">
+  <copyright>
+    Copyright (C) 2026 The Rikka authors
+
+    Permission is hereby granted, free of charge, to any person obtaining a
+    copy of this software and associated documentation files (the "Software"),
+    to deal in the Software without restriction, including without limitation
+    the rights to use, copy, modify, merge, publish, distribute, sublicense,
+    and/or sell copies of the Software, and to permit persons to whom the
+    Software is furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice (including the next
+    paragraph) shall be included in all copies or substantial portions of the
+    Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
+    THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+    FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+    DEALINGS IN THE SOFTWARE.
+  </copyright>
+
+  <interface name="rikka_shadow_manager_v1" version="1">
+    <description summary="drop shadows cast by parts of a surface">
+      A client names the parts of a surface that stand out from what lies
+      beneath, such as panels and cards on an otherwise transparent surface.
+      When the session casts shadows, the compositor draws a drop shadow in
+      the session's style around each part, outside the surface's own bounds
+      if need be, and never beneath the part itself.
+
+      Toplevel windows cast the shadow of their window geometry whatever they
+      declare; this protocol is for the other surfaces.
+    </description>
+
+    <enum name="error">
+      <entry name="shadow_exists" value="0"
+             summary="the surface already has a shadow object"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="destroy the shadow manager">
+        Existing shadow objects are not affected.
+      </description>
+    </request>
+
+    <request name="get_shadow">
+      <description summary="cast shadows from a surface">
+        Creates the shadow object of a surface. A surface has at most one;
+        asking for another is the shadow_exists error.
+      </description>
+      <arg name="id" type="new_id" interface="rikka_shadow_v1"/>
+      <arg name="surface" type="object" interface="wl_surface"/>
+    </request>
+  </interface>
+
+  <interface name="rikka_shadow_v1" version="1">
+    <description summary="the parts of one surface that cast a shadow">
+      The casting region is double-buffered state of the surface, applied on
+      the next wl_surface.commit.
+    </description>
+
+    <enum name="error">
+      <entry name="surface_destroyed" value="0"
+             summary="the surface was destroyed before this object"/>
+    </enum>
+
+    <request name="destroy" type="destructor">
+      <description summary="stop casting shadows">
+        The surface stops casting shadows on its next commit.
+      </description>
+    </request>
+
+    <request name="set_region">
+      <description summary="set the parts that cast a shadow">
+        Sets the region, in surface-local coordinates, of the parts that cast
+        a shadow. Each part is a rounded rectangle traced row by row, like an
+        ext_background_effect_surface_v1 blur region, so the compositor can
+        read its corner radii back; parts that touch or overlap are read as
+        separate rounded rectangles where their outline allows. A null
+        region casts nothing.
+      </description>
+      <arg name="region" type="object" interface="wl_region" allow-null="true"/>
+    </request>
+  </interface>
+</protocol>

@@ -19,7 +19,7 @@ pub(crate) fn paint(ctx: &mut PaintCtx<'_>, edge: Edge, depth: f32, corners: Cor
     let length = edge.length(bounds);
     let band = edge.place(bounds, Rect::new(0.0, 0.0, length, depth));
     ctx.draw_quad(Quad::new(band).fill(fill));
-    ctx.glass(band);
+    ctx.glass_with_shadow(band);
     if corners == Corners::Square {
         return;
     }

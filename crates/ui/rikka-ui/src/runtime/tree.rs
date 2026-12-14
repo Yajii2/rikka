@@ -79,6 +79,7 @@ pub(crate) struct UiTree {
     pub(crate) background: Option<Color>,
     background_synced: Option<Color>,
     glass: Vec<RoundedRect>,
+    casters: Vec<RoundedRect>,
     opaque: Vec<RoundedRect>,
     windows: Vec<WindowView>,
     glass_synced: Vec<RoundedRect>,
@@ -171,6 +172,7 @@ impl UiTree {
             background: None,
             background_synced: None,
             glass: Vec::new(),
+            casters: Vec::new(),
             opaque: Vec::new(),
             windows: Vec::new(),
             glass_synced: Vec::new(),
@@ -777,6 +779,10 @@ impl UiTree {
         &self.glass
     }
 
+    pub(crate) fn shadow_casters(&self) -> &[RoundedRect] {
+        &self.casters
+    }
+
     pub(crate) fn windows(&self) -> &[WindowView] {
         &self.windows
     }
@@ -845,6 +851,7 @@ impl UiTree {
         self.needs_frame = false;
         self.animating = false;
         self.glass.clear();
+        self.casters.clear();
         self.opaque.clear();
         self.windows.clear();
 
@@ -1043,6 +1050,7 @@ impl UiTree {
             let outputs = &instance.outputs;
             grounded |= outputs.grounded;
             self.glass.extend_from_slice(&outputs.glass);
+            self.casters.extend_from_slice(&outputs.casters);
             if instance
                 .drawn
                 .as_ref()
@@ -1059,7 +1067,12 @@ impl UiTree {
         self.windows_synced.clone_from(&self.windows);
         if self.scale > 0.0 {
             let unscale = 1.0 / self.scale;
-            for pane in self.glass.iter_mut().chain(&mut self.opaque) {
+            for pane in self
+                .glass
+                .iter_mut()
+                .chain(&mut self.casters)
+                .chain(&mut self.opaque)
+            {
                 *pane = pane.scale(unscale);
             }
             for window in &mut self.windows {

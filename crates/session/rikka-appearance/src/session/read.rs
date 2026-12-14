@@ -1,7 +1,7 @@
 use rikka_settings::Store;
 use rikka_settings::session::appearance;
-use rikka_theme::{Accent, MaterialStyle, MaterialYou, Translucency};
-use rikka_types::Color;
+use rikka_theme::{Accent, MaterialStyle, MaterialYou, Shadows, Translucency};
+use rikka_types::{Color, Point};
 
 use crate::dress;
 
@@ -37,6 +37,60 @@ pub(crate) fn glaze(store: &Store) -> Translucency {
         blurs,
         number(appearance::BLUR_RADIUS, appearance::BLUR_RADIUS_DEFAULT),
     )
+}
+
+pub(crate) fn shadows(store: &Store) -> Option<Shadows> {
+    let casts = store
+        .get::<bool>(appearance::SHADOWS)
+        .unwrap_or(appearance::SHADOWS_DEFAULT);
+    if !casts {
+        return None;
+    }
+    let number = |key: &str, fallback: f64| store.get::<f64>(key).unwrap_or(fallback) as f32;
+    let offset = Point::new(
+        number(
+            appearance::SHADOW_OFFSET_X,
+            appearance::SHADOW_OFFSET_X_DEFAULT,
+        ),
+        number(
+            appearance::SHADOW_OFFSET_Y,
+            appearance::SHADOW_OFFSET_Y_DEFAULT,
+        ),
+    );
+    Some(
+        Shadows::new(
+            number(
+                appearance::SHADOW_SOFTNESS,
+                appearance::SHADOW_SOFTNESS_DEFAULT,
+            ),
+            shadow_color(store),
+        )
+        .with_spread(number(
+            appearance::SHADOW_SPREAD,
+            appearance::SHADOW_SPREAD_DEFAULT,
+        ))
+        .with_offset(offset)
+        .with_opacity(
+            number(
+                appearance::SHADOW_OPACITY,
+                appearance::SHADOW_OPACITY_DEFAULT,
+            ),
+            number(
+                appearance::SHADOW_UNFOCUSED_OPACITY,
+                appearance::SHADOW_UNFOCUSED_OPACITY_DEFAULT,
+            ),
+        ),
+    )
+}
+
+fn shadow_color(store: &Store) -> Color {
+    let setting = store
+        .get::<String>(appearance::SHADOW_COLOR)
+        .unwrap_or_default();
+    Color::parse_hex(&setting).unwrap_or_else(|| {
+        tracing::warn!("`{setting}` is not a shadow colour, casting black");
+        Color::BLACK
+    })
 }
 
 fn source(setting: &str) -> Option<Color> {

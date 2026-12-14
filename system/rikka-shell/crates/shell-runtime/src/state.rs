@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::sync::mpsc::Receiver;
 use std::time::Instant;
 
-use rikka_blur::Glass;
+use rikka_blur::{Glass, ShadowCasting};
 use rikka_seat::{SeatEvent, SeatHost, Seats};
 use rikka_ui_host::{Embedder, WakeHint};
 use rikka_ui_video::VideoStore;
@@ -85,6 +85,7 @@ impl ShellState {
 
         let host = rikka_wayland::Host::read_by_owner(display);
         let glass = Glass::bind(&host);
+        let shadow_casting = ShadowCasting::bind(&host);
         let window_views = WindowViews::bind(&host);
         let surfaces = Surfaces::new(
             shell.name,
@@ -97,6 +98,7 @@ impl ShellState {
                 compositor,
                 layer_shell,
                 glass,
+                shadow_casting,
                 alpha_modifier,
                 window_views,
                 locker,

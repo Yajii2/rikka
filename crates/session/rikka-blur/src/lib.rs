@@ -3,6 +3,7 @@ mod glass;
 mod opaque_rectangles;
 mod opaque_region;
 mod opaque_regions;
+mod shadow_casting;
 mod shape;
 mod surface_regions;
 
@@ -11,5 +12,6 @@ pub use glass::Glass;
 pub use opaque_rectangles::opaque_rectangles;
 pub use opaque_region::OpaqueRegion;
 pub use opaque_regions::OpaqueRegions;
+pub use shadow_casting::{CastingSurface, ShadowCasting};
 pub use shape::rectangles;
 pub use surface_regions::SurfaceRegions;

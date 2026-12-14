@@ -6,6 +6,7 @@ use rikka_compositor_desktop::{SnapshotId, WindowId};
 use rikka_compositor_geometry::{Direction, Logical, Rect, Size};
 use rikka_compositor_shell::LayerId;
 use rikka_compositor_types::OutputId;
+use rikka_theme::Shadows;
 use slotmap::SecondaryMap;
 
 use super::closing::Closing;
@@ -14,8 +15,9 @@ use super::lock_transition::LockTransition;
 use super::motion::WindowMotion;
 use super::rounding::{Rounding, Roundings};
 use super::scrim::{Fader, Scrim};
+use super::shadow::ShadowPresence;
 use super::slide::{Slide, SlidePosition};
-use crate::render::{Leaving, Visual};
+use crate::render::{Leaving, Shading, Visual};
 
 const OUTLINE_FADE: Curve = Curve::Tween {
     easing: Easing::Standard,
@@ -29,7 +31,7 @@ const SCRIM_FADE: Curve = Curve::Tween {
 
 const CAPTION_HOVER: Curve = Curve::Spring(Spring::FAST_EFFECTS);
 
-const CAPTION_FOCUS: Curve = Curve::Spring(Spring::DEFAULT_EFFECTS);
+const FOCUS: Curve = Curve::Spring(Spring::DEFAULT_EFFECTS);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Finished {
@@ -51,7 +53,8 @@ pub(crate) struct Animations {
     roundings: Roundings,
     scrims: Fades<LayerId>,
     caption_buttons: Fades<(WindowId, Button)>,
-    caption_focus: Fades<WindowId>,
+    focus: Fades<WindowId>,
+    shadows: ShadowPresence,
     minted: u64,
     done: Vec<Finished>,
     frames_needed: Vec<OutputId>,
@@ -69,7 +72,8 @@ impl Default for Animations {
             roundings: Roundings::default(),
             scrims: Fades::new(SCRIM_FADE),
             caption_buttons: Fades::new(CAPTION_HOVER),
-            caption_focus: Fades::new(CAPTION_FOCUS),
+            focus: Fades::new(FOCUS),
+            shadows: ShadowPresence::default(),
             slides: Vec::new(),
             minted: 0,
             done: Vec::new(),
@@ -161,7 +165,7 @@ impl Animations {
         self.motions.remove(window);
         self.outlines.forget(window);
         self.preselections.retain(|(marked, _)| marked != window);
-        self.caption_focus.forget(window);
+        self.focus.forget(window);
         self.roundings.forget(window);
     }
 
@@ -224,7 +228,8 @@ impl Animations {
         self.outlines.advance(now);
         self.preselections.advance(now);
         self.caption_buttons.advance(now);
-        self.caption_focus.advance(now);
+        self.focus.advance(now);
+        self.shadows.advance(now);
         self.roundings.advance(now);
         self.scrims.advance(now);
         let (finished, closing): (Vec<Closing>, Vec<Closing>) = std::mem::take(&mut self.closing)
@@ -260,13 +265,17 @@ impl Animations {
         self.caption_buttons.fades()
     }
 
-    pub(crate) fn caption_focus(
+    pub(crate) fn focus(
         &mut self,
         focused: Option<WindowId>,
     ) -> impl Iterator<Item = Fade<WindowId>> + '_ {
-        self.caption_focus
+        self.focus
             .follow(focused.map(|window| (window, true)), self.enabled);
-        self.caption_focus.fades()
+        self.focus.fades()
+    }
+
+    pub(crate) fn shading(&mut self, wanted: Option<Shadows>) -> (Option<Shading>, bool) {
+        self.shadows.follow(wanted, self.enabled)
     }
 
     pub(crate) fn outline(

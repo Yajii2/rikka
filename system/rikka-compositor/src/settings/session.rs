@@ -8,7 +8,7 @@ use rikka_settings::seam::{CAPABILITY, Changed, Settings, SettingsService, proto
 use rikka_settings::session::lock;
 use rikka_settings::session::night_light::{LOCATION, Place};
 use rikka_settings::{Layers, Schema};
-use rikka_theme::Palette;
+use rikka_theme::{Palette, Shadows};
 
 use crate::input::{KeyAction, PointerRules};
 use crate::night_light::Preferences;
@@ -168,6 +168,15 @@ impl SessionSettings {
             ..
         } = self;
         glazier.caption(appearance)
+    }
+
+    pub(crate) fn shadows(&mut self) -> Option<Shadows> {
+        let Self {
+            glazier,
+            appearance,
+            ..
+        } = self;
+        glazier.shadows(appearance)
     }
 
     pub(crate) fn window_rules(&self) -> WindowRules {

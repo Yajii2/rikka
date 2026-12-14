@@ -9,9 +9,11 @@ pub(crate) enum Painted {
     Surface(SurfaceId, Option<ViewId>),
     Caption(SurfaceId, Option<ViewId>),
     Edge(SurfaceId, Option<ViewId>),
+    Shadow(SurfaceId, Option<ViewId>, usize),
     Outline(WindowId),
     Preselection(WindowId, Direction),
     Frozen(SnapshotId, usize),
+    FrozenShadow(SnapshotId, usize),
     PanelBeneath(usize),
     PanelOver(usize),
 }

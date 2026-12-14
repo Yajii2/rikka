@@ -50,14 +50,7 @@ impl BlurredSurface {
             self.effect.set_blur_region(None);
             return;
         }
-        let mut rectangles = Vec::new();
-        for pane in panes {
-            shape::rectangles(*pane, &mut rectangles);
-        }
-        let region = self.compositor.create_region();
-        for [x, y, width, height] in rectangles {
-            region.add(x, y, width, height);
-        }
+        let region = shape::region(&self.compositor, panes);
         self.effect.set_blur_region(Some(&region));
         region.destroy();
     }

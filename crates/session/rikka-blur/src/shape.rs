@@ -1,10 +1,24 @@
 use rikka_types::{RoundedRect, Size};
+use rikka_wayland_client::wl_compositor::WlCompositor;
+use rikka_wayland_client::wl_region::WlRegion;
 
 struct Band {
     y: i32,
     rows: i32,
     left: i32,
     right: i32,
+}
+
+pub(crate) fn region(compositor: &WlCompositor, panes: &[RoundedRect]) -> WlRegion {
+    let mut traced = Vec::new();
+    for pane in panes {
+        rectangles(*pane, &mut traced);
+    }
+    let region = compositor.create_region();
+    for [x, y, width, height] in traced {
+        region.add(x, y, width, height);
+    }
+    region
 }
 
 pub fn rectangles(pane: RoundedRect, into: &mut Vec<[i32; 4]>) {
