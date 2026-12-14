@@ -11,6 +11,7 @@ use rustix::process::{Pid, Signal, kill_process_group};
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::process::{Child, Command};
 use tokio::sync::Notify;
+use tokio::time::Instant;
 
 use crate::askpass::Askpass;
 use crate::environment::Environment;
@@ -62,28 +63,43 @@ pub(crate) struct CommandSpec<'a> {
     pub(crate) entry: Option<&'a dyn Entry>,
     pub(crate) secrets: &'a Secrets,
     pub(crate) askpass: Option<&'a Askpass>,
-    pub(crate) log: Option<Log>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Ended {
     Exited(i32),
     Signalled,
+    Unstarted(String),
 }
 
 #[derive(Clone, Debug)]
 pub(crate) struct Running {
     trail: Arc<Mutex<OutputBuffer>>,
+    log: Option<Log>,
     ended: Arc<Mutex<Option<Ended>>>,
     exited: Arc<Notify>,
     killing: CancelToken,
 }
 
 impl Running {
-    pub(crate) fn start(
-        command: CommandSpec<'_>,
-        retain: usize,
-    ) -> std::result::Result<Running, String> {
+    pub(crate) fn new(retain: usize, log: Option<Log>) -> (Running, Launch) {
+        let running = Running {
+            trail: Arc::new(Mutex::new(OutputBuffer::new(retain))),
+            log,
+            ended: Arc::new(Mutex::new(None)),
+            exited: Arc::new(Notify::new()),
+            killing: CancelToken::new(),
+        };
+        let launch = Launch(Some(running.clone()));
+        (running, launch)
+    }
+
+    fn spawn(&self, command: CommandSpec<'_>) -> std::result::Result<(), String> {
+        if self.killing.is_cancelled() {
+            self.end(Ended::Signalled);
+            return Ok(());
+        }
+
         let mut shell = Command::new("bash");
         shell
             .arg("-lc")
@@ -113,21 +129,19 @@ impl Running {
             askpass.apply(&mut shell);
         }
         let masks = command.secrets.masks();
-        let mut child = shell
-            .spawn()
-            .map_err(|error| format!("bash could not be started: {error}"))?;
-
-        let running = Running {
-            trail: Arc::new(Mutex::new(OutputBuffer::new(retain))),
-            ended: Arc::new(Mutex::new(None)),
-            exited: Arc::new(Notify::new()),
-            killing: CancelToken::new(),
+        let mut child = match shell.spawn() {
+            Ok(child) => child,
+            Err(error) => {
+                let reason = format!("bash could not be started: {error}");
+                self.end(Ended::Unstarted(reason.clone()));
+                return Err(reason);
+            }
         };
 
         let mut out = child.stdout.take().expect("stdout should be piped");
         let mut err = child.stderr.take().expect("stderr should be piped");
-        let reading = Arc::clone(&running.trail);
-        let log = command.log;
+        let reading = Arc::clone(&self.trail);
+        let log = self.log.clone();
         let mut draining = tokio::spawn(async move {
             tokio::join!(
                 drain(&mut out, &reading, log.as_ref(), masks.masking()),
@@ -135,7 +149,7 @@ impl Running {
             );
         });
 
-        let watching = running.clone();
+        let watching = self.clone();
         tokio::spawn(async move {
             let leader = leader(&child);
             let killing = watching.killing.clone();
@@ -158,11 +172,19 @@ impl Running {
                 Some(code) => Ended::Exited(code),
                 None => Ended::Signalled,
             };
-            *watching.ended.lock() = Some(ended);
-            watching.exited.notify_waiters();
+            watching.end(ended);
         });
 
-        Ok(running)
+        Ok(())
+    }
+
+    fn end(&self, ended: Ended) {
+        self.ended.lock().get_or_insert(ended);
+        self.exited.notify_waiters();
+    }
+
+    pub(crate) fn note(&self, text: &str) {
+        emit(text.as_bytes(), &self.trail, self.log.as_ref());
     }
 
     pub(crate) fn trail(&self) -> &Arc<Mutex<OutputBuffer>> {
@@ -170,11 +192,15 @@ impl Running {
     }
 
     pub(crate) fn ended(&self) -> Option<Ended> {
-        *self.ended.lock()
+        self.ended.lock().clone()
     }
 
     pub(crate) fn kill(&self) {
         self.killing.cancel();
+    }
+
+    pub(crate) async fn killed(&self) {
+        self.killing.cancelled().await;
     }
 
     pub(crate) async fn wait_exit(&self) -> Ended {
@@ -190,8 +216,8 @@ impl Running {
         }
     }
 
-    pub(crate) async fn wait_timeout(&self, timeout_after: Duration) -> Option<Ended> {
-        tokio::time::timeout(timeout_after, self.wait_exit())
+    pub(crate) async fn wait_until(&self, deadline: Instant) -> Option<Ended> {
+        tokio::time::timeout_at(deadline, self.wait_exit())
             .await
             .ok()
     }
@@ -202,6 +228,31 @@ impl Running {
 
     pub(crate) fn read(&self, room: usize) -> String {
         self.trail.lock().read_new(room).trim_end().to_owned()
+    }
+}
+
+pub(crate) struct Launch(Option<Running>);
+
+impl Launch {
+    pub(crate) fn start(mut self, command: CommandSpec<'_>) -> std::result::Result<(), String> {
+        self.0
+            .take()
+            .expect("a launch is consumed by its first start")
+            .spawn(command)
+    }
+
+    pub(crate) fn abandon(mut self, reason: String) {
+        if let Some(running) = self.0.take() {
+            running.end(Ended::Unstarted(reason));
+        }
+    }
+}
+
+impl Drop for Launch {
+    fn drop(&mut self) {
+        if let Some(running) = self.0.take() {
+            running.end(Ended::Signalled);
+        }
     }
 }
 

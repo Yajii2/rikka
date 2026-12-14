@@ -60,10 +60,13 @@ pub(super) fn view(machine: &Machine, folded: bool, taking: bool) -> Option<Elem
     let display = machine.standing.display()?;
 
     let pane = column! {
-        heading(folded);
         if !folded {
-            motion::unfold(BODY, body(machine, display, taking));
+            body(machine, display, taking)
+                .build()
+                .keyed(BODY)
+                .transition(motion::drift(Edge::Bottom));
         }
+        heading(folded);
     }
     .fill_width();
     let pane = match folded {
@@ -89,7 +92,7 @@ fn heading(folded: bool) -> impl View {
             .small()
             .on_press(act(|project| project.close_machine()))
             .tooltip(tr!("ade.machine.close"));
-        button(icon(chevron(!folded)).extent(Length::px(CHEVRON)))
+        button(icon(chevron(folded)).extent(Length::px(CHEVRON)))
             .icon_only()
             .ghost()
             .small()
