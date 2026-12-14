@@ -12,8 +12,8 @@ use rikka_ui::{Element, Event as UiEvent, Rendering, State, Styled, TypedUi};
 use rikka_web::{
     ChosenWith, DownloadState, DropdownItem, Event, InjectAt, Load, MessageHandler, PageState,
     Popup, Preferences, Prompt, Restyler, Runtime, RuntimeBuilder, RuntimeEvent, Session,
-    SessionSettings, SystemAppearance, SystemColors, UserContent, UserScript, UserStyle, World,
-    web_view,
+    SessionSettings, SnapshotRegion, SystemAppearance, SystemColors, UserContent, UserScript,
+    UserStyle, World, web_view,
 };
 use serde_json::json;
 
@@ -268,6 +268,32 @@ fn light_system_colors_leave_dark_pages_alone() {
         ),
     );
     assert_ne!(computed(&session, PROBE_BACKGROUND), "rgb(240, 224, 208)");
+}
+
+const TALL_LIGHT_PAGE: &str = "<meta name=color-scheme content=light><body style='margin: 0; height: 4000px; background: white'>";
+const THUMB_FROM_RIGHT: u32 = 6;
+const THUMB_FROM_TOP: u32 = 20;
+const PAGE_WHITE_MARGIN: u8 = 230;
+
+#[test]
+fn unthemed_scrollbar_thumb_stands_out_from_a_white_page() {
+    let preferences = Preferences::new().set("ui.useOverlayScrollbars", 0);
+    let settings = SessionSettings::new().size(400, 300);
+    let (_runtime, session, mut events) = opened_with(preferences, settings);
+    loaded(&session, &mut events, Load::html(TALL_LIGHT_PAGE));
+
+    let snapshot = block_on(session.snapshot(SnapshotRegion::Visible, Some(1.0)))
+        .expect("the page draws a snapshot");
+    let mut pixels = Vec::new();
+    let (width, _) = rikka_png::Decoder::new()
+        .rgba8(&snapshot.png, &rikka_png::Limits::UNLIMITED, &mut pixels)
+        .expect("the snapshot is a PNG");
+    let at = ((THUMB_FROM_TOP * width + width - THUMB_FROM_RIGHT) * 4) as usize;
+    let thumb = &pixels[at..at + 3];
+    assert!(
+        thumb.iter().all(|&channel| channel < PAGE_WHITE_MARGIN),
+        "the thumb blends into the page: {thumb:?}"
+    );
 }
 
 const RESTYLER: &str = r#"(host => {
