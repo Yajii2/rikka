@@ -7,11 +7,6 @@ use rikka_ui::{
 
 use crate::latch::Latch;
 
-const HOVER: f32 = 0.08;
-const DOWN: f32 = 0.32;
-const LATCHED: f32 = 0.28;
-const CONTROL: f32 = 0.10;
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Tone {
     Typing,
@@ -69,17 +64,14 @@ impl Keycap {
         if self.latch == Latch::Locked {
             return palette.accent;
         }
-        let face = match self.tone {
-            Tone::Typing => palette.surface_variant,
-            Tone::Control => palette.surface_variant.mix(palette.text, CONTROL),
-        };
-        let resting = match self.latch {
-            Latch::Once => face.mix(palette.accent, LATCHED),
-            _ => face,
+        let resting = match (self.latch, self.tone) {
+            (Latch::Once, _) => palette.selection,
+            (_, Tone::Typing) => palette.surface_variant,
+            (_, Tone::Control) => palette.surface,
         };
         match (down, hovered) {
-            (true, _) => resting.mix(palette.accent, DOWN),
-            (false, true) => resting.mix(palette.text, HOVER),
+            (true, _) => theme.pressed(resting),
+            (false, true) => theme.hovered(resting),
             (false, false) => resting,
         }
     }
@@ -88,6 +80,7 @@ impl Keycap {
         let palette = theme.palette();
         match self.latch {
             Latch::Locked => palette.on_accent,
+            Latch::Once => palette.on_selection,
             _ => palette.text,
         }
     }

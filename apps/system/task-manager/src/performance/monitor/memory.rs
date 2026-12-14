@@ -7,8 +7,6 @@ use crate::format;
 use crate::performance::pane::{self, Plot};
 use crate::performance::readout;
 
-const COLOUR: Color = Color::rgb(0.47, 0.35, 0.75);
-
 pub(crate) struct Memory<'a> {
     data: MonitorData<'a>,
 }
@@ -20,8 +18,8 @@ impl<'a> Memory<'a> {
 }
 
 impl Monitor for Memory<'_> {
-    fn colour(&self) -> Color {
-        COLOUR
+    fn hue(&self) -> Hue {
+        Hue::Purple
     }
 
     fn title(&self) -> String {
@@ -61,7 +59,7 @@ impl Monitor for Memory<'_> {
                     samples: self.data.primary(),
                     second: None,
                     scale: self.scale(),
-                    colour: COLOUR,
+                    colour: self.colour(),
                     ceiling: format_bytes(memory.total),
                     caption: tr!("tasks.memory.graph"),
                 },
@@ -69,8 +67,8 @@ impl Monitor for Memory<'_> {
             );
             text(tr!("tasks.memory.composition")).caption().muted();
             readout::composition(&[
-                (memory.used as f32, COLOUR),
-                (cached as f32, COLOUR.with_alpha(0.45)),
+                (memory.used as f32, self.colour()),
+                (cached as f32, self.colour().with_alpha(0.45)),
                 (free as f32, palette().surface_variant),
             ]);
             pane::footer(

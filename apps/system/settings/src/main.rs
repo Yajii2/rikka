@@ -62,6 +62,7 @@ fn main() -> rikka_app::Result<()> {
                 .min_size(720.0, 480.0)
                 .on_start(Settings::start)
                 .on_open(Settings::opened_with)
+                .on_close_request(Settings::close_requested)
                 .on_command(Command::Back, Settings::back)
                 .on_command(Command::Forward, Settings::forward),
         )

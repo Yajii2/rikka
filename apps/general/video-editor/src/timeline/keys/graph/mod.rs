@@ -18,18 +18,19 @@ const SAMPLES: i64 = 240;
 const MARGIN: f64 = 0.06;
 const NUDGE: f64 = 1e-4;
 
+const CHANNELS: [Hue; 8] = [
+    Hue::Red,
+    Hue::Green,
+    Hue::Blue,
+    Hue::Yellow,
+    Hue::Magenta,
+    Hue::Cyan,
+    Hue::Orange,
+    Hue::Purple,
+];
+
 pub(crate) fn hue(index: usize) -> Color {
-    let palette = palette();
-    let hues = [
-        palette.accent,
-        palette.warning,
-        palette.success,
-        palette.danger,
-        palette.accent.mix(palette.success, 0.5),
-        palette.warning.mix(palette.danger, 0.5),
-        palette.accent.mix(palette.danger, 0.5),
-    ];
-    hues[index % hues.len()]
+    theme().hue(CHANNELS[index % CHANNELS.len()])
 }
 
 #[derive(Clone, Debug, PartialEq)]

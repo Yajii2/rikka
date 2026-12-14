@@ -4,7 +4,7 @@ pub use crate::{
 
 pub use rikka_i18n::{args, tr};
 
-pub use rikka_theme::{Corner, Palette, Theme};
+pub use rikka_theme::{Corner, Hue, Palette, Theme};
 
 pub use rikka_types::{
     CancelToken, Color, CornerRadii, CursorShape, Flow, Key, Modifiers, Overwrite, Point,

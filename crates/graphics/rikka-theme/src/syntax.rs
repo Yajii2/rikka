@@ -1,6 +1,8 @@
 use rikka_types::Color;
 
-use crate::ansi::{Hues, Ink};
+use crate::ansi::Ink;
+use crate::hues::Hues;
+use crate::overrides::{ColorKey, Overrides};
 use crate::tone;
 use crate::variant::Variant;
 
@@ -11,7 +13,7 @@ const DARK_COMMENT: std::ops::RangeInclusive<f32> = 36.0..=52.0;
 const LIGHT_COMMENT: std::ops::RangeInclusive<f32> = 52.0..=66.0;
 const ERROR_CHROMA: f64 = 1.35;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Token {
     Comment,
     Keyword,
@@ -58,6 +60,32 @@ impl Token {
     }
 }
 
+impl ColorKey for Token {
+    const ALL: &'static [Token] = &Token::ALL;
+
+    fn slug(self) -> &'static str {
+        match self {
+            Token::Comment => "comment",
+            Token::Keyword => "keyword",
+            Token::Operator => "operator",
+            Token::Punctuation => "punctuation",
+            Token::String => "string",
+            Token::Escape => "escape",
+            Token::Number => "number",
+            Token::Constant => "constant",
+            Token::Function => "function",
+            Token::Type => "type",
+            Token::Variable => "variable",
+            Token::Property => "property",
+            Token::Parameter => "parameter",
+            Token::Attribute => "attribute",
+            Token::Tag => "tag",
+            Token::Namespace => "namespace",
+            Token::Error => "error",
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Syntax {
     colors: [Color; Token::ALL.len()],
@@ -67,6 +95,12 @@ impl Syntax {
     #[must_use]
     pub fn color(&self, token: Token) -> Color {
         self.colors[token.slot()]
+    }
+
+    pub(crate) fn apply(&mut self, declared: &Overrides<Token>) {
+        for (token, color) in declared.iter() {
+            self.colors[token.slot()] = color;
+        }
     }
 
     pub(crate) fn derive(hues: &Hues, ink: &Ink, variant: Variant) -> Syntax {

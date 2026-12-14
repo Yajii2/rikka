@@ -5,8 +5,6 @@ use rikka_app::prelude::*;
 const CEILING_DB: f32 = 6.0;
 const HOT_DB: f32 = -6.0;
 const RADIUS: f32 = 2.0;
-const HOT: Color = Color::rgb(0.95, 0.75, 0.25);
-const CLIPPED: Color = Color::rgb(0.95, 0.3, 0.3);
 
 pub(crate) struct Meter {
     transport: Transport,
@@ -46,8 +44,8 @@ impl Widget for Meter {
         let height = bounds.height() * share(decibels);
         if height > 0.0 {
             let colour = match decibels {
-                at if at >= 0.0 => CLIPPED,
-                at if at >= HOT_DB => HOT,
+                at if at >= 0.0 => palette.danger,
+                at if at >= HOT_DB => palette.warning,
                 _ => palette.success,
             };
             ctx.draw_quad(

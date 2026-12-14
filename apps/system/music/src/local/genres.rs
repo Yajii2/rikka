@@ -50,7 +50,7 @@ fn genre_row(genre: &Genre) -> Element {
         row! {
             container(icon(MaterialSymbol::SELL).extent(Length::px(20.0)).color(palette().accent))
                 .center()
-                .background(palette().accent.with_alpha(0.12))
+                .background(palette().selection)
                 .radius(Corner::Item)
                 .size(Length::px(40.0), Length::px(40.0));
             column! {

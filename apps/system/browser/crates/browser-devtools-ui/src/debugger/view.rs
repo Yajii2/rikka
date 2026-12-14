@@ -664,7 +664,7 @@ fn sidebar(panel: &DebuggerPanel) -> Element {
             )
             .padding(Inset::xy(Space::TIGHT, 2.0))
             .background(match chosen {
-                true => palette().selection.with_alpha(0.3),
+                true => palette().selection,
                 false => Color::rgba(0.0, 0.0, 0.0, 0.0),
             })
             .on_press(move |toolbox: &mut Toolbox| {

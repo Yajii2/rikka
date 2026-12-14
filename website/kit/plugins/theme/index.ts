@@ -1,18 +1,14 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import type { Plugin } from "vite";
-import { readPalette, ROLES, type Palette } from "./palette";
+import { parseCatalog, ROLES, type Palette } from "./palette";
 
 const MODULE = "virtual:rikka-theme";
 const STYLESHEET = "virtual:rikka-theme.css";
 const NAMED = "virtual:rikka-palette/";
 const CATALOG = "virtual:rikka-catalog";
 
-const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const THEME_FILE = ".toml";
-
 export interface ThemeSources {
-  readonly directory: string;
+  readonly palettes: string;
   readonly light: string;
   readonly dark: string;
 }
@@ -22,20 +18,21 @@ export interface Palettes {
   readonly dark: Palette;
 }
 
-function themePath(directory: string, slug: string): string {
-  if (!SLUG.test(slug)) {
-    throw new Error(`rikka-theme: ${JSON.stringify(slug)} is not a theme slug`);
+function catalog(sources: ThemeSources): Palette[] {
+  return parseCatalog(readFileSync(sources.palettes, "utf8"));
+}
+
+function named(palettes: readonly Palette[], slug: string): Palette {
+  const palette = palettes.find((palette) => palette.slug === slug);
+  if (palette === undefined) {
+    throw new Error(`rikka-theme: no built-in theme ${JSON.stringify(slug)}`);
   }
-  return join(directory, `${slug}.toml`);
+  return palette;
 }
 
-function readTheme(directory: string, slug: string): Palette {
-  return readPalette(readFileSync(themePath(directory, slug), "utf8"), slug);
-}
-
-export function readPalettes(sources: ThemeSources): Palettes {
-  const light = readTheme(sources.directory, sources.light);
-  const dark = readTheme(sources.directory, sources.dark);
+function house(sources: ThemeSources, palettes: readonly Palette[]): Palettes {
+  const light = named(palettes, sources.light);
+  const dark = named(palettes, sources.dark);
   if (light.variant !== "light" || dark.variant !== "dark") {
     throw new Error(
       `rikka-theme: ${light.slug} must be light and ${dark.slug} dark`,
@@ -44,13 +41,8 @@ export function readPalettes(sources: ThemeSources): Palettes {
   return { light, dark };
 }
 
-function catalogSlugs(sources: ThemeSources): string[] {
-  const installed = readdirSync(sources.directory)
-    .filter((file) => file.endsWith(THEME_FILE))
-    .map((file) => file.slice(0, -THEME_FILE.length))
-    .filter((slug) => slug !== sources.dark && slug !== sources.light)
-    .sort();
-  return [sources.dark, sources.light, ...installed];
+export function readPalettes(sources: ThemeSources): Palettes {
+  return house(sources, catalog(sources));
 }
 
 export function rikkaTheme(sources: ThemeSources): Plugin {
@@ -69,25 +61,24 @@ export function rikkaTheme(sources: ThemeSources): Plugin {
         return undefined;
       }
       const module = id.slice(1);
+      if (
+        module !== MODULE &&
+        module !== STYLESHEET &&
+        module !== CATALOG &&
+        !module.startsWith(NAMED)
+      ) {
+        return undefined;
+      }
+      this.addWatchFile(sources.palettes);
+      const palettes = catalog(sources);
       if (module === CATALOG) {
-        this.addWatchFile(sources.directory);
-        const palettes = catalogSlugs(sources).map((slug) => {
-          this.addWatchFile(themePath(sources.directory, slug));
-          return readTheme(sources.directory, slug);
-        });
         return `export const palettes = ${JSON.stringify(palettes)};\n`;
       }
       if (module.startsWith(NAMED)) {
-        const slug = module.slice(NAMED.length);
-        this.addWatchFile(themePath(sources.directory, slug));
-        return `export default ${JSON.stringify(readTheme(sources.directory, slug))};\n`;
+        const palette = named(palettes, module.slice(NAMED.length));
+        return `export default ${JSON.stringify(palette)};\n`;
       }
-      if (module !== MODULE && module !== STYLESHEET) {
-        return undefined;
-      }
-      this.addWatchFile(themePath(sources.directory, sources.light));
-      this.addWatchFile(themePath(sources.directory, sources.dark));
-      const { light, dark } = readPalettes(sources);
+      const { light, dark } = house(sources, palettes);
       return module === MODULE
         ? `export const light = ${JSON.stringify(light)};\nexport const dark = ${JSON.stringify(dark)};\n`
         : stylesheet(light, dark);
@@ -96,12 +87,12 @@ export function rikkaTheme(sources: ThemeSources): Plugin {
 }
 
 function stylesheet(light: Palette, dark: Palette): string {
-  const declarations = ROLES.map(
-    (role) =>
-      `  --${role}: light-dark(${light.colors[role]}, ${dark.colors[role]});`,
-  );
-  declarations.push(
-    `  --on-accent: light-dark(${light.onAccent}, ${dark.onAccent});`,
-  );
+  const variable = (name: string, pick: (palette: Palette) => string) =>
+    `  --${name}: light-dark(${pick(light)}, ${pick(dark)});`;
+  const declarations = [
+    ...ROLES.map((role) => variable(role, (palette) => palette.colors[role])),
+    variable("on-accent", (palette) => palette.toolkit.onAccent),
+    variable("surface-variant", (palette) => palette.toolkit.surfaceVariant),
+  ];
   return `:root {\n${declarations.join("\n")}\n}\n`;
 }

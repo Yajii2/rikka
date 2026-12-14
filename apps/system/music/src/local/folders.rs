@@ -142,7 +142,7 @@ fn entry(symbol: MaterialSymbol, title: String, under: String, trailing: String)
         row! {
             container(icon(symbol).extent(Length::px(22.0)).color(palette().accent))
                 .center()
-                .background(palette().accent.with_alpha(0.12))
+                .background(palette().selection)
                 .radius(Corner::Item)
                 .size(Length::px(BADGE), Length::px(BADGE));
             column! {

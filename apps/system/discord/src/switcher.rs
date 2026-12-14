@@ -242,7 +242,7 @@ fn result(hit: &SwitcherHit, chosen: bool) -> Element {
     )
     .padding(Inset::xy(Space::SNUG, Space::NONE))
     .background(match chosen {
-        true => palette().accent.with_alpha(0.16),
+        true => palette().selection,
         false => Color::TRANSPARENT,
     })
     .radius(Corner::Item)

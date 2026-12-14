@@ -73,7 +73,7 @@ pub(crate) fn switcher(shell: &Shell) -> Element {
             .size(Length::px(SWITCH), Length::px(SWITCH))
             .radius(SWITCH / 2.0)
             .background(match chosen {
-                true => palette().text.with_alpha(0.12),
+                true => palette().selection,
                 false => Color::TRANSPARENT,
             })
             .on_press(move |shell: &mut Shell| shell.switch_space(id))

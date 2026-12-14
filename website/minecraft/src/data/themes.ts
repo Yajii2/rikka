@@ -1,7 +1,6 @@
 import { palettes } from "virtual:rikka-catalog";
 import { dark, light } from "virtual:rikka-theme";
-import type { Palette } from "@kit/plugins/theme/palette";
-import { toolkitColors, type ToolkitColors } from "@kit/plugins/theme/toolkit";
+import type { Palette, ToolkitColors } from "@kit/plugins/theme/palette";
 import type { Variant } from "@kit/plugins/theme/variant";
 import { menuText } from "./client";
 import { themeAccentEnd } from "./hud";
@@ -20,7 +19,7 @@ export interface MenuTheme {
 }
 
 function clientColors(palette: Palette): ClientColors {
-  const colors = toolkitColors(palette);
+  const colors = palette.toolkit;
   return { ...colors, accentEnd: themeAccentEnd(colors.accent) };
 }
 

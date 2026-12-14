@@ -1,7 +1,10 @@
 use rikka_types::Color;
 
-use crate::ansi::{Ansi, Hues, Ink};
+use crate::ansi::{Ansi, Ink};
 use crate::builtin::{self, builtin_theme};
+use crate::colors::Role;
+use crate::editor::EditorColors;
+use crate::hues::{Hue, Hues};
 use crate::palette::Palette;
 use crate::spec::ThemeSpec;
 use crate::surfaces::Surfaces;
@@ -19,8 +22,10 @@ pub struct Theme {
     opaque_palette: Palette,
     palette: Palette,
     translucency: Translucency,
+    hues: Hues,
     ansi: Ansi,
     syntax: Syntax,
+    editor: EditorColors,
     variant: Variant,
     typography: Typography,
 }
@@ -31,48 +36,46 @@ impl Theme {
     pub const DARK_SLUG: &'static str = builtin::DARK_SLUG;
 
     pub fn from_spec(spec: &ThemeSpec) -> Self {
-        let c = &spec.colors;
         let variant = spec.variant;
-        let surfaces = Surfaces::derive(c.base, c.surface, c.overlay, variant);
-        let selection = surfaces.selection(c.accent);
+        let resolved = spec.colors.resolve(variant);
+        let c = |role: Role| resolved.get(role);
+        let surfaces = Surfaces::derive(c(Role::Base), c(Role::Surface), c(Role::Overlay), variant);
+        let selection = surfaces.selection(c(Role::Accent));
         let translucency = Translucency::new(spec.opacity).with_lens(spec.lens);
-        let hues = Hues {
-            red: c.red,
-            orange: c.orange,
-            green: c.green,
-            yellow: c.yellow,
-            blue: c.blue,
-            magenta: c.magenta,
-            purple: c.purple,
-            cyan: c.cyan,
-        };
+        let hues = Hues::from_fn(|hue| c(hue.into()));
         let ink = Ink {
             background: surfaces.background,
-            text: c.text,
-            subtext: c.subtext,
-            muted: c.muted,
-            cursor: c.cursor,
+            text: c(Role::Text),
+            subtext: c(Role::Subtext),
+            muted: c(Role::Muted),
+            cursor: c(Role::Cursor),
+            selection,
         };
+        let on = |fill: Color| contrasting_text(fill, c(Role::Base), c(Role::Text));
         let opaque_palette = Palette {
             background: surfaces.background,
             surface: surfaces.surface,
             surface_variant: surfaces.surface_variant,
-            text: c.text,
-            text_muted: c.muted,
-            accent: c.accent,
-            on_accent: contrasting_text(c.accent, c.crust, c.text),
+            text: c(Role::Text),
+            text_muted: c(Role::Muted),
+            accent: c(Role::Accent),
+            on_accent: on(c(Role::Accent)),
             selection,
-            on_selection: contrasting_text(selection, c.crust, c.text),
-            danger: c.error,
-            on_danger: contrasting_text(c.error, c.crust, c.text),
-            warning: c.warning,
-            on_warning: contrasting_text(c.warning, c.crust, c.text),
-            success: c.success,
-            on_success: contrasting_text(c.success, c.crust, c.text),
-            outline: c.border,
+            on_selection: on(selection),
+            danger: c(Role::Error),
+            on_danger: on(c(Role::Error)),
+            warning: c(Role::Warning),
+            on_warning: on(c(Role::Warning)),
+            success: c(Role::Success),
+            on_success: on(c(Role::Success)),
+            outline: c(Role::Border),
             overlay: overlay(variant),
         };
-        Self::assemble(opaque_palette, translucency, &hues, &ink, variant)
+        let mut theme = Self::assemble(opaque_palette, translucency, &hues, &ink, variant);
+        theme.ansi.apply(&spec.terminal);
+        theme.syntax.apply(&spec.syntax);
+        theme.editor.apply(&spec.editor);
+        theme
     }
 
     pub(crate) fn assemble(
@@ -86,8 +89,10 @@ impl Theme {
             opaque_palette,
             palette: translucency.derive(opaque_palette),
             translucency,
+            hues: *hues,
             ansi: Ansi::derive(hues, ink, variant),
             syntax: Syntax::derive(hues, ink, variant),
+            editor: EditorColors::derive(&opaque_palette),
             variant,
             typography: Typography::default(),
         }
@@ -124,6 +129,15 @@ impl Theme {
         self.syntax
     }
 
+    pub fn editor(&self) -> EditorColors {
+        self.editor
+    }
+
+    #[must_use]
+    pub fn hue(&self, hue: Hue) -> Color {
+        self.hues.get(hue)
+    }
+
     pub fn translucency(&self) -> Translucency {
         self.translucency
     }
@@ -139,6 +153,7 @@ impl Theme {
     pub fn with_accent(mut self, accent: Color) -> Self {
         self.opaque_palette.on_accent = self.foreground_on(accent);
         self.opaque_palette.accent = accent;
+        let was = self.opaque_palette.selection;
         self.opaque_palette.selection = Surfaces::derive(
             self.opaque_palette.background,
             self.opaque_palette.surface,
@@ -146,7 +161,10 @@ impl Theme {
             self.variant,
         )
         .selection(accent);
-        self.opaque_palette.on_selection = self.foreground_on(self.opaque_palette.selection);
+        let now = self.opaque_palette.selection;
+        self.opaque_palette.on_selection = self.foreground_on(now);
+        self.editor.follow_selection(was, now);
+        self.ansi.follow_selection(was, now);
         self.update_palette()
     }
 

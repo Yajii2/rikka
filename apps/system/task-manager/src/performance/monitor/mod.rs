@@ -20,7 +20,11 @@ pub(crate) use network::Network;
 const RATE_FLOOR: f32 = 1_000_000.0;
 
 pub(crate) trait Monitor {
-    fn colour(&self) -> Color;
+    fn hue(&self) -> Hue;
+
+    fn colour(&self) -> Color {
+        theme().hue(self.hue())
+    }
 
     fn title(&self) -> String;
 

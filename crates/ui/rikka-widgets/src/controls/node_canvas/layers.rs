@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use rikka_types::{Color, Point, Rect};
-use rikka_ui::{Behavior, Layout, Length, PaintCtx, Quad, TextRun, Widget, palette};
+use rikka_ui::{Behavior, Layout, Length, PaintCtx, Quad, TextRun, Widget, palette, theme};
 
 use crate::controls::node_canvas::geometry::{FRAME_TITLE, GRIP, Geometry, link_curve};
 use crate::controls::node_canvas::model::{CanvasFrame, CanvasLink, FrameArea, NodeGraph};
@@ -75,7 +75,8 @@ impl Widget for Wires {
     }
 
     fn paint(&self, _state: &mut (), ctx: &mut PaintCtx<'_>) {
-        let palette = palette();
+        let theme = theme();
+        let palette = theme.palette();
         let shift = ctx.bounds().origin - self.area.origin;
         let mut placed = Vec::new();
         for (link, points) in self.geometry.link_points() {
@@ -89,7 +90,7 @@ impl Widget for Wires {
                 .iter()
                 .find(|node| node.key == link.from.node)
                 .and_then(|node| node.outputs.get(link.from.index))
-                .map_or(palette.text_muted, |port| port.color);
+                .map_or(palette.text_muted, |port| port.color.resolve(&theme));
             placed.clear();
             placed.extend(points.iter().map(|point| *point * self.zoom + shift));
             match lit {
@@ -239,7 +240,7 @@ impl Widget for Frame {
         let palette = palette();
         let bounds = ctx.bounds();
         let zoom = self.zoom;
-        let color = self.frame.color;
+        let color = self.frame.color.resolve(&theme());
         let border = match self.selected {
             true => palette.accent,
             false => color.scale_alpha(0.6),

@@ -8,50 +8,52 @@ use rikka_shader_graph::{
     Ports, Report, Scope, SocketValue, ValueType,
 };
 use rikka_types::{Color, Point, Size};
+use rikka_ui::Hue;
 use rikka_widgets::node_canvas::{
     CanvasFrame, CanvasLink, CanvasNode, CanvasPort, FrameKey, NodeGraph, NodeKey, PortAddr,
-    PortSide,
+    PortSide, Tint,
 };
 
 const COMMENT_KEYS: u64 = 1 << 32;
 
-pub fn port_color(ty: Option<ValueType>) -> Color {
-    match ty {
-        Some(ValueType::Float) => Color::rgb(0.62, 0.64, 0.7),
-        Some(ValueType::Float2) => Color::rgb(0.4, 0.78, 0.5),
-        Some(ValueType::Float3) => Color::rgb(0.95, 0.78, 0.3),
-        Some(ValueType::Float4) => Color::rgb(0.82, 0.48, 0.9),
-        Some(ValueType::Texture) => Color::rgb(0.95, 0.52, 0.3),
-        Some(ValueType::Shader) => Color::rgb(0.35, 0.8, 0.45),
-        Some(ValueType::Image) => Color::rgb(0.95, 0.62, 0.62),
-        Some(ValueType::Record(_)) => Color::rgb(0.45, 0.75, 0.9),
-        None => Color::rgb(0.45, 0.6, 0.85),
-    }
+pub fn port_color(ty: Option<ValueType>) -> Tint {
+    let hue = match ty {
+        Some(ValueType::Float) | None => return Tint::Neutral,
+        Some(ValueType::Float2) => Hue::Blue,
+        Some(ValueType::Float3) => Hue::Yellow,
+        Some(ValueType::Float4) => Hue::Purple,
+        Some(ValueType::Texture) => Hue::Orange,
+        Some(ValueType::Shader) => Hue::Green,
+        Some(ValueType::Image) => Hue::Magenta,
+        Some(ValueType::Record(_)) => Hue::Cyan,
+    };
+    Tint::Hue(hue)
 }
 
-pub fn category_color(category: Category) -> Color {
-    match category {
-        Category::Math | Category::Trigonometry | Category::Interpolation => {
-            Color::rgb(0.36, 0.45, 0.62)
-        }
-        Category::Vector | Category::Uv => Color::rgb(0.3, 0.55, 0.5),
-        Category::Noise => Color::rgb(0.5, 0.42, 0.62),
-        Category::Surface | Category::Lighting => Color::rgb(0.72, 0.55, 0.25),
-        Category::Color | Category::Ramp => Color::rgb(0.7, 0.4, 0.45),
-        Category::Texture => Color::rgb(0.78, 0.45, 0.22),
-        Category::Shader | Category::Toon => Color::rgb(0.3, 0.62, 0.38),
-        Category::Layer | Category::Filter | Category::Lens | Category::Stylize => {
-            Color::rgb(0.3, 0.5, 0.75)
-        }
-        Category::Environment | Category::Light | Category::Render | Category::Stage => {
-            Color::rgb(0.62, 0.52, 0.3)
-        }
-        Category::Input => Color::rgb(0.35, 0.58, 0.35),
-        Category::Parameter => Color::rgb(0.6, 0.35, 0.65),
-        Category::Constant => Color::rgb(0.45, 0.45, 0.5),
-        Category::Function => Color::rgb(0.55, 0.5, 0.3),
-        Category::Output => Color::rgb(0.75, 0.3, 0.3),
-    }
+pub fn category_color(category: Category) -> Tint {
+    let hue = match category {
+        Category::Constant => return Tint::Neutral,
+        Category::Math
+        | Category::Trigonometry
+        | Category::Interpolation
+        | Category::Layer
+        | Category::Filter
+        | Category::Lens
+        | Category::Stylize => Hue::Blue,
+        Category::Vector | Category::Uv => Hue::Cyan,
+        Category::Noise | Category::Parameter => Hue::Purple,
+        Category::Surface
+        | Category::Lighting
+        | Category::Environment
+        | Category::Light
+        | Category::Render
+        | Category::Stage => Hue::Yellow,
+        Category::Color | Category::Ramp => Hue::Magenta,
+        Category::Texture | Category::Function => Hue::Orange,
+        Category::Shader | Category::Toon | Category::Input => Hue::Green,
+        Category::Output => Hue::Red,
+    };
+    Tint::Hue(hue)
 }
 
 pub fn node_key(id: NodeId) -> NodeKey {
@@ -290,7 +292,7 @@ pub fn node_graph(
                 group.nodes.iter().map(|node| node_key(*node)).collect(),
             );
             match group.color {
-                Some([r, g, b, a]) => frame.color(Color::rgba(r, g, b, a)),
+                Some([r, g, b, a]) => frame.color(Tint::Exact(Color::rgba(r, g, b, a))),
                 None => frame,
             }
         })

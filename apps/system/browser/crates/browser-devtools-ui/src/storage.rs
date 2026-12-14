@@ -705,7 +705,7 @@ fn store_table(panel: &StoragePanel) -> Element {
             .collect();
         let line = container(table::cells(&specs, contents))
             .background(match selected_row == Some(index) {
-                true => palette().selection.with_alpha(0.3),
+                true => palette().selection,
                 false => Color::rgba(0.0, 0.0, 0.0, 0.0),
             })
             .fill_width();

@@ -1,5 +1,9 @@
 use rikka_types::Color;
 
+use crate::hues::Hues;
+use crate::overrides::Overrides;
+use crate::terminal::TerminalColor;
+use crate::theme::preferred_text;
 use crate::tone;
 use crate::variant::Variant;
 
@@ -30,16 +34,9 @@ pub struct Ansi {
     pub foreground: Color,
     pub background: Color,
     pub cursor: Color,
-}
-pub(crate) struct Hues {
-    pub(crate) red: Color,
-    pub(crate) orange: Color,
-    pub(crate) green: Color,
-    pub(crate) yellow: Color,
-    pub(crate) blue: Color,
-    pub(crate) magenta: Color,
-    pub(crate) purple: Color,
-    pub(crate) cyan: Color,
+    pub cursor_text: Color,
+    pub selection_background: Color,
+    pub selection_foreground: Color,
 }
 
 pub(crate) struct Ink {
@@ -48,9 +45,50 @@ pub(crate) struct Ink {
     pub(crate) subtext: Color,
     pub(crate) muted: Color,
     pub(crate) cursor: Color,
+    pub(crate) selection: Color,
 }
 
 impl Ansi {
+    #[must_use]
+    pub fn color(&self, color: TerminalColor) -> Color {
+        match color {
+            TerminalColor::Foreground => self.foreground,
+            TerminalColor::Background => self.background,
+            TerminalColor::Cursor => self.cursor,
+            TerminalColor::CursorText => self.cursor_text,
+            TerminalColor::SelectionBackground => self.selection_background,
+            TerminalColor::SelectionForeground => self.selection_foreground,
+            ansi => ansi
+                .ansi_index()
+                .map_or(self.foreground, |index| self.colors[index]),
+        }
+    }
+
+    pub(crate) fn follow_selection(&mut self, was: Color, now: Color) {
+        if self.selection_background == was {
+            self.selection_background = now;
+            self.selection_foreground = preferred_text(now, self.foreground, self.background);
+        }
+    }
+
+    pub(crate) fn apply(&mut self, declared: &Overrides<TerminalColor>) {
+        for (color, value) in declared.iter() {
+            match color {
+                TerminalColor::Foreground => self.foreground = value,
+                TerminalColor::Background => self.background = value,
+                TerminalColor::Cursor => self.cursor = value,
+                TerminalColor::CursorText => self.cursor_text = value,
+                TerminalColor::SelectionBackground => self.selection_background = value,
+                TerminalColor::SelectionForeground => self.selection_foreground = value,
+                ansi => {
+                    if let Some(index) = ansi.ansi_index() {
+                        self.colors[index] = value;
+                    }
+                }
+            }
+        }
+    }
+
     #[must_use]
     pub fn red(&self) -> Color {
         self.colors[RED]
@@ -116,6 +154,9 @@ impl Ansi {
             foreground: ink.text,
             background: ink.background,
             cursor: ink.cursor,
+            cursor_text: ink.background,
+            selection_background: ink.selection,
+            selection_foreground: preferred_text(ink.selection, ink.text, ink.background),
         }
     }
 }

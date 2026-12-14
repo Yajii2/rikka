@@ -219,7 +219,7 @@ impl Widget for Cell {
 }
 fn looks(entry: &Entry, palette: &Palette) -> (MaterialSymbol, Color) {
     if entry.folder {
-        return (MaterialSymbol::FOLDER, Color::rgb(0.98, 0.78, 0.36));
+        return (MaterialSymbol::FOLDER, theme().hue(Hue::Yellow));
     }
 
     match Format::from_path(&entry.name).map(Format::kind) {
@@ -229,7 +229,7 @@ fn looks(entry: &Entry, palette: &Palette) -> (MaterialSymbol, Color) {
         None => match entry.suffix().unwrap_or_default().to_lowercase().as_str() {
             "pdf" => (MaterialSymbol::PICTURE_AS_PDF, palette.text_muted),
             "zip" | "gz" | "xz" | "zst" | "7z" | "tar" | "bz2" | "rar" => {
-                (MaterialSymbol::FOLDER_ZIP, Color::rgb(0.85, 0.71, 0.42))
+                (MaterialSymbol::FOLDER_ZIP, theme().hue(Hue::Orange))
             }
             "txt" | "md" | "log" => (MaterialSymbol::DRAFT, palette.text_muted),
             _ => (MaterialSymbol::DESCRIPTION, palette.text_muted),

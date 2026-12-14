@@ -12,6 +12,23 @@ pub enum Error {
         source: std::io::Error,
     },
 
+    #[error("failed to write theme file `{path}`")]
+    WriteFile {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+
+    #[error("failed to remove theme file `{path}`")]
+    RemoveFile {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+
+    #[error("`{0}` is not a theme file of this user")]
+    NotUserTheme(PathBuf),
+
     #[error("failed to read themes directory `{path}`")]
     ReadDir {
         path: PathBuf,

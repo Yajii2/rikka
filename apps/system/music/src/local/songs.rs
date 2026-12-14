@@ -272,7 +272,7 @@ fn line(
     .align_y(Align::Center)
     .radius(Corner::Item)
     .background(match now {
-        true => palette().accent.with_alpha(0.08),
+        true => palette().selection,
         false => Color::TRANSPARENT,
     })
     .fill();

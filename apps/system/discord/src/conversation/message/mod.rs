@@ -285,9 +285,9 @@ pub(crate) fn view(chat: &Chat, props: &Props) -> Element {
             ));
         }
         let tint = match () {
-            _ if flashed => palette().accent.with_alpha(0.14),
+            _ if flashed => palette().selection,
             _ if mentioned => palette().warning.with_alpha(0.10),
-            _ if hovered => palette().text.with_alpha(0.035),
+            _ if hovered => theme().hover_layer(),
             _ => Color::TRANSPARENT,
         };
         let opacity = match delivered || failed.is_some() {

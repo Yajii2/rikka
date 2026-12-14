@@ -40,6 +40,11 @@ impl Paths {
     }
 
     #[must_use]
+    pub fn user_themes(&self) -> PathBuf {
+        self.data.join(THEMES)
+    }
+
+    #[must_use]
     pub fn config_dir(&self) -> &Path {
         &self.config
     }

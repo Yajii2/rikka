@@ -43,16 +43,9 @@ const BAR_RADIUS: f32 = 4.0;
 const GRIP: f32 = 2.0;
 const DROP: f32 = 10.0;
 const CACHED: f32 = 0.75;
-const PICKED: Color = Color::rgb(1.0, 0.25, 0.25);
 const HOLLOW: f32 = 1.5;
 const SHIFTED: f32 = 0.45;
 const LABEL_ROOM: f32 = 56.0;
-const SMOOTH: Color = Color::rgb(0.3, 0.6, 1.0);
-const EASE: Color = Color::rgb(0.35, 0.8, 0.45);
-const HIT: Color = Color::rgb(1.0, 0.6, 0.15);
-const LINEAR: Color = Color::rgb(0.65, 0.65, 0.7);
-const STEP: Color = Color::rgb(0.75, 0.45, 1.0);
-const SETTLE: Color = Color::rgb(0.2, 0.8, 0.8);
 const LEADING_INSET: f32 = 0.12;
 const SELECTION: f32 = 0.55;
 const ARRIVING: f32 = 0.4;
@@ -441,11 +434,9 @@ fn rows(
                             holds(ctx, geometry, band, row, board.hold, moving);
                             return;
                         }
-                        Row::Group(index) => (
-                            &board.sheet.groups()[index],
-                            GROUP_KEY,
-                            palette.text.mix(palette.accent, 0.35),
-                        ),
+                        Row::Group(index) => {
+                            (&board.sheet.groups()[index], GROUP_KEY, palette.text)
+                        }
                         Row::Track(group, _) => (&board.sheet.groups()[group], KEY, palette.accent),
                     };
                     let tint = match layout::is_muted(group) {
@@ -636,6 +627,8 @@ impl Strip<'_> {
         let keys = self.keys;
         let start = keys.partition_point(|key| (*key as f32) < from - 1.0);
         let middle = self.band.center().y;
+        let theme = theme();
+        let picked_tint = theme.hue(Hue::Red);
         let mut last = f32::NEG_INFINITY;
         for (at, key) in keys.iter().enumerate().skip(start) {
             let glyph = KeyGlyph::whole(shape(self.tags.get(at).copied()));
@@ -649,8 +642,11 @@ impl Strip<'_> {
             }
             last = x;
             let tint = match chosen {
-                true => PICKED,
-                false => self.tags.get(at).copied().map_or(self.tint, tinted),
+                true => picked_tint,
+                false => self
+                    .tags
+                    .get(at)
+                    .map_or(self.tint, |tag| tinted(*tag, &theme)),
             };
             let arrival = self
                 .lane
@@ -669,7 +665,7 @@ impl Strip<'_> {
                     ctx,
                     Point::new(shifted_x, middle),
                     self.size,
-                    PICKED.scale_alpha(SHIFTED),
+                    picked_tint.scale_alpha(SHIFTED),
                 );
             }
         }
@@ -701,15 +697,16 @@ fn shape(tag: Option<Tag>) -> KeyShape {
     }
 }
 
-fn tinted(tag: Tag) -> Color {
-    match tag {
-        Tag::Smooth => SMOOTH,
-        Tag::Ease => EASE,
-        Tag::Hit => HIT,
-        Tag::Linear => LINEAR,
-        Tag::Step => STEP,
-        Tag::Settle => SETTLE,
-    }
+fn tinted(tag: Tag, theme: &Theme) -> Color {
+    let hue = match tag {
+        Tag::Smooth => Hue::Blue,
+        Tag::Ease => Hue::Green,
+        Tag::Hit => Hue::Orange,
+        Tag::Step => Hue::Purple,
+        Tag::Settle => Hue::Cyan,
+        Tag::Linear => return theme.palette().text_muted,
+    };
+    theme.hue(hue)
 }
 
 fn picked_by_lane(board: &Board) -> FxHashMap<&Lane, Vec<u32>> {

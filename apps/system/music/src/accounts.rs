@@ -135,8 +135,8 @@ fn account(line: Line, current: bool) -> Element {
     .padding(Inset::xy(Space::NORMAL, Space::TIGHT))
     .radius(Corner::Panel)
     .background(match current {
-        true => palette().accent.with_alpha(0.12),
-        false => palette().surface_variant.with_alpha(0.5),
+        true => palette().selection,
+        false => palette().surface_variant,
     })
     .on_press(move |music: &mut Music| music.switch(&chosen))
     .height(ACCOUNT)

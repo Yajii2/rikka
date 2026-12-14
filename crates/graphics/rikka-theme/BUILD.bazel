@@ -1,17 +1,27 @@
+load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
+load("@bazel_skylib//rules:run_binary.bzl", "run_binary")
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("//bazel/rust:defs.bzl", "rikka_library", "rikka_test")
 
 _THEMES = glob(["themes/*.toml"])
 
 exports_files(
-    _THEMES,
+    ["palettes.json"],
     visibility = ["//website:__pkg__"],
 )
 
-filegroup(
-    name = "themes",
-    srcs = _THEMES,
-    visibility = ["//website:__pkg__"],
+run_binary(
+    name = "palettes",
+    outs = ["generated/palettes.json"],
+    args = ["$(execpath generated/palettes.json)"],
+    tool = "//crates/graphics/rikka-theme-palettes",
+)
+
+diff_test(
+    name = "palettes_is_current",
+    file1 = "generated/palettes.json",
+    file2 = "palettes.json",
+    failure_message = "crates/graphics/rikka-theme/palettes.json is stale; regenerate it with `bazel run //xtask -- themes`",
 )
 
 rikka_library(
@@ -23,6 +33,7 @@ rikka_library(
     ],
     deps = [
         "//crates/foundation/rikka-dirs",
+        "//crates/foundation/rikka-fs",
         "//crates/foundation/rikka-types",
         "//crates/graphics/rikka-material-color",
         "@crates//:serde",

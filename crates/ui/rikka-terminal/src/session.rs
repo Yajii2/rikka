@@ -13,7 +13,7 @@ use alacritty_terminal::sync::FairMutex;
 use alacritty_terminal::term::{Config, Osc52, Term, TermMode, viewport_to_point};
 use alacritty_terminal::tty;
 use rikka_theme::{Ansi, Theme};
-use rikka_types::{Color, Key, KeyLocation, Modifiers, Size};
+use rikka_types::{Key, KeyLocation, Modifiers, Size};
 use rikka_ui::{DragOffer, Handler, NodeHandle, Selection, Watchers};
 
 use crate::composition::Composition;
@@ -64,7 +64,7 @@ pub struct Session {
     layout: Cell<Layout>,
     composition: RefCell<Composition>,
     palette: RefCell<Palette>,
-    colored: Cell<Option<(Ansi, Color)>>,
+    colored: Cell<Option<Ansi>>,
     generation: Arc<AtomicU64>,
     watchers: Watchers,
     selecting: Cell<SelectionMode>,
@@ -119,7 +119,7 @@ impl Session {
     }
 
     pub(crate) fn recolor(&self, theme: &Theme) -> bool {
-        let colors = (theme.ansi(), theme.palette().selection);
+        let colors = theme.ansi();
         if self.colored.replace(Some(colors)) == Some(colors) {
             return false;
         }

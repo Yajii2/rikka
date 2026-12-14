@@ -85,7 +85,7 @@ pub use rikka_i18n::{Args, I18n, Locale, args, tr};
 
 pub use rikka_text::{Align as TextAlign, Family, FontStyle, Numerals, Weight, Wrap};
 
-pub use rikka_theme::Corner;
+pub use rikka_theme::{Corner, Hue};
 
 pub use rikka_types::{
     Color, CornerRadii, CursorShape, Gradient, Key, KeyCode, KeyLocation, Modifiers, Point,

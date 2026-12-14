@@ -3,7 +3,7 @@ use std::sync::Arc;
 use rikka_types::{CursorShape, Key, Modifiers, Point, PointerButton, Rect, ScrollDelta, Size};
 use rikka_ui::{
     Action, Arranged, Behavior, Command, Element, Event, EventCtx, Gesture, IntoHandler, Layout,
-    Length, PaintCtx, Quad, ScrollSource, Style, Styled, Tooltip, Widget, palette,
+    Length, PaintCtx, Quad, ScrollSource, Style, Styled, Tooltip, Widget, palette, theme,
 };
 use rustc_hash::FxHashMap;
 
@@ -943,7 +943,7 @@ impl Widget for NodeCanvas {
                     .iter()
                     .find(|node| node.key == fixed.node)
                     .and_then(|node| node.port(fixed.side, fixed.index))
-                    .map_or(palette().accent, |port| port.color);
+                    .map_or(palette().accent, |port| port.color.resolve(&theme()));
                 match fixed.side {
                     PortSide::Output => Sketch::Link {
                         from: anchor,

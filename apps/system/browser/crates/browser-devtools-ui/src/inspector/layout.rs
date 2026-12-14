@@ -6,6 +6,8 @@ use serde_json::{Map, Value};
 use crate::toolbox::Toolbox;
 use crate::widgets::{code, empty, heading};
 
+const BOX_TINT: f32 = 0.18;
+
 const BOX_PROPERTIES: [&str; 6] = [
     "box-sizing",
     "display",
@@ -73,6 +75,10 @@ fn layer(
     .any()
 }
 
+fn box_tint(hue: Hue) -> Color {
+    theme().hue(hue).with_alpha(BOX_TINT)
+}
+
 pub(crate) fn view(toolbox: &Toolbox) -> Element {
     let panel = &toolbox.inspector;
     let model = Arc::clone(&panel.box_model);
@@ -88,7 +94,7 @@ pub(crate) fn view(toolbox: &Toolbox) -> Element {
     .any();
     let padding = layer(
         tr!("devtools.layout.padding"),
-        Color::rgba(0.42, 0.33, 0.73, 0.18),
+        box_tint(Hue::Purple),
         layout,
         "padding",
         "",
@@ -96,7 +102,7 @@ pub(crate) fn view(toolbox: &Toolbox) -> Element {
     );
     let border = layer(
         tr!("devtools.layout.border"),
-        Color::rgba(0.95, 0.75, 0.25, 0.18),
+        box_tint(Hue::Yellow),
         layout,
         "border",
         "-width",
@@ -104,7 +110,7 @@ pub(crate) fn view(toolbox: &Toolbox) -> Element {
     );
     let margin = layer(
         tr!("devtools.layout.margin"),
-        Color::rgba(0.93, 0.55, 0.25, 0.18),
+        box_tint(Hue::Orange),
         layout,
         "margin",
         "",

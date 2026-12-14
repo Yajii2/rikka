@@ -13,7 +13,7 @@ const CHIP_EMOJI: f32 = 14.0;
 pub(super) fn pill(content: impl View, lit: bool) -> Container {
     let palette = palette();
     let (fill, edge) = match lit {
-        true => (palette.accent.with_alpha(0.18), palette.accent),
+        true => (palette.selection, palette.accent),
         false => (palette.surface, palette.outline),
     };
     container(content)

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use rikka_types::{Color, Point, Rect};
-use rikka_ui::{Behavior, Layout, Length, PaintCtx, Quad, TextRun, Widget, palette, text_width};
+use rikka_ui::{Behavior, Layout, Length, PaintCtx, Quad, TextRun, Widget, text_width, theme};
 
 use crate::controls::node_canvas::geometry::{
     HEADER, MANY_SPREAD, PORT, ROW, node_height, port_offset,
@@ -16,6 +16,7 @@ const BADGE: f32 = 14.0;
 const SWATCH: f32 = 12.0;
 const DETAILED_ZOOM: f32 = 0.45;
 const RING: f32 = 2.0;
+const HEADER_GROUND: f32 = 0.35;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Lit {
@@ -50,15 +51,7 @@ pub(super) fn badge_area(node: &CanvasNode, zoom: f32) -> Rect {
 }
 
 fn header_color(accent: Color, surface: Color) -> Color {
-    accent.mix(surface, 0.35)
-}
-
-fn ink_on(color: Color) -> Color {
-    let light = color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722;
-    match light > 0.55 {
-        true => Color::rgb(0.08, 0.08, 0.1),
-        false => Color::rgb(0.96, 0.96, 0.98),
-    }
+    accent.mix(surface, HEADER_GROUND)
 }
 
 impl Widget for Card {
@@ -83,7 +76,8 @@ impl Widget for Card {
     }
 
     fn paint(&self, _state: &mut (), ctx: &mut PaintCtx<'_>) {
-        let palette = palette();
+        let theme = theme();
+        let palette = theme.palette();
         let node = self.node();
         let zoom = self.zoom;
         let bounds = ctx.bounds();
@@ -108,7 +102,7 @@ impl Widget for Card {
                 .radius(radius),
         );
         let header = Rect::new(origin.x, origin.y, bounds.width(), HEADER * zoom);
-        let tint = header_color(node.accent, palette.surface_variant);
+        let tint = header_color(node.accent.resolve(&theme), palette.surface_variant);
         ctx.draw_quad(
             Quad::new(header.inflate(-1.0))
                 .fill(tint)
@@ -131,7 +125,7 @@ impl Widget for Card {
                     .medium()
                     .no_wrap()
                     .ellipsized(),
-                ink_on(tint),
+                theme.foreground_on(tint),
             );
         }
         if node.problem.is_some() {
@@ -205,11 +199,12 @@ impl Widget for Card {
                         .radius(diameter * 0.5 + 1.0),
                 );
                 let shape = Quad::new(socket).radius(diameter * 0.5);
+                let color = port.color.resolve(&theme);
                 ctx.draw_quad(match connected || hot {
-                    true => shape.fill(port.color),
+                    true => shape.fill(color),
                     false => shape
                         .fill(palette.surface_variant)
-                        .stroke((1.5 * zoom).max(1.0), port.color),
+                        .stroke((1.5 * zoom).max(1.0), color),
                 });
                 if !detailed {
                     continue;

@@ -1,7 +1,7 @@
 use std::ops::Range;
 use std::sync::Arc;
 
-use rikka_theme::Palette;
+use rikka_theme::{EditorColor, EditorColors};
 use rikka_types::Color;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -12,12 +12,12 @@ pub enum Edit {
 }
 
 impl Edit {
-    pub(crate) fn color(self, palette: Palette) -> Color {
-        match self {
-            Edit::Added => palette.success,
-            Edit::Changed => palette.warning,
-            Edit::Gone => palette.danger,
-        }
+    pub(crate) fn color(self, editor: EditorColors) -> Color {
+        editor.color(match self {
+            Edit::Added => EditorColor::GutterAdded,
+            Edit::Changed => EditorColor::GutterModified,
+            Edit::Gone => EditorColor::GutterDeleted,
+        })
     }
 }
 

@@ -1,12 +1,21 @@
 use rikka_types::Choice;
 
 use crate::key::Key;
+use crate::role::Role;
 use crate::schema::Schema;
 use crate::value::Value;
 
 pub const DOMAIN: &str = "rikka.appearance";
 
 pub const THEME: &str = "theme";
+
+pub const ACCENT: &str = "accent";
+
+pub const THEME_PREVIEW: &str = "theme-preview";
+
+pub const THEME_REVISION: &str = "theme-revision";
+
+pub const THEME_KEYS: [&str; 4] = [THEME, ACCENT, THEME_PREVIEW, THEME_REVISION];
 
 pub const WALLPAPER: &str = "wallpaper";
 
@@ -218,6 +227,20 @@ pub fn schema() -> Schema {
     Schema::new(DOMAIN)
         .summary("What the desktop looks like")
         .key(Key::string(THEME, UNSET).summary("The theme's slug, or nothing for the built-in one"))
+        .key(Key::string(ACCENT, UNSET).summary(
+            "The accent worn over the theme's own: nothing, a preset (blue, teal, green, yellow, \
+             orange, red, pink, purple, slate) or `#rrggbb`",
+        ))
+        .key(
+            Key::string(THEME_PREVIEW, UNSET)
+                .summary("A theme being tried on, as theme TOML, worn instead of the chosen one")
+                .role(Role::State),
+        )
+        .key(
+            Key::int(THEME_REVISION, 0)
+                .summary("Counts writes of theme files, so programs reread the worn theme")
+                .role(Role::State),
+        )
         .key(Key::string(WALLPAPER, UNSET).summary(
             "The name of a wallpaper in the session's library, or nothing for the theme wallpaper",
         ))

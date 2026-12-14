@@ -7,8 +7,6 @@ use crate::format;
 use crate::performance::cores::cores;
 use crate::performance::{pane, readout};
 
-const COLOUR: Color = Color::rgb(0.10, 0.53, 0.82);
-
 #[derive(State, Debug, Default)]
 pub(crate) struct CpuView {
     logical: Tracked<bool>,
@@ -29,7 +27,8 @@ impl<'a> Cpu<'a> {
 
     fn graph(&self) -> Element {
         if !self.logical {
-            return pane::percentage(self.data.primary(), COLOUR, tr!("tasks.cpu.graph")).build();
+            return pane::percentage(self.data.primary(), self.colour(), tr!("tasks.cpu.graph"))
+                .build();
         }
         column! {
             row! {
@@ -39,7 +38,7 @@ impl<'a> Cpu<'a> {
             };
             cores(
                 self.data.series.map_or(&[][..], |series| &series.cores),
-                COLOUR,
+                self.colour(),
             )
             .fill_width()
             .grow(1.0);
@@ -51,8 +50,8 @@ impl<'a> Cpu<'a> {
 }
 
 impl Monitor for Cpu<'_> {
-    fn colour(&self) -> Color {
-        COLOUR
+    fn hue(&self) -> Hue {
+        Hue::Blue
     }
 
     fn title(&self) -> String {

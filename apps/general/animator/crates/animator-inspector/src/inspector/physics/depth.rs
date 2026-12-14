@@ -8,7 +8,6 @@ const STROKE: f32 = 2.0;
 const KNOB: f32 = 9.0;
 const REACH: f32 = 10.0;
 const GRID: f32 = 0.25;
-const KNOB_TINT: Color = Color::rgb(1.0, 0.3, 0.3);
 
 type Points = Vec<[f32; 2]>;
 
@@ -146,7 +145,7 @@ impl Widget for DepthCurve {
                 .is_some_and(|(grabbed, _)| *grabbed == index);
             let size = if lifted { KNOB + 2.0 } else { KNOB };
             let spot = self.spot(plot, *point);
-            ctx.draw_circle(spot, size, KNOB_TINT);
+            ctx.draw_circle(spot, size, knob_tint());
             ctx.draw_circle(spot, size - 4.0, palette.surface);
         }
     }
@@ -220,4 +219,8 @@ impl std::fmt::Debug for DepthCurve {
             .field("curve", &self.curve)
             .finish_non_exhaustive()
     }
+}
+
+fn knob_tint() -> Color {
+    theme().hue(Hue::Red)
 }

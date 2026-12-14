@@ -1,4 +1,4 @@
-use rikka_theme::{Theme, builtin_themes};
+use rikka_theme::{Role, Theme, builtin_themes};
 
 use crate::support::for_each_generated;
 
@@ -37,13 +37,13 @@ fn builtin_themes_meet_contrast() {
 fn generated_themes_meet_contrast() {
     for_each_generated(|spec| {
         assert_paired_roles_contrast(&spec.slug, &Theme::from_spec(spec));
-        let colors = &spec.colors;
-        for (layer, fill) in [
-            ("base", colors.base),
-            ("surface", colors.surface),
-            ("overlay", colors.overlay),
+        let colors = spec.colors.resolve(spec.variant);
+        for (layer, role) in [
+            ("base", Role::Base),
+            ("surface", Role::Surface),
+            ("overlay", Role::Overlay),
         ] {
-            let ratio = fill.contrast_ratio(colors.text);
+            let ratio = colors.get(role).contrast_ratio(colors.get(Role::Text));
             assert!(
                 ratio >= 4.5,
                 "`{}` text on {layer} is {ratio:.2}",

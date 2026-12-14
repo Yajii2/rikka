@@ -149,7 +149,7 @@ fn choice_row(choice: Choice, chosen: &Output, state: &Option<OutputState>) -> E
     .padding(Inset::xy(Space::NORMAL, Space::TIGHT))
     .radius(Corner::Panel)
     .background(match selected {
-        true => palette().accent.with_alpha(0.12),
+        true => palette().selection,
         false => Color::TRANSPARENT,
     })
     .on_press(move |music: &mut Music| music.set_output(output.clone()))

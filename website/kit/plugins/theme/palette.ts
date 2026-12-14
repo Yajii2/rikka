@@ -1,21 +1,18 @@
-import { parse } from "smol-toml";
-import { relativeLuminance } from "./color";
 import { isVariant, type Variant } from "./variant";
 
 export const ROLES = [
-  "crust",
-  "mantle",
   "base",
   "surface",
   "overlay",
+  "border",
   "text",
   "subtext",
   "muted",
-  "border",
   "cursor",
-  "highlight",
-  "link",
   "accent",
+  "error",
+  "warning",
+  "success",
   "red",
   "orange",
   "yellow",
@@ -24,74 +21,109 @@ export const ROLES = [
   "blue",
   "purple",
   "magenta",
-  "error",
-  "warning",
-  "success",
-  "info",
 ] as const;
 
 export type Role = (typeof ROLES)[number];
+
+export const TOOLKIT_ROLES = [
+  "background",
+  "surface",
+  "surfaceVariant",
+  "text",
+  "textMuted",
+  "accent",
+  "onAccent",
+  "selection",
+  "onSelection",
+  "outline",
+] as const;
+
+export type ToolkitColors = Readonly<
+  Record<(typeof TOOLKIT_ROLES)[number], string>
+>;
+
+export const TOKENS = [
+  "comment",
+  "keyword",
+  "operator",
+  "punctuation",
+  "string",
+  "escape",
+  "number",
+  "constant",
+  "function",
+  "type",
+  "variable",
+  "property",
+  "parameter",
+  "attribute",
+  "tag",
+  "namespace",
+  "error",
+] as const;
+
+export type Token = (typeof TOKENS)[number];
 
 export interface Palette {
   readonly slug: string;
   readonly name: string;
   readonly variant: Variant;
   readonly colors: Readonly<Record<Role, string>>;
-  readonly onAccent: string;
+  readonly toolkit: ToolkitColors;
+  readonly syntax: Readonly<Record<Token, string>>;
 }
 
-const HEX = /^#[0-9a-f]{6}$/i;
+const HEX = /^#[0-9a-f]{6}$/;
 
-const AA = 4.5;
-
-export function readPalette(source: string, slug: string): Palette {
-  const spec = parse(source);
-  const name = spec["name"];
-  if (typeof name !== "string" || name.trim() === "") {
-    throw new Error(`theme ${slug}: name must be a non-empty string`);
+function table<K extends string>(
+  slug: string,
+  name: string,
+  value: unknown,
+  keys: readonly K[],
+): Record<K, string> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error(`theme ${slug}: missing ${name}`);
   }
-  const variant = spec["variant"];
+  const entries = value as Record<string, unknown>;
+  return Object.fromEntries(
+    keys.map((key) => {
+      const color = entries[key];
+      if (typeof color !== "string" || !HEX.test(color)) {
+        throw new Error(`theme ${slug}: ${name}.${key} must be #rrggbb`);
+      }
+      return [key, color];
+    }),
+  ) as Record<K, string>;
+}
+
+function readPalette(value: unknown): Palette {
+  if (typeof value !== "object" || value === null) {
+    throw new Error("rikka-theme: a palette is not an object");
+  }
+  const theme = value as Record<string, unknown>;
+  const slug = theme["slug"];
+  const name = theme["name"];
+  const variant = theme["variant"];
+  if (typeof slug !== "string" || typeof name !== "string") {
+    throw new Error("rikka-theme: a palette has no slug or name");
+  }
   if (!isVariant(variant)) {
     throw new Error(`theme ${slug}: variant must be light or dark`);
   }
-  const table = spec["colors"];
-  if (typeof table !== "object" || table === null || Array.isArray(table)) {
-    throw new Error(`theme ${slug}: missing [colors]`);
-  }
-  const entries = table as Record<string, unknown>;
-  const colors = Object.fromEntries(
-    ROLES.map((role) => {
-      const value = entries[role];
-      if (typeof value !== "string" || !HEX.test(value)) {
-        throw new Error(`theme ${slug}: colors.${role} must be #rrggbb`);
-      }
-      return [role, value.toLowerCase()];
-    }),
-  ) as Record<Role, string>;
   return {
     slug,
     name,
     variant,
-    colors,
-    onAccent: contrastingText(colors.accent, colors.crust, colors.text),
+    colors: table(slug, "colors", theme["colors"], ROLES),
+    toolkit: table(slug, "toolkit", theme["toolkit"], TOOLKIT_ROLES),
+    syntax: table(slug, "syntax", theme["syntax"], TOKENS),
   };
 }
 
-export function contrastingText(fill: string, a: string, b: string): string {
-  const ratioA = contrastRatio(fill, a);
-  const ratioB = contrastRatio(fill, b);
-  const [best, bestRatio] = ratioA >= ratioB ? [a, ratioA] : [b, ratioB];
-  if (bestRatio >= AA) {
-    return best;
+export function parseCatalog(source: string): Palette[] {
+  const catalog = JSON.parse(source) as { themes?: unknown };
+  if (!Array.isArray(catalog.themes)) {
+    throw new Error("rikka-theme: palettes.json lists no themes");
   }
-  return contrastRatio(fill, "#000000") >= contrastRatio(fill, "#ffffff")
-    ? "#000000"
-    : "#ffffff";
-}
-
-function contrastRatio(a: string, b: string): number {
-  const [lighter, darker] = [relativeLuminance(a), relativeLuminance(b)].sort(
-    (x, y) => y - x,
-  );
-  return (lighter! + 0.05) / (darker! + 0.05);
+  return catalog.themes.map(readPalette);
 }

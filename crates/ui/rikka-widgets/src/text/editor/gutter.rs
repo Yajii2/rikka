@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use rikka_text::TextSpan;
 use rikka_text::{Align as TextAlign, Wrap};
-use rikka_theme::Palette;
+use rikka_theme::{EditorColor, Palette};
 use rikka_types::{Color, Point, Rect};
 use rustc_hash::FxHasher;
 
@@ -22,7 +22,6 @@ const SLACK: f32 = 1.0;
 const EDIT_WIDTH: f32 = 3.0;
 const EDIT_GONE: f32 = 2.0;
 const MARKER_INSET: f32 = 4.0;
-const CURRENT_LINE_ALPHA: f32 = 0.22;
 
 #[derive(Debug, Default)]
 pub(crate) struct Digit {
@@ -217,6 +216,7 @@ impl TextEditor {
         let marks = room.x() + gutter - strip + (strip - EDIT_WIDTH) / 2.0;
         let count = self.editing.document.line_count();
         let numbers = &state.numbers;
+        let editor = ctx.theme().editor();
         ctx.clipped(room, |ctx| {
             ctx.scrolled(Point::new(0.0, frame.scrolled.y), |ctx| {
                 for piece in editing.block.pieces() {
@@ -260,7 +260,7 @@ impl TextEditor {
                             };
                             ctx.draw_quad(
                                 Quad::new(bar)
-                                    .fill(edit.color(palette))
+                                    .fill(edit.color(editor))
                                     .radius(EDIT_WIDTH / 2.0),
                             );
                         }
@@ -312,6 +312,7 @@ impl TextEditor {
         let room = frame.room;
         let top = frame.sheet_top + editing.rows.before(line) as f32 * frame.line_height;
         let height = editing.rows.row_count(line) as f32 * frame.line_height;
+        let debug_line = ctx.theme().editor().color(EditorColor::DebugLine);
         ctx.clipped(room, |ctx| {
             ctx.scrolled(Point::new(0.0, frame.scrolled.y), |ctx| {
                 ctx.part(("current-line", line), |ctx| {
@@ -322,7 +323,7 @@ impl TextEditor {
                             room.width() - gutter,
                             height,
                         ))
-                        .fill(palette.warning.with_alpha(CURRENT_LINE_ALPHA)),
+                        .fill(debug_line),
                     );
                     ctx.draw_quad(
                         Quad::new(Rect::new(

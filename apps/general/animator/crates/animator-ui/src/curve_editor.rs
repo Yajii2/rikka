@@ -11,7 +11,6 @@ const KNOB: f32 = 10.0;
 const NUMBERS: f32 = 11.5;
 const NUMBERS_LINE: f32 = 16.0;
 const SAMPLES: usize = 96;
-const KNOB_TINT: Color = Color::rgb(1.0, 0.3, 0.3);
 
 fn span() -> f32 {
     f32::from(VmdCurve::SPAN)
@@ -109,17 +108,22 @@ impl Widget for CurveEditor {
             Point::new(plot.x(), plot.max_y()),
             Point::new(plot.max_x(), plot.y()),
         );
-        dotted(ctx, corner.0, unit.place(first), KNOB_TINT.scale_alpha(0.7));
+        dotted(
+            ctx,
+            corner.0,
+            unit.place(first),
+            knob_tint().scale_alpha(0.7),
+        );
         dotted(
             ctx,
             corner.1,
             unit.place(second),
-            KNOB_TINT.scale_alpha(0.7),
+            knob_tint().scale_alpha(0.7),
         );
         paint_curve(ctx, &unit, curve, palette.accent);
         for (index, knob) in [first, second].into_iter().enumerate() {
             let held = state.grab.is_some_and(|(grabbed, _)| grabbed == index);
-            unit.knob(ctx, knob, held, KNOB_TINT);
+            unit.knob(ctx, knob, held, knob_tint());
         }
 
         let [a, b, c, d] = curve.to_bytes();
@@ -186,4 +190,8 @@ impl std::fmt::Debug for CurveEditor {
             .field("curve", &self.curve)
             .finish_non_exhaustive()
     }
+}
+
+fn knob_tint() -> Color {
+    theme().hue(Hue::Red)
 }

@@ -188,7 +188,7 @@ pub(crate) fn view(shell: &Shell) -> Element {
                     .medium(),
             )
             .padding(Inset::xy(Space::SNUG, Space::HAIR))
-            .background(palette().accent.with_alpha(0.16))
+            .background(palette().selection)
             .radius(corners.pill(HEIGHT, RADIUS)),
         )
     });
@@ -207,7 +207,7 @@ pub(crate) fn view(shell: &Shell) -> Element {
         .fill(),
     )
     .padding(Inset::xy(Space::SNUG, Space::NONE))
-    .background(palette().text.with_alpha(0.06))
+    .background(palette().surface_variant)
     .radius(corners.pill(HEIGHT, RADIUS));
     let bar = match editing {
         true => bar,

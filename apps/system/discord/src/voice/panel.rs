@@ -99,7 +99,7 @@ fn shown(chat: &Chat) -> Option<Element> {
             .fill_width(),
         )
         .padding(Inset::xy(Space::NORMAL, Space::SNUG))
-        .background(palette().background.mix(palette().surface, 0.5))
+        .background(palette().surface)
         .fill_width()
         .any(),
     )

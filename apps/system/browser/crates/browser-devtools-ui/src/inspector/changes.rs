@@ -3,6 +3,7 @@ use std::fmt::Write;
 use std::sync::Arc;
 
 use rikka_app::prelude::*;
+use rikka_theme::EditorColor;
 use serde_json::Value;
 
 use crate::toolbox::Toolbox;
@@ -140,7 +141,7 @@ pub(crate) fn view(toolbox: &Toolbox) -> Element {
             for removed in &rule.removed {
                 lines.push(
                     container(code(format!("- {removed}")).color(palette().danger))
-                        .background(palette().danger.with_alpha(0.08))
+                        .background(theme().editor().color(EditorColor::Removed))
                         .fill_width()
                         .any(),
                 );
@@ -148,7 +149,7 @@ pub(crate) fn view(toolbox: &Toolbox) -> Element {
             for added in &rule.added {
                 lines.push(
                     container(code(format!("+ {added}")).color(palette().success))
-                        .background(palette().success.with_alpha(0.08))
+                        .background(theme().editor().color(EditorColor::Inserted))
                         .fill_width()
                         .any(),
                 );

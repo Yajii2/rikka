@@ -10,13 +10,13 @@ use rikka_types::{
 use rikka_ui::{Element, Event, ScrollPhase, ScrollSource, State, Styled, TypedUi, View};
 use rikka_widgets::node_canvas::{
     CanvasEdit, CanvasFrame, CanvasLink, CanvasNode, CanvasPort, CanvasView, Extend, FrameKey,
-    Geometry, Hit, Item, NodeGraph, NodeKey, PortAddr, Selection, link_curve, node_canvas,
+    Geometry, Hit, Item, NodeGraph, NodeKey, PortAddr, Selection, Tint, link_curve, node_canvas,
 };
 
 use crate::common::{pixel, renderer};
 
-const WHITE: Color = Color::rgb(1.0, 1.0, 1.0);
-const RED: Color = Color::rgb(1.0, 0.0, 0.0);
+const WHITE: Tint = Tint::Exact(Color::rgb(1.0, 1.0, 1.0));
+const RED: Tint = Tint::Exact(Color::rgb(1.0, 0.0, 0.0));
 const SPREADS: [f32; 3] = [300.0, 3_000.0, 100_000.0];
 const WHEEL_NOTCHES: f32 = 40.0;
 const ROOM_MARGIN: f32 = 3.0;

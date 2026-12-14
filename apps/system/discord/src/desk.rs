@@ -73,7 +73,7 @@ fn desk(chat: &Chat) -> Element {
             component(|chat: &Chat| chat, banner::view);
             component(|chat: &Chat| chat, region).grow(1.0).fill_width();
         }
-        .background(palette().surface.mix(palette().surface_variant, 0.35))
+        .background(palette().surface)
         .grow(1.0)
         .fill_height();
     }

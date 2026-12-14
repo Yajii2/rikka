@@ -3,32 +3,10 @@ use std::fmt::Write as _;
 use rikka_theme::{MaterialStyle, MaterialYou, ThemeSpec};
 use rikka_types::Color;
 
-const COLOR_KEYS: [&str; 25] = [
-    "crust",
-    "mantle",
-    "base",
-    "surface",
-    "overlay",
-    "text",
-    "subtext",
-    "muted",
-    "border",
-    "cursor",
-    "highlight",
-    "link",
-    "accent",
-    "red",
-    "orange",
-    "yellow",
-    "green",
-    "cyan",
-    "blue",
-    "purple",
+const COLOR_KEYS: [&str; 20] = [
+    "base", "surface", "overlay", "border", "text", "subtext", "muted", "cursor", "accent",
+    "error", "warning", "success", "red", "orange", "yellow", "green", "cyan", "blue", "purple",
     "magenta",
-    "error",
-    "warning",
-    "success",
-    "info",
 ];
 
 const SEEDS: [u32; 8] = [

@@ -9,8 +9,6 @@ use crate::format::UNKNOWN;
 use crate::performance::pane::{self, Plot};
 use crate::performance::readout;
 
-const COLOUR: Color = Color::rgb(0.78, 0.42, 0.16);
-
 pub(crate) struct Gpu<'a> {
     data: MonitorData<'a>,
     adapter: &'a Adapter,
@@ -30,8 +28,8 @@ impl<'a> Gpu<'a> {
 }
 
 impl Monitor for Gpu<'_> {
-    fn colour(&self) -> Color {
-        COLOUR
+    fn hue(&self) -> Hue {
+        Hue::Orange
     }
 
     fn title(&self) -> String {
@@ -52,14 +50,14 @@ impl Monitor for Gpu<'_> {
 
         column! {
             pane::header(self.title(), adapter.name.clone());
-            pane::percentage(self.data.primary(), COLOUR, tr!("tasks.gpu.graph"));
+            pane::percentage(self.data.primary(), self.colour(), tr!("tasks.gpu.graph"));
             if dedicated.is_some() {
                 pane::plot(
                     Plot {
                         samples: self.data.secondary(),
                         second: None,
                         scale: ceiling,
-                        colour: COLOUR,
+                        colour: self.colour(),
                         ceiling: format_bytes(ceiling as u64),
                         caption: tr!("tasks.gpu.dedicated-graph"),
                     },

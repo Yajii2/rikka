@@ -119,5 +119,5 @@ pub(crate) fn view(chat: &Chat) -> impl View {
     }
     .width(WIDTH)
     .fill_height()
-    .background(palette().surface)
+    .background(palette().background)
 }

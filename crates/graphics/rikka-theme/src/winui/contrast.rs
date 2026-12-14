@@ -56,6 +56,7 @@ pub fn high_contrast(colors: &SystemColors) -> Theme {
         subtext: colors.window_text,
         muted: colors.gray_text,
         cursor: colors.window_text,
+        selection: colors.highlight,
     };
     Theme::assemble(
         opaque_palette,
