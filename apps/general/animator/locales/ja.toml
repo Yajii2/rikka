@@ -189,6 +189,10 @@ vertices = "{file} は頂点が多すぎて開けません（{actual}、上限 {
 indices = "{file} は三角形のインデックスが多すぎて開けません（{actual}、上限 {allowed}）。"
 keyframes = "{file} はキーフレームが多すぎて開けません（{actual}、上限 {allowed}）。"
 
+[animator.reform]
+detail = "体の動きをボーンキーに変換しています…"
+easy = "ボーンキーを体の動きに変換しています…"
+
 [animator.output]
 title = "出力サイズ"
 preset = "プリセット"

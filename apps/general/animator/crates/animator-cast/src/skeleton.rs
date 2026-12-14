@@ -1,11 +1,10 @@
-use animator_body::Body;
-use animator_motion::Part;
+use animator_motion::{Part, Take};
 use animator_sheet::BoneDisplay;
 use rikka_model::glam::{Mat4, Quat, Vec3};
 use rikka_model::humanoid::Anatomy;
 use rikka_model::mmd::{Pmx, PmxBoneFlags};
 use rikka_model::{Instance, Model, NodeId};
-use rustc_hash::FxHashSet;
+use rikka_physics_bones::BoneRig;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Bone {
@@ -18,22 +17,21 @@ pub struct Bone {
     pub moves: bool,
     pub reaches: bool,
     pub shown: bool,
-    pub driven: bool,
+    pub simulated: bool,
     pub fixed_axis: Option<Vec3>,
     pub outside_parented: bool,
     pub parents_others: bool,
 }
 
 impl Bone {
-    pub fn editable(&self) -> bool {
-        self.shown && !self.driven
+    pub fn is_pointed(&self, simulating: bool, take: &Take, frame: u32) -> bool {
+        self.shown && !(self.simulated && simulating && !take.is_physics_off(&self.name, frame))
     }
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Skeleton {
     bones: Vec<Bone>,
-    driven: FxHashSet<String>,
     display: BoneDisplay,
     rest_worlds: Vec<Mat4>,
     parents: Vec<Option<NodeId>>,
@@ -41,15 +39,11 @@ pub struct Skeleton {
 }
 
 impl Skeleton {
-    pub fn new(model: &Model, anatomy: &Anatomy, body: Option<&Body>) -> Self {
-        let driven_by = |node: NodeId| body.is_some_and(|body| body.mapping().is_driven(node));
+    pub fn new(model: &Model, anatomy: &Anatomy, rig: &BoneRig) -> Self {
         let (bones, display) = match model.extensions.get::<Pmx>() {
-            Some(pmx) => (
-                pmx_bones(model, pmx, &driven_by),
-                BoneDisplay::from_pmx(pmx),
-            ),
+            Some(pmx) => (pmx_bones(model, pmx, rig), BoneDisplay::from_pmx(pmx)),
             None => {
-                let bones = joint_bones(model, &driven_by);
+                let bones = joint_bones(model, rig);
                 let display = BoneDisplay::by_region(bones.iter().map(|bone| {
                     let part = anatomy.region(bone.node).map_or(Part::Root, Part::holding);
                     (bone.name.clone(), part)
@@ -57,14 +51,8 @@ impl Skeleton {
                 (bones, display)
             }
         };
-        let driven = bones
-            .iter()
-            .filter(|bone| bone.driven)
-            .map(|bone| bone.name.clone())
-            .collect();
         Self {
             bones,
-            driven,
             display,
             rest_worlds: model.world_transforms(),
             parents: model.nodes.iter().map(|node| node.parent).collect(),
@@ -151,10 +139,6 @@ impl Skeleton {
         self.bones.iter().filter(|bone| bone.parents_others)
     }
 
-    pub fn is_driven(&self, name: &str) -> bool {
-        self.driven.contains(name)
-    }
-
     pub fn display(&self) -> &BoneDisplay {
         &self.display
     }
@@ -198,7 +182,7 @@ fn mmd_kinds(pmx: &Pmx) -> Vec<Kind> {
     kinds
 }
 
-fn pmx_bones(model: &Model, pmx: &Pmx, driven_by: &dyn Fn(NodeId) -> bool) -> Vec<Bone> {
+fn pmx_bones(model: &Model, pmx: &Pmx, rig: &BoneRig) -> Vec<Bone> {
     let kinds = mmd_kinds(pmx);
     pmx.bones
         .iter()
@@ -217,8 +201,8 @@ fn pmx_bones(model: &Model, pmx: &Pmx, driven_by: &dyn Fn(NodeId) -> bool) -> Ve
                 turns: has(PmxBoneFlags::ROTATABLE),
                 moves: has(PmxBoneFlags::TRANSLATABLE),
                 reaches: has(PmxBoneFlags::IK),
-                shown: has(PmxBoneFlags::VISIBLE) && has(PmxBoneFlags::OPERABLE),
-                driven: driven_by(bone.node),
+                shown: has(PmxBoneFlags::VISIBLE),
+                simulated: rig.drives(bone.node),
                 fixed_axis: bone.fixed_axis.filter(|_| has(PmxBoneFlags::FIXED_AXIS)),
                 outside_parented: matches!(kind, Kind::Moving | Kind::Reaching),
                 parents_others: kind != Kind::Hidden,
@@ -227,7 +211,7 @@ fn pmx_bones(model: &Model, pmx: &Pmx, driven_by: &dyn Fn(NodeId) -> bool) -> Ve
         .collect()
 }
 
-fn joint_bones(model: &Model, driven_by: &dyn Fn(NodeId) -> bool) -> Vec<Bone> {
+fn joint_bones(model: &Model, rig: &BoneRig) -> Vec<Bone> {
     let mut jointed = vec![false; model.nodes.len()];
     for joint in model.skins.iter().flat_map(|skin| &skin.joints) {
         let mut cursor = Some(*joint);
@@ -262,7 +246,7 @@ fn joint_bones(model: &Model, driven_by: &dyn Fn(NodeId) -> bool) -> Vec<Bone> {
                 moves: parent.is_none(),
                 reaches: false,
                 shown: true,
-                driven: driven_by(*node),
+                simulated: rig.drives(*node),
                 fixed_axis: None,
                 outside_parented: parent.is_none(),
                 parents_others: true,

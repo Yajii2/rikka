@@ -62,18 +62,28 @@ pub struct Posed {
     pub estimated: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum BodyBones {
+    Unkeyed,
+    Keyed,
+    Read,
+}
+
 #[derive(Debug)]
 pub struct TakePlayback {
     detail: DetailPlayback,
     motion_bake: Option<Arc<MotionBake>>,
     morph_playback: MorphPlayback,
     holds: Arc<Holds>,
+    body_bones: BodyBones,
 }
 
 impl TakePlayback {
     pub fn bind(model: &Model, take: &Arc<Take>, performer: Performer<'_>, eye: &Eye) -> Self {
+        let detail = DetailPlayback::new(model, Arc::clone(take));
         Self {
-            detail: DetailPlayback::new(model, Arc::clone(take)),
+            body_bones: body_bones(model, take, &detail, performer),
+            detail,
             motion_bake: bake(take, performer, eye),
             morph_playback: morph_playback(take, performer),
             holds: Arc::new(take.holds.clone()),
@@ -103,6 +113,7 @@ impl TakePlayback {
             false => Arc::new(take.holds.clone()),
         };
         Self {
+            body_bones: body_bones(model, take, &detail, performer),
             detail,
             motion_bake,
             morph_playback: morph_playback(take, performer),
@@ -116,6 +127,7 @@ impl TakePlayback {
             motion_bake: bake(take, performer, eye),
             morph_playback: morph_playback(take, performer),
             holds: Arc::clone(&self.holds),
+            body_bones: self.body_bones,
         }
     }
 
@@ -153,14 +165,25 @@ impl TakePlayback {
             self.detail.switch(time, puppet);
         }
         let mut estimated = false;
-        if let (Some(motion_bake), Some(body)) = (&self.motion_bake, body) {
-            let written = motion_bake.write(time, instance.pose_mut());
-            release(instance, body);
-            estimated = written == Written::Estimated;
-            human = Some(match written {
-                Written::Baked => fingers_between(motion_bake, time),
-                Written::Estimated => motion_bake.pose_at(frame_at(time).round() as u32),
-            });
+        match (&self.motion_bake, body) {
+            (Some(motion_bake), Some(body)) => {
+                let written = motion_bake.write(time, instance.pose_mut());
+                release(instance, body);
+                estimated = written == Written::Estimated;
+                human = Some(match written {
+                    Written::Baked => fingers_between(motion_bake, time),
+                    Written::Estimated => motion_bake.pose_at(frame_at(time).round() as u32),
+                });
+            }
+            (None, Some(body)) => match self.body_bones {
+                BodyBones::Unkeyed => {}
+                BodyBones::Keyed => human = None,
+                BodyBones::Read => {
+                    instance.refresh();
+                    human = Some(body.read(instance));
+                }
+            },
+            (_, None) => {}
         }
         self.morph_playback.write(time, morphs, instance);
         if let (Some(body), Some(pose)) = (body, human) {
@@ -208,12 +231,15 @@ pub fn close_hands(
     pose
 }
 
-pub fn gaze(instance: &mut Instance, body: &Body, pose: &HumanPose) {
-    let expressed = instance
-        .model()
+fn looks_by_expression(model: &Model) -> bool {
+    model
         .extensions
         .get::<Vrm>()
-        .is_some_and(|vrm| vrm.look_at.kind == LookAtKind::Expression);
+        .is_some_and(|vrm| vrm.look_at.kind == LookAtKind::Expression)
+}
+
+pub fn gaze(instance: &mut Instance, body: &Body, pose: &HumanPose) {
+    let expressed = looks_by_expression(instance.model());
     let Some(avatar) = instance.rig_as_mut::<Avatar>() else {
         return;
     };
@@ -243,6 +269,22 @@ fn fingers_between(motion_bake: &MotionBake, time: f32) -> HumanPose {
 
 fn frame_at(time: f32) -> f32 {
     (time * FRAMES_PER_SECOND).max(0.0)
+}
+
+fn body_bones(
+    model: &Model,
+    take: &Take,
+    detail: &DetailPlayback,
+    performer: Performer<'_>,
+) -> BodyBones {
+    let keyed = performer
+        .body
+        .is_some_and(|body| detail.nodes().any(|node| body.mapping().is_driven(node)));
+    match (keyed, !take.holds.is_empty() || looks_by_expression(model)) {
+        (false, _) => BodyBones::Unkeyed,
+        (true, false) => BodyBones::Keyed,
+        (true, true) => BodyBones::Read,
+    }
 }
 
 fn morph_playback(take: &Arc<Take>, performer: Performer<'_>) -> MorphPlayback {

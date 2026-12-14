@@ -253,7 +253,11 @@ impl Animator {
                             );
                         }
                     }
-                    Edit::Keys(_) | Edit::Cloth(_) | Edit::Physics(_) | Edit::Reference(_) => {}
+                    Edit::Keys(_)
+                    | Edit::Mode(_)
+                    | Edit::Cloth(_)
+                    | Edit::Physics(_)
+                    | Edit::Reference(_) => {}
                 }
             }
         }

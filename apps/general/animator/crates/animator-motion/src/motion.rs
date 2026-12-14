@@ -33,6 +33,18 @@ impl Default for Automation {
     }
 }
 
+impl Automation {
+    #[must_use]
+    pub fn neutral() -> Self {
+        Self {
+            secondary: 0.0,
+            fitting: false,
+            jiggle: 0.0,
+            ..Self::default()
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct HumanMotion {
     parts: Tracks<PartKey>,

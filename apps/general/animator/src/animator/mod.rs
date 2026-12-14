@@ -16,6 +16,7 @@ mod library;
 mod liquids;
 mod look;
 mod mmd;
+mod modes;
 mod morphing;
 mod motion_export;
 mod parenting;
@@ -71,7 +72,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use animator_body::Body;
-use animator_cast::{Cast, Eye, FigureId, Mode, PropId, PropRole, Subject, TakePlayback, time_of};
+use animator_cast::{Cast, Eye, FigureId, PropId, PropRole, Subject, TakePlayback, time_of};
 use animator_document::{Motion, Scene};
 use animator_edit::{Channel, History, Position};
 use animator_export::Job;
@@ -79,7 +80,7 @@ use animator_fluid::{EmitterId, FluidSettings};
 use animator_inspector::{Controls, Studio, StudioCore};
 use animator_look::world::Sampling;
 use animator_look::{Plans, shared_library};
-use animator_motion::{Incoming, Take};
+use animator_motion::{Incoming, Mode, Take};
 use animator_preferences::{Layout, Preferences};
 use animator_shader::{SharedCompiler, SharedShaders, Workbench};
 use animator_sound::SoundEdit;
@@ -247,6 +248,7 @@ pub(crate) struct Animator {
     inspecting: bool,
     output: Output,
     mode: Mode,
+    modes: modes::Modes,
     controls: Controls,
     sender: Sender<Animator>,
     seat: Option<ToolRegistration>,
@@ -338,6 +340,7 @@ impl Animator {
             channel: Channel::X,
             inspecting: preferences.layout() == Layout::Studio,
             mode: Mode::default(),
+            modes: modes::Modes::default(),
             controls: Controls::default(),
             output: Output::new(preferences.clone()),
             sender,
@@ -395,9 +398,6 @@ impl Animator {
         self.refresh();
     }
 
-    pub(crate) fn switch_mode(&mut self) {
-        self.set_mode(self.mode.toggled());
-    }
     pub(crate) fn controls(&self) -> &Controls {
         &self.controls
     }
@@ -646,6 +646,7 @@ impl Animator {
             arriving: batch.arriving,
             placement: batch.placement,
             target: self.load_target(),
+            mode: self.mode,
             camera: self.camera_motion(),
             skeletons: self.cast.skeletons(),
             emitter: self.chosen_emitter().map(|emitter| emitter.id),
@@ -775,6 +776,7 @@ impl Animator {
                 Some(SubjectMotion::Take(after)),
             )),
         );
+        self.reconcile_modes();
     }
 
     fn relength(&mut self) {
@@ -883,6 +885,7 @@ impl Animator {
             Subject::Figure(id) => {
                 self.subject = self.cast.dismiss(id);
                 self.stage.lock().dismiss(id);
+                self.forget_twin(id);
                 self.refresh();
             }
             subject => self.put(subject, None),

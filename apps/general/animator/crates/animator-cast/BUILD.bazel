@@ -43,5 +43,6 @@ rikka_test(
         "//apps/general/animator/crates/animator-motion",
         "//apps/general/animator/crates/animator-prop",
         "//crates/model/rikka-model",
+        "//crates/physics/rikka-physics-bones",
     ],
 )

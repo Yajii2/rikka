@@ -2,7 +2,8 @@ use animator_inspector::MorphEditing;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use animator_cast::{Mode, Subject};
+use animator_cast::Subject;
+use animator_motion::Mode;
 use animator_stage::Local;
 use rikka_app::prelude::*;
 use rikka_dialog::{Chooser, Filter};
@@ -46,18 +47,24 @@ impl Animator {
                     .map_err(|error| wording::pose_unreadable(&path, &error.to_string()))
             },
             |animator: &mut Animator, read: Result<Vpd, Label>| match read {
-                Ok(pose) => animator.apply_pose(&pose),
+                Ok(pose) => animator.apply_pose(pose),
                 Err(notice) => animator.notice = Some(notice),
             },
         );
     }
 
-    fn apply_pose(&mut self, pose: &Vpd) {
+    fn apply_pose(&mut self, pose: Vpd) {
         let Some(Subject::Figure(id)) = self.subject else {
             return;
         };
         if self.mode == Mode::Easy {
-            self.set_mode(Mode::Detail);
+            self.enter_mode(
+                Mode::Detail,
+                Some(Box::new(move |animator: &mut Animator| {
+                    animator.apply_pose(pose)
+                })),
+            );
+            return;
         }
         let Some(figure) = self.cast.figure(id) else {
             return;
@@ -68,7 +75,6 @@ impl Animator {
             .iter()
             .filter_map(|bone| {
                 let index = skeleton.find(&bone.name)?;
-                skeleton.bone(index).filter(|found| found.editable())?;
                 Some((
                     index,
                     Local {
@@ -100,12 +106,7 @@ impl Animator {
         let chosen = self.timeline.chosen_bones(&figure.skeleton);
         let bones: Vec<usize> = match chosen.is_empty() {
             true => (0..figure.skeleton.bones().len())
-                .filter(|index| {
-                    figure
-                        .skeleton
-                        .bone(*index)
-                        .is_some_and(|bone| bone.editable())
-                })
+                .filter(|index| figure.skeleton.bone(*index).is_some_and(|bone| bone.shown))
                 .collect(),
             false => chosen,
         };

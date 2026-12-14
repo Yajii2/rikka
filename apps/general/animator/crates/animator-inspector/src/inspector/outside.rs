@@ -379,7 +379,7 @@ fn relative_place(
     let keyable = bone
         .as_deref()
         .and_then(|bone| figure.skeleton.named(bone))
-        .is_some_and(|bone| !bone.driven);
+        .is_some_and(|bone| !figure.keys_as_muscle(bone.node, desk.mode()));
     let parent = parent.clone();
     let register = button(text(tr!("animator.outside.frame")).caption().no_wrap())
         .small()

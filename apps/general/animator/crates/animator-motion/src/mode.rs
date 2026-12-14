@@ -6,19 +6,11 @@ pub enum Mode {
 }
 
 impl Mode {
+    #[must_use]
     pub fn toggled(self) -> Self {
         match self {
             Self::Easy => Self::Detail,
             Self::Detail => Self::Easy,
         }
     }
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub enum BoneTool {
-    #[default]
-    Select,
-    Box,
-    Rotate,
-    Move,
 }

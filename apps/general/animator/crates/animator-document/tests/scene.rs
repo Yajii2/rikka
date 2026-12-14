@@ -8,7 +8,7 @@ use animator_document::{
     Reference, ReferenceVideo, Scene, SceneSettings,
 };
 use animator_fluid::{Emitter, EmitterId, FluidSettings, Gravity, Shape, Wetness};
-use animator_motion::{CameraMotion, Cut, CutKey, MorphKey, Take};
+use animator_motion::{CameraMotion, Cut, CutKey, Mode, MorphKey, Take};
 use animator_prop::{
     Anchor, AnchorKey, Board, BuiltinModel, Holder, PropKey, PropSetting, PropSource,
 };
@@ -40,6 +40,7 @@ fn settings() -> SceneSettings {
             gravity: Gravity::Custom(Vec3::new(0.0, -3.0, 0.0)),
             ..FluidSettings::default()
         },
+        editing: Mode::Detail,
     }
 }
 

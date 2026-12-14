@@ -1,4 +1,5 @@
 mod adopting;
+mod bones;
 mod clip;
 mod contact;
 mod reduce;
@@ -10,13 +11,15 @@ mod vmd;
 use std::sync::Arc;
 
 use animator_body::{Body, Faces, HumanPose, Limb, Side, Worlds};
+use animator_track::Tracks;
+use rikka_mmd::{VmdBoneFrame, VmdPropertyFrame};
 use rikka_model_core::{Model, NodeId};
 use rustc_hash::FxHashMap;
 
-use crate::PARALLEL;
 use crate::motion::HumanMotion;
 use crate::part::{Goal, Part};
 use crate::sample::{Pinned, PoseSample};
+use crate::{FRAMES_PER_WORKER, PARALLEL};
 
 use contact::{Footing, footing};
 use reduce::reduce;
@@ -26,8 +29,6 @@ pub use clip::Clip;
 pub use retarget::{Recipient, Retarget};
 pub use standard::standard_figure;
 
-const FRAMES_PER_WORKER: usize = 32;
-
 #[derive(Clone, Copy, Debug)]
 pub struct Target<'a> {
     pub model: &'a Arc<Model>,
@@ -35,10 +36,59 @@ pub struct Target<'a> {
     pub faces: &'a Faces,
 }
 
-impl Target<'_> {
+impl<'a> Target<'a> {
     fn drives(&self, node: NodeId) -> bool {
         self.body.is_some_and(|body| body.mapping().is_driven(node))
     }
+
+    fn driven(self) -> Driven<'a> {
+        Driven {
+            nodes: node_names(self.model),
+            target: self,
+        }
+    }
+}
+
+struct Driven<'a> {
+    nodes: FxHashMap<&'a str, NodeId>,
+    target: Target<'a>,
+}
+
+impl Driven<'_> {
+    fn names(&self, name: &str) -> bool {
+        self.nodes
+            .get(name)
+            .is_some_and(|node| self.target.drives(*node))
+    }
+}
+
+fn kept_bones<'a>(
+    frames: impl IntoIterator<Item = &'a VmdBoneFrame>,
+    keeps: impl Fn(&str) -> bool,
+) -> Tracks<VmdBoneFrame> {
+    frames
+        .into_iter()
+        .filter(|frame| keeps(&frame.bone))
+        .cloned()
+        .collect()
+}
+
+fn kept_switches<'a>(
+    frames: impl IntoIterator<Item = &'a VmdPropertyFrame>,
+    keeps: impl Fn(&str) -> bool,
+) -> Tracks<VmdPropertyFrame> {
+    frames
+        .into_iter()
+        .map(|frame| VmdPropertyFrame {
+            ik: frame
+                .ik
+                .iter()
+                .filter(|(name, _)| keeps(name))
+                .cloned()
+                .collect(),
+            ..frame.clone()
+        })
+        .collect()
 }
 
 #[derive(Clone, Copy)]

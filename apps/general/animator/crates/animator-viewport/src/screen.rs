@@ -8,7 +8,7 @@ use animator_fluid::EmitterId;
 use animator_motion::Take;
 use animator_sheet::Lane;
 use animator_sound::TrackId;
-use animator_stage::{Aiming, Lens, Nudge, Pending, SharedStage, Space, Stage, nudged};
+use animator_stage::{Aiming, Lens, Nudge, Pending, Projection, SharedStage, Space, Stage, nudged};
 use animator_timeline::Timeline;
 use animator_transport::Transport;
 use rikka_app::prelude::*;
@@ -27,7 +27,7 @@ use crate::emitter::EmitterGizmo;
 use crate::fluid::{self, Gizmo};
 use crate::handles::{self, Handle, Layout, Offer, Target};
 use crate::light::{LightGizmo, Lights, Press};
-use crate::overlay::{self, Lettering};
+use crate::overlay::{self, Lettering, Points};
 use crate::prop::{self, PropGizmo};
 use crate::speaker::{SpeakerGizmo, SpeakerMark, Speakers};
 use crate::surface::{self, Picker, SurfaceAim};
@@ -45,11 +45,25 @@ pub struct FigureAim {
     pub paths: bool,
     pub chosen: Option<animator_solve::Handle>,
     pub tool: Option<BoneTool>,
+    pub simulating: bool,
+}
+
+impl FigureAim {
+    fn points<'a>(&'a self, projection: &'a Projection, frame: u32) -> Points<'a> {
+        Points {
+            projection,
+            skeleton: &self.skeleton,
+            take: &self.take,
+            simulating: self.simulating,
+            frame,
+        }
+    }
 }
 
 impl PartialEq for FigureAim {
     fn eq(&self, other: &Self) -> bool {
         self.id == other.id
+            && self.simulating == other.simulating
             && self.paths == other.paths
             && self.tool == other.tool
             && self.chosen == other.chosen
@@ -537,7 +551,11 @@ impl Screen {
                 .projection()
                 .filter(|projection| projection.figure == figure_aim.id)
                 .and_then(|projection| {
-                    overlay::bone_at(projection, &figure_aim.skeleton, frame, position)
+                    overlay::bone_at(
+                        figure_aim.points(projection, self.transport.frame()),
+                        frame,
+                        position,
+                    )
                 });
             drop(stage);
             if let Some(bone) = picked.and_then(|bone| figure_aim.skeleton.bone(bone)) {
@@ -623,7 +641,8 @@ impl Screen {
             true => self.timeline.chosen_lanes(),
             false => Vec::new(),
         };
-        for index in overlay::bones_within(projection, &figure_aim.skeleton, frame, boxing.area()) {
+        let points = figure_aim.points(projection, self.transport.frame());
+        for index in overlay::bones_within(points, frame, boxing.area()) {
             if let Some(bone) = figure_aim.skeleton.bone(index) {
                 let lane = Lane::Bone(bone.name.clone());
                 if !lanes.contains(&lane) {
@@ -1018,7 +1037,12 @@ impl Widget for Screen {
                 .filter(|projection| projection.figure == figure_aim.id)
         {
             let chosen = self.timeline.chosen_bones(&figure_aim.skeleton);
-            overlay::paint_bones(ctx, projection, &figure_aim.skeleton, frame, &chosen);
+            overlay::paint_bones(
+                ctx,
+                figure_aim.points(projection, self.transport.frame()),
+                frame,
+                &chosen,
+            );
             if let Some(bones) = self.bones_with(&stage, figure_aim, state.space, || chosen) {
                 state.bones.paint(ctx, &bones, frame);
             }

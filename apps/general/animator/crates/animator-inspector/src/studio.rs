@@ -1,8 +1,9 @@
 use std::sync::Arc;
 
 use animator_body::Body;
-use animator_cast::{Cast, Mode, Subject};
+use animator_cast::{Cast, Subject};
 use animator_fluid::{Emitter, EmitterId, EmitterSetting, EmitterValue};
+use animator_motion::Mode;
 use animator_transport::Transport;
 use animator_wind::{WindMotion, WindSetting};
 

@@ -7,6 +7,7 @@ use animator_document::{
 };
 use animator_fluid::FluidSettings;
 use animator_garment::{Drape, Garment, Grip, Origin, Shape};
+use animator_motion::Mode;
 use animator_prop::{Board, BuiltinModel, Holder, PropSource};
 use rikka_model_core::ModelFile;
 use rikka_model_core::glam::{Vec3, Vec4};
@@ -37,6 +38,7 @@ fn wardrobe_scene(folder: &Path) -> Scene {
         },
         physics: true,
         liquid: FluidSettings::default(),
+        editing: Mode::Easy,
     });
     scene.accessories.push(PlacedProp {
         name: "Rail".to_owned(),

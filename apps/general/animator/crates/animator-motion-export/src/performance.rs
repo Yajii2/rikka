@@ -218,7 +218,8 @@ impl Performance {
         self.visible
             .push(posed.as_ref().is_none_or(|posed| posed.visible));
         self.humans.push(match (&posed, actor.body) {
-            (Some(posed), _) => posed.human,
+            (Some(posed), Some(body)) => Some(posed.human.unwrap_or_else(|| body.read(instance))),
+            (Some(posed), None) => posed.human,
             (None, Some(body)) => Some(*body.rest_pose()),
             (None, None) => None,
         });

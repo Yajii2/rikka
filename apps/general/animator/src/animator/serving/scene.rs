@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
-use animator_cast::{Mode, Prop, Subject};
+use animator_cast::{Prop, Subject};
 use animator_inspector::{ScreenEditing, ScreenRow};
-use animator_motion::Part;
+use animator_motion::{Mode, Part};
 use animator_prop::{BuiltinModel, PropKind};
 use animator_screen::Source;
 use rikka_model::mmd::FRAMES_PER_SECOND;

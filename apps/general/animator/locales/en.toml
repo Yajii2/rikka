@@ -189,6 +189,10 @@ vertices = "{file} has too many vertices to open ({actual}; at most {allowed})."
 indices = "{file} has too many triangle indices to open ({actual}; at most {allowed})."
 keyframes = "{file} has too many keyframes to open ({actual}; at most {allowed})."
 
+[animator.reform]
+detail = "Converting the body motion into bone keys…"
+easy = "Converting the bone keys into body motion…"
+
 [animator.output]
 title = "Output Size"
 preset = "Preset"

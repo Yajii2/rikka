@@ -131,6 +131,10 @@ impl Animator {
                 true => change.apply(motion),
                 false => change.revert(motion),
             }),
+            Edit::Mode(pair) => {
+                self.cancel_reform();
+                self.set_mode(*pair.toward(forward));
+            }
             Edit::Replaced(pair) => self.put(subject, pair.toward(forward).clone()),
             Edit::Cloth(pair) => {
                 if let Subject::Figure(id) = subject {

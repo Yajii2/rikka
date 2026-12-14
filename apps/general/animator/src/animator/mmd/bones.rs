@@ -1,14 +1,14 @@
 use animator_inspector::CurveEditing;
 use std::sync::Arc;
 
-use animator_cast::{BoneTool, Figure, FigureId, MmdPlace, Shot, Skeleton, Subject};
+use animator_cast::{BoneTool, FigureId, MmdPlace, Shot, Skeleton, Subject};
 use animator_edit::{Change, Key, KeyId, Keyed, mirrored_local, mirrored_name};
 use animator_mmd_layout::{BoneWork, CurveWork};
 use animator_motion::Take;
 use animator_sheet::Lane;
 use animator_stage::Local;
 use rikka_model::glam::Vec3;
-use rikka_model::mmd::{MMD_UNIT_SCALE, Pmx, PmxPhysics, VmdBoneFrame, VmdCurve};
+use rikka_model::mmd::{MMD_UNIT_SCALE, VmdBoneFrame, VmdCurve};
 use rustc_hash::FxHashSet;
 
 use super::frames::lane_ids;
@@ -16,18 +16,6 @@ use super::{Correction, MmdDialog, Numeric, PoseClip, Reach, local_of, place_of}
 use crate::animator::Animator;
 
 const CENTER: [&str; 3] = ["センター", "center", "Center"];
-
-fn physics_bones(figure: &Figure) -> Vec<String> {
-    let Some(pmx) = figure.model.extensions.get::<Pmx>() else {
-        return Vec::new();
-    };
-    pmx.rigid_bodies
-        .iter()
-        .filter(|body| body.physics != PmxPhysics::Static)
-        .filter_map(|body| pmx.bones.get(body.bone?))
-        .map(|bone| bone.name.clone())
-        .collect()
-}
 
 impl Animator {
     fn posed_figure(&self) -> Option<(FigureId, Arc<Skeleton>, Arc<Take>)> {
@@ -300,17 +288,14 @@ impl Animator {
     }
 
     pub(crate) fn pick_physics_bones(&mut self) {
-        let Some((id, skeleton, _)) = self.posed_figure() else {
+        let Some((_, skeleton, _)) = self.posed_figure() else {
             return;
         };
-        let lanes: Vec<Lane> = self
-            .cast
-            .figure(id)
-            .map(physics_bones)
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|name| skeleton.find(name).is_some())
-            .map(Lane::Bone)
+        let lanes: Vec<Lane> = skeleton
+            .bones()
+            .iter()
+            .filter(|bone| bone.simulated)
+            .map(|bone| Lane::Bone(bone.name.clone()))
             .collect();
         self.timeline.mark_lanes(lanes);
     }

@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use animator_cloth::FigurePhysics;
 use animator_fluid::{Emitter, FluidSettings};
 use animator_look::Look;
-use animator_motion::{CameraMotion, Take};
+use animator_motion::{CameraMotion, Mode, Take};
 use animator_prop::PropSource;
 use animator_sound::Arrangement;
 use animator_wind::WindMotion;
@@ -95,6 +95,7 @@ pub struct SceneSettings {
     pub output: OutputSize,
     pub physics: bool,
     pub liquid: FluidSettings,
+    pub editing: Mode,
 }
 
 #[derive(Clone, Debug, PartialEq)]

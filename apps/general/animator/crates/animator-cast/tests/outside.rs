@@ -6,6 +6,7 @@ use animator_prop::Anchor;
 use rikka_model::glam::{Mat4, Quat, Vec3};
 use rikka_model::humanoid::Anatomy;
 use rikka_model::{Import, Instance, Model, registry};
+use rikka_physics_bones::BoneRig;
 
 const MIKU: &[u8] = include_bytes!("../../../../../../crates/model/rikka-mmd/assets/mmd/miku.pmx");
 const NEAR: f32 = 1e-4;
@@ -22,7 +23,7 @@ impl Figure {
             .expect("the sample figure reads");
         let anatomy = Anatomy::recognize(&model);
         Self {
-            skeleton: Skeleton::new(&model, &anatomy, None),
+            skeleton: Skeleton::new(&model, &anatomy, &BoneRig::from_model(&model, &anatomy)),
             instance: Instance::new(Arc::new(model)),
         }
     }
