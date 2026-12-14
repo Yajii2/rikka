@@ -13,6 +13,23 @@ pub enum Property {
     Effect { slot: usize, knob: String },
 }
 
+impl Property {
+    #[must_use]
+    pub fn named(name: &str, camera: bool) -> Option<Property> {
+        Field::named(name, camera).map(Field::property)
+    }
+
+    #[must_use]
+    pub fn name(&self) -> Option<&'static str> {
+        Field::from_property(self).map(Field::name)
+    }
+
+    #[must_use]
+    pub fn names(camera: bool) -> Vec<&'static str> {
+        Field::all(camera).into_iter().map(Field::name).collect()
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub(crate) enum Field {
     Placement(PlacementField),
@@ -29,6 +46,27 @@ impl Field {
             Property::Camera(field) => Some(Field::Camera(*field)),
             Property::Mix(field) => Some(Field::Mix(*field)),
             Property::Effect { .. } => None,
+        }
+    }
+
+    fn property(self) -> Property {
+        match self {
+            Field::Placement(field) => Property::Placement(field),
+            Field::Art(field) => Property::Art(field),
+            Field::Camera(field) => Property::Camera(field),
+            Field::Mix(field) => Property::Mix(field),
+        }
+    }
+
+    fn all(camera: bool) -> Vec<Field> {
+        match camera {
+            true => CameraField::ALL.map(Field::Camera).to_vec(),
+            false => PlacementField::ALL
+                .map(Field::Placement)
+                .into_iter()
+                .chain(ArtField::ALL.map(Field::Art))
+                .chain(MixField::ALL.map(Field::Mix))
+                .collect(),
         }
     }
 
@@ -107,16 +145,9 @@ impl Field {
     }
 
     pub(crate) fn named(name: &str, camera: bool) -> Option<Field> {
-        let fields: Vec<Field> = match camera {
-            true => CameraField::ALL.map(Field::Camera).to_vec(),
-            false => PlacementField::ALL
-                .map(Field::Placement)
-                .into_iter()
-                .chain(ArtField::ALL.map(Field::Art))
-                .chain(MixField::ALL.map(Field::Mix))
-                .collect(),
-        };
-        fields.into_iter().find(|field| field.name() == name)
+        Field::all(camera)
+            .into_iter()
+            .find(|field| field.name() == name)
     }
 }
 

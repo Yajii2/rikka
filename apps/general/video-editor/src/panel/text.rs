@@ -3,14 +3,14 @@ use rikka_effects::{Scale, Unit};
 use rikka_figure::{Band, Lettering, Pen, Shadow, TextAlign};
 use rikka_figure_editing::{align_choice, font_choice};
 use rikka_widgets::row;
-use video_editor_project::{Art, ArtField, Clip, Graphic, Property};
+use video_editor_project::{Art, ArtField, Clip, Graphic, Property, outline_width};
 
 use super::keys::Keying;
 use super::rows::{
     FIELD, colour, colour_with, group, number_with, sliding, sliding_with, switch_row,
 };
 use crate::editor::VideoEditor;
-use crate::{art, wording};
+use crate::wording;
 
 type Diamonds<'a> = &'a dyn Fn(ArtField) -> Option<Element>;
 
@@ -32,7 +32,7 @@ fn edge(lettering: &Lettering, at: usize) -> Pen {
             0 => Color::BLACK,
             _ => Color::WHITE,
         },
-        art::edge_width(lettering.size),
+        outline_width(lettering.size),
     ))
 }
 

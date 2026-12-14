@@ -1,7 +1,7 @@
 use std::ops::RangeInclusive;
 
 use rikka_app::prelude::*;
-use video_editor_project::{ClipId, Edge, Edit, EditPoint, Project, Snap};
+use video_editor_project::{ClipId, Edge, Edit, EditPoint, Follow, Project, Snap};
 
 use super::grab::{frames, reach};
 use crate::timeline::scale::Scale;
@@ -28,12 +28,72 @@ impl Trim {
             | Trim::Slide { clip } => vec![clip],
         }
     }
+
+    pub(crate) fn targets(self, project: &Project, linking: bool) -> Targets {
+        let partners = |clip: ClipId, follow: Follow| match linking {
+            false => vec![clip],
+            true => project.partners(&[clip], follow),
+        };
+        match self {
+            Trim::Plain { clip, edge } | Trim::Ripple { clip, edge } => {
+                Targets::Clips(partners(clip, Follow::Edge(edge)))
+            }
+            Trim::Roll { edit_point } => Targets::EditPoints(
+                partners(edit_point.clip, Follow::Edge(edit_point.edge))
+                    .into_iter()
+                    .map(|clip| EditPoint {
+                        clip,
+                        edge: edit_point.edge,
+                    })
+                    .collect(),
+            ),
+            Trim::Slip { clip } => Targets::Clips(partners(clip, Follow::SameMedia)),
+            Trim::Slide { clip } => Targets::Clips(partners(clip, Follow::SameSpan)),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum Targets {
+    Clips(Vec<ClipId>),
+    EditPoints(Vec<EditPoint>),
+}
+
+impl Targets {
+    pub(crate) fn moving(&self, project: &Project) -> Vec<ClipId> {
+        match self {
+            Targets::Clips(clips) => clips.clone(),
+            Targets::EditPoints(edit_points) => edit_points
+                .iter()
+                .filter_map(|edit_point| project.joint(*edit_point))
+                .flat_map(|joint| joint.out.into_iter().chain(joint.into))
+                .collect(),
+        }
+    }
+
+    fn clips(&self) -> Vec<ClipId> {
+        match self {
+            Targets::Clips(clips) => clips.clone(),
+            Targets::EditPoints(edit_points) => edit_points
+                .iter()
+                .map(|edit_point| edit_point.clip)
+                .collect(),
+        }
+    }
+
+    fn edit_points(&self) -> Vec<EditPoint> {
+        match self {
+            Targets::Clips(_) => Vec::new(),
+            Targets::EditPoints(edit_points) => edit_points.clone(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Trimming {
     at: Point,
     pub(crate) trim: Trim,
+    targets: Targets,
     limits: RangeInclusive<i64>,
     snap: Option<Snap>,
     edges: Vec<i64>,
@@ -56,17 +116,19 @@ impl Trimming {
     pub(crate) fn begin(
         at: Point,
         trim: Trim,
+        targets: Targets,
         project: &Project,
         snap: Option<Snap>,
         playhead: i64,
     ) -> Option<Trimming> {
         let clip_of = |id: ClipId| project.locate(id).map(|(_, clip)| clip);
+        let clips = targets.clips();
         let (limits, edges, pace, point, still, peek) = match trim {
             Trim::Plain { clip, edge } | Trim::Ripple { clip, edge } => {
                 let clip_ref = clip_of(clip)?;
                 let limits = match trim {
-                    Trim::Ripple { .. } => project.ripple_limits(clip, edge),
-                    _ => project.trim_limits(&[clip], edge),
+                    Trim::Ripple { .. } => project.ripple_limits(&clips, edge),
+                    _ => project.trim_limits(&clips, edge),
                 };
                 let (point, peek) = match (edge, trim) {
                     (Edge::Head, Trim::Ripple { .. }) => {
@@ -84,7 +146,7 @@ impl Trimming {
                     Some(_) => Peek::First(joint.at),
                     None => Peek::Last(joint.at),
                 };
-                let limits = project.roll_limits(edit_point);
+                let limits = project.roll_limits(&targets.edit_points());
                 (limits, vec![joint.at], 1.0, joint.at, false, peek)
             }
             Trim::Slip { clip } => {
@@ -94,7 +156,7 @@ impl Trimming {
                     false => clip_ref.start(),
                 };
                 let middle = (clip_ref.start() + clip_ref.end()) / 2;
-                let limits = project.slip_limits(&[clip]);
+                let limits = project.slip_limits(&clips);
                 (
                     limits,
                     Vec::new(),
@@ -113,7 +175,7 @@ impl Trimming {
                     true => Peek::Last(clip_ref.start()),
                     false => Peek::First(clip_ref.end()),
                 };
-                let limits = project.slide_limits(clip);
+                let limits = project.slide_limits(&clips);
                 (
                     limits,
                     vec![clip_ref.start(), clip_ref.end()],
@@ -127,6 +189,7 @@ impl Trimming {
         Some(Trimming {
             at,
             trim,
+            targets,
             limits,
             snap,
             edges,
@@ -180,19 +243,16 @@ impl Trimming {
 
     pub(crate) fn edit(&self) -> Edit {
         let by = self.by;
+        let clips = self.targets.clips();
         match self.trim {
-            Trim::Plain { clip, edge } => Edit::Trim {
-                clips: vec![clip],
-                edge,
+            Trim::Plain { edge, .. } => Edit::Trim { clips, edge, by },
+            Trim::Ripple { edge, .. } => Edit::RippleTrim { clips, edge, by },
+            Trim::Roll { .. } => Edit::Roll {
+                edit_points: self.targets.edit_points(),
                 by,
             },
-            Trim::Ripple { clip, edge } => Edit::RippleTrim { clip, edge, by },
-            Trim::Roll { edit_point } => Edit::Roll { edit_point, by },
-            Trim::Slip { clip } => Edit::Slip {
-                clips: vec![clip],
-                by,
-            },
-            Trim::Slide { clip } => Edit::Slide { clip, by },
+            Trim::Slip { .. } => Edit::Slip { clips, by },
+            Trim::Slide { .. } => Edit::Slide { clips, by },
         }
     }
 }

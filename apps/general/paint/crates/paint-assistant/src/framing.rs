@@ -1,11 +1,10 @@
+use rikka_contact_sheet::{GAP, MAX_PATCHES, MAX_SIDE, PATCH};
+use rikka_prompt::number;
+
 use crate::order::Rect;
 
 pub const LONGEST: u32 = 1024;
-pub const MAX_SIDE: u32 = 1568;
-pub const MAX_PATCHES: u32 = 1568;
-pub const PATCH: u32 = 28;
 pub(crate) const MAX_ZOOM: f64 = 8.0;
-pub(crate) const GAP: u32 = 8;
 const NICE: [u32; 3] = [1, 2, 5];
 const GRID_LINES: u32 = 10;
 const MIN_GRID_SPACING: f64 = 24.0;
@@ -120,11 +119,4 @@ impl Framing {
             magnitude = magnitude.saturating_mul(10);
         }
     }
-}
-
-#[must_use]
-pub fn number(value: f64) -> String {
-    let rounded = (value * 1000.0).round() / 1000.0;
-    let text = format!("{rounded:.3}");
-    text.trim_end_matches('0').trim_end_matches('.').to_owned()
 }

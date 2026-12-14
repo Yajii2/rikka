@@ -1,3 +1,4 @@
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -20,6 +21,7 @@ const DEFAULT_STEP: Duration = Duration::from_millis(100);
 pub struct Sampling {
     path: PathBuf,
     bounds: Option<(u32, u32)>,
+    start: Duration,
     step: Duration,
 }
 
@@ -27,6 +29,7 @@ pub fn sample(path: impl AsRef<Path>) -> Sampling {
     Sampling {
         path: path.as_ref().to_path_buf(),
         bounds: None,
+        start: Duration::ZERO,
         step: DEFAULT_STEP,
     }
 }
@@ -39,6 +42,11 @@ impl Sampling {
 
     pub fn every(mut self, step: Duration) -> Sampling {
         self.step = step.max(Duration::from_millis(1));
+        self
+    }
+
+    pub fn starting_at(mut self, start: Duration) -> Sampling {
+        self.start = start;
         self
     }
 
@@ -59,8 +67,8 @@ impl Sampling {
         let mut packet = Packet::new()?;
         let mut decoded = Frame::new()?;
         let mut last_frame = Frame::new()?;
-        let mut held_at: Option<Duration> = None;
-        let mut due = Duration::ZERO;
+        let mut held: Option<Range<Duration>> = None;
+        let mut due = self.start;
         let mut draining = false;
 
         loop {
@@ -69,7 +77,7 @@ impl Sampling {
                     let at = decoded
                         .pts_us(time_base)
                         .map_or(due, |micros| micros_after(micros, origin));
-                    while held_at.is_some() && due < at {
+                    while held.is_some() && due < at {
                         let picture = shaping.picture(&mut converter, &last_frame)?;
                         if take(due, picture) == Flow::Cancel {
                             return Err(Error::Cancelled);
@@ -77,7 +85,10 @@ impl Sampling {
                         due += self.step;
                     }
                     last_frame.hold(&decoded)?;
-                    held_at = Some(at);
+                    let lasts = decoded.span_us(time_base).map_or(Duration::ZERO, |micros| {
+                        Duration::from_micros(micros as u64)
+                    });
+                    held = Some(at..at + lasts);
                     decoded.unref();
                 }
                 Decoded::NeedsInput if draining => break,
@@ -97,7 +108,10 @@ impl Sampling {
             }
         }
 
-        while held_at.is_some_and(|last| due <= last) {
+        while held
+            .as_ref()
+            .is_some_and(|shown| due <= shown.start || due < shown.end)
+        {
             let picture = shaping.picture(&mut converter, &last_frame)?;
             if take(due, picture) == Flow::Cancel {
                 return Err(Error::Cancelled);

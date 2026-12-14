@@ -6,8 +6,9 @@ use crate::clip::{ClipId, Source};
 use crate::effect_slot::EffectSlot;
 use crate::footage::Treatment;
 use crate::graphic::Graphic;
+use crate::linking::LinkId;
 use crate::markers::Markers;
-use crate::media::Media;
+use crate::media::{Media, Stream, Streams};
 use crate::motion::Motion;
 use crate::project::Project;
 use crate::region::Region;
@@ -18,11 +19,24 @@ pub(crate) enum Content {
     Footage {
         media: Media,
         source_in: i64,
+        streams: Streams,
         treatment: Treatment,
     },
     Graphic(Arc<Graphic>),
     Region(Arc<Region>),
     Camera(Arc<Camera>),
+}
+
+impl Content {
+    pub(crate) fn carries(&self, stream: Stream) -> bool {
+        match self {
+            Content::Footage { media, streams, .. } => {
+                streams.includes(stream) && media.has(stream)
+            }
+            Content::Graphic(_) | Content::Region(_) => stream == Stream::Picture,
+            Content::Camera(_) => false,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -36,6 +50,7 @@ pub struct Piece {
     pub(crate) animation_presets: AnimationPresets,
     pub(crate) transitions: Ends,
     pub(crate) markers: Markers,
+    pub(crate) link: Option<LinkId>,
 }
 
 impl Project {
@@ -49,10 +64,12 @@ impl Project {
                     Source::Footage {
                         media,
                         source_in,
+                        streams,
                         treatment,
                     } => Content::Footage {
                         media: self.media(*media)?.clone(),
                         source_in: *source_in,
+                        streams: *streams,
                         treatment: *treatment,
                     },
                     Source::Graphic(graphic) => Content::Graphic(Arc::clone(graphic)),
@@ -82,6 +99,7 @@ impl Project {
                 animation_presets: clip.animation_presets,
                 transitions: clip.transitions,
                 markers: clip.markers.clone(),
+                link: clip.link,
             })
             .collect()
     }

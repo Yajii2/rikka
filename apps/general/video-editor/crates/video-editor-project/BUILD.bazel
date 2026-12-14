@@ -13,6 +13,7 @@ rikka_library(
         "//crates/graphics/rikka-effects",
         "//crates/graphics/rikka-figure",
         "//crates/graphics/rikka-image-edit",
+        "//crates/graphics/rikka-text",
         "@crates//:serde",
         "@crates//:thiserror",
     ],

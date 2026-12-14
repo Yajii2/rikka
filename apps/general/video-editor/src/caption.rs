@@ -30,16 +30,16 @@ pub(crate) fn bar(editor: &VideoEditor) -> Option<CaptionBar> {
 fn menus(editor: &VideoEditor) -> MenuBar {
     let entry = |command: Command| command.entry(editor);
     let undo = match editor.document().undoable() {
-        Some(action) => tr!(
+        Some(change) => tr!(
             "video-editor.command.undo_action",
-            action = &wording::action(action).to_string()
+            action = &wording::change(change).to_string()
         ),
         None => wording::command(Command::Undo),
     };
     let redo = match editor.document().redoable() {
-        Some(action) => tr!(
+        Some(change) => tr!(
             "video-editor.command.redo_action",
-            action = &wording::action(action).to_string()
+            action = &wording::change(change).to_string()
         ),
         None => wording::command(Command::Redo),
     };
@@ -61,6 +61,8 @@ fn menus(editor: &VideoEditor) -> MenuBar {
                 entry(Command::Export),
                 entry(Command::ExportFrame),
                 menu_separator(),
+                entry(Command::ConnectAssistants),
+                menu_separator(),
                 entry(Command::Quit),
             ],
         )
@@ -81,6 +83,10 @@ fn menus(editor: &VideoEditor) -> MenuBar {
                 menu_separator(),
                 entry(Command::ReplaceMedia),
                 menu_separator(),
+                entry(Command::DetachSound),
+                entry(Command::Link),
+                entry(Command::Unlink),
+                menu_separator(),
                 entry(Command::Split),
                 trimming(editor),
                 menu_separator(),
@@ -88,6 +94,7 @@ fn menus(editor: &VideoEditor) -> MenuBar {
                 entry(Command::Deselect),
                 menu_separator(),
                 entry(Command::Snapping).selected(editor.snapping()),
+                entry(Command::LinkedSelection).selected(editor.linking()),
             ],
         )
         .menu(tr!("video-editor.menu.insert"), inserting(editor))

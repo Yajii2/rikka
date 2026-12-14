@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use rikka_app::prelude::*;
-use video_editor_project::{Applied, ClipId, Edit, Error, Point, Project};
+use video_editor_project::{Applied, Change, ClipId, Edit, Error, Point, Project};
 
 use super::VideoEditor;
 use crate::wording;
@@ -22,8 +22,7 @@ impl VideoEditor {
         match self.document.apply(&edit) {
             Ok(applied) => {
                 if let Some(selected) = &applied.selected {
-                    self.session.selected = Arc::new(selected.iter().copied().collect());
-                    self.session.edit_point = None;
+                    self.adopt_selection(selected);
                 }
                 self.changed();
                 if fitting && !self.project().is_empty() {
@@ -40,6 +39,18 @@ impl VideoEditor {
                 None
             }
         }
+    }
+
+    pub(super) fn adopt_selection(&mut self, selected: &[ClipId]) {
+        let project = Arc::clone(self.project());
+        let present: Vec<ClipId> = selected
+            .iter()
+            .copied()
+            .filter(|id| project.locate(*id).is_some())
+            .collect();
+        self.session.focused = present.first().copied();
+        self.session.selected = Arc::new(present.into_iter().collect());
+        self.session.edit_point = None;
     }
 
     pub(crate) fn amend(&mut self, edit: Edit) {
@@ -80,31 +91,37 @@ impl VideoEditor {
         self.look_for_missing();
     }
 
-    pub(crate) fn undo(&mut self) {
+    pub(crate) fn undo(&mut self) -> Option<Change> {
         self.commit_marker();
         self.commit_text();
         self.end_transition_preview();
-        if self.document.undo().is_some() {
-            self.changed();
-        }
+        let change = self.document.undo()?;
+        self.changed();
+        Some(change)
     }
 
-    pub(crate) fn redo(&mut self) {
+    pub(crate) fn redo(&mut self) -> Option<Change> {
         self.commit_marker();
         self.commit_text();
         self.end_transition_preview();
-        if self.document.redo().is_some() {
-            self.changed();
-        }
+        let change = self.document.redo()?;
+        self.changed();
+        Some(change)
     }
 
     pub(crate) fn select(&mut self, clips: Vec<ClipId>) {
+        let focused = clips.first().copied();
+        let clips = self.grouped(clips);
         let editable: BTreeSet<ClipId> = self.project().editable(&clips).into_iter().collect();
-        if editable == *self.session.selected && self.session.edit_point.is_none() {
+        if editable == *self.session.selected
+            && self.session.edit_point.is_none()
+            && self.session.focused == focused
+        {
             skip_view();
             return;
         }
         self.end_transition_preview();
+        self.session.focused = focused;
         self.session.selected = Arc::new(editable);
         self.session.edit_point = None;
         self.session.popup = None;

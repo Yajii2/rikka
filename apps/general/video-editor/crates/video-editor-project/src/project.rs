@@ -150,16 +150,25 @@ impl Project {
         self.media.get(&id)
     }
 
+    pub fn all_media(&self) -> impl Iterator<Item = (MediaId, &Media)> {
+        self.media.iter().map(|(id, media)| (*id, media))
+    }
+
     #[must_use]
     pub fn media_frames(&self, id: MediaId) -> i64 {
         self.media(id)
             .map_or(0, |media| media.frames(self.format.rate))
     }
 
-    fn carries(&self, clip: &Clip, stream: Stream) -> bool {
-        clip.media()
-            .and_then(|media| self.media(media))
-            .is_some_and(|media| media.has(stream))
+    #[must_use]
+    pub fn carries(&self, clip: &Clip, stream: Stream) -> bool {
+        match &clip.source {
+            Source::Footage { media, streams, .. } => {
+                streams.includes(stream)
+                    && self.media(*media).is_some_and(|media| media.has(stream))
+            }
+            Source::Graphic(_) | Source::Region(_) | Source::Camera(_) => false,
+        }
     }
 
     #[must_use]
@@ -243,8 +252,14 @@ impl Project {
                 ..**region
             })),
             Source::Footage {
-                media, treatment, ..
+                media,
+                streams,
+                treatment,
+                ..
             } => {
+                if !streams.includes(Stream::Picture) {
+                    return None;
+                }
                 let picture = self.media(*media)?.picture()?;
                 Some(Visual::Footage {
                     treatment: Treatment {
@@ -495,5 +510,14 @@ impl Project {
             self.layers.resize(index + 1, Arc::default());
         }
         Arc::make_mut(&mut self.layers[index])
+    }
+
+    pub(crate) fn carve(&mut self, layer: usize, span: &Range<i64>) {
+        let mut next = self.next_id;
+        self.layer_mut(layer).carve(span, || {
+            next += 1;
+            ClipId(next - 1)
+        });
+        self.next_id = next;
     }
 }

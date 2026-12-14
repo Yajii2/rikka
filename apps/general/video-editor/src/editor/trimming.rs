@@ -81,7 +81,7 @@ impl VideoEditor {
                 return;
             };
             self.edit(Edit::Roll {
-                edit_point,
+                edit_points: vec![edit_point],
                 by: frame - joint.at,
             });
             return;

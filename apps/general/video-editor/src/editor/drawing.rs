@@ -1,11 +1,8 @@
 use std::time::Duration;
 
 use rikka_app::prelude::*;
-use rikka_effects::Kind;
 use rikka_figure::ShapeKind;
-use video_editor_project::{
-    Appearance, Camera, Clip, ClipId, Edit, EffectSlot, Graphic, Redraw, Region,
-};
+use video_editor_project::{Appearance, Camera, Clip, ClipId, Edit, Graphic, Redraw, Region};
 
 use super::VideoEditor;
 use crate::art;
@@ -112,7 +109,7 @@ impl VideoEditor {
         if let Some(&[clip]) = inserted.as_deref() {
             self.amend(Edit::Effects {
                 clip,
-                effects: vec![EffectSlot::new(Kind::GaussianBlur.default_effect())],
+                effects: vec![Region::starting_effect()],
             });
         }
     }
@@ -182,8 +179,17 @@ impl VideoEditor {
     }
 
     pub(crate) fn selected_clip(&self) -> Option<&Clip> {
-        let [id] = self.session.selected.iter().copied().collect::<Vec<_>>()[..] else {
-            return None;
+        let selected = &self.session.selected;
+        let id = match selected.len() {
+            1 => selected.iter().next().copied()?,
+            _ => {
+                let focused = self.session.focused.filter(|id| selected.contains(id))?;
+                let group = self.project().linked(&[focused]);
+                if !selected.iter().all(|id| group.contains(id)) {
+                    return None;
+                }
+                focused
+            }
         };
         self.project().locate(id).map(|(_, clip)| clip)
     }

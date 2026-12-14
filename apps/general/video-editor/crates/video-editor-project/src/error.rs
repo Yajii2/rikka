@@ -13,6 +13,15 @@ pub enum Error {
     #[error("duration must be at least one frame")]
     Empty,
 
+    #[error("{} has none of the chosen streams", .0.display())]
+    NoStream(PathBuf),
+
+    #[error("only footage with both picture and sound can be detached")]
+    NotDetachable,
+
+    #[error("linking needs at least two clips")]
+    NothingToLink,
+
     #[error("clip is not a shape or text")]
     NotGraphic,
 

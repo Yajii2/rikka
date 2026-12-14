@@ -138,6 +138,15 @@ impl Frame {
         self.get().duration
     }
 
+    pub fn span_us(&self, time_base: AVRational) -> Option<i64> {
+        match self.span() {
+            span if span > 0 => {
+                Some(unsafe { avutil::av_rescale_q(span, time_base, avutil::AV_TIME_BASE_Q) })
+            }
+            _ => None,
+        }
+    }
+
     pub fn hw_frames_ctx(&self) -> *mut avutil::AVBufferRef {
         self.get().hw_frames_ctx
     }

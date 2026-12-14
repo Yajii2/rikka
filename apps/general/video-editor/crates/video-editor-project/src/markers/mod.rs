@@ -31,6 +31,18 @@ impl MarkerColor {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct MarkerId(pub(crate) u64);
 
+impl MarkerId {
+    #[must_use]
+    pub fn from_number(number: u64) -> MarkerId {
+        MarkerId(number)
+    }
+
+    #[must_use]
+    pub fn number(self) -> u64 {
+        self.0
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Marker {
     pub at: i64,

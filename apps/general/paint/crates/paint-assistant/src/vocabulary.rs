@@ -338,14 +338,6 @@ pub(crate) fn names<T>(table: &[(&'static str, T)]) -> Vec<&'static str> {
     table.iter().map(|(name, _)| *name).collect()
 }
 
-pub(crate) fn listed<'a>(names: impl IntoIterator<Item = &'a str>) -> String {
-    names
-        .into_iter()
-        .map(|name| format!("`{name}`"))
-        .collect::<Vec<String>>()
-        .join(", ")
-}
-
 pub(crate) fn color(value: &Json) -> Parsed<Color> {
     let text = value.as_str().unwrap_or_default();
     let digits = text.strip_prefix('#').map_or(0, str::len);

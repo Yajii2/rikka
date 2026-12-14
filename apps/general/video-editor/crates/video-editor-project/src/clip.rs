@@ -9,8 +9,9 @@ use crate::camera::{Camera, CameraField};
 use crate::effect_slot::{EffectSlot, sampled};
 use crate::footage::{Level, Mix, MixField, Treatment};
 use crate::graphic::{Art, Graphic};
+use crate::linking::LinkId;
 use crate::markers::Markers;
-use crate::media::MediaId;
+use crate::media::{MediaId, Streams};
 use crate::motion::Motion;
 use crate::placement::{Placement, PlacementField};
 use crate::property::{Animated, Field, Property};
@@ -20,11 +21,24 @@ use crate::transitions::Ends;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct ClipId(pub(crate) u64);
 
+impl ClipId {
+    #[must_use]
+    pub fn from_number(number: u64) -> ClipId {
+        ClipId(number)
+    }
+
+    #[must_use]
+    pub fn number(self) -> u64 {
+        self.0
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Source {
     Footage {
         media: MediaId,
         source_in: i64,
+        streams: Streams,
         treatment: Treatment,
     },
     Graphic(Arc<Graphic>),
@@ -43,6 +57,7 @@ pub struct Clip {
     pub(crate) animation_presets: AnimationPresets,
     pub(crate) transitions: Ends,
     pub(crate) markers: Markers,
+    pub(crate) link: Option<LinkId>,
 }
 
 impl Clip {
@@ -57,12 +72,26 @@ impl Clip {
             animation_presets: AnimationPresets::default(),
             transitions: Ends::default(),
             markers: Markers::default(),
+            link: None,
         }
     }
 
     #[must_use]
     pub fn id(&self) -> ClipId {
         self.id
+    }
+
+    #[must_use]
+    pub fn link(&self) -> Option<LinkId> {
+        self.link
+    }
+
+    #[must_use]
+    pub fn streams(&self) -> Option<Streams> {
+        match &self.source {
+            Source::Footage { streams, .. } => Some(*streams),
+            Source::Graphic(_) | Source::Region(_) | Source::Camera(_) => None,
+        }
     }
 
     #[must_use]

@@ -6,9 +6,10 @@ use rikka_dialog::{Chooser, ChooserResponse, Filter};
 use rikka_dirs::{UserDir, UserDirs};
 use rikka_image_edit::Imaging;
 use rikka_ui::ComputedImage;
-use video_editor_export::{Job, Phase, Range, Report, Settings, Target};
+use video_editor_export::{Job, Order, Phase, Range, Report, Settings, Target};
 
 use super::VideoEditor;
+use super::serving;
 use super::sheet::{Sheet, draft, draft_mut};
 use crate::export::{Exporting, Opening};
 
@@ -57,7 +58,7 @@ impl VideoEditor {
         }))));
     }
 
-    fn export_folder(&self) -> PathBuf {
+    pub(super) fn export_folder(&self) -> PathBuf {
         let projects = self
             .document
             .path()
@@ -151,33 +152,45 @@ impl VideoEditor {
         let Some(order) = exporting.order(self.document.project()) else {
             return;
         };
+        let settings = *exporting.settings();
+        let folder = exporting.folder().to_path_buf();
+        match self.start_export(order) {
+            Ok(()) => {
+                self.preferences.keep_export(&settings);
+                self.preferences.keep_export_folder(&folder);
+            }
+            Err(trouble) => {
+                if let Some(exporting) = draft_mut::<Exporting>(&mut self.sheet) {
+                    exporting.fail(trouble);
+                }
+            }
+        }
+    }
+
+    pub(super) fn start_export(&mut self, order: Order) -> Result<(), Label> {
         let Some(compute) = rikka_picture::SharedGpu::compute(Duration::ZERO) else {
-            exporting.fail(tr!("video-editor.export.no_gpu"));
-            return;
+            return Err(tr!("video-editor.export.no_gpu"));
         };
         let imaging = Imaging::shared(&compute);
         let preview = ComputedImage::default();
         let preview_frame = preview.clone();
         let sender = self.sender.clone();
-        let started = Job::start(order, imaging, move |report| match report {
+        let job = Job::start(order, imaging, move |report| match report {
             Report::Previewed(frame) => preview_frame.show(frame),
             report => {
                 let _ = sender.send(move |editor: &mut VideoEditor| editor.hear_export(report));
             }
-        });
-        match started {
-            Ok(job) => {
-                self.preferences.keep_export(exporting.settings());
-                self.preferences.keep_export_folder(exporting.folder());
-                self.export_preview = preview;
-                self.sheet = None;
-                self.job = Some(job);
-            }
-            Err(trouble) => exporting.fail(tr!(
+        })
+        .map_err(|trouble| {
+            tr!(
                 "video-editor.export.unstarted",
                 reason = &trouble.to_string()
-            )),
-        }
+            )
+        })?;
+        self.export_preview = preview;
+        self.sheet = None;
+        self.job = Some(job);
+        Ok(())
     }
 
     pub(crate) fn hear_export(&mut self, report: Report) {
@@ -186,7 +199,20 @@ impl VideoEditor {
             return;
         };
         job.hear(report);
-        if matches!(job.phase(), Phase::Cancelled) {
+        let phase = job.phase();
+        let settled = match phase {
+            Phase::Done(summary) => Some(Ok(serving::exported(summary))),
+            Phase::Failed(error) => Some(Err(format!("The export failed: {error}"))),
+            Phase::Cancelled => Some(Err("The person cancelled the export.".to_owned())),
+            Phase::Preparing | Phase::Rendering | Phase::Finishing | Phase::Cancelling => None,
+        };
+        let cancelled = matches!(phase, Phase::Cancelled);
+        if let Some(result) = settled {
+            for answer in self.export_waiters.drain(..) {
+                serving::reply(answer, result.clone());
+            }
+        }
+        if cancelled {
             self.drop_export();
         }
     }

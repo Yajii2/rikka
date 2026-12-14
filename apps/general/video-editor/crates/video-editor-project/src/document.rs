@@ -8,9 +8,15 @@ use crate::project::Project;
 
 const REMEMBERED: usize = 500;
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Change {
+    Edit(Action),
+    Named(Arc<str>),
+}
+
 #[derive(Clone, Debug)]
 struct Entry {
-    action: Action,
+    change: Change,
     project: Arc<Project>,
     revision: u64,
 }
@@ -78,12 +84,21 @@ impl Document {
 
     pub fn apply(&mut self, edit: &Edit) -> Result<Applied> {
         let (project, applied) = self.project.apply(edit)?;
+        self.record(project, Change::Edit(edit.action()));
+        Ok(applied)
+    }
+
+    pub fn commit(&mut self, project: Project, name: &str) -> bool {
+        self.record(project, Change::Named(Arc::from(name)))
+    }
+
+    fn record(&mut self, project: Project, change: Change) -> bool {
         if project == *self.project {
-            return Ok(applied);
+            return false;
         }
         self.counted += 1;
         let before = Entry {
-            action: edit.action(),
+            change,
             project: std::mem::replace(&mut self.project, Arc::new(project)),
             revision: std::mem::replace(&mut self.revision, self.counted),
         };
@@ -92,7 +107,7 @@ impl Document {
             self.past.remove(0);
         }
         self.future.clear();
-        Ok(applied)
+        true
     }
 
     pub fn amend(&mut self, edit: &Edit) -> Result<Applied> {
@@ -111,34 +126,34 @@ impl Document {
     }
 
     #[must_use]
-    pub fn undoable(&self) -> Option<Action> {
-        self.past.last().map(|entry| entry.action)
+    pub fn undoable(&self) -> Option<&Change> {
+        self.past.last().map(|entry| &entry.change)
     }
 
     #[must_use]
-    pub fn redoable(&self) -> Option<Action> {
-        self.future.last().map(|entry| entry.action)
+    pub fn redoable(&self) -> Option<&Change> {
+        self.future.last().map(|entry| &entry.change)
     }
 
-    pub fn undo(&mut self) -> Option<Action> {
+    pub fn undo(&mut self) -> Option<Change> {
         let entry = self.past.pop()?;
-        let action = entry.action;
+        let change = entry.change.clone();
         let after = self.exchange(entry);
         self.future.push(after);
-        Some(action)
+        Some(change)
     }
 
-    pub fn redo(&mut self) -> Option<Action> {
+    pub fn redo(&mut self) -> Option<Change> {
         let entry = self.future.pop()?;
-        let action = entry.action;
+        let change = entry.change.clone();
         let before = self.exchange(entry);
         self.past.push(before);
-        Some(action)
+        Some(change)
     }
 
     fn exchange(&mut self, entry: Entry) -> Entry {
         Entry {
-            action: entry.action,
+            change: entry.change,
             project: std::mem::replace(&mut self.project, entry.project),
             revision: std::mem::replace(&mut self.revision, entry.revision),
         }

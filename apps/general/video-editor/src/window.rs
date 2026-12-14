@@ -18,5 +18,6 @@ pub(crate) fn opening(paths: Vec<PathBuf>) -> Window<VideoEditor> {
     .min_size(SMALLEST.0, SMALLEST.1)
     .caption(caption::bar)
     .on_start(VideoEditor::start)
+    .on_focus(VideoEditor::focused)
     .on_close_request(VideoEditor::ask_to_close)
 }

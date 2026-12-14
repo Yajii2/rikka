@@ -136,19 +136,13 @@ impl Exporting {
     }
 
     pub(crate) fn order(&self, project: &Arc<Project>) -> Option<Order> {
-        let path = self.path.clone();
-        let project = Arc::clone(project);
-        let order = match self.settings.target {
-            Target::Video => {
-                let span = self.span(&project)?;
-                Order::video(project, span, self.settings.video, path)
-            }
-            Target::Audio => {
-                let span = self.span(&project)?;
-                Order::audio(project, span, self.settings.audio, path)
-            }
-            Target::Still => Order::still(project, self.frame, self.settings.still, path),
-        };
+        let order = Order::from_settings(
+            Arc::clone(project),
+            &self.settings,
+            self.span(project),
+            self.frame,
+            self.path.clone(),
+        )?;
         Some(match self.confirmed.as_ref() == Some(&self.path) {
             true => order.overwriting(),
             false => order,

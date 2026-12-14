@@ -6,9 +6,9 @@ use rikka_timeline::{ease_label, family_label};
 use rikka_waveform::Scale;
 use video_editor_filmstrip::Mode;
 use video_editor_project::{
-    Action, AnimationPresetKind, Art, Attribute, EffectSlot, Error, Format, Graphic, Height,
-    KeyFit, LoopKind, Mismatch, Order, Piece, Point, Redraw, Region, Smooth, Switch,
-    TransitionAlignment, TransitionFamily, TransitionKind, TransitionKnob,
+    Action, AnimationPresetKind, Art, Attribute, Change, EffectSlot, Error, Format, Graphic,
+    Height, KeyFit, LoopKind, Mismatch, Order, Piece, Placing, Point, Redraw, Region, Smooth,
+    Switch, TransitionAlignment, TransitionFamily, TransitionKind, TransitionKnob,
 };
 
 use crate::command::Command;
@@ -63,7 +63,12 @@ pub(crate) fn command(command: Command) -> Label {
         Command::Delete => tr!("video-editor.command.delete"),
         Command::RippleDelete => tr!("video-editor.command.ripple_delete"),
         Command::Split => tr!("video-editor.command.split"),
+        Command::ConnectAssistants => rikka_assist_connect::label(),
+        Command::DetachSound => tr!("video-editor.command.detach_sound"),
+        Command::Link => tr!("video-editor.command.link"),
+        Command::Unlink => tr!("video-editor.command.unlink"),
         Command::Snapping => tr!("video-editor.command.snapping"),
+        Command::LinkedSelection => tr!("video-editor.command.linked_selection"),
         Command::PlayPause => tr!("video-editor.command.play_pause"),
         Command::Stop => tr!("video-editor.command.stop"),
         Command::Pause => tr!("video-editor.command.pause"),
@@ -117,9 +122,18 @@ pub(crate) fn command(command: Command) -> Label {
     }
 }
 
+pub(crate) fn change(change: &Change) -> Label {
+    match change {
+        Change::Edit(action) => self::action(*action),
+        Change::Named(name) => Label::from(name.to_string()),
+    }
+}
+
 pub(crate) fn action(action: Action) -> Label {
     match action {
         Action::Place => tr!("video-editor.action.place"),
+        Action::Lay(Placing::Overwrite) => tr!("video-editor.action.overwrite"),
+        Action::Lay(Placing::Insert) => tr!("video-editor.action.insert_edit"),
         Action::Insert => tr!("video-editor.action.insert"),
         Action::Redraw(Redraw::Move) => tr!("video-editor.action.redraw_move"),
         Action::Redraw(Redraw::Resize) => tr!("video-editor.action.redraw_resize"),
@@ -143,6 +157,9 @@ pub(crate) fn action(action: Action) -> Label {
         Action::Delete => tr!("video-editor.action.delete"),
         Action::Cut => tr!("video-editor.action.cut"),
         Action::RippleDelete => tr!("video-editor.action.ripple_delete"),
+        Action::Detach => tr!("video-editor.action.detach"),
+        Action::Link => tr!("video-editor.action.link"),
+        Action::Unlink => tr!("video-editor.action.unlink"),
         Action::Switch(Switch::Shown) => tr!("video-editor.action.layer_shown"),
         Action::Switch(Switch::Locked) => tr!("video-editor.action.layer_lock"),
         Action::Resize => tr!("video-editor.action.layer_height"),

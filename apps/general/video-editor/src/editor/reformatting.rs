@@ -1,4 +1,4 @@
-use video_editor_project::Edit;
+use video_editor_project::{Edit, Rate};
 
 use super::VideoEditor;
 use super::sheet::{Sheet, draft, draft_mut};
@@ -41,13 +41,17 @@ impl VideoEditor {
             return;
         }
         let frame = self.transport.frame();
-        let seconds = frame as f64 / from.rate.per_second();
-        if self.edit_applied(Edit::Reformat(to)).is_none() {
-            return;
+        if self.edit_applied(Edit::Reformat(to)).is_some() {
+            self.follow_rate(from.rate, frame);
         }
-        if from.rate != to.rate {
+    }
+
+    pub(super) fn follow_rate(&mut self, from: Rate, frame: i64) {
+        let to = self.project().rate();
+        if from != to {
             self.scale.fit(self.project().end());
-            self.place_playhead((seconds * to.rate.per_second()).round() as i64);
+            let seconds = frame as f64 / from.per_second();
+            self.place_playhead((seconds * to.per_second()).round() as i64);
         }
     }
 }

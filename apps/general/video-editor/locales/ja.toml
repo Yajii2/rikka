@@ -86,6 +86,10 @@ paste_effects = "エフェクトをペースト"
 remove_effects = "エフェクトを削除"
 relink_media = "メディアをリンク…"
 replace_media = "メディアを置き換え…"
+detach_sound = "音声を分離"
+link = "リンク"
+unlink = "リンク解除"
+linked_selection = "リンク選択"
 
 [video-editor.action]
 ripple_trim = "リップルトリム"
@@ -123,6 +127,11 @@ transitions = "トランジションの変更"
 paste_attributes = "属性のペースト"
 remove_effects = "エフェクトの削除"
 relink = "メディアのリンク"
+overwrite = "上書き"
+insert_edit = "挿入"
+detach = "音声の分離"
+link = "リンク"
+unlink = "リンク解除"
 
 [video-editor.refused]
 locked = "レイヤーがロックされています。"
