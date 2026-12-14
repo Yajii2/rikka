@@ -15,6 +15,7 @@ filegroup(
         "//sdk/bindings/go:generated",
         "//sdk/bindings/java:generated",
         "//sdk/bindings/python:generated",
+        "//sdk/bindings/rust:generated",
     ],
 )
 
@@ -42,6 +43,7 @@ windows_zip(
         "//sdk/bindings/go:package": "share/rikka/sdk/go",
         "//sdk/bindings/java:package": "share/rikka/sdk/java",
         "//sdk/bindings/python:package": "share/rikka/sdk/python",
+        "//sdk/bindings/rust:package": "share/rikka/sdk/rust",
     },
     tags = ["manual"],
 )

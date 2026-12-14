@@ -99,6 +99,16 @@ pub(crate) fn is_c_or_cpp(name: &str) -> bool {
     CPP.contains(&name) || C_ONLY.contains(&name)
 }
 
+pub(crate) const RUST: &[&str] = &[
+    "abstract", "as", "async", "await", "become", "box", "break", "const", "continue", "do", "dyn",
+    "else", "enum", "extern", "false", "final", "fn", "for", "gen", "if", "impl", "in", "let",
+    "loop", "macro", "match", "mod", "move", "mut", "override", "priv", "pub", "ref", "return",
+    "static", "struct", "trait", "true", "try", "type", "typeof", "unsafe", "unsized", "use",
+    "virtual", "where", "while", "yield",
+];
+
+pub(crate) const RUST_UNESCAPABLE: &[&str] = &["self", "super", "crate", "Self"];
+
 pub(crate) const PYTHON: &[&str] = &[
     "False", "None", "True", "and", "as", "assert", "async", "await", "break", "class", "continue",
     "def", "del", "elif", "else", "except", "finally", "for", "from", "global", "if", "import",

@@ -119,7 +119,9 @@ pub(crate) fn context_choose_files(
                     callback.call(&mut context, ffi::Status::Ok, &borrowed);
                 }
                 Ok(ChooserResponse::Cancelled) => {
-                    callback.call(&mut context, ffi::Status::Cancelled, &[]);
+                    let status =
+                        error::fail(ffi::Status::Cancelled, "the file chooser was cancelled");
+                    callback.call(&mut context, status, &[]);
                 }
                 Err(failure) => {
                     let status = error::fail(ffi::Status::Failed, failure);

@@ -1,10 +1,10 @@
 use crate::diagnostic::Diagnostic;
 use crate::languages::{
-    c::C, cpp::Cpp, csharp::CSharp, go::Go, java::Java, python::Python, rust::Rust,
+    c::C, cpp::Cpp, csharp::CSharp, go::Go, java::Java, native::Native, python::Python, rust::Rust,
 };
 use crate::model::Api;
 
-const LANGUAGES: &[&dyn Language] = &[&C, &Cpp, &Rust, &CSharp, &Go, &Java, &Python];
+const LANGUAGES: &[&dyn Language] = &[&C, &Cpp, &Native, &Rust, &CSharp, &Go, &Java, &Python];
 
 pub(crate) struct Output {
     pub(crate) path: String,

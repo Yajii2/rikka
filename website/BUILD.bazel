@@ -21,6 +21,7 @@ SITES = {
         "//sdk/examples/go:counter/main.go",
         "//sdk/examples/java:Counter.java",
         "//sdk/examples/python:counter.py",
+        "//sdk/examples/rust:counter.rs",
     ],
     "docs": [
         "//:nix/dist/release.json",
