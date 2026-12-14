@@ -25,6 +25,7 @@ pub struct Dope {
     timeline: Timeline,
     transport: Transport,
     names: Names,
+    names_width: f32,
     on_shift: Handler<(i64,)>,
     on_pour: Handler<(Pour,)>,
     on_hold: Handler<(HoldSpan,)>,
@@ -78,10 +79,20 @@ impl Dope {
             timeline: timeline.clone(),
             transport: transport.clone(),
             names,
+            names_width: NAMES_WIDTH,
             on_shift: on_shift.into_handler(),
             on_pour: on_pour.into_handler(),
             on_hold: on_hold.into_handler(),
         }
+    }
+
+    pub fn names_width(mut self, width: f32) -> Self {
+        self.names_width = width;
+        self
+    }
+
+    fn geometry(&self, bounds: Rect) -> Geometry {
+        self.timeline.geometry(bounds, self.names_width)
     }
 
     fn grip_at(&self, geometry: &Geometry, point: Point) -> Option<Edge> {
@@ -93,7 +104,7 @@ impl Dope {
     }
 
     fn grab_pour(&self, bounds: Rect, position: Point) -> Option<Grab> {
-        let geometry = self.timeline.geometry(bounds);
+        let geometry = self.geometry(bounds);
         let drag = pour::grab(&geometry, self.timeline.pour_row()?, position)?;
         self.timeline.choose(Some(Row::Pour));
         self.timeline.pick(FxHashSet::default());
@@ -104,7 +115,7 @@ impl Dope {
     }
 
     fn grab_hold(&self, bounds: Rect, position: Point) -> Option<Grab> {
-        let drag = self.hold_at(&self.timeline.geometry(bounds), position)?;
+        let drag = self.hold_at(&self.geometry(bounds), position)?;
         self.timeline.choose_hold(drag.lane, Some(drag.from.id));
         self.timeline.pick(FxHashSet::default());
         Some(Grab::Hold {
@@ -114,7 +125,7 @@ impl Dope {
     }
 
     fn scrub(&self, x: f32, bounds: Rect) {
-        let geometry = self.timeline.geometry(bounds);
+        let geometry = self.geometry(bounds);
         let frame = geometry.frame_at(x).round().max(0.0) as u32;
         self.seek(frame);
     }
@@ -145,7 +156,7 @@ impl Dope {
     }
 
     fn pressed_keys(&self, bounds: Rect, position: Point, modifiers: Modifiers) -> Grab {
-        let geometry = self.timeline.geometry(bounds);
+        let geometry = self.geometry(bounds);
         let board = self.timeline.board();
         let row = geometry
             .row_at(&board.rows, position.y)
@@ -186,7 +197,7 @@ impl Dope {
     }
 
     fn boxed(&self, bounds: Rect, area: Rect, adding: bool) {
-        let geometry = self.timeline.geometry(bounds);
+        let geometry = self.geometry(bounds);
         let board = self.timeline.board();
         let mut picked = match adding {
             true => board.picked.clone(),
@@ -235,20 +246,20 @@ impl Dope {
     }
 
     fn slide(&self, bounds: Rect, axis: Axis, grip: f32, position: Point) {
-        let geometry = self.timeline.geometry(bounds);
+        let geometry = self.geometry(bounds);
         let scrollbar = self.scrollbar(&geometry, axis);
         self.timeline
             .slide(axis, scrollbar.at_for(reading(axis, position) - grip));
     }
 
     fn wheel(&self, bounds: Rect, position: Point, delta: ScrollDelta, modifiers: Modifiers) {
-        let geometry = self.timeline.geometry(bounds);
+        let geometry = self.geometry(bounds);
         let on_time = position.y < geometry.keys().min_y()
             || geometry.scrollbar_track(Axis::Time).contains(position);
         let offset = delta.offset();
         if modifiers.control || modifiers.alt {
             let x = position.x.max(geometry.keys().min_x());
-            self.timeline.zoom_notches(delta.zoom(), x, bounds);
+            self.timeline.zoom_notches(delta.zoom(), x, &geometry);
         } else if modifiers.shift || on_time {
             self.timeline.scroll(offset.y + offset.x, 0.0);
         } else {
@@ -263,7 +274,7 @@ impl Dope {
         position: Option<Point>,
         ctx: &mut EventCtx<'_>,
     ) {
-        let geometry = self.timeline.geometry(bounds);
+        let geometry = self.geometry(bounds);
         let highlighted = position.and_then(|position| lane_at(&geometry, position));
         let over = position.and_then(|position| self.grip_at(&geometry, position));
         let over_hold = position
@@ -283,8 +294,7 @@ impl Widget for Dope {
 
     fn paint(&self, state: &mut DopeState, ctx: &mut PaintCtx<'_>) {
         let bounds = ctx.bounds();
-        self.timeline.measured(bounds);
-        let geometry = self.timeline.geometry(bounds);
+        let geometry = self.timeline.measured(bounds, self.names_width);
         let board = self.timeline.board();
         let moving = match &state.grab {
             Some(Grab::Shift { shift, .. }) => Moving::Shift(shift.by()),
@@ -338,7 +348,7 @@ impl Widget for Dope {
                 button,
                 modifiers,
             } => {
-                let geometry = self.timeline.geometry(bounds);
+                let geometry = self.geometry(bounds);
                 let lane = lane_at(&geometry, position);
                 let in_keys = position.y >= geometry.keys().min_y();
                 let grab = match (button, lane) {
@@ -346,7 +356,9 @@ impl Widget for Dope {
                     (PointerButton::Primary, Some(axis)) => {
                         self.grab_thumb(&geometry, axis, position)
                     }
-                    (PointerButton::Primary, None) if position.x < bounds.x() + NAMES_WIDTH => {
+                    (PointerButton::Primary, None)
+                        if position.x < geometry.names_column().max_x() =>
+                    {
                         let board = self.timeline.board();
                         if let Some(row) = geometry.row_at(&board.rows, position.y) {
                             self.pressed_name(&board, row, modifiers);
@@ -381,7 +393,7 @@ impl Widget for Dope {
                 }
                 Some(Grab::Slide { axis, grip }) => self.slide(bounds, *axis, *grip, position),
                 Some(Grab::Shift { shift, .. }) => {
-                    let geometry = self.timeline.geometry(bounds);
+                    let geometry = self.geometry(bounds);
                     if shift.drag(position.x, &geometry.scale, |_| None) {
                         ctx.request_paint();
                     }
@@ -391,7 +403,7 @@ impl Widget for Dope {
                     ctx.request_paint();
                 }
                 Some(Grab::Pour { drag, to }) => {
-                    let geometry = self.timeline.geometry(bounds);
+                    let geometry = self.geometry(bounds);
                     let dragged = drag.to(&geometry, self.transport.frame(), position.x);
                     if dragged != *to {
                         *to = dragged;
@@ -399,7 +411,7 @@ impl Widget for Dope {
                     }
                 }
                 Some(Grab::Hold { drag, to }) => {
-                    let geometry = self.timeline.geometry(bounds);
+                    let geometry = self.geometry(bounds);
                     let dragged = drag.to(&geometry, self.transport.frame(), position.x);
                     if dragged != *to {
                         *to = dragged;
@@ -452,10 +464,11 @@ impl Widget for Dope {
         self.timeline == other.timeline
             && self.transport == other.transport
             && self.names == other.names
+            && self.names_width == other.names_width
     }
 
     fn cursor(&self, _state: &Self::State, bounds: Rect, point: Point) -> Option<CursorShape> {
-        let geometry = self.timeline.geometry(bounds);
+        let geometry = self.geometry(bounds);
         let grip = self
             .grip_at(&geometry, point)
             .or_else(|| self.hold_at(&geometry, point).map(|drag| drag.grip))?;

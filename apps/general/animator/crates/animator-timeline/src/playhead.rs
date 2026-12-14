@@ -11,6 +11,7 @@ use crate::state::Timeline;
 pub struct Position {
     timeline: Timeline,
     transport: Transport,
+    names_width: f32,
 }
 
 impl Cue for Position {
@@ -27,7 +28,7 @@ impl Cue for Position {
     }
 
     fn lane(&self, bounds: Rect) -> TimeLane {
-        let geometry = self.timeline.geometry(bounds);
+        let geometry = self.timeline.geometry(bounds, self.names_width);
         let ruler = geometry.ruler();
         let reach = geometry.keys().max_y() - bounds.y();
         TimeLane {
@@ -37,11 +38,16 @@ impl Cue for Position {
     }
 }
 
-pub fn playhead(timeline: &Timeline, transport: &Transport) -> Playhead<Position> {
+pub fn playhead(
+    timeline: &Timeline,
+    transport: &Transport,
+    names_width: f32,
+) -> Playhead<Position> {
     Playhead::new(
         Position {
             timeline: timeline.clone(),
             transport: transport.clone(),
+            names_width,
         },
         Head::Numbered,
         RULER_HEIGHT,

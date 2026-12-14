@@ -11,10 +11,7 @@ use rikka_types::Rect;
 use rikka_ui::{Observed, Observers};
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use crate::layout::{
-    self, Axis, Geometry, HoldRows, LEADING_INSET, NAMES_WIDTH, PourRow, RULER_HEIGHT, Row,
-    SCROLLBAR_SIZE,
-};
+use crate::layout::{self, Axis, Geometry, HoldRows, LEADING_INSET, PourRow, Row};
 
 const RESTING_ZOOM: f64 = 4.0;
 const ZOOMS: ZoomRange = ZoomRange {
@@ -202,26 +199,31 @@ impl Timeline {
         let state = self.0.state.borrow();
         layout::hold_rows(&state.sheet)
     }
-    pub fn geometry(&self, bounds: Rect) -> Geometry {
+    pub fn geometry(&self, bounds: Rect, names_width: f32) -> Geometry {
         self.0.observers.read();
         let state = self.0.state.borrow();
         Geometry {
             bounds,
+            names_width,
             scale: state.scale,
             top: state.top,
         }
     }
 
-    pub fn measured(&self, bounds: Rect) {
-        self.0
-            .room
-            .set((bounds.height() - RULER_HEIGHT - SCROLLBAR_SIZE).max(0.0));
-        self.measured_time(bounds);
+    pub fn measured(&self, bounds: Rect, names_width: f32) -> Geometry {
+        let geometry = self.measured_time(bounds, names_width);
+        self.0.room.set(geometry.keys().height());
+        geometry
     }
 
-    pub fn measured_time(&self, bounds: Rect) {
-        let width = (bounds.width() - NAMES_WIDTH - LEADING_INSET - SCROLLBAR_SIZE).max(1.0);
-        self.0.state.borrow_mut().scale.set_width(width);
+    pub fn measured_time(&self, bounds: Rect, names_width: f32) -> Geometry {
+        let mut geometry = self.geometry(bounds, names_width);
+        let mut state = self.0.state.borrow_mut();
+        state
+            .scale
+            .set_width((geometry.keys().width() - LEADING_INSET).max(1.0));
+        geometry.scale = state.scale;
+        geometry
     }
 
     pub fn extent(&self, axis: Axis) -> ScrollExtent {
@@ -460,8 +462,8 @@ impl Timeline {
         self.0.selection.changed();
     }
 
-    pub fn zoom_notches(&self, notches: f32, x: f32, bounds: Rect) {
-        let around = x - bounds.x() - NAMES_WIDTH - LEADING_INSET;
+    pub fn zoom_notches(&self, notches: f32, x: f32, geometry: &Geometry) {
+        let around = x - geometry.lane().origin;
         self.0
             .state
             .borrow_mut()

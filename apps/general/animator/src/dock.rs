@@ -1,7 +1,7 @@
 use animator_fluid::Pour;
 use animator_shader_editor::HeaderTools;
 use animator_sheet::HoldSpan;
-use animator_timeline::{Dope, Names, playhead};
+use animator_timeline::{Dope, NAMES_WIDTH, Names, playhead};
 use rikka_app::prelude::*;
 use rikka_widgets::column;
 
@@ -22,16 +22,16 @@ pub(crate) fn dock(animator: &Animator) -> impl View {
         DockLayout::TimelineBesideNodes => halves(
             Axis::Horizontal,
             &dock.ratio,
-            timeline(animator),
+            timeline(animator, NAMES_WIDTH),
             nodes(animator),
         ),
         DockLayout::TimelineOverSound => halves(
             Axis::Vertical,
             &dock.stack,
-            timeline(animator),
+            timeline(animator, NAMES_WIDTH),
             sound(animator),
         ),
-        DockLayout::Tab(DockTab::Timeline) => timeline(animator).any(),
+        DockLayout::Tab(DockTab::Timeline) => timeline(animator, NAMES_WIDTH).any(),
         DockLayout::Tab(DockTab::Nodes) => nodes(animator).any(),
         DockLayout::Tab(DockTab::Sound) => sound(animator).any(),
     };
@@ -192,7 +192,7 @@ pub(crate) fn extra(animator: &Animator) -> Option<Element> {
     }
 }
 
-pub(crate) fn timeline(animator: &Animator) -> impl View {
+pub(crate) fn timeline(animator: &Animator, names: f32) -> impl View {
     column! {
             Element::new(Dope::new(
                 animator.timeline(),
@@ -201,9 +201,10 @@ pub(crate) fn timeline(animator: &Animator) -> impl View {
                 |animator: &mut Animator, by: i64| animator.shift_keys(by),
                 |animator: &mut Animator, pour: Pour| animator.retime_pour(pour),
                 |animator: &mut Animator, span: HoldSpan| animator.retime_chosen_hold(span),
-            ))
+            )
+            .names_width(names))
             .grow(1.0);
-            playhead(animator.timeline(), animator.transport())
+            playhead(animator.timeline(), animator.transport(), names)
                 .build()
                 .position(0.0, 0.0)
                 .fill();

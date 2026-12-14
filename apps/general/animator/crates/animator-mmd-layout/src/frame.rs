@@ -6,6 +6,9 @@ use crate::console::Desk;
 use crate::vocabulary::{KeyRange, Stand};
 use crate::wording;
 
+pub const FRAME_WINDOW_MIN: f32 = 352.0;
+pub const FRAME_NAMES_WIDTH: f32 = 128.0;
+
 const FRAME_WIDTH: f32 = 72.0;
 const RANGE_WIDTH: f32 = 132.0;
 const SUBJECT_WIDTH: f32 = 168.0;

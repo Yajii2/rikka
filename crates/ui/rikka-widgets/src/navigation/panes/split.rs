@@ -22,10 +22,26 @@ const SHARE: f32 = 0.02;
 pub struct Split {
     axis: Axis,
     ratio: SplitRatios,
+    least: Least,
     first: Option<Element>,
     second: Option<Element>,
     on_resize: Action<(f32,)>,
     style: Style,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct Least {
+    first: f32,
+    second: f32,
+}
+
+impl Least {
+    fn of(self, first: bool) -> f32 {
+        match first {
+            true => self.first,
+            false => self.second,
+        }
+    }
 }
 
 pub fn split(
@@ -37,6 +53,7 @@ pub fn split(
     Split {
         axis,
         ratio: ratio.into(),
+        least: Least::default(),
         first: Some(first.build()),
         second: Some(second.build()),
         on_resize: Action::default(),
@@ -50,8 +67,26 @@ impl Split {
         self
     }
 
+    pub fn min_first(mut self, length: f32) -> Self {
+        self.least.first = length.max(0.0);
+        self
+    }
+
+    pub fn min_second(mut self, length: f32) -> Self {
+        self.least.second = length.max(0.0);
+        self
+    }
+
     fn ratio(&self) -> f32 {
         clamped(&self.ratio)
+    }
+
+    fn first_length(&self, room: f32) -> f32 {
+        let Least { first, second } = self.least;
+        if room < first + second {
+            return first;
+        }
+        (room * self.ratio()).clamp(first, room - second)
     }
 
     fn along(&self, bounds: Rect) -> (f32, f32) {
@@ -63,7 +98,7 @@ impl Split {
 
     fn gutter(&self, bounds: Rect) -> Rect {
         let (start, length) = self.along(bounds);
-        let at = start + (length - SPLIT_GUTTER).max(0.0) * self.ratio();
+        let at = start + self.first_length((length - SPLIT_GUTTER).max(0.0));
         match self.axis {
             Axis::Horizontal => Rect::new(at, bounds.y(), SPLIT_GUTTER, bounds.height()),
             Axis::Vertical => Rect::new(bounds.x(), at, bounds.width(), SPLIT_GUTTER),
@@ -84,8 +119,13 @@ impl Split {
             return self.ratio();
         }
         let travelled = self.reached(point) - start - SPLIT_GUTTER / 2.0;
-        let least = (LEAST / room).min(0.5);
-        (travelled / room).clamp(least, 1.0 - least)
+        let least = LEAST.min(room / 2.0);
+        let lower = self.least.first.max(least);
+        let upper = room - self.least.second.max(least);
+        if lower > upper {
+            return self.ratio();
+        }
+        travelled.clamp(lower, upper) / room
     }
 
     fn resize(&self, ctx: &mut EventCtx<'_>, position: Point) {
@@ -213,8 +253,8 @@ impl View for Split {
         let first = self.first.take().expect("first pane already taken");
         let second = self.second.take().expect("second pane already taken");
         let children = vec![
-            Element::with_children(Part::new(&self.ratio, true), vec![first]),
-            Element::with_children(Part::new(&self.ratio, false), vec![second]),
+            Element::with_children(Part::new(&self, true), vec![first]),
+            Element::with_children(Part::new(&self, false), vec![second]),
         ];
         Element::with_children(self, children)
     }
@@ -226,13 +266,17 @@ fn clamped(share: &SplitRatios) -> f32 {
 
 struct Part {
     share: SplitRatios,
+    axis: Axis,
+    least: f32,
     first: bool,
 }
 
 impl Part {
-    fn new(share: &SplitRatios, first: bool) -> Part {
+    fn new(split: &Split, first: bool) -> Part {
         Part {
-            share: share.clone(),
+            share: split.ratio.clone(),
+            axis: split.axis,
+            least: split.least.of(first),
             first,
         }
     }
@@ -243,12 +287,20 @@ impl Widget for Part {
 
     fn layout(&self) -> Layout {
         let ratio = clamped(&self.share);
-        let grow = match self.first {
+        let share = match self.first {
             true => ratio,
             false => 1.0 - ratio,
         };
+        let grow = share / ratio.min(1.0 - ratio);
+        let least = Some(Length::px(self.least));
+        let (min_width, min_height) = match self.axis {
+            Axis::Horizontal => (least, None),
+            Axis::Vertical => (None, least),
+        };
         Layout::DEFAULT.with(&Style {
             grow: Some(grow),
+            min_width,
+            min_height,
             ..Style::default()
         })
     }
@@ -258,7 +310,10 @@ impl Widget for Part {
     }
 
     fn same(&self, other: &Self) -> bool {
-        self.share == other.share && self.first == other.first
+        self.share == other.share
+            && self.axis == other.axis
+            && self.least == other.least
+            && self.first == other.first
     }
 
     fn debug_name(&self) -> &'static str {

@@ -21,7 +21,7 @@ pub use console::{
     LightWork, ModelWork, PlayWork, Reach, ShadowWork, ViewWork,
 };
 pub use controls::MmdControls;
-pub use frame::{frame_footer, frame_header};
+pub use frame::{FRAME_NAMES_WIDTH, FRAME_WINDOW_MIN, frame_footer, frame_header};
 pub use strip::{STRIP_HEIGHT, strip};
 pub use vocabulary::{
     FOV_DEGREES, KeyRange, Lamp, PANELS, Placement, Placing, Section, SelfShadow, ShadowMode,

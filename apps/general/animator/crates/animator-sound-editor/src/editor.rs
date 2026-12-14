@@ -28,7 +28,7 @@ pub fn sound_editor(desk: Desk<'_>) -> impl View {
         Element::new(lanes).grow(1.0).fill_width(),
         names.build(),
         corner(desk).build().position(0.0, 0.0),
-        playhead(desk.timeline(), desk.transport())
+        playhead(desk.timeline(), desk.transport(), NAMES_WIDTH)
             .build()
             .position(0.0, 0.0)
             .fill(),

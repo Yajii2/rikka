@@ -1,6 +1,6 @@
 use animator_sound::{Arrangement, ClipEdge, ClipId, Fade, FadeShape, SoundClip, TrackId};
 use animator_sound_editor::Frame;
-use animator_timeline::Geometry;
+use animator_timeline::{Geometry, NAMES_WIDTH};
 use rikka_timeline::{TimeScale, ZoomRange};
 use rikka_types::Rect;
 
@@ -26,6 +26,7 @@ pub(crate) fn frame() -> Frame {
     Frame::new(
         Geometry {
             bounds: Rect::new(0.0, 0.0, 2400.0, 600.0),
+            names_width: NAMES_WIDTH,
             scale,
             top: 0.0,
         },

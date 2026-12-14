@@ -100,25 +100,35 @@ impl Axis {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Geometry {
     pub bounds: Rect,
+    pub names_width: f32,
     pub scale: TimeScale,
     pub top: f32,
 }
 
 impl Geometry {
+    pub fn names_column(&self) -> Rect {
+        Rect::new(
+            self.bounds.x(),
+            self.bounds.y(),
+            self.names_width,
+            self.bounds.height(),
+        )
+    }
+
     pub fn ruler(&self) -> Rect {
         Rect::new(
-            self.bounds.x() + NAMES_WIDTH,
+            self.bounds.x() + self.names_width,
             self.bounds.y(),
-            (self.bounds.width() - NAMES_WIDTH - SCROLLBAR_SIZE).max(0.0),
+            (self.bounds.width() - self.names_width - SCROLLBAR_SIZE).max(0.0),
             RULER_HEIGHT,
         )
     }
 
     pub fn keys(&self) -> Rect {
         Rect::new(
-            self.bounds.x() + NAMES_WIDTH,
+            self.bounds.x() + self.names_width,
             self.bounds.y() + RULER_HEIGHT,
-            (self.bounds.width() - NAMES_WIDTH - SCROLLBAR_SIZE).max(0.0),
+            (self.bounds.width() - self.names_width - SCROLLBAR_SIZE).max(0.0),
             (self.bounds.height() - RULER_HEIGHT - SCROLLBAR_SIZE).max(0.0),
         )
     }
@@ -134,7 +144,7 @@ impl Geometry {
     pub fn lane(&self) -> TimeLane {
         TimeLane {
             area: self.keys(),
-            origin: self.bounds.x() + NAMES_WIDTH + LEADING_INSET,
+            origin: self.bounds.x() + self.names_width + LEADING_INSET,
             scale: self.scale,
         }
     }
