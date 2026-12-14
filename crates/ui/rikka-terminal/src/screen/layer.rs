@@ -32,7 +32,21 @@ pub(crate) struct LayerCell {
     painter: RefCell<Option<NodeHandle>>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Moved {
+    Stayed,
+    Relaid,
+    Unseen,
+}
+
 impl LayerCell {
+    pub(crate) fn at(slot: i32) -> Self {
+        Self {
+            slot: Cell::new(slot),
+            ..Self::default()
+        }
+    }
+
     pub(crate) fn show(&self, sketch: &mut Sketch) {
         let mut strokes = self.strokes.borrow_mut();
         if *strokes != sketch.0 {
@@ -44,12 +58,16 @@ impl LayerCell {
         sketch.0.clear();
     }
 
-    pub(crate) fn place(&self, slot: i32) {
+    pub(crate) fn place(&self, slot: i32) -> Moved {
         if self.slot.replace(slot) == slot {
-            return;
+            return Moved::Stayed;
         }
-        if let Some(painter) = self.painter.borrow().as_ref() {
-            painter.relayout();
+        match self.painter.borrow().as_ref() {
+            Some(painter) => {
+                painter.relayout();
+                Moved::Relaid
+            }
+            None => Moved::Unseen,
         }
     }
 }
@@ -65,7 +83,7 @@ impl std::fmt::Debug for LayerCell {
 
 #[derive(Clone, Copy, PartialEq)]
 enum Placement {
-    Line { height: f32 },
+    Line { height: f32, slot: i32 },
     Over,
 }
 
@@ -78,7 +96,10 @@ impl Layer {
     pub(crate) fn line(shown: &Rc<LayerCell>, height: f32) -> Layer {
         Layer {
             shown: Rc::clone(shown),
-            placement: Placement::Line { height },
+            placement: Placement::Line {
+                height,
+                slot: shown.slot.get(),
+            },
         }
     }
 
@@ -95,7 +116,7 @@ impl Widget for Layer {
 
     fn layout(&self) -> Layout {
         match self.placement {
-            Placement::Line { height } => Layout::row()
+            Placement::Line { height, .. } => Layout::row()
                 .size(Length::FILL, Length::px(height))
                 .placed_at(Point::new(0.0, self.shown.slot.get() as f32 * height)),
             Placement::Over => Layout::row()

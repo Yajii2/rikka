@@ -9,7 +9,7 @@ use alacritty_terminal::term::TermDamage;
 use alacritty_terminal::term::cell::Cell;
 use alacritty_terminal::term::color::{COUNT, Colors};
 
-use crate::screen::layer::{LayerCell, Sketch};
+use crate::screen::layer::{LayerCell, Moved, Sketch};
 use crate::screen::lines::LinesCell;
 use crate::screen::row::{CellStyle, Row, Span};
 use crate::screen::{Frame, paint_row};
@@ -122,11 +122,10 @@ impl Grid {
         self.lines.truncate(count);
         while self.lines.len() < count {
             self.keys += 1;
-            let layer = Rc::<LayerCell>::default();
-            layer.place(self.strip.top() + self.lines.len() as i32);
+            let slot = self.strip.top() + self.lines.len() as i32;
             self.lines.push(Shown {
                 key: self.keys,
-                layer,
+                layer: Rc::new(LayerCell::at(slot)),
                 cells: Vec::new(),
                 band: None,
                 origin: 0,
@@ -198,8 +197,8 @@ impl Grid {
                 shown.take(&shot(line));
             }
         }
-        self.settle(shift);
-        regrown
+        let unseen = self.settle(shift);
+        regrown || unseen
     }
 
     fn rearrange<'a>(&mut self, shot: &impl Fn(usize) -> Shot<'a>) -> i32 {
@@ -257,15 +256,17 @@ impl Grid {
         self.claimed[from] = true;
     }
 
-    fn settle(&mut self, shift: i32) {
+    fn settle(&mut self, shift: i32) -> bool {
         let top = match self.strip.top() + shift {
             top if top.unsigned_abs() > REBASE => 0,
             top => top,
         };
         self.strip.scroll_to(top);
+        let mut unseen = false;
         for (line, shown) in self.lines.iter().enumerate() {
-            shown.layer.place(top + line as i32);
+            unseen |= shown.layer.place(top + line as i32) == Moved::Unseen;
         }
+        unseen
     }
 
     pub(crate) fn sketch(&mut self, frame: &Frame<'_>, colors: &Colors, text: &mut String) {
