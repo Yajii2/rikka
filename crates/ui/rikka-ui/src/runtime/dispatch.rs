@@ -69,6 +69,7 @@ impl UiTree {
             Event::PointerMoved(position) => {
                 self.cursor = Some(*position);
                 if self.capture.is_some() {
+                    self.point_captured_tips();
                     self.deliver_to_capture(event, shared);
                 } else {
                     self.sync_hover(shared);

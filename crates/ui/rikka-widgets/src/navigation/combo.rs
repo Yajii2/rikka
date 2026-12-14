@@ -3,22 +3,25 @@ use std::ops::Range;
 use rikka_symbols::MaterialSymbol;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use rikka_theme::Theme;
 use rikka_types::{Point, PointerButton, Rect, Size};
 use rikka_ui::text::Label;
 use rikka_ui::{
     Action, Behavior, DropdownPlacement, Event, EventCtx, IntoHandler, Layout, PaintCtx, Style,
-    Widget, drop_panel,
+    Tooltip, TooltipSide, Widget, drop_panel, theme,
 };
 
 use crate::controls::track::TrackState;
 use crate::navigation::dropdown::{DropdownState, Trigger, TriggerProps};
 use crate::navigation::group_tabs::{Group, GroupTabs};
 use crate::navigation::menu::{
-    Cascade, Keyed, Laid, MenuItem, Panel, Pick, Pointed, Press, menu_item,
+    Cascade, Keyed, Laid, MAX_WIDTH, MenuItem, Panel, Pick, Pointed, Press, menu_item,
 };
 use crate::rows;
 
 const DROP: f32 = 4.0;
+
+const VISIBLE_ROWS: usize = 12;
 
 #[must_use]
 #[derive(Widget)]
@@ -164,20 +167,55 @@ impl Combo {
         }
     }
 
+    fn option_item(&self, index: usize) -> MenuItem {
+        menu_item(self.trigger.options[index].clone())
+            .selected(Some(index) == self.trigger.selected)
+    }
+
     fn items(&self, showing: PanelState) -> Vec<MenuItem> {
-        let selected = self.trigger.selected;
-        let span = self.span(showing);
-        let mut items: Vec<MenuItem> = self.trigger.options[span.clone()]
-            .iter()
-            .enumerate()
-            .map(|(row, label)| {
-                menu_item(label.clone()).selected(Some(span.start + row) == selected)
-            })
+        let mut items: Vec<MenuItem> = self
+            .span(showing)
+            .map(|index| self.option_item(index))
             .collect();
         if let (Some(more), Some(_)) = (&self.more, showing.folded) {
-            items.push(menu_item(more.label.clone()).icon(MaterialSymbol::EXPAND_MORE));
+            items.push(more.item());
         }
         items
+    }
+
+    fn natural_width(&self, theme: &Theme) -> f32 {
+        let every: Vec<MenuItem> = (0..self.trigger.options.len())
+            .map(|index| self.option_item(index))
+            .chain(self.more.as_ref().map(More::item))
+            .collect();
+        self.panel_of(&every).scrolling_width(theme)
+    }
+
+    fn listing<'s>(
+        &self,
+        showing: PanelState,
+        listed: &'s mut Option<Listed>,
+        theme: &Theme,
+    ) -> &'s Listed {
+        let key = (self.made, showing);
+        let kept = listed.take().filter(|listed| listed.key.0 == self.made);
+        let fresh = match kept {
+            Some(kept) if kept.key == key => kept,
+            kept => Listed {
+                key,
+                items: self.items(showing),
+                width: kept.map_or_else(|| self.natural_width(theme), |kept| kept.width),
+            },
+        };
+        listed.insert(fresh)
+    }
+
+    fn panel_of<'s>(&self, items: &'s [MenuItem]) -> Panel<'s> {
+        Panel {
+            items,
+            size: self.trigger.size,
+            header: self.grouped().map(|_| GroupTabs::height(self.trigger.size)),
+        }
     }
 
     fn panel<'s>(
@@ -186,33 +224,39 @@ impl Combo {
         listed: &'s mut Option<Listed>,
         trigger: Rect,
         viewport: Size,
+        theme: &Theme,
     ) -> (Panel<'s>, DropdownPlacement) {
-        let key = (self.made, showing);
-        let fresh = listed
-            .take()
-            .filter(|listed| listed.key == key)
-            .unwrap_or_else(|| Listed {
-                key,
-                items: self.items(showing),
-            });
-        let items = &listed.insert(fresh).items;
-        let grouped = self.grouped();
-        let panel = Panel {
-            items,
-            size: self.trigger.size,
-            header: grouped.map(|_| GroupTabs::height(self.trigger.size)),
-        };
-        let width = match grouped {
-            Some(groups) => trigger.width().max(GroupTabs::width(groups.len())),
-            None => trigger.width(),
-        };
+        let listed = self.listing(showing, listed, theme);
+        let panel = self.panel_of(&listed.items);
+        let tabs = self
+            .grouped()
+            .map_or(0.0, |groups| GroupTabs::width(groups.len()));
+        let width = trigger.width().max(listed.width.min(MAX_WIDTH)).max(tabs);
         let dropped = drop_panel(
             trigger,
             DROP,
-            Size::new(width, panel.total_height()),
+            Size::new(width, panel.height_within(VISIBLE_ROWS)),
             viewport,
         );
         (panel, dropped)
+    }
+
+    fn option_tip(
+        &self,
+        state: &ComboState,
+        bounds: Rect,
+        point: Point,
+    ) -> Option<(Tooltip, Rect)> {
+        let dropped = state.dropped?.translate(bounds.origin);
+        let listed = state
+            .listed
+            .as_ref()
+            .filter(|listed| listed.key == (self.made, self.showing(state)))?;
+        let offset = state.cascade.root().scrolled();
+        let (label, row) =
+            self.panel_of(&listed.items)
+                .elided_at(dropped, offset, &theme(), point)?;
+        Some((Tooltip::new(label).side(TooltipSide::After), row))
     }
 
     fn laid<'s>(
@@ -222,7 +266,8 @@ impl Combo {
         cascade: &mut Cascade,
         ctx: &EventCtx<'_>,
     ) -> (Laid<'s>, DropdownPlacement) {
-        let (panel, dropped) = self.panel(showing, listed, ctx.bounds(), ctx.viewport());
+        let (panel, dropped) =
+            self.panel(showing, listed, ctx.bounds(), ctx.viewport(), ctx.theme());
         let laid = cascade.lay(panel, dropped.rect(), ctx.theme(), ctx.viewport());
         (laid, dropped)
     }
@@ -244,8 +289,14 @@ impl Combo {
     fn open(&self, state: &mut ComboState, ctx: &mut EventCtx<'_>) {
         state.open = true;
         state.cascade.relist();
-        let at = self.listed(self.showing(state), self.trigger.selected);
-        self.highlight(state, at, ctx);
+        let showing = self.showing(state);
+        if let Some(row) = self.listed(showing, self.trigger.selected) {
+            let ComboState {
+                listed, cascade, ..
+            } = state;
+            let (laid, _) = self.laid(showing, listed, cascade, ctx);
+            cascade.preselect(&laid, row);
+        }
         ctx.capture_pointer_exclusively();
         ctx.request_paint();
     }
@@ -387,9 +438,16 @@ impl Act {
     }
 }
 
+impl More {
+    fn item(&self) -> MenuItem {
+        menu_item(self.label.clone()).icon(MaterialSymbol::EXPAND_MORE)
+    }
+}
+
 struct Listed {
     key: (u64, PanelState),
     items: Vec<MenuItem>,
+    width: f32,
 }
 
 impl std::fmt::Debug for Listed {
@@ -416,6 +474,7 @@ pub struct ComboState {
     cascade: Cascade,
     pick: Pick,
     listed: Option<Listed>,
+    dropped: Option<Rect>,
     tabs: TrackState,
 }
 
@@ -439,6 +498,7 @@ impl Widget for Combo {
         self.face(open).paint(ctx, &mut state.trigger, bounds);
         let reveal = state.cascade.root_mut().reveal(ctx, open);
         if reveal <= 0.0 {
+            state.dropped = None;
             return;
         }
         let showing = self.showing(state);
@@ -447,9 +507,11 @@ impl Widget for Combo {
             listed,
             cascade,
             tabs: strip,
+            dropped: shown_at,
             ..
         } = state;
-        let (panel, dropped) = self.panel(showing, listed, bounds, ctx.viewport());
+        let (panel, dropped) = self.panel(showing, listed, bounds, ctx.viewport(), ctx.theme());
+        *shown_at = Some(dropped.rect().translate(Point::ZERO - bounds.origin));
         panel.paint(
             ctx,
             cascade.root_mut(),
@@ -462,6 +524,18 @@ impl Widget for Combo {
                 }
             },
         );
+    }
+
+    fn tooltip_at(
+        &self,
+        state: &ComboState,
+        bounds: Rect,
+        point: Point,
+    ) -> Option<(Tooltip, Rect)> {
+        match state.open {
+            true => self.option_tip(state, bounds, point),
+            false => self.face(false).tooltip_at(bounds, point),
+        }
     }
 
     fn event(&self, state: &mut ComboState, event: &Event, ctx: &mut EventCtx<'_>) {

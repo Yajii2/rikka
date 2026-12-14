@@ -41,6 +41,15 @@ pub(crate) fn draw_trailing(
         run.align(TextAlign::Right),
         color,
     );
+    left_of(width, reserved, inset)
+}
+
+pub(crate) fn before_trailing(row: Rect, inset: f32, width: f32, run: &TextRun) -> f32 {
+    let reserved = reserved(measure_text(run, None).width, row.width(), width);
+    left_of(width, reserved, inset)
+}
+
+fn left_of(width: f32, reserved: f32, inset: f32) -> f32 {
     (width - reserved - inset).max(0.0)
 }
 

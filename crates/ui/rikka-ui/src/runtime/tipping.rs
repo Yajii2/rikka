@@ -42,6 +42,17 @@ impl UiTree {
         self.tips.point(target, moved, Instant::now());
     }
 
+    pub(super) fn point_captured_tips(&mut self) {
+        if !self.exclusive {
+            return;
+        }
+        let target = self.capture.zip(self.cursor).and_then(|(id, point)| {
+            let node = self.live(id)?;
+            self.aim_at_part(node, id, point)
+        });
+        self.tips.point(target, true, Instant::now());
+    }
+
     pub(super) fn focus_tips(&mut self) {
         let target = self.focus.and_then(|id| self.path_to(id)).and_then(|path| {
             path.iter()
@@ -71,6 +82,11 @@ impl UiTree {
         if instance.tooltip.is_some() {
             return Some(Aim { id, part: None });
         }
+        self.aim_at_part(node, id, point)
+    }
+
+    fn aim_at_part(&self, node: Node, id: u64, point: Point) -> Option<Aim> {
+        let instance = self.table.get(node);
         let bounds = self.table.bounds(&self.layouts, node);
         let (_, area) = instance.widget.tooltip_at(
             instance.state.as_ref(),
