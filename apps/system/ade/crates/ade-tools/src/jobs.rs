@@ -407,6 +407,7 @@ impl Jobs {
                 match ended {
                     Ended::Exited(code) => State::Exited(code),
                     Ended::Signalled => State::Signalled,
+                    Ended::Unstarted(reason) => State::Failed(reason),
                 },
                 pending,
                 Usage::default(),

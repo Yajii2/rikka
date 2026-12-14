@@ -1,4 +1,4 @@
-use ade_chat::{Composer, Offering, QuestionForm, attach, context_fill, outgoing_message};
+use ade_chat::{AskForm, Composer, Offering, attach, context_fill, outgoing_message};
 use ade_thread::{Attachment, Job, QueuedAsk, Summary, Thread};
 use rikka_app::prelude::*;
 use rikka_llm::{ModelInfo, Trouble};
@@ -25,7 +25,7 @@ pub(super) struct Composing<'a> {
     pub(super) attached: &'a [Attachment],
     pub(super) model: Option<&'a ModelInfo>,
     pub(super) answering: bool,
-    pub(super) asking: Option<&'a QuestionForm>,
+    pub(super) asking: Option<&'a AskForm>,
     pub(super) offering: Option<&'a Offering>,
     pub(super) error_message: Option<&'a Trouble>,
     pub(super) machine: Option<&'a Machine>,

@@ -9,10 +9,12 @@ use crate::attachment;
 use crate::chat::Chat;
 use crate::jobs;
 use crate::offering::Offering;
+use crate::password;
 use crate::picker;
 use crate::prelude::*;
 use crate::question;
-use crate::question_form::QuestionForm;
+use crate::question_queue::AskForm;
+use crate::secret;
 use crate::waiting;
 use rikka_widgets::{column, row};
 
@@ -50,13 +52,17 @@ const WRITING: usize = 1;
 
 const ASKING: usize = 0;
 
+const SECRETS: usize = 2;
+
+const PASSWORD: usize = 3;
+
 pub struct Composer<'a, C> {
     draft: &'a TextDocument,
     thread: &'a str,
     controls: Element,
     attached: &'a [Attachment],
     model: Option<&'a ModelInfo>,
-    asking: Option<&'a QuestionForm>,
+    asking: Option<&'a AskForm>,
     instead: Option<(usize, Element)>,
     offering: Option<&'a Offering>,
     error: Option<&'a Trouble>,
@@ -109,7 +115,7 @@ impl<'a, C: Chat> Composer<'a, C> {
     }
 
     #[must_use]
-    pub fn asking(mut self, asking: Option<&'a QuestionForm>) -> Self {
+    pub fn asking(mut self, asking: Option<&'a AskForm>) -> Self {
         self.asking = asking;
         self
     }
@@ -223,7 +229,13 @@ impl<'a, C: Chat> Composer<'a, C> {
             ..
         } = self;
         let (showing, body) = match (asking, instead) {
-            (Some(asking), _) => ((ASKING, asking.at()), question::view::<C>(asking).any()),
+            (Some(AskForm::Questions(asking)), _) => {
+                ((ASKING, asking.at()), question::view::<C>(asking).any())
+            }
+            (Some(AskForm::Secrets(asking)), _) => ((SECRETS, 0), secret::view::<C>(asking).any()),
+            (Some(AskForm::Password(asking)), _) => {
+                ((PASSWORD, 0), password::view::<C>(asking).any())
+            }
             (None, Some((shown, instead))) => ((shown, 0), instead),
             (None, None) => (
                 (WRITING, 0),

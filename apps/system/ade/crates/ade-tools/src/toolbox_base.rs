@@ -1,13 +1,16 @@
+use std::path::PathBuf;
 use std::sync::Arc;
 
-use rikka_agent::{Deferred, Function, Notices, ToolKitRegistry, ToolKitSet};
+use rikka_agent::{Deferred, Function, Notices, Reply, ToolKitRegistry, ToolKitSet};
 use rikka_file_edit::Files;
-use rikka_llm::{ServerTool, Tool};
+use rikka_llm::{ServerTool, Tool, Value};
 use rikka_prompt::Facts;
 use rikka_sync::Mutex;
 
+use crate::askpass::Askpass;
 use crate::docs::{
-    ASK, BASH, COMPUTER, DEFERRED, Docs, EDIT, JOB, TOOL_SEARCH, TOOL_SEARCH_SERVERS, VIEW, WRITE,
+    ASK, BASH, COMPUTER, DEFERRED, Docs, EDIT, JOB, SECRET, TOOL_SEARCH, TOOL_SEARCH_SERVERS, VIEW,
+    WRITE,
 };
 use crate::error::{Error, Result};
 use crate::file_access::FileAccess;
@@ -18,8 +21,9 @@ use crate::logs::Logs;
 use crate::machine::Machine;
 use crate::path_instructions::PathInstructions;
 use crate::questions::Questions;
+use crate::secrets::Secrets;
 use crate::toolbox_builder::ToolboxBuilder;
-use crate::{ask, bash, edit, job, tool_search, view, write};
+use crate::{ask, bash, edit, job, request_secret, tool_search, view, write};
 
 #[derive(Debug)]
 pub(crate) struct ToolboxBase {
@@ -32,13 +36,37 @@ pub(crate) struct ToolboxBase {
     servers: Option<ToolKitRegistry>,
     files: Arc<Files>,
     logs: Logs,
+    askpass: Option<PathBuf>,
 }
 
 pub(crate) struct Owned {
     pub(crate) questions: Option<Questions>,
     pub(crate) machine: Option<Arc<dyn Machine>>,
+    pub(crate) secrets: Secrets,
+    pub(crate) askpass: Option<Askpass>,
     pub(crate) history: FileHistory,
     pub(crate) connected: Option<ToolKitSet>,
+}
+
+impl Owned {
+    pub(crate) fn asking(
+        base: &ToolboxBase,
+        machine: Option<Arc<dyn Machine>>,
+        connected: Option<ToolKitSet>,
+    ) -> Owned {
+        let questions = Questions::new();
+        Owned {
+            askpass: base
+                .askpass
+                .as_deref()
+                .and_then(|helper| Askpass::new(helper, questions.clone())),
+            questions: Some(questions),
+            machine,
+            secrets: Secrets::new(),
+            history: FileHistory::default(),
+            connected,
+        }
+    }
 }
 
 pub(crate) struct ToolboxParts {
@@ -78,6 +106,7 @@ impl ToolboxBase {
                 .then(|| ToolKitRegistry::new(builder.toolkit_sets.iter().cloned())),
             files: Arc::new(files),
             logs,
+            askpass: builder.askpass.clone(),
         })
     }
 
@@ -89,6 +118,8 @@ impl ToolboxBase {
         let Owned {
             questions,
             machine,
+            secrets,
+            askpass,
             history,
             connected,
         } = owned;
@@ -103,6 +134,8 @@ impl ToolboxBase {
             jobs: jobs.clone(),
             logs: self.logs.clone(),
             machine: machine.clone(),
+            secrets: secrets.clone(),
+            askpass,
             told_failure: Mutex::new(None),
         };
         let mut functions = vec![
@@ -125,6 +158,12 @@ impl ToolboxBase {
 
         if let Some(questions) = &questions {
             functions.push(ask::declare(questions, docs.get(ASK)?, facts)?);
+            functions.push(request_secret::declare(
+                questions,
+                &secrets,
+                docs.get(SECRET)?,
+                facts,
+            )?);
         }
         functions.extend(self.tools.iter().cloned());
 
@@ -169,7 +208,10 @@ impl ToolboxBase {
         let shared = self.servers.iter().flat_map(ToolKitRegistry::sets).cloned();
         let shelves: Vec<ToolKitSet> = connected.into_iter().chain(shared).collect();
         Ok(ToolboxParts {
-            functions,
+            functions: functions
+                .into_iter()
+                .map(|function| masked(function, &secrets))
+                .collect(),
             deferred,
             searchable: listed,
             toolkits: (!shelves.is_empty()).then(|| ToolKitRegistry::new(shelves)),
@@ -177,6 +219,27 @@ impl ToolboxBase {
             questions,
             jobs,
         })
+    }
+}
+
+fn masked(function: Function, secrets: &Secrets) -> Function {
+    let lasting = function.is_lasting();
+    let tool = function.tool().clone();
+    let secrets = secrets.clone();
+    let wrapped = Function::new(tool, move |input: Value| {
+        let answer = function.call(input);
+        let secrets = secrets.clone();
+        async move {
+            let masks = secrets.masks();
+            match answer.await {
+                Ok(reply) => Ok::<Reply, String>(masks.mask_reply(reply)),
+                Err(error) => Err(masks.mask(&error).into_owned()),
+            }
+        }
+    });
+    match lasting {
+        true => wrapped.survives_compaction(),
+        false => wrapped,
     }
 }
 

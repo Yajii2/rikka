@@ -16,6 +16,21 @@ pub enum Error {
     #[error("{} not set", unset_named(.names))]
     Unset { names: Vec<String> },
 
+    #[error("{} not entered", wanted_named(.names))]
+    Wanting { names: Vec<String> },
+
+    #[error("\"{0}\" is not a secret name (letters, digits, `_`, `.` and `-`)")]
+    SecretName(String),
+
+    #[error("there is no keyring to keep secrets in")]
+    Vaultless,
+
+    #[error("failed to open the keyring: {0}")]
+    Keyring(String),
+
+    #[error("failed to keep the secret \"{name}\": {reason}")]
+    Unkept { name: String, reason: String },
+
     #[error("unknown MCP server scope \"{0}\"")]
     Placeless(String),
 
@@ -58,6 +73,13 @@ fn unset_named(names: &[String]) -> String {
     match named.as_slice() {
         [one] => format!("{one} is"),
         _ => format!("{} are", named.join(", ")),
+    }
+}
+
+fn wanted_named(names: &[String]) -> String {
+    match names {
+        [one] => format!("the secret {one} is"),
+        _ => format!("the secrets {} are", names.join(", ")),
     }
 }
 

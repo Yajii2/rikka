@@ -22,6 +22,13 @@ pub(crate) fn instruction(hub: &Hub) -> String {
                     "- {}: waiting for the person to sign in (`sign_in`)",
                     standing.server()
                 )?;
+            } else if !standing.wanted_secrets().is_empty() {
+                writeln!(
+                    out,
+                    "- {}: waiting for the person to enter {} in the MCP settings",
+                    standing.server(),
+                    standing.wanted_secrets().join(", ")
+                )?;
             }
         }
         Ok(())

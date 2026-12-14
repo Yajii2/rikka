@@ -13,6 +13,7 @@ pub struct ToolboxBuilder {
     pub(crate) root: PathBuf,
     pub(crate) granted: Vec<PathBuf>,
     pub(crate) machine: Option<Arc<dyn Machine>>,
+    pub(crate) askpass: Option<PathBuf>,
     pub(crate) web: bool,
     pub(crate) aside: Arc<dyn PathInstructions>,
     pub(crate) tools: Vec<Function>,
@@ -27,6 +28,7 @@ impl ToolboxBuilder {
             root: root.into(),
             granted: Vec::new(),
             machine: None,
+            askpass: None,
             web: false,
             aside: Arc::new(Nothing),
             tools: Vec::new(),
@@ -44,6 +46,12 @@ impl ToolboxBuilder {
     #[must_use]
     pub fn machine(mut self, machine: impl Machine) -> ToolboxBuilder {
         self.machine = Some(Arc::new(machine));
+        self
+    }
+
+    #[must_use]
+    pub fn askpass(mut self, helper: impl Into<PathBuf>) -> ToolboxBuilder {
+        self.askpass = Some(helper.into());
         self
     }
 

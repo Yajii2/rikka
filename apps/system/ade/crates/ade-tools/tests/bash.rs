@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use ade_tools::BASH;
+use ade_tools::{BASH, JOB};
 use rikka_llm::json;
 
 use crate::support::Project;
@@ -27,6 +27,31 @@ async fn command_runs_in_project_and_returns_output() {
     assert!(failed.text().contains("oh no"), "{}", failed.text());
 
     assert!(project.call(BASH, json!({ "timeout": 10 })).await.is_err());
+}
+
+#[tokio::test]
+async fn command_outlasting_its_wait_becomes_a_job_that_reports() {
+    let project = Project::open();
+
+    let reply = project
+        .call(
+            BASH,
+            json!({ "command": "echo begun; sleep 3; echo finished", "timeout": 1000 }),
+        )
+        .await
+        .expect("call input should parse");
+    assert!(!reply.is_failed(), "{}", reply.text());
+    assert!(reply.text().contains("job 1"), "{}", reply.text());
+    assert!(reply.text().ends_with("begun"), "{}", reply.text());
+
+    let ended = project.toolbox().jobs().notices().wait().await;
+    assert_eq!(ended.len(), 1, "{ended:?}");
+    assert!(ended[0].text().contains("exited 0"), "{}", ended[0].text());
+    let output = project
+        .call(JOB, json!({ "action": "output", "id": 1 }))
+        .await
+        .expect("call input should parse");
+    assert!(output.text().ends_with("finished"), "{}", output.text());
 }
 
 #[tokio::test]

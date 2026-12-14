@@ -5,6 +5,7 @@ use futures_util::future::{BoxFuture, join_all};
 use rikka_agent::ToolKit;
 
 use crate::catalog::Catalog;
+use crate::error::Error;
 use crate::naming;
 use crate::server::Server;
 use crate::server_status::{Condition, ServerStatus};
@@ -135,17 +136,34 @@ async fn open(
     if let Some(error) = server.config_error() {
         return (ServerStatus::unreached(server.name(), error.as_str()), None);
     }
-    let expanded = match server.expanded(|name| std::env::var(name).ok()) {
-        Ok(expanded) => expanded,
-        Err(unset) => {
-            return (
-                ServerStatus::unreached(server.name(), unset.to_string()),
-                None,
-            );
-        }
-    };
+    let resolved = ground
+        .resolved
+        .get(server.name())
+        .cloned()
+        .unwrap_or_default();
+    let expanded =
+        match server.expanded(|name| std::env::var(name).ok(), |name| resolved.value(name)) {
+            Ok(expanded) => expanded,
+            Err(Error::Wanting { names }) => {
+                if let Some(trouble) = resolved.unreadable() {
+                    return (ServerStatus::unreached(server.name(), trouble), None);
+                }
+                tracing::info!("MCP server \"{}\" waits for secrets", server.name());
+                return (
+                    ServerStatus::new(server.name(), Condition::Wanting { secrets: names }),
+                    None,
+                );
+            }
+            Err(unset) => {
+                return (
+                    ServerStatus::unreached(server.name(), unset.to_string()),
+                    None,
+                );
+            }
+        };
 
-    match Session::open(&expanded, label, ground, watch).await {
+    let masks = resolved.masks();
+    match Session::open(&expanded, label, ground, watch, masks.clone()).await {
         Ok(session) => {
             let listing = session.listing();
             tracing::info!(
@@ -165,6 +183,12 @@ async fn open(
             (standing, Some(Arc::new(session)))
         }
         Err(condition) => {
+            let condition = match condition {
+                Condition::Unreached { trouble } => Condition::Unreached {
+                    trouble: masks.mask(&trouble).into_owned(),
+                },
+                other => other,
+            };
             match &condition {
                 Condition::Locked { .. } => {
                     tracing::info!("MCP server \"{}\" requires sign-in", server.name());

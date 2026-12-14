@@ -42,6 +42,7 @@ rikka_test(
         "//crates/ai/rikka-agent",
         "//crates/ai/rikka-llm",
         "//apps/system/ade/crates/ade-test-mcp",
+        "//apps/system/ade/crates/ade-tools",
         "//crates/desktop/rikka-test-keyring",
         "//crates/foundation/rikka-net",
         "@crates//:futures-util",

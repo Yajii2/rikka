@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use crate::config_error::ServerConfigError;
 use crate::error::{Error, Result};
 use crate::expand::Expander;
@@ -59,9 +61,37 @@ impl Server {
         &self.rest
     }
 
-    pub fn expanded(&self, lookup: impl Fn(&str) -> Option<String>) -> Result<Server> {
-        let mut expander = Expander::new(&lookup);
-        let transport: Transport = match &self.transport {
+    #[must_use]
+    pub fn secret_names(&self) -> BTreeSet<String> {
+        let mut expander = Expander::new(&|_| None, &|_| None);
+        self.transported(&mut expander);
+        expander.into_wanted()
+    }
+
+    pub fn expanded(
+        &self,
+        variables: impl Fn(&str) -> Option<String>,
+        secrets: impl Fn(&str) -> Option<String>,
+    ) -> Result<Server> {
+        let mut expander = Expander::new(&variables, &secrets);
+        let transport = self.transported(&mut expander);
+
+        let wanted = expander.wanted();
+        if !wanted.is_empty() {
+            return Err(Error::Wanting { names: wanted });
+        }
+        let unset = expander.unset();
+        if !unset.is_empty() {
+            return Err(Error::Unset { names: unset });
+        }
+        Ok(Server {
+            transport,
+            ..self.clone()
+        })
+    }
+
+    fn transported(&self, expander: &mut Expander<'_>) -> Transport {
+        match &self.transport {
             Transport::Stdio(stdio) => {
                 let mut expanded = Stdio::new(expander.expand(stdio.command()))
                     .args(stdio.arguments().iter().map(|arg| expander.expand(arg)))
@@ -99,16 +129,7 @@ impl Server {
                 }
                 expanded.into()
             }
-        };
-
-        let unset = expander.unset();
-        if !unset.is_empty() {
-            return Err(Error::Unset { names: unset });
         }
-        Ok(Server {
-            transport,
-            ..self.clone()
-        })
     }
 
     #[must_use]

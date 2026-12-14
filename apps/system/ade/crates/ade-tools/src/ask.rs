@@ -4,6 +4,7 @@ use rikka_prompt::{Facts, Prompt};
 use serde::Deserialize;
 
 use crate::answers::{AnsweredQuestion, Answers};
+use crate::asking::{Request, Response};
 use crate::error::{Error, Result};
 use crate::question::Question;
 use crate::questions::Questions;
@@ -72,8 +73,8 @@ async fn run(questions: &Questions, input: Value) -> std::result::Result<Reply, 
         return Err(format!("invalid question: {error}"));
     }
 
-    let mut waiting = questions.put(args.questions.clone());
-    let Some(selections) = waiting.answer().await else {
+    let mut waiting = questions.put(Request::Questions(args.questions.clone()));
+    let Some(Response::Selections(selections)) = waiting.answer().await else {
         return Err("question withdrawn before it was answered".to_owned());
     };
 

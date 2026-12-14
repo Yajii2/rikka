@@ -25,6 +25,11 @@ impl Prompted {
         self.parts
     }
 
+    pub(crate) fn map_parts(mut self, map: impl Fn(Part) -> Part) -> Prompted {
+        self.parts = self.parts.into_iter().map(map).collect();
+        self
+    }
+
     pub(crate) fn from_result(result: GetPromptResult) -> Prompted {
         Prompted {
             description: worded(result.description),

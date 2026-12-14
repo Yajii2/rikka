@@ -78,6 +78,21 @@ next = "Next"
 send = "Answer"
 stop = "Stop"
 
+[ade.chat.secret]
+heading = "Secrets"
+about = "What you enter goes only to this conversation's commands; the assistant never sees it. It is forgotten when ADE quits or the conversation is deleted."
+placeholder = "Value"
+decline = "Don't give"
+give = "Give"
+
+[ade.chat.password]
+heading = "Administrator"
+placeholder = "Your password"
+retry = "That password was wrong. Try again."
+remember = "Remember for 5 minutes"
+refuse = "Refuse"
+run = "Run as administrator"
+
 [ade.chat.worktree]
 pick = "Worktree"
 make = "New worktree…"

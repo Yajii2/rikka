@@ -3,6 +3,7 @@ use ade_mcp::{Server, ServerConfigError};
 use rikka_widgets::{column, row};
 
 use crate::prelude::*;
+use crate::question::revealing;
 use crate::servers::draft::{Draft, Fault, Kind};
 use crate::servers::offers::offers;
 use crate::servers::state::Servers;
@@ -139,15 +140,19 @@ fn pairs(draft: &Draft, label: Label, hint: Label, add: Label) -> impl View {
                         .on_change(Servers::edited)
                         .width(Length::portion(KEY));
                     text_field(pair.value())
-                        .placeholder(tr!("chat.servers.value-hint"))
+                        .placeholder(match pair.is_stored() {
+                            true => tr!("chat.servers.kept-hint"),
+                            false => tr!("chat.servers.value-hint"),
+                        })
                         .control_size(ControlSize::Small)
                         .secret(!pair.is_shown())
                         .trailing(
-                            eye(pair.is_shown())
+                            revealing(pair.is_shown())
                                 .on_press(move |servers: &mut Servers| servers.toggle_pair(at)),
                         )
                         .on_change(Servers::edited)
                         .grow(1.0);
+                    keeping(pair.is_kept(), at);
                     glyph(MaterialSymbol::CLOSE)
                         .on_press(move |servers: &mut Servers| servers.drop_pair(at));
                 }
@@ -160,6 +165,18 @@ fn pairs(draft: &Draft, label: Label, hint: Label, add: Label) -> impl View {
     }
     .gap(Space::TIGHT)
     .fill_width()
+}
+
+fn keeping(kept: bool, at: usize) -> impl View {
+    glyph(match kept {
+        true => MaterialSymbol::LOCK,
+        false => MaterialSymbol::LOCK_OPEN,
+    })
+    .on_press(move |servers: &mut Servers| servers.toggle_kept(at))
+    .tooltip(match kept {
+        true => tr!("chat.servers.kept"),
+        false => tr!("chat.servers.written"),
+    })
 }
 
 fn adding<M>(label: Label, press: impl IntoHandler<(), (), M>) -> Button {
@@ -200,9 +217,17 @@ fn advanced(draft: &Draft) -> impl View {
                     row! {
                         labelled(
                             tr!("chat.servers.secret"),
-                            entry(signing.secret(), tr!("chat.servers.secret-hint"))
-                                .secret(!signing.is_shown())
-                                .trailing(eye(signing.is_shown()).on_press(Servers::toggle_secret)),
+                            entry(
+                                signing.secret(),
+                                match signing.is_stored() {
+                                    true => tr!("chat.servers.kept-hint"),
+                                    false => tr!("chat.servers.secret-hint"),
+                                },
+                            )
+                            .secret(!signing.is_shown())
+                                .trailing(
+                                    revealing(signing.is_shown()).on_press(Servers::toggle_secret),
+                                ),
                         )
                         .grow(1.0);
                         labelled(
@@ -219,13 +244,6 @@ fn advanced(draft: &Draft) -> impl View {
             })).lead(Space::TIGHT).fill_width();
     }
     .fill_width()
-}
-
-fn eye(visible: bool) -> Button {
-    glyph(match visible {
-        true => MaterialSymbol::VISIBILITY_OFF,
-        false => MaterialSymbol::VISIBILITY,
-    })
 }
 
 fn faulted(checked: &Result<Server, Fault>) -> Option<Label> {
@@ -277,6 +295,14 @@ fn trial(trial: &Trial) -> Option<Element> {
         Trial::Locked => Some(
             status_row(
                 tr!("chat.servers.reached-locked"),
+                palette.warning,
+                MaterialSymbol::LOCK,
+            )
+            .any(),
+        ),
+        Trial::Wanting(names) => Some(
+            status_row(
+                tr!("chat.servers.wanting", names = &names.join(", ")),
                 palette.warning,
                 MaterialSymbol::LOCK,
             )

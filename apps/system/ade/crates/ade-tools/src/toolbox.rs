@@ -5,11 +5,13 @@ use rikka_agent::{Deferred, Function, ToolKitRegistry, ToolKitSet};
 use rikka_file_edit::History;
 use rikka_llm::ServerTool;
 
+use crate::askpass::Askpass;
 use crate::error::Result;
 use crate::file_history::FileHistory;
 use crate::jobs::Jobs;
 use crate::machine::Machine;
 use crate::questions::Questions;
+use crate::secrets::Secrets;
 use crate::toolbox_base::{Owned, ToolboxBase};
 use crate::toolbox_builder::ToolboxBuilder;
 
@@ -22,6 +24,8 @@ pub struct Toolbox {
     connected: Option<ToolKitSet>,
     machine: Option<Arc<dyn Machine>>,
     questions: Option<Questions>,
+    secrets: Secrets,
+    askpass: Option<Askpass>,
     jobs: Jobs,
     history: FileHistory,
     base: Arc<ToolboxBase>,
@@ -35,35 +39,24 @@ impl Toolbox {
 
     pub(crate) fn from_builder(builder: ToolboxBuilder) -> Result<Toolbox> {
         let base = Arc::new(ToolboxBase::new(&builder)?);
-        Toolbox::new(
-            base,
-            Owned {
-                questions: Some(Questions::new()),
-                machine: builder.machine,
-                history: FileHistory::default(),
-                connected: None,
-            },
-        )
+        let owned = Owned::asking(&base, builder.machine, None);
+        Toolbox::new(base, owned)
     }
 
     pub fn fresh(&self, connected: ToolKitSet) -> Result<Toolbox> {
-        Toolbox::new(
-            Arc::clone(&self.base),
-            Owned {
-                questions: Some(Questions::new()),
-                machine: self.machine.as_ref().map(|machine| machine.isolated()),
-                history: FileHistory::default(),
-                connected: Some(connected),
-            },
-        )
+        let machine = self.machine.as_ref().map(|machine| machine.isolated());
+        let owned = Owned::asking(&self.base, machine, Some(connected));
+        Toolbox::new(Arc::clone(&self.base), owned)
     }
 
     pub fn refit(&self, connected: ToolKitSet, previous: &Toolbox) -> Result<Toolbox> {
         Toolbox::new(
             Arc::clone(&self.base),
             Owned {
-                questions: Some(Questions::new()),
+                questions: previous.questions.clone(),
                 machine: previous.machine.clone(),
+                secrets: previous.secrets.clone(),
+                askpass: previous.askpass.clone(),
                 history: FileHistory::default(),
                 connected: Some(connected),
             },
@@ -76,6 +69,8 @@ impl Toolbox {
             Owned {
                 questions: None,
                 machine: self.machine.clone(),
+                secrets: self.secrets.clone(),
+                askpass: self.askpass.clone(),
                 history: self.history.clone(),
                 connected: None,
             },
@@ -139,6 +134,8 @@ impl Toolbox {
     fn new(base: Arc<ToolboxBase>, owned: Owned) -> Result<Toolbox> {
         let history = owned.history.clone();
         let connected = owned.connected.clone();
+        let secrets = owned.secrets.clone();
+        let askpass = owned.askpass.clone();
         let parts = base.instantiate(owned)?;
         Ok(Toolbox {
             functions: parts.functions,
@@ -148,6 +145,8 @@ impl Toolbox {
             connected,
             machine: parts.machine,
             questions: parts.questions,
+            secrets,
+            askpass,
             jobs: parts.jobs,
             history,
             base,

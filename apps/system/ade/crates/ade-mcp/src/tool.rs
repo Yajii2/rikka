@@ -358,6 +358,13 @@ fn stands(hub: &Hub, name: &str, most: usize) -> String {
             "\"{name}\"{location} needs the person to sign in. Tell them, then call `sign_in`."
         );
     }
+    if !standing.wanted_secrets().is_empty() {
+        return format!(
+            "\"{name}\"{location} waits for the person to enter {} in the MCP settings. Tell \
+             them; it connects once they do.",
+            standing.wanted_secrets().join(", ")
+        );
+    }
     if let Some(trouble) = standing.error() {
         return format!("\"{name}\"{location} could not be connected: {trouble}");
     }
@@ -423,6 +430,10 @@ fn write_place(
                 standing.place().unwrap_or_default()
             ),
             Some(standing) if standing.needs_sign_in() => "needs sign-in".to_owned(),
+            Some(standing) if !standing.wanted_secrets().is_empty() => format!(
+                "waits for the person to enter {}",
+                standing.wanted_secrets().join(", ")
+            ),
             Some(standing) => match standing.error() {
                 Some(trouble) => format!("not connected: {trouble}"),
                 None => format!("connected, {} tool(s)", standing.tool_count()),

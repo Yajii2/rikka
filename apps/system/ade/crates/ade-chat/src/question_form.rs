@@ -1,9 +1,10 @@
-use ade_thread::{Question, QuestionSet, Selection};
+use ade_thread::{Question, Selection};
 use rikka_ui::TextDocument;
 
 #[derive(Debug)]
 pub struct QuestionForm {
-    survey: QuestionSet,
+    id: u64,
+    questions: Vec<Question>,
     at: usize,
     picks: Vec<Pick>,
 }
@@ -15,25 +16,25 @@ pub(crate) struct Pick {
 }
 
 impl QuestionForm {
-    #[must_use]
-    pub fn new(survey: QuestionSet) -> Option<QuestionForm> {
-        if survey.questions().is_empty() {
+    pub(crate) fn new(id: u64, questions: Vec<Question>) -> Option<QuestionForm> {
+        if questions.is_empty() {
             return None;
         }
-        let picks = survey.questions().iter().map(|_| Pick::default()).collect();
+        let picks = questions.iter().map(|_| Pick::default()).collect();
         Some(QuestionForm {
-            survey,
+            id,
+            questions,
             at: 0,
             picks,
         })
     }
 
     pub fn id(&self) -> u64 {
-        self.survey.id()
+        self.id
     }
 
     pub(crate) fn question(&self) -> &Question {
-        &self.survey.questions()[self.at]
+        &self.questions[self.at]
     }
 
     pub(crate) fn at(&self) -> usize {
@@ -41,7 +42,7 @@ impl QuestionForm {
     }
 
     pub(crate) fn count(&self) -> usize {
-        self.survey.questions().len()
+        self.questions.len()
     }
 
     pub(crate) fn pick(&self) -> &Pick {
@@ -108,10 +109,11 @@ impl QuestionForm {
         self.picks.iter().any(|pick| !pick.is_empty())
     }
 
-    pub fn into_answers(self) -> Vec<Selection> {
-        let QuestionForm { survey, picks, .. } = self;
-        survey
-            .questions()
+    pub(crate) fn into_answers(self) -> Vec<Selection> {
+        let QuestionForm {
+            questions, picks, ..
+        } = self;
+        questions
             .iter()
             .zip(picks)
             .map(|(question, pick)| pick.settle(question))
