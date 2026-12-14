@@ -23,360 +23,360 @@ print = "绘画与印刷"
 
 [animator.effect.composite.adjust]
 title = "调整"
-summary = "调整成片的亮度、对比度、饱和度和色相。"
+summary = "亮度、对比度、饱和度和色相。"
 [animator.effect.composite.anamorphic]
 title = "变形宽银幕"
-summary = "把高光拉成宽银幕电影般的横向光晕。"
+summary = "宽银幕横向光晕。"
 [animator.effect.composite.bilateral]
 title = "平滑表面"
-summary = "抹平噪点和纹理，同时保持边缘清晰。"
+summary = "保留边缘的平滑。"
 [animator.effect.composite.bleach_bypass]
 title = "漂白效果"
-summary = "强烈的反差和低沉的色彩，如同跳过漂白的胶片。"
+summary = "强反差、低饱和。"
 [animator.effect.composite.bokeh_blur]
 title = "焦外光斑"
-summary = "让亮点变成圆形或多边形光斑的镜头模糊。"
+summary = "带光斑的镜头模糊。"
 [animator.effect.composite.cdl]
 title = "调色决定"
-summary = "像调色师一样用斜率、偏移、幂和饱和度调色。"
+summary = "斜率、偏移、幂调色。"
 [animator.effect.composite.cel_shade]
 title = "赛璐珞"
-summary = "把画面压成赛璐珞动画般的平涂色阶。"
+summary = "赛璐珞风平涂色阶。"
 [animator.effect.composite.channel_mixer]
 title = "通道混合器"
-summary = "重新混合红、绿、蓝，也可以变成黑白。"
+summary = "重新混合红绿蓝。"
 [animator.effect.composite.chromatic_aberration]
 title = "色差"
-summary = "越靠近画面边缘颜色越分离，如同廉价镜头。"
+summary = "画面边缘的色散。"
 [animator.effect.composite.color_key]
 title = "颜色键"
-summary = "保留、替换或去掉选定的一种颜色。"
+summary = "保留、替换或去除一种颜色。"
 [animator.effect.composite.color_lookup]
 title = "查找表"
-summary = "套用颜色查找表文件（.cube 或条带）。"
+summary = "套用 LUT 文件。"
 [animator.effect.composite.crt]
 title = "显像管"
-summary = "老电视的弧面玻璃、扫描线和荧光点阵。"
+summary = "老电视效果。"
 [animator.effect.composite.datamosh]
 title = "数据损坏"
-summary = "画面块沿着运动拖拽，如同损坏的视频。"
+summary = "损坏视频般的拖拽。"
 [animator.effect.composite.depth_of_field]
 title = "景深"
-summary = "保持对焦距离清晰，模糊更近或更远的地方。"
+summary = "模糊焦外。"
 [animator.effect.composite.dilate_erode]
 title = "扩张与收缩"
-summary = "让亮区向外扩散或被侵蚀。"
+summary = "扩张或收缩亮区。"
 [animator.effect.composite.directional_blur]
 title = "方向模糊"
-summary = "沿一个方向模糊整个画面。"
+summary = "单方向模糊。"
 [animator.effect.composite.edge_detect]
 title = "边缘线"
-summary = "根据颜色、深度或表面方向描出边缘。"
+summary = "描出检测到的边缘。"
 [animator.effect.composite.emission_bloom]
 title = "自发光泛光"
-summary = "只让自身发光的部分产生泛光。"
+summary = "只让发光部分泛光。"
 [animator.effect.composite.exposure]
 title = "曝光"
-summary = "场景拍得多亮：自动、按档位，或像相机一样设定。"
+summary = "场景亮度。"
 [animator.effect.composite.film_grain]
 title = "胶片颗粒"
-summary = "在画面上加入细密的颗粒。"
+summary = "胶片颗粒。"
 [animator.effect.composite.fog_glow]
 title = "柔光雾"
-summary = "光线周围宽广的朦胧光晕，如同柔光镜。"
+summary = "光周围的朦胧光晕。"
 [animator.effect.composite.frame_blend]
 title = "帧混合"
-summary = "把每一帧与上一帧混合，形成梦幻的拖影。"
+summary = "与上一帧混合。"
 [animator.effect.composite.gate_weave]
 title = "放映晃动"
-summary = "胶片经过放映机时轻微的晃动和闪烁。"
+summary = "放映机的晃动和闪烁。"
 [animator.effect.composite.gaussian_blur]
 title = "模糊"
-summary = "均匀地柔化整个画面。"
+summary = "均匀模糊。"
 [animator.effect.composite.glow]
 title = "泛光"
-summary = "光从亮处溢出，可加入光芒、眩光和漏光。"
+summary = "亮处溢光。"
 [animator.effect.composite.god_rays]
 title = "光束"
-summary = "光线从天空的亮处倾泻而出。"
+summary = "天空射出的光束。"
 [animator.effect.composite.grade]
 title = "调色"
-summary = "对比度、饱和度、冷暖以及暗部和亮部的色调。"
+summary = "对比度、饱和度和色调。"
 [animator.effect.composite.gradient_map]
 title = "渐变映射"
-summary = "用你选的三种颜色重新着色暗部、中间调和亮部。"
+summary = "用三种颜色重新着色。"
 [animator.effect.composite.gradient_overlay]
 title = "渐变叠加"
-summary = "在画面上叠加双色渐变。"
+summary = "叠加双色渐变。"
 [animator.effect.composite.halation]
 title = "光晕扩散"
-summary = "高光周围的红橙色光晕，如同电影胶片。"
+summary = "高光周围的红色光晕。"
 [animator.effect.composite.halftone]
 title = "网点印刷"
-summary = "把画面印成纸上的网点或线条。"
+summary = "印刷网点或线条。"
 [animator.effect.composite.heat_distortion]
 title = "热浪"
-summary = "闪烁的空气扭曲其后的景物。"
+summary = "热浪扭曲。"
 [animator.effect.composite.hsl]
 title = "分色调整"
-summary = "分别调整每个颜色范围的色相、饱和度和亮度。"
+summary = "按颜色范围调整。"
 [animator.effect.composite.invert]
 title = "反相"
-summary = "把画面变成负片。"
+summary = "负片。"
 [animator.effect.composite.kuwahara]
 title = "油画"
-summary = "把画面变成绘画般的笔触。"
+summary = "绘画笔触。"
 [animator.effect.composite.layer_bloom]
 title = "角色泛光"
-summary = "只让角色的亮处产生泛光。"
+summary = "只让角色泛光。"
 [animator.effect.composite.layer_glow]
 title = "角色光环"
-summary = "在角色周围加上发光的光环。"
+summary = "角色周围的光环。"
 [animator.effect.composite.layer_tint]
 title = "角色着色"
-summary = "给角色叠加颜色。"
+summary = "给角色着色。"
 [animator.effect.composite.lens]
 title = "镜头收尾"
-summary = "色差、暗角、颗粒和锐化合而为一。"
+summary = "色差、暗角、颗粒、锐化。"
 [animator.effect.composite.lens_dirt]
 title = "镜头污渍"
-summary = "强光照到时，镜头上的污渍和灰尘会亮起来。"
+summary = "被光照亮的镜头污渍。"
 [animator.effect.composite.lens_distortion]
 title = "镜头畸变"
-summary = "广角或长焦镜头的桶形或枕形畸变。"
+summary = "桶形或枕形畸变。"
 [animator.effect.composite.lens_flare]
 title = "镜头眩光"
-summary = "强光产生的鬼影、光环和星芒。"
+summary = "强光的镜头眩光。"
 [animator.effect.composite.frame_overlay]
 title = "相框"
-summary = "把带透明部分的图片像相框一样叠在整个画面上。"
+summary = "叠加相框图片。"
 [animator.effect.composite.letterbox]
 title = "宽银幕黑边"
-summary = "用黑边把画面裁成电影比例。"
+summary = "电影黑边。"
 [animator.effect.composite.light_leak]
 title = "漏光"
-summary = "暖光从边缘渗入画面，缓缓飘移。"
+summary = "边缘渗入的暖光。"
 [animator.effect.composite.median]
 title = "去斑点"
-summary = "去除细小的斑点和噪点。"
+summary = "去除噪点。"
 [animator.effect.composite.monochrome]
 title = "单色"
-summary = "黑白，或者染成一种颜色。"
+summary = "黑白或单色。"
 [animator.effect.composite.motion_blur]
 title = "运动模糊"
-summary = "让快速移动的物体沿运动方向拖影。"
+summary = "沿运动方向模糊。"
 [animator.effect.composite.night_vision]
 title = "夜视"
-summary = "夜视镜中颗粒感的绿色画面。"
+summary = "夜视镜效果。"
 [animator.effect.composite.old_film]
 title = "老电影"
-summary = "褪色的棕褐色、颗粒、闪烁和暗边。"
+summary = "褪色老电影。"
 [animator.effect.composite.outline]
 title = "描线"
-summary = "在角色和物体周围描出墨线。"
+summary = "墨线轮廓。"
 [animator.effect.composite.panini]
 title = "广角校正"
-summary = "拉直被拉伸的边缘，让广角画面保持自然。"
+summary = "让广角更自然。"
 [animator.effect.composite.paper]
 title = "纸张"
-summary = "仿佛印在有纹理的纸上。"
+summary = "纸张纹理。"
 [animator.effect.composite.pixelate]
 title = "像素化"
-summary = "大大的方形、圆形或菱形像素。"
+summary = "大像素。"
 [animator.effect.composite.posterize]
 title = "色调分离"
-summary = "把画面减少到几个色阶。"
+summary = "减少色阶。"
 [animator.effect.composite.radial_blur]
 title = "缩放与旋转模糊"
-summary = "从一点向外或围绕它模糊。"
+summary = "放射或旋转模糊。"
 [animator.effect.composite.rgb_split]
 title = "RGB 分离"
-summary = "错开红色和蓝色，可加入故障效果。"
+summary = "错开红色和蓝色。"
 [animator.effect.composite.screentone]
 title = "网点纸"
-summary = "在阴影中贴上漫画的网点或线条网纸。"
+summary = "漫画网点纸。"
 [animator.effect.composite.sharpen]
 title = "锐化"
-summary = "让细节更清晰。"
+summary = "锐化细节。"
 [animator.effect.composite.sketch]
 title = "铅笔素描"
-summary = "把画面变成纸上的铅笔画。"
+summary = "铅笔画。"
 [animator.effect.composite.soft_focus]
 title = "柔焦"
-summary = "不失细节的梦幻柔光。"
+summary = "梦幻柔光。"
 [animator.effect.composite.speed_lines]
 title = "集中线"
-summary = "从边缘冲向中心的漫画速度线。"
+summary = "漫画速度线。"
 [animator.effect.composite.split_toning]
 title = "分离色调"
-summary = "暗部一种颜色，亮部另一种颜色。"
+summary = "暗部和亮部分别着色。"
 [animator.effect.composite.streaks]
 title = "星芒"
-summary = "强光发出的长长星形光芒。"
+summary = "光源的星芒。"
 [animator.effect.composite.tilt_shift]
 title = "移轴"
-summary = "只有一条带清晰，上下模糊，让场景像微缩模型。"
+summary = "微缩模型效果。"
 [animator.effect.composite.tonemap]
 title = "色调映射"
-summary = "把场景的光转换成屏幕颜色；其下的效果作用于成片。"
+summary = "把场景光转换为屏幕颜色。"
 [animator.effect.composite.trails]
 title = "残影"
-summary = "移动的物体留下渐隐的尾迹。"
+summary = "运动尾迹。"
 [animator.effect.composite.unsharp_mask]
 title = "USM 锐化"
-summary = "以半径和阈值调整的经典照片锐化。"
+summary = "经典锐化。"
 [animator.effect.composite.vignette]
 title = "暗角"
-summary = "压暗或着色四角，把视线引向中心。"
+summary = "压暗四角。"
 [animator.effect.composite.watercolor]
 title = "水彩"
-summary = "水彩纸上柔和晕开的颜料。"
+summary = "水彩画。"
 [animator.effect.composite.white_balance]
 title = "白平衡"
-summary = "让画面更暖或更冷。"
+summary = "更暖或更冷。"
 
 [animator.effect.world.backdrop]
 title = "纯色背景"
-summary = "场景后方的单一颜色。"
+summary = "背景颜色。"
 [animator.effect.world.camera]
 title = "相机"
-summary = "自动对焦等相机行为。"
+summary = "自动对焦等相机设置。"
 [animator.effect.world.characters]
 title = "角色通道"
-summary = "脸上的头发阴影、面部明暗和透过头发看到的眼睛。"
+summary = "面部和头发的明暗。"
 [animator.effect.world.denoise]
 title = "降噪"
-summary = "光线追踪的光在多帧之间平滑到什么程度。"
+summary = "平滑光线追踪的光。"
 [animator.effect.world.emitter]
 title = "自定义粒子"
-summary = "从零开始塑造的粒子发射器。"
+summary = "自定义粒子发射器。"
 [animator.effect.world.emitter.confetti]
 title = "彩纸"
-summary = "五彩的纸片纷纷落下。"
+summary = "飘落的彩纸。"
 [animator.effect.world.emitter.dust]
 title = "浮尘"
-summary = "飘浮在空气中的细尘。"
+summary = "飘浮的尘埃。"
 [animator.effect.world.emitter.embers]
 title = "余烬"
-summary = "从火中升起的发光火星。"
+summary = "升起的火星。"
 [animator.effect.world.emitter.fireflies]
 title = "萤火虫"
-summary = "轻轻闪烁、四处飘动的光点。"
+summary = "飘动的光点。"
 [animator.effect.world.emitter.leaves]
 title = "落叶"
-summary = "在风中翻滚落下的树叶。"
+summary = "飘落的树叶。"
 [animator.effect.world.emitter.magic]
 title = "魔法闪光"
-summary = "在原地盘旋的闪烁光点。"
+summary = "盘旋的闪光。"
 [animator.effect.world.emitter.petals]
 title = "花瓣"
-summary = "随风飘落的花瓣。"
+summary = "飘落的花瓣。"
 [animator.effect.world.emitter.rain]
 title = "雨"
-summary = "落下的雨。"
+summary = "落雨。"
 [animator.effect.world.emitter.snow]
 title = "雪"
-summary = "轻轻飘落的雪。"
+summary = "落雪。"
 [animator.effect.world.emitter.sparks]
 title = "火花"
-summary = "迸射而出的明亮火花。"
+summary = "迸射的火花。"
 [animator.effect.world.floor]
 title = "地面"
-summary = "角色站立的地面：仅阴影、纯色、瓷砖或水面。"
+summary = "角色站立的地面。"
 [animator.effect.world.fog]
 title = "雾"
-summary = "随距离变浓的薄雾，可加入光束。"
+summary = "远处的薄雾。"
 [animator.effect.world.illumination]
 title = "反射光"
-summary = "光从表面反弹照亮其他表面。"
+summary = "反弹光。"
 [animator.effect.world.light]
 title = "灯光"
 summary = "太阳、灯泡、聚光灯或面光源。"
 [animator.effect.world.lines]
 title = "线稿"
-summary = "在场景形体周围描出墨线。"
+summary = "形体周围的墨线。"
 [animator.effect.world.occlusion]
 title = "环境光遮蔽"
-summary = "在缝隙和角落产生柔和的暗部。"
+summary = "压暗缝隙和角落。"
 [animator.effect.world.override]
 title = "材质覆盖"
-summary = "设置角色的一个材质参数。"
+summary = "设置角色的材质值。"
 [animator.effect.world.panorama]
 title = "全景图"
-summary = "环绕场景并照亮它的 HDR 图像。"
+summary = "照亮场景的 HDR 图像。"
 [animator.effect.world.particles]
 title = "飘浮粒子"
-summary = "在相机周围飘动的光点、花瓣、闪光或雪。"
+summary = "相机周围的粒子。"
 [animator.effect.world.reflections]
 title = "反射"
-summary = "光滑表面上的镜面反射。"
+summary = "镜面反射。"
 [animator.effect.world.rig]
 title = "角色专用灯光"
-summary = "跟随某个角色的灯光。"
+summary = "跟随角色的灯光。"
 [animator.effect.world.sampling]
 title = "抗锯齿"
-summary = "边缘平滑度和渲染分辨率。"
+summary = "抗锯齿和分辨率。"
 [animator.effect.world.shadows]
 title = "阴影"
-summary = "阴影的绘制方式和投射距离。"
+summary = "阴影质量和距离。"
 [animator.effect.world.sky]
 title = "天空"
-summary = "随时间变化的太阳、月亮、云和星星的物理天空。"
+summary = "随时间变化的天空。"
 [animator.effect.world.stage_light]
 title = "主光"
 summary = "跟随相机的主光源。"
 
 [animator.effect.material.shading]
 title = "明暗"
-summary = "光影如何落在角色上，从写实到动画风。"
+summary = "光影的表现方式。"
 [animator.effect.material.color]
 title = "颜色调整"
-summary = "着色后表面的色相、饱和度、亮度和色调。"
+summary = "色相、饱和度和亮度。"
 [animator.effect.material.dissolve]
 title = "溶解"
-summary = "带着发光边缘，斑驳地消失。"
+summary = "带发光边缘的溶解。"
 [animator.effect.material.glow]
 title = "发光"
-summary = "表面自身发光，可以恒定或脉动。"
+summary = "表面自发光。"
 [animator.effect.material.gradient]
 title = "高度渐变"
-summary = "从脚到头用两种颜色着色。"
+summary = "从脚到头的双色渐变。"
 [animator.effect.material.grime]
 title = "污渍"
-summary = "不均匀的污渍斑块。"
+summary = "污渍斑块。"
 [animator.effect.material.halftone]
 title = "网点"
-summary = "把阴影变成美漫风的网点。"
+summary = "阴影中的网点。"
 [animator.effect.material.hatching]
 title = "排线"
-summary = "在阴影中画笔线，最暗处交叉。"
+summary = "阴影中的笔线。"
 [animator.effect.material.highlight]
 title = "高光"
-summary = "每盏灯照出的清晰手绘高光。"
+summary = "清晰的高光。"
 [animator.effect.material.hologram]
 title = "全息"
-summary = "滚动发光的投影扫描线。"
+summary = "发光的全息扫描线。"
 [animator.effect.material.iridescence]
 title = "虹彩"
 summary = "随视角变化的彩虹色。"
 [animator.effect.material.matcap]
 title = "材质捕获"
-summary = "贴上一张球形图像，表现金属或绸缎的光泽。"
+summary = "金属或绸缎光泽。"
 [animator.effect.material.outline]
 title = "轮廓线"
-summary = "在角色周围描出你选的颜色和粗细的线。"
+summary = "角色轮廓线。"
 [animator.effect.material.posterize]
 title = "色调分离"
-summary = "把明暗压成几个分明的层次。"
+summary = "分明的明暗层次。"
 [animator.effect.material.rim_light]
 title = "轮廓光"
-summary = "背光照射般，表面转开处的明亮边缘。"
+summary = "明亮的边缘光。"
 [animator.effect.material.screen_rim]
 title = "动画风边缘光"
-summary = "在受光一侧加上固定宽度的边缘光。"
+summary = "受光侧的均匀边缘光。"
 [animator.effect.material.wet]
 title = "湿润"
-summary = "表面变深浸湿，带有紧致的光泽高光。"
+summary = "湿润有光泽的表面。"
 
 [animator.effect.control]
 adaptation = "适应速度"

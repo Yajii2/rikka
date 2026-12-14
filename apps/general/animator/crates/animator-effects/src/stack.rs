@@ -4,7 +4,7 @@ use rikka_shader_graph::{Graph, GraphKind, Library, NodeId, NodeKind, PortRef};
 
 use crate::build::PRESENCE;
 use crate::chain::Chain;
-use crate::recipe::{Recipe, Section, of_node, recipe};
+use crate::recipe::{Recipe, Section, of_node, recipe_for};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Form {
@@ -46,22 +46,12 @@ pub(crate) fn recipe_of(graph: &Graph, node: NodeId) -> (Option<&'static Recipe>
     let Some(held) = graph.body().node(node) else {
         return (None, Form::Custom);
     };
-    match &held.kind {
-        NodeKind::Call(name) => {
-            let found = graph
-                .function(name)
-                .and_then(|function| function.origin.as_deref())
-                .and_then(|origin| recipe(graph.kind(), origin));
-            match found {
-                Some(found) => (Some(found), Form::Wrapped),
-                None => (None, Form::Custom),
-            }
-        }
-        NodeKind::Extern(id) => match of_node(id) {
-            Some(found) => (Some(found), Form::Bare),
-            None => (None, Form::Custom),
-        },
-        _ => (None, Form::Custom),
+    let Some(found) = recipe_for(graph, &held.kind) else {
+        return (None, Form::Custom);
+    };
+    match held.kind {
+        NodeKind::Call(_) => (Some(found), Form::Wrapped),
+        _ => (Some(found), Form::Bare),
     }
 }
 

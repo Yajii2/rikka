@@ -1,6 +1,7 @@
 mod actions;
 mod canvas_data;
 mod catalog;
+mod node_wording;
 mod sockets;
 mod state;
 mod traits;
@@ -10,6 +11,7 @@ pub use canvas_data::{
     FrameId, category_color, frame_id, frame_key, node_graph, node_id, node_key, port_color,
 };
 pub use catalog::{CATEGORIES, CatalogLine, Dragged, accepts, catalog_lines, produces};
+pub use node_wording::{node_doc, node_title};
 pub use sockets::{
     Fallback, Field, LinkSource, ParameterRow, SocketRow, SocketState, parameter_rows, socket_rows,
 };

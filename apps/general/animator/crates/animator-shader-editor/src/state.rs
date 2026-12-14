@@ -48,6 +48,7 @@ struct Drawn {
     graph: GraphRef,
     scope: Scope,
     revision: u64,
+    language: u64,
     diagnostics: Arc<[Diagnostic]>,
     canvas: Arc<NodeGraph>,
 }
@@ -171,11 +172,13 @@ impl ShaderEditor {
         let at = self.graph()?;
         let scope = self.scope();
         let revision = workbench.graph_revision(&at)?;
+        let language = rikka_i18n::generation();
         let mut drawn = self.drawn.borrow_mut();
         if let Some(drawn) = drawn.as_ref()
             && drawn.graph == at
             && drawn.scope == scope
             && drawn.revision == revision
+            && drawn.language == language
             && drawn.diagnostics == *diagnostics
         {
             return Some(Arc::clone(&drawn.canvas));
@@ -191,6 +194,7 @@ impl ShaderEditor {
             graph: at,
             scope,
             revision,
+            language,
             diagnostics: Arc::clone(diagnostics),
             canvas: Arc::clone(&canvas),
         });
