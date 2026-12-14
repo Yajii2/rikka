@@ -1,6 +1,5 @@
 {
   runCommand,
-  chafa,
   grub2,
   imagemagick,
   inter,
@@ -14,17 +13,47 @@ let
 
   logoColumns = 40;
 
-  logoRows = 20;
+  logoOutlineInset = 3;
 
-  logo = runCommand "rikka-fetch-logo" { nativeBuildInputs = [ chafa ]; } ''
-    chafa \
-      --polite=on \
-      --format=symbols \
-      --symbols=vhalf \
-      --colors=full \
-      --work=9 \
-      --size=${toString logoColumns}x${toString logoRows} \
-      ${icon} > "$out"
+  logoSpeckArea = 8;
+
+  halfBlocks = writeText "half-blocks.awk" ''
+    BEGIN { FS = "[,:() ]+" }
+    /^#/ { next }
+    {
+      colors[$1, $2] = $6 > 0 ? $3 ";" $4 ";" $5 : ""
+      if ($1 >= width) width = $1 + 1
+      if ($2 >= height) height = $2 + 1
+    }
+    END {
+      for (y = 0; y < height; y += 2) {
+        line = ""
+        for (x = 0; x < width; x++) {
+          top = colors[x, y]
+          bottom = colors[x, y + 1]
+          if (top != "" && bottom != "") line = line "\033[38;2;" top ";48;2;" bottom "m▀"
+          else if (top != "") line = line "\033[38;2;" top ";49m▀"
+          else if (bottom != "") line = line "\033[38;2;" bottom ";49m▄"
+          else line = line "\033[39;49m "
+        }
+        print line "\033[0m"
+      }
+    }
+  '';
+
+  logo = runCommand "rikka-fetch-logo" { nativeBuildInputs = [ imagemagick ]; } ''
+    magick ${icon} \
+      \( +clone -alpha extract -morphology Erode Disk:${toString logoOutlineInset} \) \
+      -alpha off -compose CopyOpacity -composite \
+      -resize ${toString logoColumns}x \
+      -channel A -threshold 50% +channel \
+      \( +clone -alpha extract -morphology Open Diamond:1 \
+        -define connected-components:area-threshold=${toString logoSpeckArea} \
+        -define connected-components:mean-color=true \
+        -connected-components 8 \) \
+      -alpha off -compose CopyOpacity -composite \
+      -type TrueColorAlpha -depth 8 txt:- \
+      | awk -f ${halfBlocks} > "$out"
   '';
 
   fastfetch = writeText "rikka-fastfetch.jsonc" (
