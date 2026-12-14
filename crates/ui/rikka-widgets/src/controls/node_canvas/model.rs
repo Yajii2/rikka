@@ -1,4 +1,23 @@
+use rikka_theme::{Hue, Theme};
 use rikka_types::{Color, Point, Size};
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Tint {
+    Neutral,
+    Hue(Hue),
+    Exact(Color),
+}
+
+impl Tint {
+    #[must_use]
+    pub fn resolve(self, theme: &Theme) -> Color {
+        match self {
+            Tint::Neutral => theme.palette().text_muted,
+            Tint::Hue(hue) => theme.hue(hue),
+            Tint::Exact(color) => color,
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct NodeKey(pub u64);
@@ -41,12 +60,12 @@ impl PortAddr {
 #[derive(Clone, Debug, PartialEq)]
 pub struct CanvasPort {
     pub label: String,
-    pub color: Color,
+    pub color: Tint,
     pub many: bool,
 }
 
 impl CanvasPort {
-    pub fn new(label: impl Into<String>, color: Color) -> Self {
+    pub fn new(label: impl Into<String>, color: Tint) -> Self {
         Self {
             label: label.into(),
             color,
@@ -67,7 +86,7 @@ pub struct CanvasNode {
     pub title: String,
     pub position: Point,
     pub width: f32,
-    pub accent: Color,
+    pub accent: Tint,
     pub inputs: Vec<CanvasPort>,
     pub outputs: Vec<CanvasPort>,
     pub detail: Option<String>,
@@ -84,7 +103,7 @@ impl CanvasNode {
             title: title.into(),
             position,
             width: NODE_WIDTH,
-            accent: Color::rgb(0.45, 0.5, 0.6),
+            accent: Tint::Neutral,
             inputs: Vec::new(),
             outputs: Vec::new(),
             detail: None,
@@ -98,7 +117,7 @@ impl CanvasNode {
         self
     }
 
-    pub fn accent(mut self, accent: Color) -> Self {
+    pub fn accent(mut self, accent: Tint) -> Self {
         self.accent = accent;
         self
     }
@@ -159,7 +178,7 @@ pub enum FrameArea {
 pub struct CanvasFrame {
     pub key: FrameKey,
     pub title: String,
-    pub color: Color,
+    pub color: Tint,
     pub area: FrameArea,
 }
 
@@ -168,7 +187,7 @@ impl CanvasFrame {
         Self {
             key,
             title: title.into(),
-            color: Color::rgb(0.4, 0.55, 0.85),
+            color: Tint::Hue(Hue::Blue),
             area: FrameArea::Around(nodes),
         }
     }
@@ -177,12 +196,12 @@ impl CanvasFrame {
         Self {
             key,
             title: text.into(),
-            color: Color::rgb(0.85, 0.75, 0.35),
+            color: Tint::Hue(Hue::Yellow),
             area: FrameArea::At { position, size },
         }
     }
 
-    pub fn color(mut self, color: Color) -> Self {
+    pub fn color(mut self, color: Tint) -> Self {
         self.color = color;
         self
     }

@@ -180,7 +180,7 @@ pub(crate) fn track_row(
     .padding(Inset::xy(Space::SNUG, Space::TIGHT))
     .radius(Corner::Item)
     .background(match now {
-        true => palette().accent.with_alpha(0.08),
+        true => palette().selection,
         false => Color::TRANSPARENT,
     })
     .fill();

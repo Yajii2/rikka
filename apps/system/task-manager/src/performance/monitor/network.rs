@@ -8,8 +8,6 @@ use crate::format::UNKNOWN;
 use crate::performance::pane::{self, Plot};
 use crate::performance::readout;
 
-const COLOUR: Color = Color::rgb(0.62, 0.31, 0.60);
-
 pub(crate) struct Network<'a> {
     data: MonitorData<'a>,
     interface: &'a NetworkSample,
@@ -28,8 +26,8 @@ impl<'a> Network<'a> {
 }
 
 impl Monitor for Network<'_> {
-    fn colour(&self) -> Color {
-        COLOUR
+    fn hue(&self) -> Hue {
+        Hue::Magenta
     }
 
     fn title(&self) -> String {
@@ -60,7 +58,7 @@ impl Monitor for Network<'_> {
                     samples: self.data.primary(),
                     second: Some(self.data.secondary()),
                     scale: ceiling,
-                    colour: COLOUR,
+                    colour: self.colour(),
                     ceiling: format::bits(ceiling),
                     caption: tr!("tasks.network.graph"),
                 },

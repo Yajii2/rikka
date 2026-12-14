@@ -58,6 +58,7 @@ pub fn theme(variant: Variant, accent: &AccentPalette) -> Theme {
         subtext: muted,
         muted: flat(tokens.text_fill_tertiary),
         cursor: accent_text,
+        selection,
     };
     Theme::assemble(
         opaque_palette,

@@ -207,7 +207,7 @@ fn markup_row(
         .align_items(Align::Center)
         .min_width(0.0);
     let background = match (selected, hovered) {
-        (true, _) => palette().selection.with_alpha(0.35),
+        (true, _) => palette().selection,
         (false, true) => palette().surface_variant,
         _ => Color::rgba(0.0, 0.0, 0.0, 0.0),
     };

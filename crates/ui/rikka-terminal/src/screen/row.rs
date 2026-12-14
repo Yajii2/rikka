@@ -42,7 +42,6 @@ pub(crate) struct CellStyle<'a> {
     pub(crate) ink: Ink,
     background: Option<Color>,
     underline: Option<Color>,
-    pub(crate) selected: bool,
 }
 
 impl<'a> CellStyle<'a> {
@@ -62,6 +61,10 @@ impl<'a> CellStyle<'a> {
             background = Some(foreground);
             foreground = ground;
         }
+        if selected {
+            background = Some(palette.selection_background());
+            foreground = palette.selection_foreground();
+        }
         if cell.flags.contains(Flags::HIDDEN) {
             foreground = background.unwrap_or(Color::TRANSPARENT);
         }
@@ -76,7 +79,6 @@ impl<'a> CellStyle<'a> {
             underline: cell
                 .underline_color()
                 .map(|color| palette.resolve(color, overrides)),
-            selected,
         }
     }
 
@@ -109,19 +111,16 @@ impl<'a> CellStyle<'a> {
 pub(crate) struct Row<'a> {
     cells: Vec<CellStyle<'a>>,
     decorated: bool,
-    selected: bool,
 }
 
 impl<'a> Row<'a> {
     pub(crate) fn clear(&mut self) {
         self.cells.clear();
         self.decorated = false;
-        self.selected = false;
     }
 
     pub(crate) fn push(&mut self, painted: CellStyle<'a>) {
         self.decorated |= painted.underlines() || painted.strikes();
-        self.selected |= painted.selected;
         self.cells.push(painted);
     }
 
@@ -137,20 +136,6 @@ impl<'a> Row<'a> {
             |span, background| {
                 if let Some(color) = background {
                     draw(span, color);
-                }
-            },
-        );
-    }
-
-    pub(crate) fn selection(&self, mut draw: impl FnMut(Span)) {
-        if !self.selected {
-            return;
-        }
-        self.spans(
-            |painted| painted.selected,
-            |span, selected| {
-                if selected {
-                    draw(span);
                 }
             },
         );

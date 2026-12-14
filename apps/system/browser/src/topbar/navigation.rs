@@ -61,7 +61,7 @@ pub(crate) fn view(shell: &Shell) -> Element {
 fn tool(symbol: MaterialSymbol, enabled: bool) -> crate::widgets::GripView {
     let tint = match enabled {
         true => palette().text,
-        false => palette().text_muted.with_alpha(0.5),
+        false => theme().disabled(palette().text),
     };
     grip(
         container(motion::mark(

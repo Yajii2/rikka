@@ -1,12 +1,12 @@
 use std::ops::RangeInclusive;
 
 use rikka_app::prelude::*;
-use rikka_settings::session::appearance;
+use rikka_settings::session::appearance::{self, Background};
 use rikka_widgets::column;
 
 use crate::amount::{amount, dimmed_amount};
 use crate::appearance::component::Appearance;
-use crate::controls::{Choices, flag_or, segmented_choice};
+use crate::controls::{Choices, choice, flag_or};
 use crate::domain::DomainPage;
 
 const BACKGROUNDS: Choices = &[
@@ -22,6 +22,14 @@ const BACKGROUNDS: Choices = &[
         appearance::BACKGROUND_LIQUID,
         "settings.appearance.glass.liquid",
     ),
+    (
+        appearance::BACKGROUND_MICA,
+        "settings.appearance.glass.mica",
+    ),
+    (
+        appearance::BACKGROUND_MICA_ALT,
+        "settings.appearance.glass.mica-alt",
+    ),
 ];
 
 const OPACITY: RangeInclusive<f32> = 0.0..=1.0;
@@ -30,7 +38,7 @@ const OPACITY_STEP: f32 = 0.05;
 const REACH_STEP: f32 = 4.0;
 
 pub(crate) fn background(appearance: &Appearance) -> impl View {
-    segmented_choice(
+    choice(
         appearance,
         tr!("settings.appearance.glass.background"),
         appearance::BACKGROUND,
@@ -39,7 +47,7 @@ pub(crate) fn background(appearance: &Appearance) -> impl View {
 }
 
 pub(crate) fn glass(appearance: &Appearance) -> impl View {
-    let dimmed = !blurs(appearance);
+    let reach_dimmed = !blurs(appearance) || wears_mica(appearance);
     section(
         tr!("settings.appearance.glass.title"),
         column! {
@@ -49,7 +57,7 @@ pub(crate) fn glass(appearance: &Appearance) -> impl View {
                 appearance::BLUR,
                 appearance::BLUR_DEFAULT,
             );
-            reach_row(appearance, dimmed);
+            reach_row(appearance, reach_dimmed);
             opacity_row(appearance);
         }
         .gap(Space::SNUG)
@@ -92,6 +100,13 @@ fn opacity_row(appearance: &Appearance) -> impl View {
                     .set(appearance::OPACITY, f64::from(opacity));
             },
         ),
+    )
+}
+
+fn wears_mica(appearance: &Appearance) -> bool {
+    matches!(
+        appearance.domain().choice(appearance::BACKGROUND),
+        Background::Mica | Background::MicaAlt
     )
 }
 

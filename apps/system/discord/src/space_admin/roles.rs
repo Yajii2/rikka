@@ -195,7 +195,7 @@ fn role_row(
     .padding(Inset::xy(Space::SNUG, Space::TIGHT))
     .radius(Corner::Item)
     .background(match selected {
-        true => palette().accent.with_alpha(0.18),
+        true => palette().selection,
         false => Color::TRANSPARENT,
     })
     .on_press(move |chat: &mut Chat| chat.select_role(&id))

@@ -19,6 +19,7 @@ const LEADING: f32 = 1.4;
 const BIG: f32 = 48.0;
 const CODE: f32 = 13.0;
 const MAX_SPOILERS: u32 = 63;
+const ANSI: &str = "ansi";
 
 #[derive(Clone, Debug)]
 pub(crate) enum Target {
@@ -59,6 +60,7 @@ pub(crate) enum Shaped {
         language: Option<String>,
         text: Arc<str>,
         spans: Arc<[TextSpan]>,
+        fills: Arc<[SpanFill]>,
     },
     List {
         markers: Vec<String>,
@@ -138,6 +140,9 @@ impl<'a> Shaping<'a> {
             Block::Quote(blocks) => {
                 Shaped::Quote(blocks.iter().map(|inner| self.block(inner)).collect())
             }
+            Block::Code { language, text } if language.as_deref() == Some(ANSI) => {
+                ansi_code(language.clone(), text)
+            }
             Block::Code { language, text } => {
                 let spans = language
                     .as_deref()
@@ -148,6 +153,7 @@ impl<'a> Shaping<'a> {
                     language: language.clone(),
                     text: Arc::from(text.trim_end_matches('\n')),
                     spans: spans.into(),
+                    fills: Arc::default(),
                 }
             }
             Block::List { start, items } => Shaped::List {
@@ -398,6 +404,31 @@ impl<'a> Shaping<'a> {
     }
 }
 
+fn ansi_code(language: Option<String>, source: &str) -> Shaped {
+    let painted = discord_markdown::ansi::paint(source.trim_end_matches('\n'));
+    let colors = theme().ansi().colors;
+    let mut spans = Vec::with_capacity(painted.runs.len());
+    let mut fills = Vec::new();
+    for run in painted.runs {
+        let style = run.style;
+        if let Some(slot) = style.background {
+            fills.push(SpanFill::new(run.range.clone(), colors[usize::from(slot)]));
+        }
+        spans.push(TextSpan {
+            color: style.foreground.map(|slot| colors[usize::from(slot)]),
+            weight: style.bold.then_some(font::BOLD),
+            underline: style.underline,
+            ..TextSpan::new(run.range)
+        });
+    }
+    Shaped::Code {
+        language,
+        text: Arc::from(painted.text),
+        spans: spans.into(),
+        fills: fills.into(),
+    }
+}
+
 fn leaf(text_run: &mut TextRun, caption: &str, marks: Marks, extra: Extra, targets: &[Target]) {
     if caption.is_empty() {
         return;
@@ -512,6 +543,7 @@ fn render_block(block: &Shaped, reveal: &Reveal) -> Element {
             language,
             text: code,
             spans,
+            fills,
         } => {
             let copied = code.clone();
             container(
@@ -532,6 +564,7 @@ fn render_block(block: &Shaped, reveal: &Reveal) -> Element {
                     .fill_width();
                     rich_text(code.clone())
                         .spans(spans.clone())
+                        .fills(fills.clone())
                         .family(Family::parse("monospace"))
                         .text_size(CODE)
                         .line_height((CODE * 1.45).round())
@@ -619,7 +652,7 @@ fn text_run_view(
             let color = match (reveal.shows(*spoiler), fill, spoiler) {
                 (false, _, _) => hidden,
                 (true, Some(fill), _) => *fill,
-                (true, None, _) => palette().text.with_alpha(0.08),
+                (true, None, _) => palette().surface_variant,
             };
             SpanFill::new(range.clone(), color)
         })

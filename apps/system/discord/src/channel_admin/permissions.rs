@@ -77,7 +77,7 @@ pub(super) fn view(admin: &ChannelAdmin, linked: &LinkedAccount) -> Element {
                     .padding(Inset::xy(Space::SNUG, Space::TIGHT))
                     .radius(Corner::Item)
                     .background(match selected {
-                        true => palette().accent.with_alpha(0.18),
+                        true => palette().selection,
                         false => Color::TRANSPARENT,
                     })
                     .on_press(move |admin: &mut ChannelAdmin| admin.target.set(Some(target)))

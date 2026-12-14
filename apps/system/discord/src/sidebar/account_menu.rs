@@ -96,7 +96,7 @@ fn account(chat: &Chat, saved: &SavedAccount, current: bool) -> Element {
     .padding(Inset::xy(Space::SNUG, Space::TIGHT))
     .radius(Corner::Item)
     .background(match current {
-        true => palette().accent.with_alpha(0.12),
+        true => palette().selection,
         false => Color::TRANSPARENT,
     })
     .on_press(move |chat: &mut Chat| chat.switch(&chosen))

@@ -1,3 +1,4 @@
+pub mod ansi;
 mod emoji;
 mod parser;
 mod rules;

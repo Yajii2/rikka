@@ -18,7 +18,7 @@ pub fn icon_theme(value: String) -> String {
 }
 
 pub fn redressed(event: &rikka_seam::Event) -> bool {
-    moved_any(event, &[THEME]) || regenerated(event) || reglazed(event)
+    moved_any(event, &appearance::THEME_KEYS) || regenerated(event) || reglazed(event)
 }
 
 fn regenerated(event: &rikka_seam::Event) -> bool {

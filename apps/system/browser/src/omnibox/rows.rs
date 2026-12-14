@@ -76,8 +76,8 @@ fn line(
             .on_press(move |shell: &mut Shell| shell.remove_suggestion(surface, index))
     });
     let ground = match highlight {
-        Highlight::Selected => palette().accent.with_alpha(0.16),
-        Highlight::Hovered => palette().text.with_alpha(0.06),
+        Highlight::Selected => palette().selection,
+        Highlight::Hovered => theme().hover_layer(),
         Highlight::Plain => Color::TRANSPARENT,
     };
     container(

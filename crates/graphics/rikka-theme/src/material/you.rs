@@ -1,7 +1,7 @@
 use rikka_material_color::Scheme;
 use rikka_types::Color;
 
-use crate::colors::ThemeColors;
+use crate::colors::{Role, ThemeColors};
 use crate::hues;
 use crate::material::style::MaterialStyle;
 use crate::spec::ThemeSpec;
@@ -70,15 +70,8 @@ impl MaterialYou {
             Variant::Dark => ("Material You", MaterialYou::DARK_SLUG),
             Variant::Light => ("Material You Light", MaterialYou::LIGHT_SLUG),
         };
-        ThemeSpec {
-            name: name.to_owned(),
-            slug: slug.to_owned(),
-            variant,
-            author: None,
-            opacity: 1.0,
-            lens: None,
-            colors: colors(&scheme, self.source, variant),
-        }
+        ThemeSpec::new(name, slug, variant, colors(&scheme, self.source, variant))
+            .expect("Material You slugs are valid")
     }
 }
 
@@ -90,31 +83,23 @@ impl Default for MaterialYou {
 
 fn colors(scheme: &Scheme, source: Color, variant: Variant) -> ThemeColors {
     let hues = hues::harmonized(source, variant);
-    ThemeColors {
-        crust: color(scheme.surface_container_lowest),
-        mantle: color(scheme.surface),
-        base: color(scheme.surface_container_low),
-        surface: color(scheme.surface_container),
-        overlay: color(scheme.surface_container_high),
-        text: color(scheme.on_surface),
-        subtext: color(scheme.on_surface_variant),
-        muted: color(scheme.outline),
-        border: color(scheme.outline_variant),
-        cursor: color(scheme.primary),
-        highlight: color(scheme.surface_container_highest),
-        link: color(scheme.primary),
-        accent: color(scheme.primary),
-        red: hues.red,
-        orange: hues.orange,
-        yellow: hues.yellow,
-        green: hues.green,
-        cyan: hues.cyan,
-        blue: hues.blue,
-        purple: hues.purple,
-        magenta: hues.magenta,
-        error: color(scheme.error),
-        warning: hues.orange,
-        success: hues.green,
-        info: hues.blue,
-    }
+    ThemeColors::new(color(scheme.surface_container_low), color(scheme.primary))
+        .with(Role::Surface, color(scheme.surface_container))
+        .with(Role::Overlay, color(scheme.surface_container_high))
+        .with(Role::Text, color(scheme.on_surface))
+        .with(Role::Subtext, color(scheme.on_surface_variant))
+        .with(Role::Muted, color(scheme.outline))
+        .with(Role::Border, color(scheme.outline_variant))
+        .with(Role::Cursor, color(scheme.primary))
+        .with(Role::Red, hues.red)
+        .with(Role::Orange, hues.orange)
+        .with(Role::Yellow, hues.yellow)
+        .with(Role::Green, hues.green)
+        .with(Role::Cyan, hues.cyan)
+        .with(Role::Blue, hues.blue)
+        .with(Role::Purple, hues.purple)
+        .with(Role::Magenta, hues.magenta)
+        .with(Role::Error, color(scheme.error))
+        .with(Role::Warning, hues.orange)
+        .with(Role::Success, hues.green)
 }

@@ -121,11 +121,11 @@ impl Widget for Grip {
     }
 
     fn paint(&self, _state: &mut GripState, ctx: &mut PaintCtx<'_>) {
-        let palette = ctx.theme().palette();
+        let theme = ctx.theme();
         let fill = match (self.highlighted, ctx.hovered()) {
-            (true, _) => palette.text.with_alpha(0.12),
-            (false, true) => palette.text.with_alpha(0.06),
-            (false, false) => palette.text.with_alpha(0.0),
+            (true, _) => theme.press_layer(),
+            (false, true) => theme.hover_layer(),
+            (false, false) => theme.hover_layer().with_alpha(0.0),
         };
         let fill = ctx.animate_curve("fill", fill, motion::HOVER);
         let bounds = ctx.bounds();

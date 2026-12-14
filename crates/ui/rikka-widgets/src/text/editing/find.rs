@@ -171,7 +171,7 @@ impl Editing {
         };
         let window = shown.document_offset(drawn.start)..shown.document_offset(drawn.end);
         state.finding.mark(shown, &query, window);
-        Some(Marking::from_palette(ctx.theme().palette()))
+        Some(Marking::from_theme(ctx.theme()))
     }
 }
 

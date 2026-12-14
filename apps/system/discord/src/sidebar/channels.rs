@@ -325,7 +325,7 @@ fn channel_row(channel: &ChannelLine) -> Element {
             },
         ))
         .background(match (channel.chosen, channel.joined) {
-            (false, true) => palette().text.with_alpha(0.1),
+            (false, true) => palette().surface_variant,
             _ => Color::TRANSPARENT,
         })
         .radius(Corner::Item)

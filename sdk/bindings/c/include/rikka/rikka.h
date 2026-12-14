@@ -433,6 +433,15 @@ typedef enum rk_theme_background {
      * Glass whose edges also refract what lies beneath.
      */
     RK_THEME_BACKGROUND_LIQUID = 3,
+    /**
+     * Translucent surfaces over a deep blur of what lies beneath, holding the theme's
+     * luminosity and tinted by its ground like Windows' Mica.
+     */
+    RK_THEME_BACKGROUND_MICA = 4,
+    /**
+     * Mica tinted more deeply, letting more of the colour beneath through.
+     */
+    RK_THEME_BACKGROUND_MICA_ALT = 5,
     RK_THEME_BACKGROUND_FORCE32 = 0x7FFFFFFF
 } rk_theme_background;
 
@@ -2910,8 +2919,8 @@ RK_API void rk_surface(rk_view *view);
 
 /**
  * Makes the current box a glass pane with the theme's surface colour and rounded corners. Under
- * a glass theme what lies beneath it shows through blurred, and refracted under a liquid one;
- * in an embedded surface that is what the program drew.
+ * a glass theme what lies beneath it shows through blurred, refracted under a liquid one and
+ * tinted under a Mica one; in an embedded surface that is what the program drew.
  */
 RK_API void rk_glass(rk_view *view);
 

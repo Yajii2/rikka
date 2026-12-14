@@ -16,7 +16,7 @@ pub(crate) fn view(chat: &Chat) -> Element {
     let Some(linked) = chat.current() else {
         return spacer().height(HEIGHT).any();
     };
-    let ground = palette().background.mix(palette().surface, 0.5);
+    let ground = palette().surface;
     let me = linked.me();
     let name = me.map_or_else(|| linked.account().name.clone(), |me| me.name().to_owned());
     let picture = me.and_then(|me| me.avatar.clone());

@@ -9,7 +9,7 @@
   --sl-color-gray-4: color-mix(in oklab, var(--muted) 50%, var(--border));
   --sl-color-gray-5: var(--border);
   --sl-color-gray-6: var(--surface);
-  --sl-color-gray-7: var(--mantle);
+  --sl-color-gray-7: var(--surface-variant);
   --sl-color-black: var(--base);
 
   --sl-color-accent-low: color-mix(in oklab, var(--accent) 18%, var(--base));
@@ -22,9 +22,9 @@
   --sl-color-green-low: color-mix(in oklab, var(--success) 14%, var(--base));
   --sl-color-green: var(--success);
   --sl-color-green-high: color-mix(in oklab, var(--success) 55%, var(--text));
-  --sl-color-blue-low: color-mix(in oklab, var(--info) 14%, var(--base));
-  --sl-color-blue: var(--info);
-  --sl-color-blue-high: color-mix(in oklab, var(--info) 55%, var(--text));
+  --sl-color-blue-low: color-mix(in oklab, var(--blue) 14%, var(--base));
+  --sl-color-blue: var(--blue);
+  --sl-color-blue-high: color-mix(in oklab, var(--blue) 55%, var(--text));
   --sl-color-purple-low: color-mix(in oklab, var(--purple) 14%, var(--base));
   --sl-color-purple: var(--purple);
   --sl-color-purple-high: color-mix(in oklab, var(--purple) 55%, var(--text));
@@ -42,16 +42,16 @@
   --sl-color-bg-accent: var(--accent);
   --sl-color-hairline-light: var(--border);
   --sl-color-hairline: var(--hairline);
-  --sl-color-hairline-shade: var(--crust);
+  --sl-color-hairline-shade: var(--shade);
   --sl-color-backdrop-overlay: color-mix(
     in oklab,
-    var(--crust) 66%,
+    var(--shade) 66%,
     transparent
   );
 }
 
 .sl-markdown-content a:not(:where(.not-content *)) {
-  color: var(--link);
+  color: var(--accent);
 }
 
 .sl-markdown-content :is(h1, h2, h3, h4) {

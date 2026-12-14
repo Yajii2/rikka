@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use rikka_symbols::MaterialSymbol;
 use rikka_text::{Affinity, TextLayout, TextSpan};
-use rikka_theme::Corner;
+use rikka_theme::{Corner, EditorColor};
 use rikka_types::{Color, CursorShape, Key, Modifiers, Point, PointerButton, Rect};
 use rikka_ui::search::{Found, Marking};
 use rikka_ui::text::selection::{self, Part, Placement, Region};
@@ -28,8 +28,6 @@ fn digest(text: &str) -> u64 {
     text.hash(&mut hasher);
     hasher.finish()
 }
-
-const BAND_ALPHA: f32 = 0.34;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct SpanFill {
@@ -429,7 +427,7 @@ impl RichText {
         let Some(range) = selection::range_in(part) else {
             return;
         };
-        let fill = ctx.palette().accent.scale_alpha(BAND_ALPHA);
+        let fill = ctx.theme().editor().color(EditorColor::Selection);
         for band in state.bands(range) {
             let band = band.translate(bounds.origin);
             ctx.draw_quad(Quad::new(band).fill(fill).radius(caret::SELECTION_RADIUS));
@@ -446,7 +444,7 @@ impl RichText {
             None => found.marks(&self.content, digest(&self.content), 0..self.content.len()),
         };
 
-        let marking = Marking::from_palette(ctx.palette());
+        let marking = Marking::from_theme(ctx.theme());
         let bounds = state.bounds;
         let stamped = found.query().stamp();
         for mark in marks {

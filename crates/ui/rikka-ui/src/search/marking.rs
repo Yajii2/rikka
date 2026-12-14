@@ -1,8 +1,5 @@
-use rikka_theme::Palette;
+use rikka_theme::{EditorColor, Theme};
 use rikka_types::Color;
-
-const REST: f32 = 0.28;
-const CURRENT: f32 = 0.62;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Marking {
@@ -12,10 +9,11 @@ pub struct Marking {
 
 impl Marking {
     #[must_use]
-    pub fn from_palette(palette: Palette) -> Self {
+    pub fn from_theme(theme: &Theme) -> Self {
+        let editor = theme.editor();
         Self {
-            rest: palette.warning.scale_alpha(REST),
-            current: palette.warning.scale_alpha(CURRENT),
+            rest: editor.color(EditorColor::FindHighlight),
+            current: editor.color(EditorColor::FindMatch),
         }
     }
 

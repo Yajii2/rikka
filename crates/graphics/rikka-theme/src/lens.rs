@@ -1,33 +1,71 @@
+use std::collections::BTreeMap;
+
 use rikka_types::Lens;
+use serde::de::{Error as _, IgnoredAny};
 use serde::{Deserialize, Deserializer};
 
+pub(crate) struct LensKey {
+    pub(crate) name: &'static str,
+    pub(crate) get: fn(Lens) -> f32,
+    set: fn(Lens, f32) -> Lens,
+}
+
+pub(crate) const KEYS: [LensKey; 7] = [
+    LensKey {
+        name: "bevel",
+        get: Lens::bevel,
+        set: Lens::with_bevel,
+    },
+    LensKey {
+        name: "depth",
+        get: Lens::depth,
+        set: Lens::with_depth,
+    },
+    LensKey {
+        name: "bulge",
+        get: Lens::bulge,
+        set: Lens::with_bulge,
+    },
+    LensKey {
+        name: "frost",
+        get: Lens::frost,
+        set: Lens::with_frost,
+    },
+    LensKey {
+        name: "index",
+        get: Lens::ior,
+        set: Lens::with_ior,
+    },
+    LensKey {
+        name: "dispersion",
+        get: Lens::dispersion,
+        set: Lens::with_dispersion,
+    },
+    LensKey {
+        name: "adapt",
+        get: Lens::adapt,
+        set: Lens::with_adapt,
+    },
+];
+
 #[derive(Deserialize)]
-struct LensTable {
-    bevel: Option<f32>,
-    depth: Option<f32>,
-    bulge: Option<f32>,
-    frost: Option<f32>,
-    index: Option<f32>,
-    dispersion: Option<f32>,
-    adapt: Option<f32>,
+#[serde(untagged)]
+enum Field {
+    Number(f32),
+    Other(IgnoredAny),
 }
 
 pub(crate) fn table<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Lens>, D::Error> {
-    let table = LensTable::deserialize(deserializer)?;
-    let setters = [
-        (table.bevel, Lens::with_bevel as fn(Lens, f32) -> Lens),
-        (table.depth, Lens::with_depth),
-        (table.bulge, Lens::with_bulge),
-        (table.frost, Lens::with_frost),
-        (table.index, Lens::with_ior),
-        (table.dispersion, Lens::with_dispersion),
-        (table.adapt, Lens::with_adapt),
-    ];
-    let lens = setters
-        .into_iter()
-        .fold(Lens::new(), |lens, (value, set)| match value {
-            Some(value) => set(lens, value),
-            None => lens,
-        });
+    let fields = BTreeMap::<String, Field>::deserialize(deserializer)?;
+    let lens = KEYS
+        .iter()
+        .try_fold(Lens::new(), |lens, key| match fields.get(key.name) {
+            Some(Field::Number(value)) => Ok((key.set)(lens, *value)),
+            Some(Field::Other(_)) => Err(D::Error::custom(format_args!(
+                "invalid lens `{}`: expected a number",
+                key.name
+            ))),
+            None => Ok(lens),
+        })?;
     Ok(Some(lens))
 }

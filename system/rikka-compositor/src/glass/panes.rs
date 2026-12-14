@@ -1,14 +1,14 @@
 use rikka_compositor_geometry::{Logical, Physical, Point, Rect, Scale};
 use rikka_compositor_output::blur_region;
 use rikka_compositor_surface::{SurfaceId, Surfaces};
-use rikka_renderer::{BackdropCache, Blur, Node, NodeId, Scene};
+use rikka_renderer::{BackdropCache, Node, NodeId, Scene};
 use rikka_types::{Color, Rect as SceneRect, RoundedRect};
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::joints;
 use super::painted::Painted;
 use super::pane_shapes::PaneShapes;
-use super::placed::{Pane, Piece};
+use super::placed::{Material, Pane, Piece};
 use super::repaint::{Occupant, Repaint};
 use crate::policy::Glass;
 use crate::render::Depth;
@@ -131,8 +131,11 @@ impl Panes {
             return;
         }
         let density = behind.density as f32;
-        let radius = glass.radius() * density;
-        let lens = glass.lens(density);
+        let material = Material {
+            radius: glass.radius() * density,
+            lens: glass.lens(density),
+            mica: glass.mica(),
+        };
         self.shapes.clear();
         self.shapes.extend(frost.iter().filter_map(|&(key, shape)| {
             let placed = behind.place(shape);
@@ -153,10 +156,10 @@ impl Panes {
         for &(key, piece) in &self.pieces {
             let z = depth.next();
             let pane = match self.shown.get(&key) {
-                Some(placed) if placed.pane.cut_like(piece, radius, lens) => {
+                Some(placed) if placed.pane.cut_like(piece, material) => {
                     placed.pane.faded(behind.alpha)
                 }
-                _ => Pane::new(key, piece, radius, lens, behind.alpha),
+                _ => Pane::new(key, piece, material, behind.alpha),
             };
             show(&mut self.shown, scene, pane, z, self.turn);
             self.placed.push((behind.stack, pane));
@@ -237,11 +240,12 @@ fn show(shown: &mut FxHashMap<u64, PlacedPane>, scene: &mut Scene, pane: Pane, z
             if was.alpha != pane.alpha {
                 edit.opacity(pane.alpha);
             }
-            if was.lens != pane.lens {
-                edit.lens(pane.lens);
+            let (was_material, material) = (was.material, pane.material);
+            if was_material.lens != material.lens {
+                edit.lens(material.lens);
             }
-            if was.radius != pane.radius {
-                edit.backdrop(Blur::with_radius(pane.radius));
+            if was_material.radius != material.radius || was_material.mica != material.mica {
+                edit.backdrop(material.blur());
             }
             if placed.z != z {
                 edit.z(z);
@@ -256,9 +260,9 @@ fn show(shown: &mut FxHashMap<u64, PlacedPane>, scene: &mut Scene, pane: Pane, z
             let mut node = Node::rounded_rect(piece.shape.rect, piece.shape.radii)
                 .fill(Color::TRANSPARENT)
                 .opacity(pane.alpha)
-                .backdrop(Blur::with_radius(pane.radius))
+                .backdrop(pane.material.blur())
                 .z(z);
-            if let Some(lens) = pane.lens {
+            if let Some(lens) = pane.material.lens {
                 node = node.lens(lens);
             }
             if let Some(hollow) = piece.hollow {

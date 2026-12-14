@@ -52,11 +52,7 @@ fn chip(message: &MessageId, reaction: &Reaction, reacting: bool) -> Element {
 
 pub(crate) fn reaction_chip(reaction: &Reaction, toggle: Option<Handler<()>>) -> Element {
     let (fill, edge, ink) = match reaction.me {
-        true => (
-            palette().accent.with_alpha(0.16),
-            palette().accent,
-            palette().accent,
-        ),
+        true => (palette().selection, palette().accent, palette().accent),
         false => (palette().surface, palette().outline, palette().text_muted),
     };
     let body = container(

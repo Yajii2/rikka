@@ -1,6 +1,6 @@
 use rikka_settings::Store;
 use rikka_settings::session::appearance;
-use rikka_theme::{MaterialStyle, MaterialYou, Translucency};
+use rikka_theme::{Accent, MaterialStyle, MaterialYou, Translucency};
 use rikka_types::Color;
 
 use crate::dress;
@@ -17,6 +17,14 @@ pub(crate) fn material(store: &Store) -> MaterialYou {
     generated
         .style(style(&text(appearance::MATERIAL_STYLE)))
         .contrast(contrast as f32)
+}
+
+pub(crate) fn accent(store: &Store) -> Accent {
+    let setting = store.get::<String>(appearance::ACCENT).unwrap_or_default();
+    Accent::parse(&setting).unwrap_or_else(|| {
+        tracing::warn!("`{setting}` is not an accent, wearing the theme's own");
+        Accent::Theme
+    })
 }
 
 pub(crate) fn glaze(store: &Store) -> Translucency {

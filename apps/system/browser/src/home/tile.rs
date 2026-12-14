@@ -14,7 +14,7 @@ pub(crate) fn tile(look: Element, label: String) -> GripView {
             container(look)
                 .center()
                 .radius(Corner::Panel)
-                .background(palette().text.with_alpha(0.06))
+                .background(palette().surface_variant)
                 .size(Length::px(BADGE), Length::px(BADGE));
             text(label)
                 .caption()

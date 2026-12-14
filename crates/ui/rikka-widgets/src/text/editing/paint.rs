@@ -1,7 +1,7 @@
 use std::ops::Range;
 
 use rikka_text::{Affinity, TextSpan, Wrap};
-use rikka_theme::Syntax;
+use rikka_theme::{EditorColor, Syntax};
 use rikka_types::{Color, Point, Rect, Size};
 use rikka_ui::scroll::bar::{self, Lanes};
 use rikka_ui::search::Marking;
@@ -351,7 +351,7 @@ impl Editing {
         let shown_range = (!selection.is_empty() && !hidden).then(|| shown.range(selection));
         let tint = shown_range
             .as_ref()
-            .map(|_| ctx.theme().palette().selection);
+            .map(|_| ctx.theme().editor().color(EditorColor::Selection));
         let Some(fill) = ctx.fade("selection_fill", tint, motion::HOVER) else {
             state.selecting = false;
             return None;

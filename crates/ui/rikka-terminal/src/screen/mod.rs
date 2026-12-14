@@ -13,7 +13,7 @@ use rikka_types::{Color, CursorShape as PointerShape, Key, Modifiers, Point, Rec
 use rikka_ui::search::{Marking, Search, Step};
 use rikka_ui::{
     Accept, Action, Arranged, Behavior, Element, Event as Input, EventCtx, IntoHandler, PaintCtx,
-    Quad, Style, Tooltip, URI_LIST, Widget, palette,
+    Quad, Style, Tooltip, URI_LIST, Widget, theme,
 };
 
 use alacritty_terminal::Term;
@@ -39,7 +39,6 @@ use crate::screen::lines::Lines;
 
 pub use crate::screen::input::ScreenState;
 
-const SELECTION: f32 = 0.30;
 const RULE: f32 = 1.0;
 const CARET: f32 = 2.0;
 const LINES: &str = "lines";
@@ -144,7 +143,7 @@ impl Screen {
         display_offset: usize,
         layout: Layout,
     ) {
-        let marking = Marking::from_palette(palette());
+        let marking = Marking::from_theme(&theme());
         for (current, hit) in found.on_screen() {
             let ink = marking.color(current);
             for (line, span) in spans(*hit.start(), *hit.end(), display_offset, layout) {
@@ -251,10 +250,6 @@ pub(crate) fn paint_row(
     row.decorations(|span, color, decoration| {
         draw_rules(sketch, frame.cell_rect(line, span), decoration, color);
     });
-    let tint = frame.palette.selection().with_alpha(SELECTION);
-    row.selection(|span| {
-        sketch.fill(frame.cell_rect(line, span), tint);
-    });
 }
 
 fn paint_composition(
@@ -305,7 +300,7 @@ fn mark_of(frame: &Frame<'_>, snapshot: &Snapshot, focused: bool) -> Option<Mark
         let mut encoded = [0; 4];
         let text = under.c.encode_utf8(&mut encoded);
         let (_, glyph) = frame.glyph(text, ink, cell_span(0), false);
-        (glyph, frame.ground)
+        (glyph, frame.palette.cursor_text())
     });
     Some(Mark {
         cell,

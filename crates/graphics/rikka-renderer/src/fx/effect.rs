@@ -1,6 +1,7 @@
 use std::ops::Range;
 use std::sync::{Arc, Weak};
 
+use rikka_colorimetry::Encoding;
 use rikka_spirv::Shader;
 use rikka_types::{Rect, Size};
 
@@ -83,6 +84,7 @@ pub struct BackdropPass {
     pub(crate) stale_reach: f32,
     pub(crate) core_stale_reach: f32,
     pub(crate) corners_at: Option<usize>,
+    pub(crate) encoding_at: Option<usize>,
     pub(crate) extent: PassExtent,
 }
 
@@ -97,6 +99,7 @@ impl BackdropPass {
             stale_reach: 0.0,
             core_stale_reach: 0.0,
             corners_at: None,
+            encoding_at: None,
             extent: PassExtent::Input,
         }
     }
@@ -132,6 +135,11 @@ impl BackdropPass {
         self
     }
 
+    pub(crate) fn encoding_at(mut self, index: usize) -> Self {
+        self.encoding_at = Some(index);
+        self
+    }
+
     pub(crate) fn extent(mut self, extent: PassExtent) -> Self {
         self.extent = extent;
         self
@@ -144,10 +152,16 @@ impl BackdropPass {
         }
     }
 
-    pub(crate) fn params_clamped_to(&self, input_bounds: [f32; 4]) -> [f32; PARAMS] {
+    pub(crate) fn params_for(&self, input_bounds: [f32; 4], encoding: Encoding) -> [f32; PARAMS] {
         let mut params = self.params;
         if self.extent == PassExtent::Plan {
             params[INPUT_CLAMP].copy_from_slice(&input_bounds);
+        }
+        if let Some(at) = self.encoding_at {
+            params[at] = match encoding {
+                Encoding::Gamma22 => 0.0,
+                Encoding::Linear => 1.0,
+            };
         }
         params
     }

@@ -1,6 +1,7 @@
+use rikka_theme::Theme;
 use rikka_types::Color;
 use rikka_ui::{
-    Action, Behavior, Event, EventCtx, IntoHandler, Key, Layout, Length, Modifiers, PaintCtx,
+    Action, Behavior, Event, EventCtx, Hue, IntoHandler, Key, Layout, Length, Modifiers, PaintCtx,
     Point, PointerButton, Quad, Rect, Widget,
 };
 
@@ -45,13 +46,13 @@ pub(crate) struct CurveGraphState {
     moved: bool,
 }
 
-fn channel_color(channel: usize, composite: Color) -> Color {
-    match channel {
-        1 => Color::rgb(0.92, 0.26, 0.26),
-        2 => Color::rgb(0.22, 0.75, 0.32),
-        3 => Color::rgb(0.25, 0.48, 0.96),
-        _ => composite,
-    }
+fn channel_colors(theme: &Theme) -> [Color; 4] {
+    [
+        theme.palette().text,
+        theme.hue(Hue::Red),
+        theme.hue(Hue::Green),
+        theme.hue(Hue::Blue),
+    ]
 }
 
 impl CurveGraph {
@@ -214,6 +215,7 @@ impl Widget for CurveGraph {
             palette.text_muted.scale_alpha(BASELINE_ALPHA),
             1.0,
         );
+        let channels = channel_colors(ctx.theme());
         for (channel, points) in self.curves.iter().enumerate() {
             if channel == self.channel || points.as_slice() == [(0.0, 0.0), (1.0, 1.0)] {
                 continue;
@@ -223,11 +225,11 @@ impl Widget for CurveGraph {
                 ctx,
                 square,
                 |x| spline.evaluate(f64::from(x)) as f32,
-                channel_color(channel, palette.text).scale_alpha(FAINT_ALPHA),
+                channels[channel].scale_alpha(FAINT_ALPHA),
                 1.0,
             );
         }
-        let color = channel_color(self.channel, palette.text);
+        let color = channels[self.channel];
         let spline = spline_of(self.points());
         draw_graph(
             ctx,

@@ -8,7 +8,7 @@ const website = fileURLToPath(new URL("..", import.meta.url));
 export const workspaceRoot = join(website, "..");
 
 export const rikkaThemes: ThemeSources = {
-  directory: join(workspaceRoot, "crates/graphics/rikka-theme/themes"),
+  palettes: join(workspaceRoot, "crates/graphics/rikka-theme/palettes.json"),
   light: "rikka-light",
   dark: "rikka",
 };

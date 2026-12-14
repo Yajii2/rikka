@@ -1,34 +1,12 @@
 use std::fmt::Write as _;
 
-use rikka_theme::{MaterialStyle, MaterialYou, ThemeSpec};
+use rikka_theme::{MaterialStyle, MaterialYou, MicaKind, ThemeSpec};
 use rikka_types::Color;
 
-const COLOR_KEYS: [&str; 25] = [
-    "crust",
-    "mantle",
-    "base",
-    "surface",
-    "overlay",
-    "text",
-    "subtext",
-    "muted",
-    "border",
-    "cursor",
-    "highlight",
-    "link",
-    "accent",
-    "red",
-    "orange",
-    "yellow",
-    "green",
-    "cyan",
-    "blue",
-    "purple",
+const COLOR_KEYS: [&str; 20] = [
+    "base", "surface", "overlay", "border", "text", "subtext", "muted", "cursor", "accent",
+    "error", "warning", "success", "red", "orange", "yellow", "green", "cyan", "blue", "purple",
     "magenta",
-    "error",
-    "warning",
-    "success",
-    "info",
 ];
 
 const SEEDS: [u32; 8] = [
@@ -55,6 +33,8 @@ pub(crate) fn for_each_generated(act: impl Fn(&ThemeSpec)) {
                 for spec in material.specs() {
                     act(&spec);
                     act(&spec.clone().glass());
+                    act(&spec.clone().mica(MicaKind::Base));
+                    act(&spec.clone().mica(MicaKind::Alt));
                     act(&spec.liquid());
                 }
             }

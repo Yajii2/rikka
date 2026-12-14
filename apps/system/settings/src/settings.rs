@@ -85,12 +85,7 @@ impl Settings {
             ahead: Vec::new(),
             hardware: Hardware::probe(),
             users: Users::new(),
-            appearance: Appearance::new(
-                rikka_appearance::Appearance::current()
-                    .registry()
-                    .ok()
-                    .as_ref(),
-            ),
+            appearance: Appearance::new(),
             windows: Windows::new(),
             notifications: Notifications::new(),
             lock: Lock::new(),
@@ -122,7 +117,15 @@ impl Settings {
         }
     }
 
+    pub(crate) fn close_requested(&mut self) {
+        if self.appearance.holds_unsaved() && self.section != Section::Appearance {
+            self.open(Section::Appearance);
+        }
+        self.appearance.close_requested();
+    }
+
     pub(crate) fn start(&mut self) {
+        self.appearance.forget_stale_preview(&self.session);
         self.open(self.section);
         if let Some(spot) = Link::from_arguments(std::env::args_os()).and_then(Link::spot) {
             self.reveal(spot);

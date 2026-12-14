@@ -9,16 +9,12 @@ SHARED = glob(["kit/**"]) + [
     "package.json",
 ]
 
-THEMES = "//crates/graphics/rikka-theme:themes/"
+PALETTES = "//crates/graphics/rikka-theme:palettes.json"
 
 SITES = {
     "home": [
         "//:nix/dist/release.json",
-        THEMES + "ayu-dark.toml",
-        THEMES + "gruvbox-light.toml",
-        THEMES + "nord.toml",
-        THEMES + "rikka.toml",
-        THEMES + "rikka-light.toml",
+        PALETTES,
         "//sdk/examples/c:counter.c",
         "//sdk/examples/cpp:counter.cpp",
         "//sdk/examples/csharp:Counter.cs",
@@ -28,17 +24,15 @@ SITES = {
     ],
     "docs": [
         "//:nix/dist/release.json",
-        THEMES + "rikka.toml",
-        THEMES + "rikka-light.toml",
+        PALETTES,
     ],
     "animator": [
         "//:nix/dist/release.json",
-        THEMES + "rikka.toml",
-        THEMES + "rikka-light.toml",
+        PALETTES,
     ],
     "minecraft": [
         "//:nix/dist/release.json",
-        "//crates/graphics/rikka-theme:themes",
+        PALETTES,
         "//minecraft:minecraft.lock.json",
         "//minecraft:src/main/resources/assets/rikka/lang/en_us.json",
     ],

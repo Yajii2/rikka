@@ -1,5 +1,6 @@
 use rikka_types::Color;
 
+use crate::colors::Role;
 use crate::spec::ThemeSpec;
 use crate::theme::Theme;
 use crate::tone;
@@ -43,16 +44,20 @@ impl ThemeSpec {
     pub fn glass(mut self) -> ThemeSpec {
         let pane = pane(self.variant);
         self.opacity = self.opacity.min(pane.glass_opacity);
-        self.colors.border = rim(self.colors.accent, pane);
+        self.mica = None;
+        let border = rim(self.colors.accent(), pane);
+        self.colors.set(Role::Border, border);
         self
     }
 
     #[must_use]
     pub fn liquid(self) -> ThemeSpec {
         let mut spec = self.glass();
-        spec.opacity = spec.opacity.min(pane(spec.variant).liquid_opacity);
+        let pane = pane(spec.variant);
+        spec.opacity = spec.opacity.min(pane.liquid_opacity);
         spec.lens.get_or_insert_default();
-        spec.colors.border = spec.colors.border.scale_alpha(LIQUID_RIM_SHARE);
+        let border = rim(spec.colors.accent(), pane).scale_alpha(LIQUID_RIM_SHARE);
+        spec.colors.set(Role::Border, border);
         spec
     }
 }

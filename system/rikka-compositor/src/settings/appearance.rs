@@ -2,7 +2,7 @@ use rikka_appearance::Appearance;
 use rikka_settings::seam::Settings;
 use rikka_settings::session::appearance;
 use rikka_theme::{Palette, Theme};
-use rikka_types::Lens;
+use rikka_types::{Lens, Mica};
 
 use crate::policy::{CaptionLook, Glass};
 
@@ -16,6 +16,7 @@ pub(crate) fn schema() -> rikka_settings::Schema {
 pub(crate) struct GlassStyle {
     fitted: Option<Appearance>,
     lens: Option<Lens>,
+    mica: Option<Mica>,
     palette: Option<Palette>,
     caption: Option<CaptionLook>,
 }
@@ -23,7 +24,7 @@ pub(crate) struct GlassStyle {
 impl GlassStyle {
     pub(crate) fn glass(&mut self, settings: &Settings) -> Glass {
         self.fit(settings);
-        Glass::new(blur_radius(settings), self.lens)
+        Glass::new(blur_radius(settings), self.lens, self.mica)
     }
 
     pub(crate) fn palette(&mut self, settings: &Settings) -> Palette {
@@ -42,8 +43,10 @@ impl GlassStyle {
         if self.fitted.as_ref() == Some(&appearance) {
             return;
         }
-        let (theme, lens) = appearance.theme_and_lens();
-        self.lens = lens;
+        let theme = appearance.theme();
+        let translucency = theme.translucency();
+        self.lens = translucency.declared_lens();
+        self.mica = translucency.declared_mica();
         self.palette = Some(theme.palette());
         self.caption = Some(CaptionLook::of(&theme));
         self.fitted = Some(appearance);
@@ -54,11 +57,8 @@ pub(crate) fn minimizes_windows(settings: &Settings) -> bool {
     settings.read_or(appearance::TASKBAR, appearance::TASKBAR_DEFAULT)
 }
 
-fn blur_radius(settings: &Settings) -> f32 {
+fn blur_radius(settings: &Settings) -> Option<f32> {
     let on = settings.read_or(appearance::BLUR, appearance::BLUR_DEFAULT);
-    if !on {
-        return 0.0;
-    }
     let radius = settings.read_or(appearance::BLUR_RADIUS, appearance::BLUR_RADIUS_DEFAULT);
-    radius.clamp(0.0, appearance::BLUR_RADIUS_MAX) as f32
+    on.then(|| radius.clamp(0.0, appearance::BLUR_RADIUS_MAX) as f32)
 }

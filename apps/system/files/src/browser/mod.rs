@@ -585,13 +585,13 @@ fn tint(row: &Row, palette: &Palette) -> Color {
         return palette.danger;
     }
     if row.is_directory() {
-        return Color::rgb(0.98, 0.78, 0.36);
+        return theme().hue(Hue::Yellow);
     }
     match row.family {
         files_core::Family::Image => palette.success,
         files_core::Family::Video => palette.accent,
         files_core::Family::Audio => palette.warning,
-        files_core::Family::Archive => Color::rgb(0.85, 0.71, 0.42),
+        files_core::Family::Archive => theme().hue(Hue::Orange),
         _ => palette.text_muted,
     }
 }

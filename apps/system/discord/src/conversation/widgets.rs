@@ -56,7 +56,7 @@ impl Widget for Tap {
 
     fn paint(&self, (): &mut (), ctx: &mut PaintCtx<'_>) {
         if ctx.hovered() {
-            let fill = ctx.palette().text.with_alpha(0.08);
+            let fill = ctx.theme().hover_layer();
             ctx.draw_quad(Quad::new(ctx.bounds()).fill(fill).radius(Corner::Item));
         }
     }

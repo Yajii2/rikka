@@ -717,7 +717,7 @@ fn snapshot_list(panel: &MemoryPanel) -> Element {
         )
         .padding(Inset::xy(Space::SNUG, Space::TIGHT))
         .background(match chosen {
-            true => palette().selection.with_alpha(0.3),
+            true => palette().selection,
             false => Color::rgba(0.0, 0.0, 0.0, 0.0),
         })
         .on_press(move |toolbox: &mut Toolbox| {

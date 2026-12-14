@@ -483,7 +483,7 @@ fn input(panel: &ConsolePanel) -> Element {
                     container(code(candidate.clone()))
                         .padding(Inset::xy(Space::SNUG, 2.0))
                         .background(match chosen {
-                            true => palette().selection.with_alpha(0.4),
+                            true => palette().selection,
                             false => Color::rgba(0.0, 0.0, 0.0, 0.0),
                         })
                         .fill_width()

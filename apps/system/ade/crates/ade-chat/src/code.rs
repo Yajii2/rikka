@@ -10,8 +10,6 @@ use rikka_widgets::row;
 
 pub(crate) const CHIP: f32 = 11.0;
 
-const TINT: f32 = 0.18;
-
 pub(crate) const TALLEST: f32 = 420.0;
 
 pub const CODE_ROW_HEIGHT: f32 = 18.0;
@@ -33,10 +31,12 @@ enum Side {
 }
 
 impl Ink {
-    fn colors(self, palette: Palette) -> (Color, Color) {
+    fn colors(self, theme: &Theme) -> (Color, Color) {
+        let palette = theme.palette();
+        let editor = theme.editor();
         match self {
-            Ink::Arriving => (palette.text, palette.surface.mix(palette.success, TINT)),
-            Ink::Leaving => (palette.text, palette.surface.mix(palette.danger, TINT)),
+            Ink::Arriving => (palette.text, editor.color(EditorColor::Inserted)),
+            Ink::Leaving => (palette.text, editor.color(EditorColor::Removed)),
             Ink::Kept => (palette.text_muted, Color::TRANSPARENT),
             Ink::Placed => (palette.text_muted, palette.surface_variant),
         }
@@ -58,7 +58,7 @@ impl Ink {
 }
 
 pub fn line(gutter: impl View, text: &str, ink: Ink, spans: Arc<[TextSpan]>) -> Element {
-    let (color, ground) = ink.colors(palette());
+    let (color, ground) = ink.colors(&theme());
     container(
         row! {
             gutter;

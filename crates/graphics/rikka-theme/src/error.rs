@@ -12,6 +12,23 @@ pub enum Error {
         source: std::io::Error,
     },
 
+    #[error("failed to write theme file `{path}`")]
+    WriteFile {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+
+    #[error("failed to remove theme file `{path}`")]
+    RemoveFile {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+
+    #[error("`{0}` is not a theme file of this user")]
+    NotUserTheme(PathBuf),
+
     #[error("failed to read themes directory `{path}`")]
     ReadDir {
         path: PathBuf,
@@ -27,6 +44,9 @@ pub enum Error {
 
     #[error("invalid theme opacity `{0}`: expected 0.0 to 1.0")]
     InvalidOpacity(f32),
+
+    #[error("invalid theme material: a lens and mica exclude each other")]
+    LensWithMica,
 
     #[error(transparent)]
     Dirs(#[from] rikka_dirs::Error),

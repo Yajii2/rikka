@@ -1,4 +1,4 @@
-use rikka_types::{Color, Lens};
+use rikka_types::{Color, Lens, Mica};
 
 use crate::palette::Palette;
 
@@ -9,11 +9,18 @@ const SELECTION: f32 = 0.55;
 const OUTLINE: f32 = 0.50;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
+enum Material {
+    Frost,
+    Lens(Lens),
+    Mica(Mica),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
 #[must_use]
 pub struct Translucency {
     opacity: f32,
-    radius: f32,
-    lens: Option<Lens>,
+    blur: Option<f32>,
+    material: Material,
 }
 
 impl Translucency {
@@ -24,34 +31,50 @@ impl Translucency {
     pub const fn opaque() -> Translucency {
         Translucency {
             opacity: 1.0,
-            radius: 0.0,
-            lens: None,
+            blur: None,
+            material: Material::Frost,
         }
     }
 
     pub fn new(opacity: f32) -> Translucency {
         Translucency {
             opacity: opacity.clamp(0.0, 1.0),
-            radius: 0.0,
-            lens: None,
+            ..Translucency::opaque()
         }
     }
 
     pub fn with_blur(mut self, radius: f32) -> Translucency {
-        self.radius = radius.clamp(0.0, Translucency::MAX_BLUR);
+        self.blur = Some(radius.clamp(0.0, Translucency::MAX_BLUR));
         self
     }
 
     pub fn with_lens(mut self, lens: Option<Lens>) -> Translucency {
-        self.lens = lens;
+        match lens {
+            Some(lens) => self.material = Material::Lens(lens),
+            None if matches!(self.material, Material::Lens(_)) => self.material = Material::Frost,
+            None => {}
+        }
+        self
+    }
+
+    pub fn with_mica(mut self, mica: Option<Mica>) -> Translucency {
+        match mica {
+            Some(mica) => self.material = Material::Mica(mica),
+            None if matches!(self.material, Material::Mica(_)) => self.material = Material::Frost,
+            None => {}
+        }
         self
     }
 
     pub fn combine(self, session: Translucency) -> Translucency {
+        let opacity = match (self.material, session.blur) {
+            (Material::Mica(_), None) => 1.0,
+            _ => self.opacity * session.opacity,
+        };
         Translucency {
-            opacity: self.opacity * session.opacity,
-            radius: session.radius,
-            lens: self.lens,
+            opacity,
+            blur: session.blur,
+            material: self.material,
         }
     }
 
@@ -67,17 +90,39 @@ impl Translucency {
 
     #[must_use]
     pub fn blur_radius(self) -> Option<f32> {
-        (self.is_translucent() && self.radius > 0.0).then_some(self.radius)
+        let radius = match self.material {
+            Material::Mica(_) => self.blur.map(|_| Mica::BLUR_RADIUS),
+            Material::Frost | Material::Lens(_) => self.blur.filter(|radius| *radius > 0.0),
+        };
+        radius.filter(|_| self.is_translucent())
     }
 
     #[must_use]
     pub fn lens(self) -> Option<Lens> {
-        self.lens.filter(|_| self.blur_radius().is_some())
+        self.declared_lens()
+            .filter(|_| self.blur_radius().is_some())
     }
 
     #[must_use]
     pub fn declared_lens(self) -> Option<Lens> {
-        self.lens
+        match self.material {
+            Material::Lens(lens) => Some(lens),
+            Material::Frost | Material::Mica(_) => None,
+        }
+    }
+
+    #[must_use]
+    pub fn mica(self) -> Option<Mica> {
+        self.declared_mica()
+            .filter(|_| self.blur_radius().is_some())
+    }
+
+    #[must_use]
+    pub fn declared_mica(self) -> Option<Mica> {
+        match self.material {
+            Material::Mica(mica) => Some(mica),
+            Material::Frost | Material::Lens(_) => None,
+        }
     }
 
     pub(crate) fn derive(self, palette: Palette) -> Palette {

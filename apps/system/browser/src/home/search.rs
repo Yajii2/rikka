@@ -36,7 +36,7 @@ pub(crate) fn view(shell: &Shell, tab: &TabId) -> Element {
     )
     .padding(Inset::xy(Space::ROOMY, Space::NONE))
     .radius(HEIGHT / 2.0)
-    .background(palette().text.with_alpha(0.06))
+    .background(palette().surface_variant)
     .border(RING, ring)
     .on_press(move |shell: &mut Shell| shell.search_from_home(tab))
     .focusless()

@@ -24,6 +24,7 @@ mod run;
 mod sdk;
 mod settings;
 mod shipped;
+mod themes;
 mod tree;
 mod unicode;
 mod web;
@@ -113,6 +114,10 @@ enum Task {
         about = "regenerate the committed settings catalog from the crates that own each domain"
     )]
     Settings,
+    #[command(
+        about = "regenerate the committed resolved palettes of the built-in themes the websites read"
+    )]
+    Themes,
     #[command(about = "refresh the committed public suffix list and its test vectors")]
     PublicSuffix,
     #[command(
@@ -314,6 +319,7 @@ fn main() -> Result<()> {
         Task::Ltc => ltc::run(&workspace),
         Task::Sdk => sdk::regenerate(&workspace),
         Task::Settings => settings::regenerate(&workspace),
+        Task::Themes => themes::regenerate(&workspace),
         Task::PublicSuffix => public_suffix::refresh(&workspace),
         Task::Minecraft { version, loader } => minecraft::pin(
             &workspace,

@@ -46,7 +46,6 @@ const LANDING_AT: &str = "landing-at";
 const LINE: f32 = 1.0;
 const BAND: f32 = 0.16;
 const ARRIVAL: f32 = 2.0;
-const RANGE_HUE: f32 = 0.45;
 const BADGE: f32 = 13.0;
 const BADGE_GAP: f32 = 3.0;
 const TICK: f32 = 8.0;
@@ -377,7 +376,7 @@ impl Scene<'_> {
             .is_some_and(|media| self.offline.contains(&media));
         let hue = match clip.source() {
             Source::Graphic(_) => palette.warning,
-            Source::Region(_) => palette.accent.mix(palette.danger, RANGE_HUE),
+            Source::Region(_) => theme().hue(Hue::Magenta),
             Source::Camera(_) => palette.text_muted,
             Source::Footage { .. } if offline => palette.danger,
             Source::Footage { .. } if self.project.carries(clip, Stream::Picture) => palette.accent,

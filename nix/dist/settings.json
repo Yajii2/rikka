@@ -327,6 +327,23 @@
           "summary": "The theme's slug, or nothing for the built-in one"
         },
         {
+          "name": "accent",
+          "default": "",
+          "summary": "The accent worn over the theme's own: nothing, a preset (blue, teal, green, yellow, orange, red, pink, purple, slate) or `#rrggbb`"
+        },
+        {
+          "name": "theme-preview",
+          "default": "",
+          "summary": "A theme being tried on, as theme TOML, worn instead of the chosen one",
+          "role": "state"
+        },
+        {
+          "name": "theme-revision",
+          "default": 0,
+          "summary": "Counts writes of theme files, so programs reread the worn theme",
+          "role": "state"
+        },
+        {
           "name": "wallpaper",
           "default": "",
           "summary": "The name of a wallpaper in the session's library, or nothing for the theme wallpaper"
@@ -386,12 +403,14 @@
         {
           "name": "background",
           "default": "solid",
-          "summary": "What a surface's background is made of: solid colour, glass or liquid glass",
+          "summary": "What a surface's background is made of: solid colour, glass, liquid glass, Mica or Mica Alt",
           "constraint": {
             "choices": [
               "solid",
               "glass",
-              "liquid"
+              "liquid",
+              "mica",
+              "mica-alt"
             ]
           }
         },

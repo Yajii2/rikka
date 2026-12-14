@@ -1,4 +1,4 @@
-import type { Palette, Role } from "./palette";
+import type { Palette, Token } from "./palette";
 import type { Variant } from "./variant";
 
 export interface SyntaxTheme {
@@ -8,46 +8,37 @@ export interface SyntaxTheme {
   tokenColors: { scope: string[]; settings: { foreground: string } }[];
 }
 
-const TOKENS: ReadonlyArray<readonly [Role, readonly string[]]> = [
-  ["muted", ["comment", "punctuation"]],
-  ["purple", ["keyword", "storage"]],
+const SCOPES: ReadonlyArray<readonly [Token, readonly string[]]> = [
+  ["comment", ["comment"]],
+  ["punctuation", ["punctuation"]],
+  ["keyword", ["keyword", "storage"]],
+  ["operator", ["keyword.operator"]],
+  ["namespace", ["entity.name.namespace", "entity.name.package"]],
+  ["string", ["string", "punctuation.definition.string"]],
+  ["escape", ["constant.character.escape", "constant.other.placeholder"]],
+  ["constant", ["constant", "support.constant", "variable.other.enummember"]],
+  ["number", ["constant.numeric"]],
   [
-    "cyan",
-    ["keyword.operator", "entity.name.namespace", "entity.name.package"],
-  ],
-  ["green", ["string", "punctuation.definition.string"]],
-  ["magenta", ["constant.character.escape", "constant.other.placeholder"]],
-  [
-    "orange",
-    [
-      "constant",
-      "support.constant",
-      "variable.other.constant",
-      "variable.other.enummember",
-    ],
-  ],
-  ["blue", ["entity.name.function", "support.function", "meta.function-call"]],
-  [
-    "yellow",
-    [
-      "entity.name.type",
-      "entity.name.class",
-      "support.class",
-      "support.type",
-      "entity.other.attribute-name",
-      "meta.annotation",
-    ],
+    "function",
+    ["entity.name.function", "support.function", "meta.function-call"],
   ],
   [
-    "red",
+    "type",
+    ["entity.name.type", "entity.name.class", "support.class", "support.type"],
+  ],
+  ["attribute", ["entity.other.attribute-name", "meta.annotation"]],
+  [
+    "property",
     [
       "variable.other.property",
       "variable.other.member",
       "support.variable.property",
-      "entity.name.tag",
     ],
   ],
-  ["subtext", ["variable.parameter"]],
+  ["tag", ["entity.name.tag"]],
+  ["variable", ["variable"]],
+  ["parameter", ["variable.parameter"]],
+  ["error", ["invalid"]],
 ];
 
 export function syntaxTheme(palette: Palette): SyntaxTheme {
@@ -55,12 +46,12 @@ export function syntaxTheme(palette: Palette): SyntaxTheme {
     name: palette.slug,
     type: palette.variant,
     colors: {
-      "editor.background": palette.colors.mantle,
-      "editor.foreground": palette.colors.text,
+      "editor.background": palette.toolkit.surfaceVariant,
+      "editor.foreground": palette.toolkit.text,
     },
-    tokenColors: TOKENS.map(([role, scope]) => ({
+    tokenColors: SCOPES.map(([token, scope]) => ({
       scope: [...scope],
-      settings: { foreground: palette.colors[role] },
+      settings: { foreground: palette.syntax[token] },
     })),
   };
 }

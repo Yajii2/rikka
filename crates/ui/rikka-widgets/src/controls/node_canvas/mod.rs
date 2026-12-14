@@ -11,6 +11,6 @@ pub use geometry::{
 };
 pub use model::{
     CanvasFrame, CanvasLink, CanvasNode, CanvasPort, FrameArea, FrameKey, NODE_WIDTH, NodeGraph,
-    NodeKey, PortAddr, PortSide,
+    NodeKey, PortAddr, PortSide, Tint,
 };
 pub use selection::{Extend, Item, Selection};

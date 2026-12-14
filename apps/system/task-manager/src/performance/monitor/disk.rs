@@ -8,8 +8,6 @@ use crate::format;
 use crate::performance::pane::{self, Plot};
 use crate::performance::readout;
 
-const COLOUR: Color = Color::rgb(0.16, 0.56, 0.40);
-
 pub(crate) struct Disk<'a> {
     data: MonitorData<'a>,
     disk: &'a DiskSample,
@@ -29,8 +27,8 @@ impl<'a> Disk<'a> {
 }
 
 impl Monitor for Disk<'_> {
-    fn colour(&self) -> Color {
-        COLOUR
+    fn hue(&self) -> Hue {
+        Hue::Green
     }
 
     fn title(&self) -> String {
@@ -52,13 +50,13 @@ impl Monitor for Disk<'_> {
 
         column! {
             pane::header(self.title(), disk.model.clone());
-            pane::percentage(self.data.primary(), COLOUR, tr!("tasks.disk.graph"));
+            pane::percentage(self.data.primary(), self.colour(), tr!("tasks.disk.graph"));
             pane::plot(
                 Plot {
                     samples: self.data.secondary(),
                     second: None,
                     scale: transfer,
-                    colour: COLOUR,
+                    colour: self.colour(),
                     ceiling: format::rate(transfer),
                     caption: tr!("tasks.disk.transfer"),
                 },

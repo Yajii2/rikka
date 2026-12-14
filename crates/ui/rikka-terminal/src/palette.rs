@@ -11,15 +11,17 @@ pub(crate) struct Palette {
     foreground: Color,
     background: Color,
     cursor: Color,
-    selection: Color,
+    cursor_text: Color,
+    selection_background: Color,
+    selection_foreground: Color,
 }
 
 impl Palette {
     pub(crate) fn from_theme(theme: &Theme) -> Self {
-        Self::new(theme.ansi(), theme.palette().selection)
+        Self::new(theme.ansi())
     }
 
-    fn new(ansi: Ansi, selection: Color) -> Self {
+    fn new(ansi: Ansi) -> Self {
         let mut indexed = Box::new([Color::BLACK; 256]);
         for (slot, color) in indexed.iter_mut().zip(ansi.colors) {
             *slot = color;
@@ -32,7 +34,9 @@ impl Palette {
             foreground: ansi.foreground,
             background: ansi.background,
             cursor: ansi.cursor,
-            selection,
+            cursor_text: ansi.cursor_text,
+            selection_background: ansi.selection_background,
+            selection_foreground: ansi.selection_foreground,
         }
     }
 
@@ -48,8 +52,16 @@ impl Palette {
         self.cursor
     }
 
-    pub(crate) fn selection(&self) -> Color {
-        self.selection
+    pub(crate) fn cursor_text(&self) -> Color {
+        self.cursor_text
+    }
+
+    pub(crate) fn selection_background(&self) -> Color {
+        self.selection_background
+    }
+
+    pub(crate) fn selection_foreground(&self) -> Color {
+        self.selection_foreground
     }
 
     pub(crate) fn resolve(&self, color: AnsiColor, overrides: &Colors) -> Color {

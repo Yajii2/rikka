@@ -5,6 +5,7 @@ mod drawing;
 mod frame_work;
 mod incremental;
 mod joined;
+mod mica;
 mod occlusion;
 mod paints;
 mod shared_renderer;
