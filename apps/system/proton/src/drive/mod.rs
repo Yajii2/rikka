@@ -12,7 +12,7 @@ use std::sync::Arc;
 use futures_util::{StreamExt as _, stream};
 use proton_config::Config;
 use proton_files::{
-    Direction, DriveCache, Entry, Listed, Mounted, Pictured, SortKey, ThumbRequest, Thumbs,
+    Direction, DriveCache, Entry, Listed, Mounted, Parcel, Pictured, SortKey, ThumbRequest, Thumbs,
     Transfers, Tree, listing, mount, open_viewer, pictures, preview, rename, upload,
 };
 use proton_session::{ErrorBanner, Failure};
@@ -21,7 +21,7 @@ use rikka_dialog::{Chooser, ChooserResponse};
 use rikka_proton_api::offload;
 use rikka_proton_cache::Cache;
 use rikka_proton_drive::{DriveClient, File, Folder, LinkId, ShareKeys, VolumeId};
-use rikka_ui::Place;
+use rikka_ui::{DragOffer, Place};
 use rikka_widgets::column;
 
 use crate::clients::Clients;
@@ -33,6 +33,7 @@ const FORGETTING: &str = "drive.forgetting";
 const THUMBING: &str = "drive.thumbs";
 const THUMBS_PER_WAVE: usize = 30;
 const WAVES_AT_ONCE: usize = 2;
+const UPLOADS_AT_ONCE: usize = 3;
 
 #[derive(Debug)]
 pub(crate) enum Sheet {
@@ -51,6 +52,8 @@ pub(crate) struct Drive {
     thumbing: Option<LinkId>,
     waves: [bool; WAVES_AT_ONCE],
     transfers: Transfers,
+    waiting: VecDeque<Queued>,
+    sending: usize,
     leaving: HashSet<u64>,
     viewing: HashMap<LinkId, Viewing>,
     selected: Option<LinkId>,
@@ -86,6 +89,8 @@ impl Drive {
             thumbing: None,
             waves: [false; WAVES_AT_ONCE],
             transfers: Transfers::new(),
+            waiting: VecDeque::new(),
+            sending: 0,
             leaving: HashSet::new(),
             viewing: HashMap::new(),
             selected: None,
@@ -340,9 +345,12 @@ impl Drive {
         );
     }
 
+    pub(crate) fn receives(&self) -> bool {
+        self.destination().is_some()
+    }
+
     pub(crate) fn upload(&mut self) {
-        let (Some(share), Some(folder)) = (self.tree.share().cloned(), self.tree.folder().cloned())
-        else {
+        let Some(into) = self.destination() else {
             return;
         };
 
@@ -353,14 +361,32 @@ impl Drive {
                     .parent(parent)
                     .multiple(true)
                     .run()
-                    .map(paths)
-                    .unwrap_or_default()
+                    .map(|chosen| Parcel::pack(paths(chosen)))
+                    .map_err(Failure::from)
             },
-            move |drive: &mut Drive, chosen: Vec<std::path::PathBuf>| {
-                for path in chosen {
-                    drive.put(&share, &folder, path);
-                }
+            move |drive: &mut Drive, packed: Result<Vec<Parcel>, Failure>| match packed {
+                Ok(parcels) => drive.deliver(&into, parcels),
+                Err(reason) => drive.error.set(reason),
             },
+        );
+    }
+
+    pub(crate) fn dropped(&mut self, offer: DragOffer) {
+        let Some(into) = self.destination() else {
+            skip_view();
+            return;
+        };
+
+        self.spawn_blocking(
+            move || {
+                Parcel::pack(
+                    offer
+                        .uris()
+                        .iter()
+                        .filter_map(|uri| rikka_open::uri_to_path(uri)),
+                )
+            },
+            move |drive: &mut Drive, parcels: Vec<Parcel>| drive.deliver(&into, parcels),
         );
     }
 
@@ -376,6 +402,7 @@ impl Drive {
             skip_view();
             return;
         }
+        self.waiting.retain(|queued| queued.id != id);
         self.after_keyed(
             (FORGETTING, id),
             Dismissible::DEPARTURE,
@@ -391,40 +418,133 @@ impl Drive {
         self.tree.entries().iter().find(|entry| &entry.id == id)
     }
 
-    fn put(&mut self, share: &ShareKeys, folder: &Folder, path: std::path::PathBuf) {
-        let name = path
-            .file_name()
-            .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let id = self.transfers.start(&name, Direction::Up, 0);
-        let client = self.clients.drive();
-        let (share, folder) = (share.clone(), folder.clone());
+    fn destination(&self) -> Option<Destination> {
+        Some(Destination {
+            share: self.tree.share()?.clone(),
+            folder: self.tree.folder()?.clone(),
+        })
+    }
 
+    fn deliver(&mut self, into: &Destination, parcels: Vec<Parcel>) {
+        if parcels.is_empty() {
+            skip_view();
+            return;
+        }
+        for parcel in parcels {
+            let id = self.transfers.start(parcel.name(), Direction::Up, 0);
+            self.waiting.push_back(Queued {
+                id,
+                into: into.clone(),
+                parcel,
+            });
+        }
+        self.send_waiting();
+    }
+
+    fn send_waiting(&mut self) {
+        while self.sending < UPLOADS_AT_ONCE
+            && let Some(queued) = self.waiting.pop_front()
+        {
+            self.send(queued);
+        }
+    }
+
+    fn send(&mut self, Queued { id, into, parcel }: Queued) {
+        match parcel {
+            Parcel::File(path) => {
+                self.sending += 1;
+                self.send_file(id, into, path);
+            }
+            Parcel::Folder { name, contents } => {
+                self.sending += 1;
+                self.send_folder(id, into, name, contents);
+            }
+            Parcel::Unreadable { reason, .. } => self.transfers.failed(id, reason),
+        }
+    }
+
+    fn send_file(&mut self, id: u64, into: Destination, path: PathBuf) {
         self.spawn_blocking(
             move || {
                 let picture = preview(&path);
-                (path, picture)
+                Prepared {
+                    id,
+                    into,
+                    path,
+                    picture,
+                }
             },
-            move |drive: &mut Drive, (path, picture): (std::path::PathBuf, Option<Vec<u8>>)| {
-                let (client, share, folder) = (client.clone(), share.clone(), folder.clone());
-                drive.spawn(
-                    async move {
-                        upload(&client, &share, &folder, &path, picture)
-                            .await
-                            .map(drop)
-                            .map_err(Failure::from)
-                    },
-                    move |drive: &mut Drive, done: Result<(), Failure>| match done {
-                        Ok(()) => {
-                            drive.transfers.finish(id);
-                            drive.read();
-                        }
-                        Err(reason) => drive.transfers.failed(id, reason.to_string()),
-                    },
-                );
-                skip_view();
-            },
+            |drive: &mut Drive, prepared: Prepared| drive.send_prepared(prepared),
         );
+    }
+
+    fn send_prepared(&mut self, prepared: Prepared) {
+        let Prepared {
+            id,
+            into,
+            path,
+            picture,
+        } = prepared;
+        let client = self.clients.drive();
+        self.spawn(
+            async move {
+                let done = upload(&client, &into.share, &into.folder, &path, picture)
+                    .await
+                    .map(|_| None)
+                    .map_err(Failure::from);
+                Sent {
+                    id,
+                    at: into.folder.id().clone(),
+                    done,
+                }
+            },
+            |drive: &mut Drive, sent: Sent| drive.sent(sent),
+        );
+        skip_view();
+    }
+
+    fn send_folder(&mut self, id: u64, into: Destination, name: String, contents: Vec<Parcel>) {
+        let client = self.clients.drive();
+        self.spawn(
+            async move {
+                let done = client
+                    .create_folder(&into.share, &into.folder, &name)
+                    .await
+                    .map(|folder| {
+                        Some(Unpacking {
+                            into: Destination {
+                                share: into.share.clone(),
+                                folder,
+                            },
+                            contents,
+                        })
+                    })
+                    .map_err(Failure::from);
+                Sent {
+                    id,
+                    at: into.folder.id().clone(),
+                    done,
+                }
+            },
+            |drive: &mut Drive, sent: Sent| drive.sent(sent),
+        );
+    }
+
+    fn sent(&mut self, Sent { id, at, done }: Sent) {
+        self.sending -= 1;
+        match done {
+            Ok(unpacking) => {
+                self.transfers.finish(id);
+                if self.tree.at() == Some(&at) {
+                    self.read();
+                }
+                if let Some(Unpacking { into, contents }) = unpacking {
+                    self.deliver(&into, contents);
+                }
+            }
+            Err(reason) => self.transfers.failed(id, reason.to_string()),
+        }
+        self.send_waiting();
     }
 
     fn download(&mut self, entry: &Entry) {
@@ -735,6 +855,40 @@ impl Drive {
     }
 }
 
+#[derive(Clone, Debug)]
+struct Destination {
+    share: ShareKeys,
+    folder: Folder,
+}
+
+#[derive(Debug)]
+struct Queued {
+    id: u64,
+    into: Destination,
+    parcel: Parcel,
+}
+
+#[derive(Debug)]
+struct Prepared {
+    id: u64,
+    into: Destination,
+    path: PathBuf,
+    picture: Option<Vec<u8>>,
+}
+
+#[derive(Debug)]
+struct Sent {
+    id: u64,
+    at: LinkId,
+    done: Result<Option<Unpacking>, Failure>,
+}
+
+#[derive(Debug)]
+struct Unpacking {
+    into: Destination,
+    contents: Vec<Parcel>,
+}
+
 #[derive(Debug)]
 struct Shown {
     link: LinkId,
@@ -797,7 +951,7 @@ enum Step {
     Failed(String),
 }
 
-fn paths(chosen: ChooserResponse) -> Vec<std::path::PathBuf> {
+fn paths(chosen: ChooserResponse) -> Vec<PathBuf> {
     match chosen {
         ChooserResponse::Files(paths) => paths,
         ChooserResponse::Cancelled => Vec::new(),

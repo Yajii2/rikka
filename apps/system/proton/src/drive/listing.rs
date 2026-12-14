@@ -4,8 +4,8 @@ use std::sync::Arc;
 
 use proton_files::{Direction, SortKey, State, Transfer};
 use rikka_app::prelude::*;
-use rikka_ui::{Handler, hash_of};
-use rikka_widgets::{Surface, column, row};
+use rikka_ui::{Accept, DragAction, DragOffer, Handler, URI_LIST, hash_of};
+use rikka_widgets::{Surface, column, drop_zone, row};
 
 use crate::drive::Drive;
 use crate::drive::cell::{Cell, Shown};
@@ -135,13 +135,21 @@ pub(crate) fn view(drive: &Drive) -> Element {
         .named(folder)
         .fill();
 
-    context_request(page, |drive: &mut Drive, at: Point| {
+    let menu = context_request(page, |drive: &mut Drive, at: Point| {
         drive.open_menu_aside(at)
     })
-    .grow(1.0)
-    .fill_width()
-    .fill_height()
-    .build()
+    .fill();
+
+    let receives = drive.receives();
+    drop_zone(menu)
+        .accepts(move |offer: &DragOffer| {
+            (receives && offer.has_uris()).then(|| Accept::copy(URI_LIST))
+        })
+        .on_drop(|drive: &mut Drive, offer: DragOffer, _: DragAction| drive.dropped(offer))
+        .grow(1.0)
+        .fill_width()
+        .fill_height()
+        .build()
 }
 
 fn body(drive: &Drive) -> Element {
