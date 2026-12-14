@@ -47,6 +47,10 @@ impl Container {
         }
     }
 
+    pub fn holds_panoramas(self) -> bool {
+        self != Self::Mov
+    }
+
     pub fn mime_type(self) -> &'static str {
         match self {
             Self::Mp4 => "video/mp4",

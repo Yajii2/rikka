@@ -17,8 +17,24 @@ use crate::MIX_RATE;
 pub(crate) const PROGRESS_EVERY: Duration = Duration::from_millis(100);
 const PREVIEW_EVERY: Duration = Duration::from_millis(400);
 
-pub(crate) struct Shot {
-    pub(crate) readback: Readback,
+pub(crate) trait Pixels: Send + 'static {
+    fn pixels(&self) -> &[u8];
+}
+
+impl Pixels for Readback {
+    fn pixels(&self) -> &[u8] {
+        Readback::pixels(self)
+    }
+}
+
+impl Pixels for Vec<u8> {
+    fn pixels(&self) -> &[u8] {
+        self
+    }
+}
+
+pub(crate) struct Shot<P> {
+    pub(crate) picture: P,
     pub(crate) poses: Poses,
 }
 
@@ -32,17 +48,17 @@ pub(crate) struct Encoder {
 }
 
 impl Encoder {
-    pub(crate) fn run(
+    pub(crate) fn run<P: Pixels>(
         mut self,
-        shots: &Receiver<Shot>,
-        returned: &Sender<Readback>,
+        shots: &Receiver<Shot<P>>,
+        returned: &Sender<P>,
     ) -> Result<Option<EncodedVideo>, ExportError> {
         let total = self.plan.frames();
         let PixelSize { width, height } = self.size;
         let mut pushed = 0;
         let mut reported_at: Option<Instant> = None;
         let mut last_preview: Option<Instant> = None;
-        for Shot { readback, poses } in shots {
+        for Shot { picture, poses } in shots {
             if self.cancel.load(Ordering::Relaxed) {
                 return Ok(None);
             }
@@ -53,7 +69,7 @@ impl Encoder {
                     self.encoder.push_audio(mixed)?;
                 }
             }
-            self.encoder.push_frame(readback.pixels())?;
+            self.encoder.push_frame(picture.pixels())?;
             pushed += 1;
             let last = pushed == total;
             if last || reported_at.is_none_or(|reported_at| reported_at.elapsed() >= PROGRESS_EVERY)
@@ -63,9 +79,9 @@ impl Encoder {
             }
             if last || last_preview.is_none_or(|at| at.elapsed() >= PREVIEW_EVERY) {
                 last_preview = Some(Instant::now());
-                (self.report)(Report::Previewed(preview(readback.pixels(), width, height)));
+                (self.report)(Report::Previewed(preview(picture.pixels(), width, height)));
             }
-            let _ = returned.send(readback);
+            let _ = returned.send(picture);
         }
         if self.cancel.load(Ordering::Relaxed) || pushed < total {
             return Ok(None);

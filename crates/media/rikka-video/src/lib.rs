@@ -24,7 +24,8 @@ pub use convert::{AudioTarget, Converted, Converting, Handling, VideoTarget, con
 pub use encode::Imported;
 pub use encode::{
     AudioEncoder, EncodeSpeed, EncodedVideo, EncoderBackend, EncoderChoice, EncoderConfig, Feed,
-    KeyframeSpacing, ParameterSets, RateControl, VideoCodec, VideoEncoder,
+    KeyframeSpacing, ParameterSets, RateControl, Spherical, SphericalProjection, StereoPacking,
+    VideoCodec, VideoEncoder,
 };
 pub use error::{Error, Result};
 pub use keyframes::Keyframes;

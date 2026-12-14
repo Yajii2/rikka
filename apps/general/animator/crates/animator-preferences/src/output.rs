@@ -1,7 +1,8 @@
 use animator_cast::{LARGEST_SIDE, Resolution, SMALLEST_SIDE};
 use animator_export::{
-    AUDIO_CODECS, BITRATES, CODECS, CONTAINERS, ENCODERS, Encoding, FRAME_RATES, QUALITIES, RATES,
-    SOUND_BITRATES, SPEEDS, TARGETS, WAV_DEPTHS, name_of, named,
+    AUDIO_CODECS, BITRATES, CODECS, CONTAINERS, ENCODERS, EYE_DISTANCES, Encoding, FRAME_RATES,
+    PROJECTIONS, Projection, QUALITIES, RATES, SOUND_BITRATES, SPEEDS, TARGETS, WAV_DEPTHS,
+    name_of, named,
 };
 use rikka_settings::{Key, Schema};
 
@@ -22,6 +23,9 @@ const SOUND_BITRATE: &str = "export-sound-bitrate";
 const TARGET: &str = "export-target";
 const AUDIO_CODEC: &str = "export-audio-codec";
 const WAV_DEPTH: &str = "export-wav-depth";
+const PROJECTION: &str = "export-projection";
+const PANORAMA_WIDTH: &str = "export-panorama-width";
+const EYE_DISTANCE: &str = "export-eye-distance";
 
 impl Preferences {
     pub fn resolution(&self) -> Resolution {
@@ -79,9 +83,34 @@ impl Preferences {
         settings.set(AUDIO_CODEC, name_of(&AUDIO_CODECS, encoding.audio_codec));
         settings.set(WAV_DEPTH, name_of(&WAV_DEPTHS, encoding.wav_depth));
     }
+
+    pub fn projection(&self) -> Projection {
+        let settings = self.0.borrow();
+        let fallback = Projection::default();
+        let panorama =
+            named(&PROJECTIONS, &settings.get::<String>(PROJECTION)).unwrap_or(fallback.panorama);
+        let width = settings.get::<u32>(PANORAMA_WIDTH);
+        let projection = Projection {
+            eye_distance_mm: u8::try_from(settings.get::<u32>(EYE_DISTANCE))
+                .ok()
+                .filter(|distance| EYE_DISTANCES.contains(distance))
+                .unwrap_or(fallback.eye_distance_mm),
+            width,
+            ..fallback
+        };
+        projection.choose(panorama)
+    }
+
+    pub fn keep_projection(&self, projection: &Projection) {
+        let mut settings = self.0.borrow_mut();
+        settings.set(PROJECTION, name_of(&PROJECTIONS, projection.panorama));
+        settings.set(PANORAMA_WIDTH, projection.width);
+        settings.set(EYE_DISTANCE, projection.eye_distance_mm);
+    }
 }
 
 pub(super) fn keys(schema: Schema) -> Schema {
+    let projection = Projection::default();
     let default = Resolution::default();
     let encoding = Encoding::default();
     schema
@@ -156,6 +185,24 @@ pub(super) fn keys(schema: Schema) -> Schema {
                 name_of(&WAV_DEPTHS, encoding.wav_depth),
             )
             .summary("Sample format of WAV sound exports"),
+        )
+        .key(
+            choice(
+                PROJECTION,
+                &PROJECTIONS,
+                name_of(&PROJECTIONS, projection.panorama),
+            )
+            .summary("Whether exported videos are standard or 360°, 360° 3D or VR180"),
+        )
+        .key(
+            Key::int(PANORAMA_WIDTH, i64::from(projection.width))
+                .range(i64::from(SMALLEST_SIDE)..=i64::from(LARGEST_SIDE))
+                .summary("Width in pixels of exported VR videos"),
+        )
+        .key(
+            Key::int(EYE_DISTANCE, i64::from(projection.eye_distance_mm))
+                .range(i64::from(*EYE_DISTANCES.start())..=i64::from(*EYE_DISTANCES.end()))
+                .summary("Distance between the eyes of stereoscopic VR videos in millimetres"),
         )
 }
 

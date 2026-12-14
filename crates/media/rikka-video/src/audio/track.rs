@@ -2,11 +2,12 @@ use std::ptr;
 
 use rikka_ffmpeg::avcodec;
 use rikka_ffmpeg::avformat;
-use rikka_ffmpeg::avutil::AVRational;
+use rikka_ffmpeg::avformat::AVStream;
+use rikka_ffmpeg::avutil::{self, AVRational};
 use rikka_ffmpeg::{OutputContext, Packet};
 
-use crate::audio::AudioConfig;
 use crate::audio::coder::SoundCoder;
+use crate::audio::{AudioConfig, SoundField};
 use crate::error::{Error, Result, check};
 
 pub(crate) struct AudioTrack {
@@ -30,6 +31,9 @@ impl AudioTrack {
             check("avcodec_parameters_from_context(audio)", copied)?;
             (*stream).index
         };
+        if let SoundField::FirstOrderAmbisonics { head_locked_stereo } = config.sound_field() {
+            describe_ambisonics(output, stream, head_locked_stereo)?;
+        }
         Ok(Self {
             coder,
             stream_index,
@@ -47,6 +51,36 @@ impl AudioTrack {
         let (index, time_base) = (self.stream_index, self.coder.time_base());
         self.coder
             .finish(&mut |packet| write(output, packet, index, time_base))
+    }
+}
+
+fn describe_ambisonics(
+    output: &OutputContext,
+    stream: *mut AVStream,
+    head_locked_stereo: bool,
+) -> Result<()> {
+    match output.format_name().to_bytes() {
+        b"mov" | b"ipod" => Err(Error::Unsupported(
+            "ambisonic sound needs an MP4 or Matroska file".into(),
+        )),
+        b"mp4" => {
+            let layout = match head_locked_stereo {
+                true => c"ambisonic 1+stereo",
+                false => c"ambisonic 1",
+            };
+            let set = unsafe {
+                (*output.as_ptr()).strict_std_compliance = avcodec::FF_COMPLIANCE_UNOFFICIAL;
+                avutil::av_dict_set(
+                    &mut (*stream).metadata,
+                    c"SA3D".as_ptr(),
+                    layout.as_ptr(),
+                    0,
+                )
+            };
+            check("av_dict_set(SA3D)", set)?;
+            Ok(())
+        }
+        _ => Ok(()),
     }
 }
 

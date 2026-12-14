@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use animator_sound::{Arrangement, PoseTrack, Poses, Source};
-use animator_transport::{MIX_CHANNELS, MediaCache, Mixer, shipped_hrtf};
+use animator_transport::{MediaCache, MixLayout, Mixer, shipped_hrtf};
 
 #[derive(Clone, Debug)]
 pub struct Soundtrack {
@@ -29,8 +29,11 @@ pub(crate) struct Mixdown {
 }
 
 impl Mixdown {
-    pub(crate) fn open(soundtrack: &Soundtrack) -> Self {
-        let mut mixer = Mixer::new(shipped_hrtf());
+    pub(crate) fn open(soundtrack: &Soundtrack, layout: MixLayout) -> Self {
+        let mut mixer = match layout {
+            MixLayout::Stereo => Mixer::new(shipped_hrtf()),
+            MixLayout::Ambisonic => Mixer::ambisonic(),
+        };
         mixer.set_arrangement(Arc::clone(&soundtrack.arrangement));
         let mut undecodable = Vec::new();
         for path in soundtrack.arrangement.media() {
@@ -55,7 +58,8 @@ impl Mixdown {
     }
 
     pub(crate) fn mix(&mut self, samples: Range<u64>) -> &[f32] {
-        let length = (samples.end - samples.start) as usize * usize::from(MIX_CHANNELS);
+        let channels = usize::from(self.mixer.layout().channels());
+        let length = (samples.end - samples.start) as usize * channels;
         self.samples.resize(length, 0.0);
         self.mixer
             .render(samples.start, &self.poses, &mut self.samples);

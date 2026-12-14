@@ -1,5 +1,6 @@
 use animator_cast::Resolution;
-use animator_export::{BITRATES, Encoding, Export, Rate, Target};
+use animator_export::{BITRATES, Container, Encoding, Export, Projection, Rate, Target};
+use animator_panorama::Panorama;
 use rikka_app::prelude::*;
 use rikka_model::mmd::FRAMES_PER_SECOND;
 
@@ -17,6 +18,7 @@ pub(crate) struct Contents {
 pub(crate) struct Exporting {
     sizing: Sizing,
     encoding: Encoding,
+    projection: Projection,
     first: TextDocument,
     last: TextDocument,
     bitrate: TextDocument,
@@ -28,19 +30,23 @@ impl Exporting {
     pub(super) fn new(
         resolution: Resolution,
         encoding: Encoding,
+        projection: Projection,
         last_frame: u32,
         contents: Contents,
         key: u64,
     ) -> Self {
-        Self {
+        let mut exporting = Self {
             sizing: Sizing::new(resolution, key),
             encoding,
+            projection,
             first: TextDocument::new("0"),
             last: TextDocument::new(last_frame.to_string()),
             bitrate: TextDocument::new(encoding.bitrate.to_string()),
             contents,
             asking: false,
-        }
+        };
+        exporting.fit_container();
+        exporting
     }
 
     pub(crate) fn key(&self) -> u64 {
@@ -61,6 +67,25 @@ impl Exporting {
 
     pub(crate) fn encoding_mut(&mut self) -> &mut Encoding {
         &mut self.encoding
+    }
+
+    pub(crate) fn projection(&self) -> Projection {
+        self.projection
+    }
+
+    pub(crate) fn projection_mut(&mut self) -> &mut Projection {
+        &mut self.projection
+    }
+
+    pub(crate) fn choose_projection(&mut self, panorama: Option<Panorama>) {
+        self.projection = self.projection.choose(panorama);
+        self.fit_container();
+    }
+
+    fn fit_container(&mut self) {
+        if self.projection.panorama.is_some() && !self.encoding.container.holds_panoramas() {
+            self.encoding.container = Container::Mp4;
+        }
     }
 
     pub(crate) fn first(&self) -> &TextDocument {
@@ -96,7 +121,10 @@ impl Exporting {
     }
 
     pub(crate) fn resolution(&self) -> Option<Resolution> {
-        self.sizing.drafted().filter(|drafted| drafted.is_even())
+        match self.projection.panorama {
+            Some(_) => self.projection.resolution(),
+            None => self.sizing.drafted().filter(|drafted| drafted.is_even()),
+        }
     }
 
     pub(crate) fn range(&self) -> Option<(u32, u32)> {
@@ -131,6 +159,7 @@ impl Exporting {
             encoding,
             first,
             last,
+            sphere: self.projection.sphere(),
         })
     }
 }

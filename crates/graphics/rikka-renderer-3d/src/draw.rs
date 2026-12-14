@@ -237,6 +237,8 @@ pub struct Frame {
     pub(crate) wets: Vec<ComputeSource>,
     pub(crate) drapes: Vec<ComputeSource>,
     pub(crate) cut: bool,
+    pub(crate) surround: Option<Vec3>,
+    pub(crate) hold_exposure: bool,
     pub(crate) overlays: Overlays,
     pub(crate) editor: Editor,
     pub(crate) screens: Vec<(u32, Screen)>,
@@ -380,6 +382,16 @@ impl Frame {
 
     pub fn cut(&mut self) -> &mut Self {
         self.cut = true;
+        self
+    }
+
+    pub fn surround(&mut self, centre: Vec3) -> &mut Self {
+        self.surround = Some(centre);
+        self
+    }
+
+    pub fn hold_exposure(&mut self) -> &mut Self {
+        self.hold_exposure = true;
         self
     }
 

@@ -6,7 +6,7 @@ use animator_cast::{FigureId, PropId, frame_of};
 use animator_fluid::Wetness;
 use animator_prop::{Anchor, Holder};
 use animator_wind::WindMotion;
-use rikka_model::glam::Mat4;
+use rikka_model::glam::{Mat4, Vec3};
 use rikka_model_gpu::{GpuModel, Prepared, UploadOptions};
 use rikka_physics::{Bake, FigureKey, Playback, ProgressCallback, SceneFrame, SceneSource};
 use rikka_renderer::{Gpu, Renderer, Uploads};
@@ -52,11 +52,24 @@ enum Staged {
 
 struct Posed {
     camera: Camera,
+    framing: Framing,
     time: f32,
     playing: bool,
     size: PixelSize,
     through: Option<PropId>,
     poured: Option<SceneFrame>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum Framing {
+    Picture,
+    Panorama { centre: Vec3 },
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Viewpoint {
+    pub(super) camera: Camera,
+    pub(super) framing: Framing,
 }
 
 impl std::fmt::Debug for Draft {
@@ -513,6 +526,7 @@ impl Render {
         let poured = self.pour(gpu, time);
         Some(Posed {
             camera,
+            framing: Framing::Picture,
             time,
             playing: running,
             size,
@@ -654,20 +668,20 @@ impl Render {
         }
     }
 
-    pub(super) fn compose(
+    pub(super) fn compose_still(
         &mut self,
         renderer: &mut Renderer,
         scene: &Scene,
-        camera: Camera,
+        viewpoint: Viewpoint,
         time: f32,
-        playing: bool,
         size: PixelSize,
     ) -> Frame {
         let poured = self.pour(renderer.gpu(), time);
         let posed = Posed {
-            camera,
+            camera: viewpoint.camera,
+            framing: viewpoint.framing,
             time,
-            playing,
+            playing: false,
             size,
             through: None,
             poured,
@@ -678,6 +692,7 @@ impl Render {
     fn dress(&mut self, renderer: &mut Renderer, scene: &Scene, posed: &Posed) -> Frame {
         let &Posed {
             camera,
+            framing,
             time,
             playing,
             size,
@@ -689,6 +704,13 @@ impl Render {
             enabled: false,
             ..Outline::default()
         });
+        let eye = match framing {
+            Framing::Picture => camera.position(),
+            Framing::Panorama { centre } => {
+                frame.cut().surround(centre);
+                centre
+            }
+        };
         let cameras = self.camera_items();
         let dressed_props = dressed_props(&self.props);
         let wets = matches!(scene.liquids.settings.wetness, Wetness::On { .. });
@@ -720,6 +742,8 @@ impl Render {
             &scene.look,
             Moment {
                 camera: &camera,
+                eye,
+                unframed: framing != Framing::Picture,
                 time,
                 playing,
                 players: &players,

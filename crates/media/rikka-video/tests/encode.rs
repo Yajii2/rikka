@@ -1,7 +1,8 @@
 use std::path::Path;
 
 use rikka_video::{
-    AudioConfig, EncodeSpeed, EncoderBackend, EncoderConfig, Error, VideoEncoder, first_frame,
+    AudioConfig, EncodeSpeed, EncoderBackend, EncoderConfig, Error, Spherical, SphericalProjection,
+    StereoPacking, VideoEncoder, first_frame,
 };
 
 const WIDTH: u32 = 64;
@@ -83,4 +84,77 @@ fn fast_start_puts_index_first() {
         contents < pictures,
         "moov {contents:?} after mdat {pictures:?}"
     );
+}
+
+#[test]
+fn vr_videos_carry_spherical_and_ambisonic_boxes() {
+    const OPUS_FAMILY_AT: usize = 14;
+    let cases = [
+        (
+            SphericalProjection::Equirectangular,
+            StereoPacking::Mono,
+            false,
+        ),
+        (
+            SphericalProjection::Equirectangular,
+            StereoPacking::TopBottom,
+            true,
+        ),
+        (
+            SphericalProjection::HalfEquirectangular,
+            StereoPacking::SideBySide,
+            true,
+        ),
+    ];
+    let folder = tempfile::tempdir().unwrap();
+    for (index, (projection, stereo, packed)) in cases.into_iter().enumerate() {
+        let path = folder.path().join(format!("sphere-{index}.mp4"));
+        let config = config()
+            .spherical(Spherical { projection, stereo })
+            .audio(AudioConfig::ambisonic(48_000, true));
+        let Some(mut encoder) = encoder(&path, config) else {
+            return;
+        };
+        for _ in 0..3 {
+            encoder.push_frame(&grey()).expect("a frame");
+            encoder.push_audio(&[0.1; 4_800 * 6]).expect("sound");
+        }
+        encoder.finish().expect("finish");
+
+        let bytes = std::fs::read(&path).expect("the movie was written");
+        let at = |tag: &[u8]| bytes.windows(4).position(|window| window == tag);
+        assert!(at(b"sv3d").is_some(), "{projection:?} has no sv3d box");
+        assert_eq!(at(b"st3d").is_some(), packed, "{stereo:?}");
+        assert!(at(b"SA3D").is_some(), "no SA3D box");
+        let opus = at(b"dOps").expect("an Opus sound track");
+        assert_eq!(bytes[opus + OPUS_FAMILY_AT], 2, "ambisonic channel mapping");
+        assert_eq!(
+            first_frame(&path).expect("a playable file").dimensions(),
+            (WIDTH, HEIGHT)
+        );
+    }
+}
+
+#[test]
+fn quicktime_movies_refuse_spherical_video_and_ambisonic_sound() {
+    let folder = tempfile::tempdir().unwrap();
+    if encoder(&folder.path().join("probe.mp4"), config()).is_none() {
+        return;
+    }
+    let spherical = Spherical {
+        projection: SphericalProjection::Equirectangular,
+        stereo: StereoPacking::Mono,
+    };
+    let configs = [
+        config().spherical(spherical),
+        config().audio(AudioConfig::ambisonic(48_000, false)),
+    ];
+    for config in configs {
+        let refused = VideoEncoder::new(None, folder.path().join("sphere.mov"), config);
+        assert!(
+            matches!(refused, Err(Error::Unsupported(_))),
+            "{:?}",
+            refused.err()
+        );
+    }
 }

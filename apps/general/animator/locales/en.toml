@@ -204,6 +204,8 @@ apply = "OK"
 [animator.export]
 title = "Export Video"
 picture = "Picture"
+projection = "Projection"
+eye_distance = "Eye distance"
 encoding = "Encoding"
 frame_rate = "Frame rate"
 range = "Frames"

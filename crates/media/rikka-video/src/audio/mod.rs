@@ -8,5 +8,6 @@ mod track;
 pub use codec::AudioCodec;
 pub(crate) use coder::SoundCoder;
 pub use config::AudioConfig;
+pub(crate) use config::SoundField;
 pub(crate) use samples::append_decoded;
 pub(crate) use track::AudioTrack;

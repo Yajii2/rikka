@@ -107,6 +107,8 @@ impl Studio {
             &self.look,
             Moment {
                 camera: &camera,
+                eye: camera.position(),
+                unframed: false,
                 time: 0.0,
                 playing: false,
                 players: &players,

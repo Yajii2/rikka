@@ -1,11 +1,21 @@
 use crate::audio::AudioCodec;
 use crate::encode::{EncodeSpeed, RateControl};
 
+const AMBISONIC_CHANNELS: u16 = 4;
+const HEAD_LOCKED_CHANNELS: u16 = 2;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SoundField {
+    Speakers,
+    FirstOrderAmbisonics { head_locked_stereo: bool },
+}
+
 #[derive(Clone, Copy, Debug)]
 #[must_use]
 pub struct AudioConfig {
     sample_rate: u32,
     channels: u16,
+    field: SoundField,
     codec: AudioCodec,
     rate: RateControl,
     bits_per_sample: Option<u32>,
@@ -17,10 +27,22 @@ impl AudioConfig {
         Self {
             sample_rate,
             channels,
+            field: SoundField::Speakers,
             codec: AudioCodec::Aac,
             rate: RateControl::Default,
             bits_per_sample: None,
             speed: EncodeSpeed::default(),
+        }
+    }
+
+    pub fn ambisonic(sample_rate: u32, head_locked_stereo: bool) -> Self {
+        let head_locked = match head_locked_stereo {
+            true => HEAD_LOCKED_CHANNELS,
+            false => 0,
+        };
+        Self {
+            field: SoundField::FirstOrderAmbisonics { head_locked_stereo },
+            ..Self::new(sample_rate, AMBISONIC_CHANNELS + head_locked).codec(AudioCodec::Opus)
         }
     }
 
@@ -60,6 +82,10 @@ impl AudioConfig {
     #[must_use]
     pub fn channels(&self) -> u16 {
         self.channels
+    }
+
+    pub(crate) fn sound_field(&self) -> SoundField {
+        self.field
     }
 
     #[must_use]

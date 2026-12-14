@@ -38,7 +38,9 @@ use crate::overlay::OverlayFrame;
 use crate::ray;
 use crate::screen::ScreenTable;
 use crate::shader::Tracing;
-use crate::shadow::{Allocators, DEFAULT_SHADOW_DISTANCE, Plan, PlanInput, ShadowAtlas, Traced};
+use crate::shadow::{
+    Allocators, CascadeFit, DEFAULT_SHADOW_DISTANCE, Plan, PlanInput, ShadowAtlas, Traced,
+};
 use crate::space::EmitterFrame;
 use crate::state::Renderer3dState;
 use crate::temporal::TemporalFrame;
@@ -209,6 +211,9 @@ impl<'a> Record<'a> {
         };
         let input = PlanInput {
             camera: &frame.camera,
+            fit: frame
+                .surround
+                .map_or(CascadeFit::Frustum, CascadeFit::Surround),
             distance: look.map_or(DEFAULT_SHADOW_DISTANCE, |look| look.shadows.distance),
             lights: &resolved.lights,
             leading: resolved.leading,

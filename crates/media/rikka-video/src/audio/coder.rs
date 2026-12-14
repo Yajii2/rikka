@@ -2,18 +2,19 @@ use std::ffi::CString;
 use std::ptr;
 
 use rikka_ffmpeg::avcodec::{self, AVCodec, AVCodecContext, AVSampleFormat};
-use rikka_ffmpeg::avutil::{self, AVFrame, AVRational};
+use rikka_ffmpeg::avutil::{self, AVChannelLayout, AVFrame, AVRational};
 use rikka_ffmpeg::{CodecContext, Frame, Packet};
 use rikka_resample::{ResampleQuality, Resampler};
 
 use crate::audio::fold::Fold;
 use crate::audio::samples::{Layout, Quantizer};
-use crate::audio::{AudioCodec, AudioConfig};
+use crate::audio::{AudioCodec, AudioConfig, SoundField};
 use crate::encode::{EncodeSpeed, RateControl};
 use crate::error::{Error, Result, check};
 
 const DEFAULT_FRAME_SIZE: usize = 1024;
 const MAX_CHANNELS: u16 = 8;
+const AMBISONIC_OPUS_FAMILY: i64 = 2;
 
 pub(crate) type Emit<'a> = dyn FnMut(&mut Packet) -> Result<()> + 'a;
 
@@ -23,6 +24,7 @@ pub(crate) struct SoundCoder {
     packet: Packet,
     time_base: AVRational,
     layout: Layout,
+    field: SoundField,
     fold: Fold,
     resampler: Option<Resampler>,
     quantizer: Quantizer,
@@ -45,9 +47,18 @@ impl SoundCoder {
         if config.sample_rate() == 0 {
             return Err(Error::Unsupported("audio at 0 Hz is not encodable".into()));
         }
+        let field = config.sound_field();
+        if field != SoundField::Speakers && config.encoded_as() != AudioCodec::Opus {
+            return Err(Error::Unsupported(
+                "ambisonic sound is encodable only as Opus".into(),
+            ));
+        }
         let (codec, name) = encoder(config.encoded_as())?;
         let context = unsafe { CodecContext::alloc(codec) }?;
-        let channels = channels_for(&context, config.channels());
+        let channels = match field {
+            SoundField::Speakers => channels_for(&context, config.channels()),
+            SoundField::FirstOrderAmbisonics { .. } => config.channels(),
+        };
         let rate = rate_for(&context, config.sample_rate());
         let layout = layout_for(&context, &config);
         let time_base = AVRational {
@@ -60,7 +71,7 @@ impl SoundCoder {
             (*raw).sample_fmt = layout.format;
             (*raw).sample_rate = rate as i32;
             (*raw).time_base = time_base;
-            avutil::av_channel_layout_default(&mut (*raw).ch_layout, channels as i32);
+            describe(&mut (*raw).ch_layout, field, channels);
             if matches!(
                 layout.format,
                 avcodec::AV_SAMPLE_FMT_S32 | avcodec::AV_SAMPLE_FMT_S32P
@@ -72,6 +83,17 @@ impl SoundCoder {
             }
         }
         rate_control(raw, &config, channels);
+        if let SoundField::FirstOrderAmbisonics { .. } = field {
+            let set = unsafe {
+                avutil::av_opt_set_int(
+                    (*raw).priv_data,
+                    c"mapping_family".as_ptr(),
+                    AMBISONIC_OPUS_FAMILY,
+                    0,
+                )
+            };
+            check("av_opt_set_int(mapping_family)", set)?;
+        }
 
         let status = unsafe { avcodec::avcodec_open2(raw, codec, ptr::null_mut()) };
         check(name, status)?;
@@ -95,6 +117,7 @@ impl SoundCoder {
             packet: Packet::new()?,
             time_base,
             layout,
+            field,
             fold: Fold::new(usize::from(config.channels()), usize::from(channels)),
             resampler: (rate != config.sample_rate()).then(|| {
                 Resampler::with_quality(ResampleQuality::High, config.sample_rate(), rate, channels)
@@ -169,7 +192,7 @@ impl SoundCoder {
             (*frame).format = self.layout.format;
             (*frame).nb_samples = samples_per_channel as i32;
             (*frame).sample_rate = self.time_base.den;
-            avutil::av_channel_layout_default(&mut (*frame).ch_layout, self.channels as i32);
+            describe(&mut (*frame).ch_layout, self.field, self.channels as u16);
             let allocated = avutil::av_frame_get_buffer(frame, 0);
             check("av_frame_get_buffer(audio)", allocated)?;
             (*frame).pts = self.next_pts;
@@ -213,6 +236,23 @@ fn encoder(codec: AudioCodec) -> Result<(*const AVCodec, &'static str)> {
                 codec.stream_name()
             ))
         })
+}
+
+unsafe fn describe(layout: *mut AVChannelLayout, field: SoundField, channels: u16) {
+    unsafe {
+        avutil::av_channel_layout_uninit(layout);
+        match field {
+            SoundField::Speakers => avutil::av_channel_layout_default(layout, i32::from(channels)),
+            SoundField::FirstOrderAmbisonics { head_locked_stereo } => {
+                (*layout).order = avutil::AV_CHANNEL_ORDER_AMBISONIC;
+                (*layout).nb_channels = i32::from(channels);
+                (*layout).u.mask = match head_locked_stereo {
+                    true => avutil::AV_CH_LAYOUT_STEREO,
+                    false => 0,
+                };
+            }
+        }
+    }
 }
 
 fn channels_for(context: &CodecContext, requested: u16) -> u16 {

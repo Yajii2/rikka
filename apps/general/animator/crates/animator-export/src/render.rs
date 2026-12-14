@@ -3,23 +3,22 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender, TryRecvError, channel, sync_channel};
 
-use animator_sound::Source;
-use animator_stage::{Recorder, Replica, StageError};
+use animator_sound::{Poses, Source};
+use animator_stage::{PanoramaRecorder, Recorder, Replica, StageError};
+use animator_transport::MixLayout;
 use rikka_renderer::{Readback, Renderer};
 use rikka_types::PixelSize;
 use rikka_video::{AudioConfig, EncoderConfig, RateControl, VideoEncoder};
 
-use super::encode::{Encoder, Shot};
+use super::encode::{Encoder, Pixels, Shot};
 use super::mixdown::Mixdown;
 use super::plan::Plan;
 use super::tape::tape;
 use super::{ExportError, Report, Reporter, Request, Summary};
 use crate::encoding::{Rate, Target};
-use crate::export::Export;
+use crate::export::{Export, sound_bitrate};
 use crate::{MIX_CHANNELS, MIX_RATE};
 
-const READBACKS: usize = 4;
-const AHEAD: usize = 2;
 pub(crate) const KILO: u64 = 1000;
 const MEGA: u64 = 1_000_000;
 
@@ -27,6 +26,85 @@ enum Halt {
     Cancelled,
     Encoder,
     Failed(StageError),
+}
+
+trait Filming {
+    type Picture: Pixels;
+
+    const PICTURES: usize;
+
+    const AHEAD: usize;
+
+    fn renderer(&self) -> &Renderer;
+
+    fn picture(&mut self) -> Self::Picture;
+
+    fn shoot(
+        &mut self,
+        time: f32,
+        anchors: &[Source],
+        into: &mut Self::Picture,
+    ) -> Result<Poses, StageError>;
+
+    fn develop(&mut self, picture: &mut Self::Picture) -> Result<(), StageError>;
+}
+
+impl Filming for Recorder {
+    type Picture = Readback;
+
+    const PICTURES: usize = 4;
+
+    const AHEAD: usize = 2;
+
+    fn renderer(&self) -> &Renderer {
+        Recorder::renderer(self)
+    }
+
+    fn picture(&mut self) -> Readback {
+        self.readback()
+    }
+
+    fn shoot(
+        &mut self,
+        time: f32,
+        anchors: &[Source],
+        into: &mut Readback,
+    ) -> Result<Poses, StageError> {
+        self.render_frame(time, anchors, into)
+    }
+
+    fn develop(&mut self, picture: &mut Readback) -> Result<(), StageError> {
+        self.read_back(picture)
+    }
+}
+
+impl Filming for PanoramaRecorder {
+    type Picture = Vec<u8>;
+
+    const PICTURES: usize = 2;
+
+    const AHEAD: usize = 0;
+
+    fn renderer(&self) -> &Renderer {
+        PanoramaRecorder::renderer(self)
+    }
+
+    fn picture(&mut self) -> Vec<u8> {
+        Vec::new()
+    }
+
+    fn shoot(
+        &mut self,
+        time: f32,
+        anchors: &[Source],
+        into: &mut Vec<u8>,
+    ) -> Result<Poses, StageError> {
+        self.render_frame(time, anchors, into)
+    }
+
+    fn develop(&mut self, _: &mut Vec<u8>) -> Result<(), StageError> {
+        Ok(())
+    }
 }
 
 pub(crate) fn run(
@@ -67,6 +145,16 @@ pub(crate) fn open_recorder(
     size: PixelSize,
     cancel: &AtomicBool,
 ) -> Result<Option<Recorder>, ExportError> {
+    open_stage(staged, cancel, |stage, renderer| {
+        Recorder::open(stage, renderer, size)
+    })
+}
+
+fn open_stage<F>(
+    staged: &Receiver<Replica>,
+    cancel: &AtomicBool,
+    open: impl FnOnce(Replica, Renderer) -> Result<F, StageError>,
+) -> Result<Option<F>, ExportError> {
     let renderer = Renderer::new(
         &rikka_gpu::Gpu::builder()
             .app_name("rikka-animator")
@@ -82,16 +170,44 @@ pub(crate) fn open_recorder(
     if cancel.load(Ordering::Relaxed) {
         return Ok(None);
     }
-    let recorder = Recorder::open(stage, renderer, size)?;
+    let filming = open(stage, renderer)?;
     match cancel.load(Ordering::Relaxed) {
         true => Ok(None),
-        false => Ok(Some(recorder)),
+        false => Ok(Some(filming)),
     }
 }
 
 fn film(
     request: Request,
     staged: &Receiver<Replica>,
+    report: &Reporter,
+    cancel: &Arc<AtomicBool>,
+) -> Result<Option<Summary>, ExportError> {
+    let resolution = request.export.resolution;
+    match request.export.sphere {
+        None => {
+            let size = PixelSize::new(resolution.width(), resolution.height());
+            match open_recorder(staged, size, cancel)? {
+                Some(recorder) => shoot(recorder, request, report, cancel),
+                None => Ok(None),
+            }
+        }
+        Some(sphere) => {
+            let rig = sphere.rig(resolution.width());
+            let opened = open_stage(staged, cancel, |stage, renderer| {
+                PanoramaRecorder::open(stage, renderer, rig)
+            })?;
+            match opened {
+                Some(recorder) => shoot(recorder, request, report, cancel),
+                None => Ok(None),
+            }
+        }
+    }
+}
+
+fn shoot<F: Filming>(
+    mut filming: F,
+    request: Request,
     report: &Reporter,
     cancel: &Arc<AtomicBool>,
 ) -> Result<Option<Summary>, ExportError> {
@@ -102,33 +218,31 @@ fn film(
     } = request;
     let size = PixelSize::new(export.resolution.width(), export.resolution.height());
     let plan = Plan::for_export(&export);
-    let Some(mut recorder) = open_recorder(staged, size, cancel)? else {
-        return Ok(None);
-    };
     let sound = sound.filter(|sound| export.encoding.sound && !sound.arrangement.is_empty());
     let anchors = sound
         .as_ref()
         .map(|sound| sound.anchors())
         .unwrap_or_default();
-    let mixdown = sound.as_ref().map(Mixdown::open);
+    let layout = export.mix_layout();
+    let mixdown = sound.as_ref().map(|sound| Mixdown::open(sound, layout));
     let undecodable = mixdown.as_ref().map_or(0, Mixdown::undecodable);
     if cancel.load(Ordering::Relaxed) {
         return Ok(None);
     }
     let encoder = VideoEncoder::new(
-        Some(recorder.renderer().gpu()),
+        Some(filming.renderer().gpu()),
         &path,
-        config(&export, mixdown.is_some()),
+        config(&export, mixdown.as_ref().map(|_| layout)),
     )?;
     let backend = encoder.backend();
     report(Report::Opened {
         backend: Some(backend),
     });
 
-    let (shots, receiver) = sync_channel::<Shot>(READBACKS);
-    let (returned, free) = channel::<Readback>();
-    for _ in 0..READBACKS {
-        let _ = returned.send(recorder.readback());
+    let (shots, receiver) = sync_channel::<Shot<F::Picture>>(F::PICTURES);
+    let (returned, free) = channel::<F::Picture>();
+    for _ in 0..F::PICTURES {
+        let _ = returned.send(filming.picture());
     }
     let pressing = Encoder {
         encoder,
@@ -143,7 +257,7 @@ fn film(
         .spawn(move || pressing.run(&receiver, &returned))
         .map_err(ExportError::Thread)?;
 
-    let rendered = render(&mut recorder, &plan, &anchors, &shots, &free, cancel);
+    let rendered = render(&mut filming, &plan, &anchors, &shots, &free, cancel);
     drop(shots);
     let encoded = encoder.join().unwrap_or(Err(ExportError::EncoderPanicked));
     drop(free);
@@ -167,53 +281,51 @@ fn film(
     }
 }
 
-fn render(
-    recorder: &mut Recorder,
+fn render<F: Filming>(
+    filming: &mut F,
     plan: &Plan,
     anchors: &[Source],
-    shots: &SyncSender<Shot>,
-    free: &Receiver<Readback>,
+    shots: &SyncSender<Shot<F::Picture>>,
+    free: &Receiver<F::Picture>,
     cancel: &AtomicBool,
 ) -> Result<(), Halt> {
-    let mut waiting: VecDeque<Shot> = VecDeque::with_capacity(READBACKS);
-    let deliver = |recorder: &mut Recorder, mut shot: Shot| {
-        recorder
-            .read_back(&mut shot.readback)
-            .map_err(Halt::Failed)?;
+    let mut waiting: VecDeque<Shot<F::Picture>> = VecDeque::with_capacity(F::PICTURES);
+    let deliver = |filming: &mut F, mut shot: Shot<F::Picture>| {
+        filming.develop(&mut shot.picture).map_err(Halt::Failed)?;
         shots.send(shot).map_err(|_| Halt::Encoder)
     };
     for index in 0..plan.frames() {
         if cancel.load(Ordering::Relaxed) {
             return Err(Halt::Cancelled);
         }
-        let mut readback = loop {
+        let mut picture = loop {
             match free.try_recv() {
-                Ok(readback) => break readback,
+                Ok(picture) => break picture,
                 Err(TryRecvError::Empty) => match waiting.pop_front() {
-                    Some(oldest) => deliver(recorder, oldest)?,
+                    Some(oldest) => deliver(filming, oldest)?,
                     None => break free.recv().map_err(|_| Halt::Encoder)?,
                 },
                 Err(TryRecvError::Disconnected) => return Err(Halt::Encoder),
             }
         };
         let time = plan.time(index);
-        let poses = recorder
-            .render_frame(time, anchors, &mut readback)
+        let poses = filming
+            .shoot(time, anchors, &mut picture)
             .map_err(Halt::Failed)?;
-        waiting.push_back(Shot { readback, poses });
-        if waiting.len() > AHEAD
+        waiting.push_back(Shot { picture, poses });
+        if waiting.len() > F::AHEAD
             && let Some(oldest) = waiting.pop_front()
         {
-            deliver(recorder, oldest)?;
+            deliver(filming, oldest)?;
         }
     }
     while let Some(oldest) = waiting.pop_front() {
-        deliver(recorder, oldest)?;
+        deliver(filming, oldest)?;
     }
     Ok(())
 }
 
-fn config(export: &Export, sound: bool) -> EncoderConfig {
+fn config(export: &Export, sound: Option<MixLayout>) -> EncoderConfig {
     let encoding = export.encoding;
     let rate = match encoding.rate {
         Rate::Quality => RateControl::Quality(encoding.quality),
@@ -229,11 +341,16 @@ fn config(export: &Export, sound: bool) -> EncoderConfig {
         .rate(rate)
         .speed(encoding.speed)
         .fast_start();
-    match sound {
-        true => config.audio(
-            AudioConfig::new(MIX_RATE, MIX_CHANNELS)
-                .bitrate(u64::from(encoding.sound_bitrate) * KILO),
-        ),
-        false => config,
-    }
+    let config = match export.sphere {
+        Some(sphere) => config.spherical(sphere.spherical()),
+        None => config,
+    };
+    let Some(layout) = sound else {
+        return config;
+    };
+    let audio = match layout {
+        MixLayout::Stereo => AudioConfig::new(MIX_RATE, MIX_CHANNELS),
+        MixLayout::Ambisonic => AudioConfig::ambisonic(MIX_RATE, true),
+    };
+    config.audio(audio.bitrate(u64::from(sound_bitrate(layout, encoding.sound_bitrate)) * KILO))
 }

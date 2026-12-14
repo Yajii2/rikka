@@ -55,6 +55,12 @@ impl Frustum {
         }
     }
 
+    fn surrounding_sphere(&self, centre: Vec3, far: f32) -> (Vec3, f32) {
+        let corner = self.axis_length_squared + self.spread + 2.0 * self.skew;
+        let reach = far * corner.sqrt() + self.position.distance(centre);
+        (centre, reach.max(1e-3))
+    }
+
     fn bounding_sphere(&self, near: f32, far: f32) -> (Vec3, f32) {
         let (spread, length) = (self.spread, self.axis_length_squared);
         let along = ((far + near) * (1.0 + spread / length) * 0.5).min(far);
@@ -74,14 +80,25 @@ fn light_up(direction: Vec3) -> Vec3 {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum CascadeFit {
+    Frustum,
+    Surround(Vec3),
+}
+
 pub(crate) fn cascade_view(
     camera: &Camera,
     direction: Vec3,
     near: f32,
     far: f32,
     resolution: u32,
+    fit: CascadeFit,
 ) -> Projected {
-    let (centre, radius) = Frustum::from_camera(camera).bounding_sphere(near, far);
+    let frustum = Frustum::from_camera(camera);
+    let (centre, radius) = match fit {
+        CascadeFit::Frustum => frustum.bounding_sphere(near, far),
+        CascadeFit::Surround(centre) => frustum.surrounding_sphere(centre, far),
+    };
     let radius = radius * (1.0 + 2.0 / resolution as f32);
 
     let direction = direction.normalize_or(Vec3::NEG_Y);

@@ -110,6 +110,35 @@ fn stereo_tracks_pan_and_attenuate() {
 }
 
 #[test]
+fn ambisonic_mixes_place_spatial_tracks_in_the_field_and_keep_stereo_head_locked() {
+    let mut desk = Desk::new();
+    let (voice, voice_length) = desk.source("voice", 1, &constant(4800, 1, 1.0));
+    let (music, music_length) = desk.source("music", 1, &constant(4800, 1, 0.5));
+    let speaking = desk.track_with("Voice", SoundClip::new(voice, voice_length));
+    desk.arrangement
+        .set_placement(speaking, Placement::default().to_spatial(Source::Free))
+        .expect("places");
+    let levels = &mut desk
+        .arrangement
+        .automation_mut(speaking)
+        .expect("track")
+        .levels;
+    (levels.x, levels.y, levels.z) = (-2.0, 0.0, 0.0);
+    let playing = desk.track_with("Music", SoundClip::new(music, music_length));
+    desk.arrangement
+        .automation_mut(playing)
+        .expect("track")
+        .levels
+        .pan = -1.0;
+    let out = desk.render_ambisonic(0, 1024, &still());
+    let found = &out[700 * 6..701 * 6];
+    let expected = [0.5, 0.5, 0.0, 0.0, 0.5, 0.0];
+    for (channel, (found, expected)) in found.iter().zip(expected).enumerate() {
+        assert_close(*found, expected, &format!("channel {channel}"));
+    }
+}
+
+#[test]
 fn spatial_tracks_attenuate_and_follow_listener() {
     let turned = Mat4::from_quat(Quat::from_rotation_y(std::f32::consts::FRAC_PI_2)).inverse();
     let cases = [

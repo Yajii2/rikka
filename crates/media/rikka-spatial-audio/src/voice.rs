@@ -40,12 +40,12 @@ impl Input<'_> {
         }
     }
 
-    pub(crate) fn check_output(&self, output: &[f32]) -> usize {
+    pub(crate) fn check_output(&self, output: &[f32], channels: usize) -> usize {
         let frames = self.frames();
         assert_eq!(
             output.len(),
-            2 * frames,
-            "the output must hold one stereo frame per input frame"
+            channels * frames,
+            "the output must hold one {channels}-channel frame per input frame"
         );
         frames
     }

@@ -20,7 +20,7 @@ struct Push {
     float low_percentile;
     float high_percentile;
     float center_weight;
-    uint pad;
+    uint hold;
 };
 
 [[vk::push_constant]] ConstantBuffer<Push> push;
@@ -72,6 +72,9 @@ float metered_ev() {
 [shader("compute")]
 [numthreads(256, 1, 1)]
 void compute_main(uint local_index: SV_GroupIndex) {
+    if (push.hold != 0u && push.snap == 0u) {
+        return;
+    }
     uint index = local_index;
     if (index < BINS) {
         histogram[index] = 0u;

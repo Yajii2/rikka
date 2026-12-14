@@ -1,3 +1,4 @@
+mod ambisonic;
 mod attenuation;
 mod binaural;
 mod direction;
