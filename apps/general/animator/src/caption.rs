@@ -1,7 +1,7 @@
-use animator_cast::Mode;
 use animator_document::ReferenceVideo;
 use animator_inspector::PropEditing;
 use animator_library_browser::Shelving;
+use animator_motion::Mode;
 use rikka_app::prelude::*;
 use rikka_widgets::row;
 

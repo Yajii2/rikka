@@ -1,5 +1,6 @@
-use animator_cast::{Garment, Mode};
+use animator_cast::Garment;
 use animator_cloth::{Field, FieldKind, FieldSection, FieldUnit, Reading};
+use animator_motion::Mode;
 use animator_ui::{framed, labelled};
 use rikka_app::prelude::*;
 use rikka_physics_tailor::{Curve, PieceKey};

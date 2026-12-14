@@ -3,6 +3,7 @@ use std::sync::Arc;
 use animator_cloth::FigurePhysics;
 use animator_document::ReferenceVideo;
 use animator_edit::{Change, Undoable};
+use animator_motion::Mode;
 use animator_sound::Arrangement;
 use rikka_physics_tailor::ClothSettings;
 
@@ -36,6 +37,7 @@ impl<T: PartialEq> Pair<T> {
 #[derive(Clone, Debug)]
 pub(crate) enum Edit {
     Keys(Change),
+    Mode(Pair<Mode>),
     Replaced(Pair<Option<SubjectMotion>>),
     Cloth(Pair<Arc<ClothSettings>>),
     Physics(Pair<FigurePhysics>),
@@ -58,6 +60,7 @@ impl Undoable for Edit {
     fn is_empty(&self) -> bool {
         match self {
             Self::Keys(change) => change.is_empty(),
+            Self::Mode(pair) => pair.is_empty(),
             Self::Replaced(pair) => pair.is_empty(),
             Self::Cloth(pair) => pair.is_empty(),
             Self::Physics(pair) => pair.is_empty(),

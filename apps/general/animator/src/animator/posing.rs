@@ -239,6 +239,9 @@ impl PoseEditing for Animator {
         Animator::automate(self, change);
     }
     fn automation(&self) -> Option<Automation> {
+        if !self.is_easy_mode() {
+            return None;
+        }
         let (id, _) = self.chosen_human()?;
         Some(
             self.take_of(id)
@@ -353,6 +356,9 @@ impl PoseEditing for Animator {
 
 impl Animator {
     pub(crate) fn automate(&mut self, change: impl FnOnce(&mut Automation)) {
+        if !self.is_easy_mode() {
+            return;
+        }
         let Some((id, _)) = self.chosen_human() else {
             return;
         };

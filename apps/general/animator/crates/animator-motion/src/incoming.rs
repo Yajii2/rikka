@@ -42,6 +42,14 @@ impl<M: Merge> Incoming<M> {
         }
     }
 
+    #[must_use]
+    pub fn map(self, change: impl FnOnce(M) -> M) -> Self {
+        Self {
+            motion: change(self.motion),
+            replaces: self.replaces,
+        }
+    }
+
     pub fn then(&mut self, next: Self) {
         match next.replaces {
             true => *self = next,

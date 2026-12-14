@@ -1,4 +1,5 @@
 use animator_cast::{MmdAxis, Skeleton};
+use animator_motion::Take;
 use animator_stage::{Projection, Space, project};
 use animator_ui::{centred, dotted};
 use rikka_app::prelude::*;
@@ -28,43 +29,45 @@ pub(super) const AXES: [Color; 3] = [
     Color::rgb(0.35, 0.55, 1.0),
 ];
 
-fn spots<'a>(
-    projection: &'a Projection,
-    skeleton: &'a Skeleton,
-    frame: Rect,
-) -> impl Iterator<Item = (usize, Point)> + 'a {
+#[derive(Clone, Copy)]
+pub(super) struct Points<'a> {
+    pub(super) projection: &'a Projection,
+    pub(super) skeleton: &'a Skeleton,
+    pub(super) take: &'a Take,
+    pub(super) simulating: bool,
+    pub(super) frame: u32,
+}
+
+fn spots<'a>(points: Points<'a>, rect: Rect) -> impl Iterator<Item = (usize, Point)> + 'a {
+    let Points {
+        projection,
+        skeleton,
+        take,
+        simulating,
+        frame,
+    } = points;
     skeleton
         .bones()
         .iter()
         .enumerate()
-        .filter(|(_, bone)| bone.editable())
+        .filter(move |(_, bone)| bone.is_pointed(simulating, take, frame))
         .filter_map(move |(index, _)| {
             let world = projection.worlds.get(index)?;
-            let at = project(projection.view_projection, frame, world.w_axis.truncate())?;
-            frame.contains(at).then_some((index, at))
+            let at = project(projection.view_projection, rect, world.w_axis.truncate())?;
+            rect.contains(at).then_some((index, at))
         })
 }
 
-pub(super) fn bone_at(
-    projection: &Projection,
-    skeleton: &Skeleton,
-    frame: Rect,
-    at: Point,
-) -> Option<usize> {
-    spots(projection, skeleton, frame)
+pub(super) fn bone_at(points: Points<'_>, rect: Rect, at: Point) -> Option<usize> {
+    spots(points, rect)
         .map(|(index, spot)| (index, (spot.x - at.x).hypot(spot.y - at.y)))
         .filter(|(_, away)| *away <= REACH)
         .min_by(|one, two| one.1.total_cmp(&two.1))
         .map(|(index, _)| index)
 }
 
-pub(super) fn bones_within(
-    projection: &Projection,
-    skeleton: &Skeleton,
-    frame: Rect,
-    area: Rect,
-) -> Vec<usize> {
-    spots(projection, skeleton, frame)
+pub(super) fn bones_within(points: Points<'_>, rect: Rect, area: Rect) -> Vec<usize> {
+    spots(points, rect)
         .filter(|(_, spot)| area.contains(*spot))
         .map(|(index, _)| index)
         .collect()
@@ -83,12 +86,12 @@ pub(super) fn paint_box(ctx: &mut PaintCtx<'_>, area: Rect, frame: Rect) {
 
 pub(super) fn paint_bones(
     ctx: &mut PaintCtx<'_>,
-    projection: &Projection,
-    skeleton: &Skeleton,
+    points: Points<'_>,
     frame: Rect,
     chosen: &[usize],
 ) {
-    let spots: Vec<(usize, Point)> = spots(projection, skeleton, frame).collect();
+    let skeleton = points.skeleton;
+    let spots: Vec<(usize, Point)> = spots(points, frame).collect();
     let count = skeleton.bones().len();
     let mut places = vec![None; count];
     for (index, at) in &spots {

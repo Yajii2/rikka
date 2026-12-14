@@ -1,9 +1,10 @@
 use rikka_app::prelude::*;
-use rikka_shader_graph::NodeKind;
+use rikka_shader_graph::{Entry, NodeKind};
 use rikka_widgets::column;
 use rikka_widgets::node_canvas::{CanvasMenu, PortSide};
 
 use crate::catalog::{CatalogLine, Dragged, catalog_lines};
+use crate::node_wording::{node_doc, node_title};
 use crate::traits::{Desk, Workshop};
 use crate::views::editor::at_pointer;
 use crate::views::wording;
@@ -38,7 +39,16 @@ pub(crate) fn lines(studio: &dyn Workshop, menu: &CanvasMenu) -> Vec<CatalogLine
         return Vec::new();
     };
     let shader = studio.shader();
-    let entries = graph.catalog(studio.library(), &shader.scope());
+    let library = studio.library();
+    let entries = graph
+        .catalog(library, &shader.scope())
+        .into_iter()
+        .map(|entry| Entry {
+            title: node_title(graph, library, &entry.kind).to_string(),
+            doc: node_doc(graph, library, &entry.kind).to_string(),
+            ..entry
+        })
+        .collect();
     catalog_lines(entries, &shader.query.text(), dragged(studio, menu))
 }
 
@@ -57,7 +67,7 @@ pub(crate) fn catalog(desk: Desk<'_>, menu: CanvasMenu) -> Element {
             })
             .collect()
     };
-    let entries: Vec<&rikka_shader_graph::Entry> = lines
+    let entries: Vec<&Entry> = lines
         .iter()
         .filter_map(|line| match line {
             CatalogLine::Entry(entry) => Some(entry),

@@ -6,17 +6,15 @@ use animator_fit::Physique;
 use rikka_model_core::Transform;
 use rikka_model_core::glam::{Quat, Vec3};
 
-use crate::PARALLEL;
 use crate::evaluate::{Evaluator, settle};
 use crate::jiggle::Jiggles;
 use crate::motion::HumanMotion;
 use crate::sample::PoseSample;
 use crate::secondary::Springs;
 use crate::tuning::CHUNK_FRAMES;
+use crate::{FRAMES_PER_WORKER, PARALLEL};
 
 pub(super) type Unfitted = (HumanPose, [bool; 2]);
-
-const FRAMES_PER_WORKER: usize = 32;
 
 #[derive(Clone, Debug)]
 pub(super) struct BakeFrame {

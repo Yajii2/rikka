@@ -13,6 +13,7 @@ use super::adopting::Adopting;
 use super::{FRAMES_PER_WORKER, Recording, Source, Target, human_motion, node_names};
 use crate::PARALLEL;
 use crate::morphs::{MorphKey, Morphs};
+use crate::sampled::offset;
 use crate::take::Take;
 use crate::tuning::FRAMES_PER_SECOND;
 
@@ -242,13 +243,15 @@ impl<'a> Plan<'a> {
             .iter()
             .filter(|detail| self.keyed(detail.source, frame))
         {
-            let rest = model.node(detail.source).transform;
-            let local = pose.local(detail.source);
+            let moved = offset(
+                model.node(detail.source).transform,
+                pose.local(detail.source),
+            );
             sampled.bones.push(VmdBoneFrame {
                 bone: detail.name.to_owned(),
                 frame,
-                translation: local.translation - rest.translation,
-                rotation: (rest.rotation.inverse() * local.rotation).normalize(),
+                translation: moved.translation,
+                rotation: moved.rotation,
                 interpolation: VmdInterpolation::default(),
                 physics_off: false,
             });

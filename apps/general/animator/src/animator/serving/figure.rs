@@ -4,7 +4,7 @@ use std::sync::Arc;
 use animator_assistant::{dof_name, is_posable, side_name};
 use animator_body::{Body, Expression, Faces, HumanBone, Limb, MorphWeights, Side, muscles};
 use animator_cast::FigureId;
-use animator_motion::{GazeMode, Morphs, Part, PoseSample};
+use animator_motion::{GazeMode, Mode, Morphs, Part, PoseSample};
 use animator_solve::{EyeDirection, Handle};
 use rikka_model::glam::{EulerRot, Quat, Vec3};
 use rikka_tool::Reply;
@@ -28,13 +28,19 @@ const HANDLES: [(&str, Handle); 4] = [
 impl Animator {
     pub(super) fn human(&self, name: &str) -> Result<(FigureId, Arc<Body>), ServeError> {
         let id = self.figure_called(name)?;
-        self.cast
+        let body = self
+            .cast
             .figure(id)
             .and_then(|figure| figure.body.clone())
-            .map(|body| (id, body))
             .ok_or_else(|| ServeError::NotHumanoid {
                 name: name.to_owned(),
-            })
+            })?;
+        match self.mode() {
+            Mode::Easy => Ok((id, body)),
+            Mode::Detail => Err(ServeError::KeyedByBones {
+                name: name.to_owned(),
+            }),
+        }
     }
 
     pub(super) fn sampled_at(&self, id: FigureId, body: &Body, frame: u32) -> PoseSample {

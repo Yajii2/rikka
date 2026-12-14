@@ -103,13 +103,11 @@ impl SubjectMotion {
         }
     }
 
-    pub(crate) fn accepts(&self, kind: KeyKind, human: bool) -> bool {
+    pub(crate) fn accepts(&self, kind: KeyKind, muscled: bool) -> bool {
         match (self, kind) {
-            (
-                Self::Take(_),
-                KeyKind::Bone | KeyKind::Morph | KeyKind::OutsideParent | KeyKind::Outfit,
-            ) => true,
-            (Self::Take(_), KeyKind::Part) => human,
+            (Self::Take(_), KeyKind::Morph | KeyKind::OutsideParent | KeyKind::Outfit) => true,
+            (Self::Take(_), KeyKind::Bone) => !muscled,
+            (Self::Take(_), KeyKind::Part) => muscled,
             (Self::Camera(_), KeyKind::Camera | KeyKind::Follow | KeyKind::Cut) => true,
             (Self::Look(_), KeyKind::Look) => true,
             (Self::Emitter(_), KeyKind::Fluid) => true,

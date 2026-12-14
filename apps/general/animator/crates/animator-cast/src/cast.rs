@@ -6,7 +6,7 @@ use animator_cloth::FigurePhysics;
 use animator_fit::Physique;
 use animator_fluid::{Emitter, EmitterId};
 use animator_look::Look;
-use animator_motion::{CameraMotion, GazeMode, Part, PartValues, Take};
+use animator_motion::{CameraMotion, GazeMode, Mode, Part, PartValues, Take, Target};
 use animator_prop::{Family, Holder, PropKind};
 use animator_sheet::{Listing, Sheet};
 use animator_sound::{Arrangement, SoundTrack, TrackId};
@@ -14,14 +14,13 @@ use animator_wardrobe::Wardrobe;
 use animator_wind::WindMotion;
 use rikka_model::humanoid::{Anatomy, face_forward};
 use rikka_model::mmd::Pmx;
-use rikka_model::{Import, Model, ModelFile, registry};
+use rikka_model::{Import, Model, ModelFile, NodeId, registry};
 use rikka_model_gpu::{HeadRest, Prepared, UploadOptions};
 use rikka_physics_bones::BoneRig;
 use rikka_physics_tailor::ClothSettings;
 use rikka_renderer::Uploads;
 
 use crate::cloth::Cloth;
-use crate::mode::Mode;
 use crate::playback::{Eye, Performer, TakePlayback};
 use crate::prop::{Prop, PropId, PropTrack};
 use crate::skeleton::Skeleton;
@@ -127,7 +126,8 @@ impl Figure {
                 Err(error) if pmx || !anatomy.humanoid().is_empty() => (None, Some(error)),
                 Err(_) => (None, None),
             };
-            let skeleton = Arc::new(Skeleton::new(&model, &anatomy, body.as_deref()));
+            let rig = Arc::new(joined(rig));
+            let skeleton = Arc::new(Skeleton::new(&model, &anatomy, &rig));
             let head = HeadRest::new(&model, &anatomy);
             let figure = Self {
                 id: FigureId::fresh(),
@@ -144,7 +144,7 @@ impl Figure {
                 playback: None,
                 sheet: Arc::default(),
                 cloth: joined(cloth),
-                rig: Arc::new(joined(rig)),
+                rig,
                 physics: FigurePhysics::default(),
             };
             LoadedFigure {
@@ -164,33 +164,23 @@ impl Figure {
     }
 
     pub fn resheet(&mut self, mode: Mode) {
-        let undriven = |name: &str| !self.skeleton.is_driven(name);
-        let sheet = Sheet::of_take(self.listing(mode, &undriven), &self.faces, &self.take);
+        let sheet = Sheet::of_take(self.listing(mode), &self.faces, &self.take);
         self.sheet = Arc::new(sheet);
     }
 
     pub fn retake(&mut self, before: &Take, mode: Mode) {
-        let undriven = |name: &str| !self.skeleton.is_driven(name);
-        let sheet = self.sheet.retaken(
-            self.listing(mode, &undriven),
-            &self.faces,
-            before,
-            &self.take,
-        );
+        let sheet = self
+            .sheet
+            .retaken(self.listing(mode), &self.faces, before, &self.take);
         self.sheet = Arc::new(sheet);
     }
 
-    fn listing<'a>(&'a self, mode: Mode, undriven: &'a dyn Fn(&str) -> bool) -> Listing<'a> {
-        let display = self.skeleton.display();
+    fn listing(&self, mode: Mode) -> Listing<'_> {
         match (&self.body, mode) {
             (Some(_), Mode::Easy) => Listing::Parts,
-            (Some(_), Mode::Detail) => Listing::Bones {
-                display,
-                shown: undriven,
-            },
-            (None, _) if self.skeleton.bones().is_empty() => Listing::Morphs,
-            (None, _) => Listing::Bones {
-                display,
+            _ if self.skeleton.bones().is_empty() => Listing::Morphs,
+            _ => Listing::Bones {
+                display: self.skeleton.display(),
                 shown: &everything,
             },
         }
@@ -198,6 +188,26 @@ impl Figure {
 
     pub fn is_human(&self) -> bool {
         self.body.is_some()
+    }
+
+    pub fn target(&self) -> Target<'_> {
+        Target {
+            model: &self.model,
+            body: self.body.as_deref(),
+            faces: &self.faces,
+        }
+    }
+
+    pub fn is_keyed_for(&self, mode: Mode) -> bool {
+        self.take.is_keyed_for(mode, self.target())
+    }
+
+    pub fn keys_as_muscle(&self, node: NodeId, mode: Mode) -> bool {
+        mode == Mode::Easy
+            && self
+                .body
+                .as_ref()
+                .is_some_and(|body| body.mapping().is_driven(node))
     }
 
     pub fn watches_camera(&self) -> bool {

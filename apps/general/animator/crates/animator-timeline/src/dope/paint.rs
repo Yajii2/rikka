@@ -17,7 +17,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::arrivals::{Pops, lane_of};
 use super::hit::row_keys;
 use super::{Names, hold, pour};
-use crate::layout::{self, Geometry, NAMES_WIDTH, Row};
+use crate::layout::{self, Geometry, Row};
 use crate::state::Board;
 use crate::wording;
 
@@ -411,7 +411,7 @@ fn rows(
                     );
                 }
                 let text_left = band.x() + indent + GLYPH + 4.0;
-                let room = bounds.x() + NAMES_WIDTH - text_left - INSET;
+                let room = geometry.names_column().max_x() - text_left - INSET;
                 let line = fitted_line(&metrics.clone().content(name), room);
                 let mut run = TextRun::new(line.text.as_str(), TEXT).no_wrap();
                 if matches!(row, Row::Group(_)) {

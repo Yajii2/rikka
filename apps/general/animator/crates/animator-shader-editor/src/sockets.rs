@@ -8,6 +8,7 @@ use rikka_shader_graph::{
 };
 
 use crate::canvas_data::ports_of;
+use crate::node_wording::node_title;
 use crate::traits::AssetFilter;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -158,7 +159,7 @@ pub(crate) fn socket_rows_checked(
                 .filter_map(|from| {
                     Some(LinkSource {
                         node: from.node,
-                        title: body.node(from.node)?.kind.title(library),
+                        title: node_title(graph, library, &body.node(from.node)?.kind).to_string(),
                         port: from.port.clone(),
                     })
                 })

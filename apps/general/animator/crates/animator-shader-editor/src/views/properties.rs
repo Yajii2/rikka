@@ -1,3 +1,4 @@
+use animator_effects::recipe_for;
 use animator_look::{GraphRef, SocketKey, Target};
 use animator_ui::{glyph, heading, labelled};
 use rikka_app::prelude::*;
@@ -5,9 +6,10 @@ use rikka_shader_graph::{Graph, NodeId, PortRef, Scope, SocketRef, SocketValue};
 use rikka_widgets::node_canvas::{FrameKey, Selection};
 
 use crate::canvas_data::{FrameId, frame_id};
+use crate::node_wording::{node_doc, node_title};
 use crate::sockets::{Fallback, Field, SocketRow, SocketState, applicable, socket_rows};
 use crate::traits::Desk;
-use crate::views::rows::{ValueRow, value_row};
+use crate::views::rows::{ValueRow, port_label, value_row, worded};
 use crate::views::{functions, instances, parameters, payload};
 
 const PADDING: f32 = 12.0;
@@ -86,8 +88,8 @@ fn node_section(
         return column_of(Vec::<Element>::new()).any();
     };
     let mut parts = vec![
-        heading(Label::from(node.kind.title(library))),
-        text(node.kind.doc(library))
+        heading(node_title(graph, library, &node.kind)),
+        text(node_doc(graph, library, &node.kind))
             .caption()
             .muted()
             .fill_width()
@@ -103,9 +105,10 @@ fn node_section(
         parts.push(rule().any());
         parts.push(heading(tr!("animator.shader.inputs")));
     }
+    let recipe = recipe_for(graph, &node.kind).is_some();
     for row in rows {
-        let label = Label::from(row.port.clone());
-        parts.push(socket(desk, at, scope, id, row, label));
+        let label = port_label(&row, recipe);
+        parts.push(socket(desk, at, scope, id, worded(row, recipe), label));
     }
     parts.push(rule().any());
     let removed = scope.clone();

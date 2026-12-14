@@ -67,12 +67,15 @@ impl Take {
     pub fn physics_off_at(&self, frame: u32) -> impl Iterator<Item = &str> {
         self.bones
             .keyed()
-            .filter(move |bone| {
-                self.bones
-                    .at_or_before(bone.as_str(), frame)
-                    .is_some_and(|key| key.physics_off)
-            })
+            .filter(move |bone| self.is_physics_off(bone, frame))
             .map(String::as_str)
+    }
+
+    #[must_use]
+    pub fn is_physics_off(&self, bone: &str, frame: u32) -> bool {
+        self.bones
+            .at_or_before(bone, frame)
+            .is_some_and(|key| key.physics_off)
     }
 
     #[must_use]

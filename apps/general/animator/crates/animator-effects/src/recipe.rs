@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use animator_look::shared_library;
-use rikka_shader_graph::{Builder, GraphKind, Wire};
+use rikka_shader_graph::{Builder, Graph, GraphKind, NodeKind, Wire};
 use rikka_shader_presets::layers::{Control, Layer, Wires};
 
 use crate::catalog;
@@ -206,6 +206,18 @@ pub fn recipes() -> &'static [Recipe] {
 pub fn recipe(graph: GraphKind, id: &str) -> Option<&'static Recipe> {
     let table = table();
     table.by_id.get(&(graph, id)).map(|at| &table.recipes[*at])
+}
+
+pub fn recipe_for(graph: &Graph, kind: &NodeKind) -> Option<&'static Recipe> {
+    match kind {
+        NodeKind::Call(name) => graph
+            .function(name)?
+            .origin
+            .as_deref()
+            .and_then(|origin| recipe(graph.kind(), origin)),
+        NodeKind::Extern(id) => of_node(id),
+        _ => None,
+    }
 }
 
 pub(crate) fn of_node(node: &str) -> Option<&'static Recipe> {

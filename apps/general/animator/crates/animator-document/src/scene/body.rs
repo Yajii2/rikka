@@ -4,7 +4,7 @@ use animator_cloth::FigurePhysics;
 use animator_fluid::{EmitterFile, EmitterId, FluidSettings, Gravity, Wetness};
 use animator_garment::GarmentFile;
 use animator_look::{LookFile, shared_library};
-use animator_motion::{CameraFile, TakeFile};
+use animator_motion::{CameraFile, Mode, TakeFile};
 use animator_prop::{BuiltinModel, PropSource};
 use animator_sound::ArrangementFile;
 use animator_wind::WindFile;
@@ -91,6 +91,22 @@ struct SettingsBody {
     output: OutputBody,
     physics: bool,
     liquid: LiquidBody,
+    #[serde(default, skip_serializing_if = "EditingBody::is_easy")]
+    editing: EditingBody,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum EditingBody {
+    #[default]
+    Easy,
+    Detail,
+}
+
+impl EditingBody {
+    fn is_easy(&self) -> bool {
+        *self == Self::Easy
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -260,6 +276,10 @@ impl SettingsBody {
                 height: settings.output.height,
             },
             physics: settings.physics,
+            editing: match settings.editing {
+                Mode::Easy => EditingBody::Easy,
+                Mode::Detail => EditingBody::Detail,
+            },
             liquid: LiquidBody {
                 particle_size: liquid.particle_size,
                 capacity: liquid.capacity,
@@ -302,6 +322,10 @@ impl SettingsBody {
         Ok(SceneSettings {
             output: OutputSize { width, height },
             physics: self.physics,
+            editing: match self.editing {
+                EditingBody::Easy => Mode::Easy,
+                EditingBody::Detail => Mode::Detail,
+            },
             liquid: FluidSettings {
                 particle_size: liquid.particle_size,
                 capacity: liquid.capacity,

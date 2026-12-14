@@ -1,8 +1,7 @@
 use std::collections::BTreeSet;
 
 use animator_effects::{
-    Card, Family, Form, MIX, PRESENCE, REACH, REACHES, Section, Stack, control_key, family_key,
-    option_key,
+    Card, Family, Form, MIX, PRESENCE, REACH, REACHES, Section, Stack, family_key, option_key,
 };
 use animator_look::world::LightKind;
 use animator_look::{GraphRef, SocketKey, Target};
@@ -12,10 +11,12 @@ use rikka_shader_graph::{Graph, NodeId, Report, Scope, SocketRef};
 use rikka_widgets::node_canvas::Item;
 
 use crate::canvas_data::node_key;
+use crate::node_wording::node_title;
 use crate::sockets::{Field, SocketRow, applicable, socket_rows_checked};
 use crate::traits::Desk;
 use crate::views::picker::{ADD, picker};
 use crate::views::properties::{current_value, graph_section, socket};
+use crate::views::rows::{port_label, worded};
 use crate::views::wording;
 
 const PADDING: f32 = 12.0;
@@ -208,13 +209,11 @@ impl Neighbours {
 fn title_of(desk: Desk<'_>, graph: &Graph, card: &Card) -> Label {
     match card.recipe {
         Some(recipe) => tr!(&recipe.title_key()),
-        None => Label::from(
-            graph
-                .body()
-                .node(card.node)
-                .map(|node| node.kind.title(desk.library()))
-                .unwrap_or_default(),
-        ),
+        None => graph
+            .body()
+            .node(card.node)
+            .map(|node| node_title(graph, desk.library(), &node.kind))
+            .unwrap_or_default(),
     }
 }
 
@@ -357,21 +356,6 @@ fn card_menu(desk: Desk<'_>, card: &Card, neighbours: Neighbours) -> Vec<MenuIte
     items
 }
 
-fn translated(row: SocketRow, known: bool) -> SocketRow {
-    match (&row.field, known) {
-        (Field::Options(options), true) => SocketRow {
-            field: Field::Options(
-                options
-                    .iter()
-                    .map(|option| tr!(&option_key(option)).to_string())
-                    .collect(),
-            ),
-            ..row
-        },
-        _ => row,
-    }
-}
-
 fn controls(
     desk: Desk<'_>,
     at: &GraphRef,
@@ -392,7 +376,7 @@ fn controls(
     let rows: Vec<SocketRow> = rows
         .into_iter()
         .filter(|row| row.field != Field::Link && row.port != PRESENCE)
-        .map(|row| translated(row, known))
+        .map(|row| worded(row, known))
         .collect();
     let primary: Vec<&str> = match card.recipe {
         Some(recipe) => std::iter::once(MIX)
@@ -405,10 +389,7 @@ fn controls(
             .collect(),
     };
     let primary: Vec<String> = primary.into_iter().map(str::to_owned).collect();
-    let label = |row: &SocketRow| match known {
-        true => tr!(&control_key(&row.port)),
-        false => Label::from(row.port.clone()),
-    };
+    let label = |row: &SocketRow| port_label(row, known);
     let mut parts = Vec::new();
     if let Some(row) = rows.iter().find(|row| row.port == REACH) {
         parts.push(reach(desk, at, node, row));

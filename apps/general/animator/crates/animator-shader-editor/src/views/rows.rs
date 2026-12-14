@@ -1,3 +1,4 @@
+use animator_effects::{control_key, option_key};
 use animator_look::Target;
 use animator_shader::Merge;
 use animator_ui::{glyph, labelled};
@@ -6,11 +7,33 @@ use rikka_shader_graph::{Constant, SocketValue};
 use rikka_types::srgb;
 
 use crate::canvas_data::shown_value;
-use crate::sockets::Field;
+use crate::sockets::{Field, SocketRow};
 use crate::traits::{KeyState, Reach, Workshop};
 
 const FIELD: f32 = 58.0;
 const CHANNELS: [&str; 4] = ["X", "Y", "Z", "W"];
+
+pub(crate) fn worded(row: SocketRow, recipe: bool) -> SocketRow {
+    match (&row.field, recipe) {
+        (Field::Options(options), true) => SocketRow {
+            field: Field::Options(
+                options
+                    .iter()
+                    .map(|option| tr!(&option_key(option)).to_string())
+                    .collect(),
+            ),
+            ..row
+        },
+        _ => row,
+    }
+}
+
+pub(crate) fn port_label(row: &SocketRow, recipe: bool) -> Label {
+    match recipe && row.field != Field::Link {
+        true => tr!(&control_key(&row.port)),
+        false => Label::from(row.port.clone()),
+    }
+}
 
 pub(crate) struct ValueRow {
     pub(crate) key: Target,

@@ -10,6 +10,10 @@ pub(crate) enum ServeError {
     FigureRemoved { name: String },
     #[error("\"{name}\" has no humanoid skeleton, so it cannot be posed by parts")]
     NotHumanoid { name: String },
+    #[error(
+        "\"{name}\" is keyed bone by bone while the person edits in detail mode; ask them to switch to easy editing to pose it by parts"
+    )]
+    KeyedByBones { name: String },
     #[error("frame {frame}: \"{figure}\" has no morph \"{morph}\"; its morphs are {morphs}")]
     UnknownMorph {
         frame: u32,

@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use animator_sound::{Arrangement, ClipId, TrackId};
-use animator_timeline::{ScrollAxis, Timeline};
+use animator_timeline::{Geometry, NAMES_WIDTH, ScrollAxis, Timeline};
 use animator_transport::Transport;
 use rikka_app::prelude::*;
 use rikka_timeline::{ScrollExtent, ScrollTrack, paint_thumb};
@@ -88,8 +88,12 @@ impl Lanes {
         self.board.pick(picked);
     }
 
+    fn geometry(&self, bounds: Rect) -> Geometry {
+        self.timeline.geometry(bounds, NAMES_WIDTH)
+    }
+
     fn frame(&self, bounds: Rect) -> Frame {
-        Frame::new(self.timeline.geometry(bounds), self.board.top())
+        Frame::new(self.geometry(bounds), self.board.top())
     }
 
     fn snap(&self, state: &LanesState, frame: &Frame, moving: &BTreeSet<ClipId>) -> Snap {
@@ -304,8 +308,7 @@ impl Lanes {
             || frame.axis.scrollbar_track(ScrollAxis::Time).contains(at);
         if modifiers.control || modifiers.alt {
             let x = at.x.max(frame.lanes().min_x());
-            self.timeline
-                .zoom_notches(delta.zoom(), x, frame.axis.bounds);
+            self.timeline.zoom_notches(delta.zoom(), x, &frame.axis);
         } else if modifiers.shift || on_time {
             self.timeline.scroll(offset.y + offset.x, 0.0);
         } else {
@@ -369,12 +372,15 @@ impl Widget for Lanes {
 
     fn paint(&self, state: &mut LanesState, ctx: &mut PaintCtx<'_>) {
         let bounds = ctx.bounds();
-        self.timeline.measured_time(bounds);
-        let room = self.timeline.geometry(bounds).keys().height();
+        let room = self
+            .timeline
+            .measured_time(bounds, NAMES_WIDTH)
+            .keys()
+            .height();
         self.board.measured(room, self.arrangement.tracks().len());
         self.follow_edges(state, bounds, ctx);
-        let geometry = self.timeline.geometry(bounds);
-        let frame = self.frame(bounds);
+        let geometry = self.geometry(bounds);
+        let frame = Frame::new(geometry, self.board.top());
         let preview = match &state.grab {
             Some(Grab::Grip {
                 grip, moved: true, ..

@@ -1,4 +1,5 @@
-use rikka_model::bake::{self, Sample, Subdivision, TransformParts, TransformSamples};
+use animator_motion::{moves, reduced};
+use rikka_model::bake::{TransformParts, TransformSamples};
 use rikka_model::glam::Vec3;
 use rikka_model::mmd::FRAMES_PER_SECOND;
 use rikka_model::{
@@ -7,35 +8,11 @@ use rikka_model::{
 };
 
 pub(crate) const ANIMATION: AnimationId = AnimationId(0);
-const SEED_STRIDE: usize = 4;
 const STILL_SCALE: f32 = 1e-4;
 const SILENT_WEIGHT: f32 = 1e-4;
 
 pub(crate) fn time_of(frame: u32) -> f32 {
     frame as f32 / FRAMES_PER_SECOND
-}
-
-pub(crate) fn reduced<V: Sample>(samples: &[V]) -> Vec<(u32, V)> {
-    let Some(last) = samples.len().checked_sub(1) else {
-        return Vec::new();
-    };
-    let seeds = (0..=last)
-        .step_by(SEED_STRIDE)
-        .chain([last])
-        .map(|frame| frame as f64)
-        .collect();
-    bake::adaptive(seeds, Subdivision::Grid { step: 1.0 }, |at| {
-        samples[at as usize].clone()
-    })
-    .into_iter()
-    .map(|(at, value)| (at as u32, value))
-    .collect()
-}
-
-pub(crate) fn moves(samples: &[Transform], rest: Transform) -> bool {
-    samples
-        .iter()
-        .any(|sample| sample.strays(&rest, &rest, 0.0))
 }
 
 pub(crate) fn transform_channels(

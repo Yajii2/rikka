@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use rikka_mmd::{Pmx, Puppet};
-use rikka_model_core::{Model, NodeId, Pose, Transform};
+use rikka_model_core::{Instance, Model, NodeId, Pose, Transform};
 use rustc_hash::FxHashMap;
 
 use crate::import::node_names;
@@ -59,6 +59,10 @@ impl DetailPlayback {
         &self.take
     }
 
+    pub fn nodes(&self) -> impl Iterator<Item = NodeId> + '_ {
+        self.placed.iter().flatten().map(|placed| placed.node)
+    }
+
     pub fn write(&self, seconds: f32, pose: &mut Pose) {
         let frame = seconds * FRAMES_PER_SECOND;
         for (bone, placed) in self.take.bones.keyed().zip(self.placed.iter()) {
@@ -72,6 +76,15 @@ impl DetailPlayback {
                 local.translation = placed.rest.translation + translation;
                 local.rotation = (placed.rest.rotation * rotation).normalize();
             }
+        }
+    }
+
+    pub fn pose(&self, seconds: f32, instance: &mut Instance) {
+        let model = Arc::clone(instance.model());
+        instance.pose_mut().reset(&model);
+        self.write(seconds, instance.pose_mut());
+        if let Some(puppet) = instance.rig_as_mut::<Puppet>() {
+            self.switch(seconds, puppet);
         }
     }
 

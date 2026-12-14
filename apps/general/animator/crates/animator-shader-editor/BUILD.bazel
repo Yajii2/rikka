@@ -28,7 +28,10 @@ rikka_test(
     name = "main",
     deps = [
         ":animator-shader-editor",
+        "//apps/general/animator/crates/animator-effects",
+        "//apps/general/animator/crates/animator-look",
         "//apps/general/animator/crates/animator-shader",
+        "//crates/foundation/rikka-i18n",
         "//crates/graphics/rikka-shader-graph",
     ],
 )

@@ -1,14 +1,10 @@
 use animator_body::{Expression, Faces, MorphAmounts};
-use animator_motion::{CameraMotion, standard_figure};
+use animator_motion::{CameraMotion, bone_keys, offset, reduced, standard_figure};
 use rikka_model::glam::Vec3;
-use rikka_model::mmd::{
-    CAMERA_MOTION, Pmx, Vmd, VmdBoneFrame, VmdInterpolation, VmdLightFrame, VmdMorphFrame,
-    VmdPropertyFrame,
-};
+use rikka_model::mmd::{CAMERA_MOTION, Pmx, Vmd, VmdLightFrame, VmdMorphFrame, VmdPropertyFrame};
 use rikka_model::{Model, Node, NodeId, Transform, Warning};
 
 use crate::camera;
-use crate::channels::{moves, reduced};
 use crate::company::Company;
 use crate::error::{Error, Result};
 use crate::figure::Baked;
@@ -173,7 +169,7 @@ fn puppet(puppet: &Puppet<'_>, warnings: &mut Vec<Warning>) -> Vmd {
                 "VMD cannot scale bones, so the placement's scale is left out".to_owned(),
             ));
         }
-        lay_bone(&mut motion, &bone.name, &samples);
+        motion.bones.extend(bone_keys(&bone.name, &samples));
     }
     for (index, morph) in faces.morphs().iter().enumerate() {
         lay_morph(&mut motion, morph.name(), &performance.amounts, |amounts| {
@@ -210,7 +206,9 @@ fn retargeted(
     for (at, node) in standard_body.driven_nodes().iter().enumerate() {
         let rest = standard.node(*node).transform;
         let samples: Vec<Transform> = locals.iter().map(|frame| offset(rest, frame[at])).collect();
-        lay_bone(&mut motion, &standard.node(*node).name, &samples);
+        motion
+            .bones
+            .extend(bone_keys(&standard.node(*node).name, &samples));
     }
     for expression in Expression::ALL {
         if figure.faces.has(expression) {
@@ -246,32 +244,6 @@ fn retargeted(
         ));
     }
     Ok(motion)
-}
-
-fn offset(rest: Transform, local: Transform) -> Transform {
-    Transform {
-        translation: local.translation - rest.translation,
-        rotation: rest.rotation.inverse() * local.rotation,
-        scale: local.scale,
-    }
-}
-
-fn lay_bone(motion: &mut Vmd, name: &str, samples: &[Transform]) {
-    if !moves(samples, Transform::IDENTITY) {
-        return;
-    }
-    motion.bones.extend(
-        reduced(samples)
-            .into_iter()
-            .map(|(frame, value)| VmdBoneFrame {
-                bone: name.to_owned(),
-                frame,
-                translation: value.translation,
-                rotation: value.rotation,
-                interpolation: VmdInterpolation::default(),
-                physics_off: false,
-            }),
-    );
 }
 
 fn lay_morph(

@@ -189,6 +189,10 @@ vertices = "{file} 顶点过多，无法打开（{actual}，上限 {allowed}）�
 indices = "{file} 三角形索引过多，无法打开（{actual}，上限 {allowed}）。"
 keyframes = "{file} 关键帧过多，无法打开（{actual}，上限 {allowed}）。"
 
+[animator.reform]
+detail = "正在将身体动作转换为骨骼关键帧…"
+easy = "正在将骨骼关键帧转换为身体动作…"
+
 [animator.output]
 title = "输出尺寸"
 preset = "预设"

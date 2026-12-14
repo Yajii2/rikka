@@ -4,6 +4,7 @@ use std::path::Path;
 use animator_cast::{Cast, Prop, Subject};
 use animator_document::FileKind;
 use animator_fluid::EmitterId;
+use animator_motion::Mode;
 use animator_prop::{BuiltinModel, PropKind};
 use animator_stage::StageError;
 use rikka_format::{format_bytes, group_digits};
@@ -119,6 +120,13 @@ pub(crate) fn no_material() -> Label {
 
 pub(crate) fn no_hand(figure: &str) -> Label {
     tr!("animator.refused.no_hand", figure = figure)
+}
+
+pub(crate) fn reforming(mode: Mode) -> Label {
+    match mode {
+        Mode::Easy => tr!("animator.reform.easy"),
+        Mode::Detail => tr!("animator.reform.detail"),
+    }
 }
 
 pub(crate) fn physics(on: bool) -> Label {

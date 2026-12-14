@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
 use animator_sound::{Arrangement, ClipEdge, ClipId, SoundClip, SoundSetting, SoundTrack, TrackId};
-use animator_timeline::{Geometry, NAMES_WIDTH, paint_ruler, paint_selection};
+use animator_timeline::{Geometry, paint_ruler, paint_selection};
 use animator_transport::{Scale, Transport};
 use animator_ui::{centred, disc, track_tint as tint};
 use rikka_app::prelude::*;
@@ -51,16 +51,7 @@ pub(crate) struct Scene<'a> {
 
 pub(crate) fn backdrop(ctx: &mut PaintCtx<'_>, geometry: &Geometry) {
     let palette = palette();
-    let bounds = geometry.bounds;
-    ctx.draw_quad(
-        Quad::new(Rect::new(
-            bounds.x(),
-            bounds.y(),
-            NAMES_WIDTH,
-            bounds.height(),
-        ))
-        .fill(palette.surface_variant),
-    );
+    ctx.draw_quad(Quad::new(geometry.names_column()).fill(palette.surface_variant));
     ctx.draw_quad(Quad::new(geometry.keys()).fill(palette.surface));
 }
 

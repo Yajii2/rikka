@@ -68,6 +68,7 @@ impl Animator {
             },
             physics: self.physics,
             liquid: self.pouring.settings,
+            editing: self.mode,
         }
     }
 
@@ -80,6 +81,7 @@ impl Animator {
             },
             physics: true,
             liquid: self.preferences.liquid(),
+            editing: self.mode,
         }
     }
 
@@ -156,6 +158,7 @@ impl Animator {
         self.install_reference(None);
         self.history.clear();
         self.undo_group = None;
+        self.forget_modes();
         self.go_to(0);
     }
 
@@ -165,10 +168,12 @@ impl Animator {
         }
         self.set_physics(settings.physics);
         self.pouring.settings = settings.liquid;
+        self.set_mode(settings.editing);
     }
 
     pub(super) fn install_scene(&mut self, scene: Scene, staged: Staged) {
         self.clear_scene();
+        self.mode = scene.settings.editing;
         let Scene {
             camera,
             look,
@@ -233,6 +238,7 @@ impl Animator {
         self.subject = None;
         self.refresh();
         self.stage.lock().reset_physics();
+        self.reconcile_modes();
         let refusals: Vec<String> = staged
             .refused
             .iter()

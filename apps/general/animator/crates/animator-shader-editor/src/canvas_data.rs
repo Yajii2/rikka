@@ -13,6 +13,8 @@ use rikka_widgets::node_canvas::{
     PortSide,
 };
 
+use crate::node_wording::node_title;
+
 const COMMENT_KEYS: u64 = 1 << 32;
 
 pub fn port_color(ty: Option<ValueType>) -> Color {
@@ -211,7 +213,7 @@ fn canvas_node(
     };
     let mut canvas = CanvasNode::new(
         node_key(id),
-        node.kind.title(library),
+        node_title(graph, library, &node.kind).to_string(),
         Point::new(node.position[0], node.position[1]),
     )
     .accent(category_color(node.kind.category(library)));

@@ -3,15 +3,15 @@ use std::sync::Arc;
 
 use animator_body::{Body, Faces};
 use animator_cast::{
-    Eye, Figure, FigureId, LoadedFigure, LoadedProp, Performer, Prop, PropRole, Skeleton,
-    TakePlayback, read_model,
+    Eye, Figure, FigureId, LoadedFigure, LoadedProp, Performer, Prop, PropRole, Reforming,
+    Skeleton, TakePlayback, read_model, reformed,
 };
 use animator_document::{Motion, PropRecord};
 use animator_fit::Physique;
 use animator_fluid::{Emitter, EmitterId};
 use animator_library::Format;
 use animator_look::{Look, shared_library};
-use animator_motion::{CameraMotion, Clip, Incoming, Merge, Take, Target};
+use animator_motion::{CameraMotion, Clip, Incoming, Merge, Mode, Take, Target};
 use animator_prop::{PropKind, PropSource};
 use animator_sound::SoundTrack;
 use animator_wind::WindMotion;
@@ -188,6 +188,7 @@ pub(crate) struct LoadRequest {
     pub(crate) arriving: Arriving,
     pub(crate) placement: Placement,
     pub(crate) target: LoadTarget,
+    pub(crate) mode: Mode,
     pub(crate) camera: Option<Arc<CameraMotion>>,
     pub(crate) skeletons: Vec<(String, Arc<Skeleton>)>,
     pub(crate) emitter: Option<EmitterId>,
@@ -371,6 +372,7 @@ struct Loader {
     arrivals: Vec<Arrival>,
     placement: Placement,
     target: LoadTarget,
+    mode: Mode,
     emitter: Option<EmitterId>,
     posed: Option<Incoming<Take>>,
     filmed: Option<Incoming<CameraMotion>>,
@@ -384,6 +386,7 @@ pub(crate) fn load(order: LoadRequest) -> Vec<Arrival> {
         arrivals: Vec::new(),
         placement: order.placement,
         target: order.target,
+        mode: order.mode,
         emitter: order.emitter,
         posed: None,
         filmed: None,
@@ -583,7 +586,11 @@ impl Loader {
         match (self.target.motion_target(), moves_figure, moves_camera) {
             (None, _, true) => gather(&mut self.filmed, Incoming::merging(lens)),
             (Some(target), true, _) => {
-                let arriving = Take::from_vmd(target, body);
+                let exact = match self.mode {
+                    Mode::Detail => Take::from_vmd_bones(target, &body),
+                    Mode::Easy => None,
+                };
+                let arriving = exact.unwrap_or_else(|| Take::from_vmd(target, body));
                 match arriving.is_still() {
                     true => self.reject(path, Rejection::Unmatched),
                     false => gather(&mut self.posed, Incoming::merging(arriving)),
@@ -670,6 +677,14 @@ impl Loader {
                         physique: physique.as_ref(),
                         faces: &faces,
                     };
+                    let reforming = Reforming {
+                        model: &model,
+                        performer,
+                        eye: &eye,
+                        bake: None,
+                    };
+                    let incoming =
+                        incoming.map(|take| reformed(&take, self.mode, reforming).unwrap_or(take));
                     let take = Arc::new(incoming.onto(&onto));
                     self.arrivals.push(Arrival::Motion {
                         figure: id,

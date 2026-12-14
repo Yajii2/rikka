@@ -6,6 +6,7 @@ use rikka_shader_graph::{
     BlendMode, Constant, Graph, Input, Layer, Library, NodeId, NodeKind, Noise, Op, Scope,
 };
 
+use crate::node_wording::node_title;
 use crate::traits::{Desk, Reach, Workshop};
 use crate::views::rows::number_fields;
 use crate::views::{parameters, ramp, wording};
@@ -186,7 +187,7 @@ pub(crate) fn kind_editor(
     kind: &NodeKind,
 ) -> Vec<Element> {
     let reach = desk.reach();
-    let title = |kind: NodeKind| kind.title(library);
+    let title = |kind: NodeKind| node_title(graph, library, &kind).to_string();
     let row = |label: Label, control: Element| vec![labelled(label, control, None)];
     match kind {
         NodeKind::Constant(constant) => constant_editor(reach, scope, id, constant),

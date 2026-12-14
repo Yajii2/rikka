@@ -2,12 +2,15 @@ use std::sync::Arc;
 
 use animator_body::{Body, HumanPose};
 use animator_track::Tracks;
-use rikka_mmd::{Pmx, Puppet, Vmd, VmdCurve, VmdPropertyFrame};
+use rikka_mmd::{Pmx, Puppet, Vmd, VmdCurve};
 use rikka_model_core::{Instance, NodeId};
 
 use super::adopting::Adopting;
 use super::standard::STANDARD;
-use super::{FRAMES_PER_WORKER, Recording, Source, Target, human_motion, node_names};
+use super::{
+    FRAMES_PER_WORKER, Recording, Source, Target, human_motion, kept_bones, kept_switches,
+    node_names,
+};
 use crate::PARALLEL;
 use crate::morphs::{MorphKey, Morphs};
 use crate::motion::HumanMotion;
@@ -26,6 +29,11 @@ impl Take {
             ..details(target, &vmd)
         }
     }
+
+    #[must_use]
+    pub fn from_vmd_bones(target: Target<'_>, vmd: &Vmd) -> Option<Self> {
+        plays_natively(target).then(|| keyed(target, vmd, |_| true))
+    }
 }
 
 pub(crate) fn plays_natively(target: Target<'_>) -> bool {
@@ -43,38 +51,23 @@ fn source_of(target: Target<'_>) -> Option<Source<'_>> {
 }
 
 pub(crate) fn details(target: Target<'_>, vmd: &Vmd) -> Take {
-    let morphs = morphs(target, vmd);
     if !plays_natively(target) {
         return Take {
-            morphs,
+            morphs: morphs(target, vmd),
             ..Take::default()
         };
     }
-    let nodes = node_names(target.model);
-    let driven = |name: &str| nodes.get(name).is_some_and(|node| target.drives(*node));
+    let driven = target.driven();
+    keyed(target, vmd, |name| !driven.names(name))
+}
+
+fn keyed(target: Target<'_>, vmd: &Vmd, keeps: impl Fn(&str) -> bool) -> Take {
     Take {
         human: None,
-        bones: vmd
-            .bones
-            .iter()
-            .filter(|frame| !driven(&frame.bone))
-            .cloned()
-            .collect(),
-        switches: vmd
-            .properties
-            .iter()
-            .map(|frame| VmdPropertyFrame {
-                ik: frame
-                    .ik
-                    .iter()
-                    .filter(|(name, _)| !driven(name))
-                    .cloned()
-                    .collect(),
-                ..frame.clone()
-            })
-            .collect(),
+        bones: kept_bones(&vmd.bones, &keeps),
+        switches: kept_switches(&vmd.properties, &keeps),
         outside_parents: Tracks::default(),
-        morphs,
+        morphs: morphs(target, vmd),
         holds: animator_hold::Holds::default(),
         outfit: animator_wardrobe::Outfit::default(),
     }

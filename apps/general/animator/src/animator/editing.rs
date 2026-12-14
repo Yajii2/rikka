@@ -40,6 +40,7 @@ impl Animator {
                     paths: self.controls.paths,
                     chosen: self.controls.joint,
                     tool: self.bone_tool(),
+                    simulating: self.physics,
                 })
             }),
             Some(Subject::Emitter(id)) => Aim::Emitter(id),
@@ -143,11 +144,8 @@ impl Animator {
         let Some((subject, motion)) = self.subject_motion() else {
             return false;
         };
-        let human = match subject {
-            Subject::Figure(id) => self.cast.figure(id).is_some_and(|figure| figure.is_human()),
-            _ => false,
-        };
-        clip.fits(|kind| motion.accepts(kind, human))
+        let muscled = matches!(subject, Subject::Figure(_)) && self.is_easy_mode();
+        clip.fits(|kind| motion.accepts(kind, muscled))
     }
 
     pub(crate) fn delete_keys(&mut self) {
@@ -343,7 +341,7 @@ impl Animator {
         let mut keys: Vec<Key> = bones
             .into_iter()
             .filter_map(|index| {
-                let bone = skeleton.bone(index).filter(|bone| !bone.driven)?;
+                let bone = skeleton.bone(index)?;
                 let local = pending.get(&index).copied().unwrap_or_else(|| {
                     take.bones.value_at(&bone.name, frame as f32).map_or_else(
                         Local::default,
