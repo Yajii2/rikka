@@ -10,11 +10,55 @@ use crate::users::Users;
 
 const SLOW_REFRESH: Duration = Duration::from_secs(4);
 
+#[derive(Clone, Copy, Debug)]
+struct Counter {
+    value: u64,
+    read_at: Instant,
+}
+
+impl Counter {
+    fn read(value: u64) -> Self {
+        Self {
+            value,
+            read_at: Instant::now(),
+        }
+    }
+
+    fn per_second_since(self, earlier: Self) -> f32 {
+        let seconds = self
+            .read_at
+            .saturating_duration_since(earlier.read_at)
+            .as_secs_f32();
+        if seconds <= 0.0 {
+            return 0.0;
+        }
+        self.value.saturating_sub(earlier.value) as f32 / seconds
+    }
+}
+
+#[derive(Debug)]
+struct Sighting {
+    pid: i32,
+    stat: Stat,
+    cpu_time: Counter,
+}
+
+impl Sighting {
+    fn read(pid: i32) -> Option<Self> {
+        let stat = Stat::read(pid)?;
+        Some(Self {
+            pid,
+            cpu_time: Counter::read(stat.ticks),
+            stat,
+        })
+    }
+}
+
 #[derive(Debug)]
 struct Previous {
     start_time: u64,
-    ticks: u64,
-    io: Option<u64>,
+    cpu_time: Counter,
+    io: Option<Counter>,
     memory: Option<u64>,
     identity: Identity,
     refreshed_at: Instant,
@@ -25,9 +69,7 @@ pub struct Processes {
     applications: Applications,
     users: Users,
     previous: HashMap<i32, Previous>,
-    read_at: Instant,
     clock_ticks: f32,
-    online_cpus: f32,
 }
 
 impl Default for Processes {
@@ -43,30 +85,31 @@ impl Processes {
             applications: Applications::scan(),
             users: Users::default(),
             previous: HashMap::new(),
-            read_at: Instant::now(),
             clock_ticks: rustix::param::clock_ticks_per_second() as f32,
-            online_cpus: cpus::online() as f32,
         };
         table.sample(&HashMap::new());
         table
     }
 
     pub fn sample(&mut self, gpu: &HashMap<i32, f32>) -> Vec<Group> {
-        let seconds = self.read_at.elapsed().as_secs_f32();
-        self.read_at = Instant::now();
+        let capacity = self.clock_ticks * cpus::online() as f32;
+        let sightings: Vec<Sighting> = pids().into_iter().filter_map(Sighting::read).collect();
 
         let mut previous = std::mem::take(&mut self.previous);
-        let mut members = Vec::new();
-        for pid in pids() {
-            let Some(stat) = Stat::read(pid) else {
-                continue;
-            };
+        let mut members = Vec::with_capacity(sightings.len());
+        for Sighting {
+            pid,
+            stat,
+            cpu_time,
+        } in sightings
+        {
             let known = previous
                 .remove(&pid)
                 .filter(|known| known.start_time == stat.start_time);
-            let (last_ticks, last_io) = known
-                .as_ref()
-                .map_or((stat.ticks, None), |known| (known.ticks, known.io));
+            let cpu = known.as_ref().map_or(0.0, |known| {
+                share(cpu_time.per_second_since(known.cpu_time), capacity)
+            });
+            let last_io = known.as_ref().and_then(|known| known.io);
             let fresh = known.filter(|known| known.refreshed_at.elapsed() < SLOW_REFRESH);
             let (identity, memory, refreshed_at, io_readable) = match fresh {
                 Some(known) => (
@@ -83,9 +126,12 @@ impl Processes {
                     (identity, memory, Instant::now(), true)
                 }
             };
-            let io = io_readable.then(|| stat::io(pid)).flatten();
+            let io = io_readable
+                .then(|| stat::io(pid))
+                .flatten()
+                .map(Counter::read);
             let disk = match (io, last_io) {
-                (Some(io), Some(last)) => rate(io, last, seconds),
+                (Some(io), Some(last)) => io.per_second_since(last),
                 _ => 0.0,
             };
 
@@ -105,7 +151,7 @@ impl Processes {
                     name,
                     user: self.users.name(identity.uid),
                     state: stat.state,
-                    cpu: self.share(stat.ticks, last_ticks, seconds),
+                    cpu,
                     memory,
                     disk,
                     gpu: gpu.get(&pid).copied().unwrap_or_default(),
@@ -118,7 +164,7 @@ impl Processes {
                 pid,
                 Previous {
                     start_time: stat.start_time,
-                    ticks: stat.ticks,
+                    cpu_time,
                     io,
                     memory,
                     identity,
@@ -128,14 +174,10 @@ impl Processes {
         }
         group::assemble(members)
     }
+}
 
-    fn share(&self, ticks: u64, previous: u64, seconds: f32) -> f32 {
-        if seconds <= 0.0 {
-            return 0.0;
-        }
-        let used = ticks.saturating_sub(previous) as f32 / self.clock_ticks;
-        (used / seconds / self.online_cpus).clamp(0.0, 1.0)
-    }
+fn share(ticks_per_second: f32, capacity: f32) -> f32 {
+    (ticks_per_second / capacity).clamp(0.0, 1.0)
 }
 
 fn name(pid: i32, stat: &Stat, identity: &Identity) -> String {
@@ -146,13 +188,6 @@ fn name(pid: i32, stat: &Stat, identity: &Identity) -> String {
         return identity.program.clone();
     }
     pid.to_string()
-}
-
-fn rate(current: u64, previous: u64, seconds: f32) -> f32 {
-    if seconds <= 0.0 {
-        return 0.0;
-    }
-    current.saturating_sub(previous) as f32 / seconds
 }
 
 fn pids() -> Vec<i32> {

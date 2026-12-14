@@ -87,10 +87,14 @@ impl Group {
     }
 
     fn totalled(mut self) -> Self {
-        self.totals = self
+        let sum = self
             .processes()
             .map(Totals::from_process)
             .fold(Totals::default(), Totals::add);
+        self.totals = Totals {
+            cpu: sum.cpu.min(1.0),
+            ..sum
+        };
         self
     }
 }
