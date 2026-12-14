@@ -173,7 +173,7 @@ impl Anchor {
             };
         }
         if edge == AnchorEdge::Center {
-            return kept_inside(origin, size, viewport, whole(viewport), false);
+            return kept_inside(origin, size, viewport, whole(viewport.height), false);
         }
         if edge.sideways() {
             let mut x = origin.x;
@@ -185,7 +185,7 @@ impl Anchor {
                 }
             }
             let target = Point::new(x, origin.y);
-            return kept_inside(target, size, viewport, whole(viewport), false);
+            return kept_inside(target, size, viewport, whole(viewport.height), false);
         }
 
         let landing = dropped(
@@ -248,8 +248,8 @@ fn kept_inside(target: Point, size: Size, viewport: Size, room: f32, rose: bool)
     }
 }
 
-fn whole(viewport: Size) -> f32 {
-    (viewport.height - VIEWPORT_MARGIN * 2.0).max(0.0)
+fn whole(extent: f32) -> f32 {
+    (extent - VIEWPORT_MARGIN * 2.0).max(0.0)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -302,11 +302,12 @@ pub fn drop_panel(target: Rect, gap: f32, size: Size, viewport: Size) -> Dropdow
         true => target.y(),
         false => target.max_y(),
     };
+    let width = size.width.min(whole(viewport.width));
     DropdownPlacement::hung(
         Rect::new(
-            clamp_into(target.x(), size.width, viewport.width),
+            clamp_into(target.x(), width, viewport.width),
             landing.y,
-            size.width,
+            width,
             size.height.min(landing.room),
         ),
         Point::new(target.center().x, edge),

@@ -3,7 +3,8 @@ use rikka_text::IconSpec;
 use rikka_types::{Key, Point, Rect, RoundedRect, Size};
 use rikka_ui::text::{Label, TextRun};
 use rikka_ui::{
-    Action, Behavior, Event, EventCtx, IntoHandler, Layout, Length, PaintCtx, Style, Widget, motion,
+    Action, Behavior, Event, EventCtx, IntoHandler, Layout, Length, PaintCtx, Style, Tooltip,
+    Widget, measure_text, motion, theme,
 };
 
 use crate::control::ControlSize;
@@ -173,6 +174,29 @@ impl Trigger<'_> {
             .with(props)
     }
 
+    fn chevron_center(&self, bounds: Rect) -> Point {
+        let side = self.size.icon_size();
+        Point::new(
+            bounds.max_x() - self.padding() - side / 2.0,
+            bounds.center().y,
+        )
+    }
+
+    fn label_span(&self, bounds: Rect) -> (f32, f32) {
+        let x = bounds.x() + self.padding();
+        let end = self.chevron_center(bounds).x - self.size.icon_size() / 2.0 - self.size.gap();
+        (x, end - x)
+    }
+
+    pub(crate) fn tooltip_at(&self, bounds: Rect, point: Point) -> Option<(Tooltip, Rect)> {
+        let chosen = self
+            .chosen
+            .filter(|_| !self.open && bounds.contains(point))?;
+        let (_, room) = self.label_span(bounds);
+        let run = TextRun::new(chosen.clone(), self.size.font_size(&theme())).no_wrap();
+        (measure_text(&run, None).width > room).then(|| (Tooltip::new(chosen.clone()), bounds))
+    }
+
     pub(crate) fn paint(&self, ctx: &mut PaintCtx<'_>, state: &mut DropdownState, bounds: Rect) {
         let palette = ctx.theme().palette();
         let lit = self.open || ctx.focused();
@@ -193,10 +217,7 @@ impl Trigger<'_> {
         );
 
         let side = self.size.icon_size();
-        let center = Point::new(
-            bounds.max_x() - self.padding() - side / 2.0,
-            bounds.center().y,
-        );
+        let center = self.chevron_center(bounds);
         let hint = ctx.theme().dim(palette.text_muted, self.disabled);
         let turn = ctx.animate_curve(TURN, if self.open { 1.0 } else { 0.0 }, motion::MORPH);
         let travel = side * CHEVRON_TRAVEL;
@@ -223,8 +244,7 @@ impl Trigger<'_> {
             },
         };
         let color = ctx.theme().dim(color, self.disabled);
-        let x = bounds.x() + self.padding();
-        let width = center.x - side / 2.0 - self.size.gap() - x;
+        let (x, width) = self.label_span(bounds);
         let run = TextRun::new(label.clone(), font_size).no_wrap();
         rows::draw_cell(ctx, bounds, x, width, run, color);
     }
@@ -265,6 +285,15 @@ impl Widget for Dropdown {
             return;
         }
         self.trigger.walk(event, &self.on_select, ctx);
+    }
+
+    fn tooltip_at(
+        &self,
+        _state: &DropdownState,
+        bounds: Rect,
+        point: Point,
+    ) -> Option<(Tooltip, Rect)> {
+        self.face().tooltip_at(bounds, point)
     }
 
     fn behavior(&self, _state: &Self::State) -> Behavior {

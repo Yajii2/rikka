@@ -29,6 +29,7 @@ impl Walk<'_> {
         windows.clear();
         let mut ctx = PaintCtx {
             bounds: drawn.bounds,
+            local_origin: self.table.placed(node).origin,
             room: drawn.room,
             content_size: drawn.content,
             viewport: drawn.viewport,

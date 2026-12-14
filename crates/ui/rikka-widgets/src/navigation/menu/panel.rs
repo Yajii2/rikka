@@ -6,7 +6,7 @@ use rikka_theme::{Corner, Theme};
 use rikka_types::{Point, Rect, RoundedRect, Size};
 use rikka_ui::motion::indicator::{self, Indicator};
 use rikka_ui::scroll::bar::{self, Scroll};
-use rikka_ui::text::TextRun;
+use rikka_ui::text::{Label, TextRun};
 use rikka_ui::{Axis, PaintCtx, Quad, measure_text, motion};
 
 use crate::control::ControlSize;
@@ -22,6 +22,8 @@ pub(crate) const SEPARATOR_HEIGHT: f32 = 11.0;
 const SEPARATOR_INSET: f32 = 8.0;
 
 pub(crate) const DEFAULT_WIDTH: f32 = 200.0;
+
+pub(crate) const MAX_WIDTH: f32 = 280.0;
 
 const HEADER_FONT: f32 = 0.85;
 
@@ -51,6 +53,12 @@ impl<'a> Panel<'a> {
 
     pub(crate) fn total_height(&self) -> f32 {
         self.header.unwrap_or_default() + self.rows_height()
+    }
+
+    pub(crate) fn height_within(&self, rows: usize) -> f32 {
+        let most =
+            self.header.unwrap_or_default() + self.row_height() * rows as f32 + PADDING * 2.0;
+        self.total_height().min(most)
     }
 
     fn rows_height(&self) -> f32 {
@@ -117,6 +125,10 @@ impl<'a> Panel<'a> {
         (rows + PADDING * 2.0).ceil()
     }
 
+    pub(crate) fn scrolling_width(&self, theme: &Theme) -> f32 {
+        self.natural_width(theme) + bar::lane(PADDING)
+    }
+
     pub(crate) fn size_beside(&self, theme: &Theme) -> Size {
         Size::new(
             self.natural_width(theme).max(DEFAULT_WIDTH),
@@ -176,6 +188,28 @@ impl<'a> Panel<'a> {
         MenuSlider::track(rect, self.size.gap())
     }
 
+    pub(crate) fn elided_at(
+        &self,
+        bounds: Rect,
+        offset: f32,
+        theme: &Theme,
+        at: Point,
+    ) -> Option<(Label, Rect)> {
+        let index = self.command_at(bounds, offset, at.y)?;
+        let item = &self.items[index];
+        let row = self
+            .row_rect(bounds, offset, index)
+            .translate(bounds.origin);
+        let shown = row.intersection(&self.rows(bounds))?;
+        if !shown.contains(at) {
+            return None;
+        }
+        let font_size = self.size.font_size(theme);
+        let span = self.label_span(item, row, self.gutters(), font_size);
+        let run = TextRun::new(item.label.clone(), font_size).no_wrap();
+        (measure_text(&run, None).width > span.width).then(|| (item.label.clone(), shown))
+    }
+
     pub(crate) fn command_at(&self, bounds: Rect, offset: f32, y: f32) -> Option<usize> {
         let rows = self.rows(bounds);
         if y < rows.y() || y >= rows.max_y() {
@@ -231,14 +265,38 @@ impl<'a> Panel<'a> {
             .sum()
     }
 
+    fn label_span(
+        &self,
+        item: &MenuItem,
+        row: Rect,
+        (check, icons): (f32, f32),
+        font_size: f32,
+    ) -> LabelSpan {
+        let inset = self.size.gap();
+        let x = row.x() + inset + check + icons;
+        let room = (row.max_x() - inset - x).max(0.0);
+        let width = if item.slider.is_some() {
+            (MenuSlider::track(row, inset).x() - inset - x).max(0.0)
+        } else if item.opens() {
+            (room - font_size - inset).max(0.0)
+        } else if let Some(shortcut) = &item.shortcut {
+            let run = TextRun::new(shortcut.clone(), font_size).no_wrap();
+            rows::before_trailing(row, inset, room, &run)
+        } else {
+            room
+        };
+        LabelSpan { x, room, width }
+    }
+
     fn paint_row(
         &self,
         ctx: &mut PaintCtx<'_>,
         item: &MenuItem,
         row: Rect,
         emphasis: f32,
-        (check, icons): (f32, f32),
+        gutters: (f32, f32),
     ) {
+        let (check, _) = gutters;
         let palette = ctx.theme().palette();
         let font_size = self.size.font_size(ctx.theme());
         let inset = self.size.gap();
@@ -259,9 +317,8 @@ impl<'a> Panel<'a> {
                 let run = TextRun::new(item.label.clone(), font_size * HEADER_FONT)
                     .medium()
                     .no_wrap();
-                let x = row.x() + inset + check + icons;
-                let width = (row.max_x() - inset - x).max(0.0);
-                rows::draw_cell(ctx, row, x, width, run, palette.text_muted);
+                let span = self.label_span(item, row, gutters, font_size);
+                rows::draw_cell(ctx, row, span.x, span.width, run, palette.text_muted);
                 return;
             }
             Kind::Item => {}
@@ -279,32 +336,26 @@ impl<'a> Panel<'a> {
             )
         };
 
-        let mut label_x = row.x() + inset;
+        let span = self.label_span(item, row, gutters, font_size);
+        let mark_x = row.x() + inset;
         if item.selected {
             ctx.draw_icon(
-                rows::glyph_rect(label_x, row.center().y, glyph),
+                rows::glyph_rect(mark_x, row.center().y, glyph),
                 IconSpec::new(MaterialSymbol::CHECK.codepoint(), glyph),
                 label_color,
             );
         }
-        label_x += check;
         if let Some(icon) = &item.icon {
             ctx.draw_icon_source(
-                rows::glyph_rect(label_x, row.center().y, glyph),
+                rows::glyph_rect(mark_x + check, row.center().y, glyph),
                 icon,
                 glyph,
                 label_color,
             );
         }
-        label_x += icons;
-
-        let mut width = (row.max_x() - inset - label_x).max(0.0);
         if let Some(slider) = &item.slider {
-            let track = MenuSlider::track(row, inset);
-            slider.paint(ctx, track, item.enabled);
-            width = (track.x() - inset - label_x).max(0.0);
+            slider.paint(ctx, MenuSlider::track(row, inset), item.enabled);
         } else if item.opens() {
-            width = (width - font_size - inset).max(0.0);
             ctx.draw_icon(
                 Rect::from_center(
                     Point::new(row.max_x() - inset - font_size / 2.0, row.center().y),
@@ -315,11 +366,11 @@ impl<'a> Panel<'a> {
             );
         } else if let Some(shortcut) = &item.shortcut {
             let run = TextRun::new(shortcut.clone(), font_size).no_wrap();
-            width = rows::draw_trailing(ctx, row, inset, width, run, hint_color);
+            rows::draw_trailing(ctx, row, inset, span.room, run, hint_color);
         }
 
         let run = TextRun::new(item.label.clone(), font_size).no_wrap();
-        rows::draw_cell(ctx, row, label_x, width, run, label_color);
+        rows::draw_cell(ctx, row, span.x, span.width, run, label_color);
     }
 
     pub(crate) fn step(&self, from: Option<usize>, forward: bool) -> Option<usize> {
@@ -447,6 +498,13 @@ impl<'a> Panel<'a> {
             self.paint_row(ctx, item, row, emphasis, gutters);
         }
     }
+}
+
+#[derive(Clone, Copy)]
+struct LabelSpan {
+    x: f32,
+    room: f32,
+    width: f32,
 }
 
 pub(crate) fn aiming(toward: Rect, from: Point, to: Point) -> bool {

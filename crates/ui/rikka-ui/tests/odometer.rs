@@ -3,12 +3,16 @@ use std::time::{Duration, Instant};
 use rikka_renderer::Scene;
 use rikka_test_property::{Property, Source};
 use rikka_theme::Theme;
-use rikka_types::Size;
-use rikka_ui::{Counting, Rendering, State, TextStyled, TypedUi, View, text};
+use rikka_types::{Point, Rect, Size};
+use rikka_ui::{
+    Counting, Element, Layout, Length, Rendering, State, TextStyled, TypedUi, View, Widget, text,
+};
 
 const VIEWPORT: Size = Size::new(600.0, 60.0);
 const FRAME: Duration = Duration::from_millis(16);
 const SETTLE: Duration = Duration::from_secs(2);
+const CARRIED: f32 = 240.0;
+const ROLLED: Duration = Duration::from_millis(400);
 
 #[derive(State)]
 struct Reading {
@@ -96,6 +100,69 @@ fn step(source: &mut Source, by_value: bool) -> Step {
 fn steps(source: &mut Source) -> Vec<Step> {
     let by_value = source.bool();
     source.vec(1..=8, |source| step(source, by_value))
+}
+
+#[derive(State)]
+struct Carried {
+    value: String,
+    by: f32,
+}
+
+struct Carrier {
+    by: f32,
+}
+
+impl Widget for Carrier {
+    type State = ();
+
+    fn layout(&self) -> Layout {
+        Layout::column().size(Length::FILL, Length::FILL)
+    }
+
+    fn children_offset(&self, _state: &(), _bounds: Rect, _content: Size) -> Point {
+        Point::new(self.by, 0.0)
+    }
+
+    fn same(&self, other: &Self) -> bool {
+        self.by == other.by
+    }
+}
+
+fn carried_view(carried: &Carried) -> impl View {
+    let clock = text(carried.value.clone())
+        .label()
+        .no_wrap()
+        .odometer(Counting::Up);
+    Element::with_children(Carrier { by: carried.by }, vec![clock.build()])
+}
+
+#[test]
+fn odometer_rides_along_when_an_ancestor_moves() {
+    let mut now = Instant::now();
+    let carried = Carried {
+        value: String::from("10:00:00"),
+        by: 0.0,
+    };
+    let mut ui = TypedUi::new(carried, carried_view, Theme::dark());
+    ui.set_measured(true);
+    ui.set_viewport(VIEWPORT, 1.0);
+    let mut scene = Scene::new();
+    ui.render(Rendering::new(&mut scene).with_time(now));
+    ui.update(|carried| carried.by = CARRIED);
+    now += FRAME;
+    ui.render(Rendering::new(&mut scene).with_time(now));
+    ui.update(|carried| carried.value = String::from("10:00:01"));
+    now += FRAME;
+    ui.render(Rendering::new(&mut scene).with_time(now));
+    assert!(ui.needs_render(), "the changed digit did not roll");
+    now += ROLLED;
+    ui.render(Rendering::new(&mut scene).with_time(now));
+    now += FRAME;
+    ui.render(Rendering::new(&mut scene).with_time(now));
+    assert!(
+        !ui.needs_render(),
+        "unchanged digits glided by the distance their ancestor carried them"
+    );
 }
 
 #[test]

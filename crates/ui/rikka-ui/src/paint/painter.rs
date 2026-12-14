@@ -426,6 +426,7 @@ impl Ring {
 
 pub struct PaintCtx<'a> {
     pub(crate) bounds: Rect,
+    pub(crate) local_origin: Point,
     pub(crate) room: Rect,
     pub(crate) content_size: Size,
     pub(crate) viewport: Size,
@@ -491,6 +492,10 @@ impl PaintCtx<'_> {
 
     pub fn room(&self) -> Rect {
         self.room
+    }
+
+    pub(crate) fn local_origin(&self) -> Point {
+        self.local_origin
     }
 
     pub fn content_size(&self) -> Size {

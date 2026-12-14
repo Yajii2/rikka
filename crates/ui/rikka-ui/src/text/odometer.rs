@@ -40,7 +40,7 @@ impl Odometer {
         counting: Counting,
     ) {
         let now = ctx.now();
-        let origin = ctx.bounds().origin;
+        let origin = ctx.local_origin();
         let elapsed = self
             .moving_since
             .map_or(Duration::ZERO, |since| now.saturating_duration_since(since));

@@ -21,7 +21,7 @@ pub(crate) use cascade::{Cascade, Keyed, Laid, Pointed, Press, leaf, slide};
 pub use command::{command_item, command_label};
 pub use context::ContextMenu;
 pub(crate) use context::DropAlign;
-pub(crate) use panel::{DEFAULT_WIDTH, Listing, Panel};
+pub(crate) use panel::{DEFAULT_WIDTH, Listing, MAX_WIDTH, Panel};
 pub(crate) use pick::Pick;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
