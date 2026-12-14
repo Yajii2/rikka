@@ -352,14 +352,14 @@ impl Widget for Screen {
 
         let palette = self.session.palette();
         let layout = self.session.layout();
-        let regrown = {
+        let rebuild = {
             let mut term = self.session.term().lock();
             self.find(state, ctx, &mut term);
             state.relink(&term, self.session.generation());
             state.snapshot.fill(&term);
             state.grid.copy(&mut term)
         };
-        if regrown {
+        if rebuild {
             ctx.handle().rebuild();
         }
 

@@ -95,6 +95,38 @@ impl Running {
             .render(Rendering::new(&mut self.scene).with_time(Instant::now()));
     }
 
+    pub(crate) fn resize(&mut self, view: Size) {
+        self.view = view;
+        self.ui.set_viewport(view, 1.0);
+        self.settle();
+    }
+
+    pub(crate) fn rows(&self) -> Vec<String> {
+        shown_rows(&self.ui.dump(), self.view)
+    }
+
+    pub(crate) fn fresh_rows(&self) -> Vec<String> {
+        let mut ui = open_ui(&self.session, self.view);
+        ui.render(Rendering::new(&mut Scene::new()).with_time(Instant::now()));
+        shown_rows(&ui.dump(), self.view)
+    }
+
+    pub(crate) fn wait_shown(&mut self, expected: &str) {
+        let deadline = Instant::now() + TIMEOUT;
+        loop {
+            self.settle();
+            let rows = self.rows();
+            if rows.iter().any(|row| row.contains(expected)) {
+                return;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "timed out waiting for {expected:?}, saw {rows:?}",
+            );
+            std::thread::sleep(POLL_INTERVAL);
+        }
+    }
+
     pub(crate) fn activate(&mut self, active: bool) {
         self.ui.update(|window| window.active = active);
         self.settle();
@@ -161,4 +193,25 @@ impl Running {
             std::thread::sleep(POLL_INTERVAL);
         }
     }
+}
+
+fn shown_rows(dump: &str, view: Size) -> Vec<String> {
+    let mut runs: Vec<(f32, f32, &str)> = dump
+        .lines()
+        .filter_map(|line| {
+            let text = line.trim_start().strip_prefix("· text [")?;
+            let (rect, rest) = text.split_once("] ")?;
+            let mut parts = rect.split(' ');
+            let x: f32 = parts.next()?.parse().ok()?;
+            let y: f32 = parts.next()?.parse().ok()?;
+            let (_, height) = parts.next()?.split_once('x')?;
+            let height: f32 = height.parse().ok()?;
+            let content = rest.split(" clip ").next()?;
+            (y >= 0.0 && y + height <= view.height).then_some((y, x, content))
+        })
+        .collect();
+    runs.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    runs.into_iter()
+        .map(|(y, x, content)| format!("{y:.0} {x:.0} {content}"))
+        .collect()
 }
