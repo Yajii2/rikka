@@ -1,6 +1,15 @@
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
-use ade_thread::{Store, Thread};
+use ade_thread::{Answer, Attachment, CallResult, Reply, Store, Thread};
+use rikka_llm::{Media, Usage, json};
+
+use crate::support::PNG;
+
+const OUTPUT: usize = 32 * 1024;
+const CALLS: usize = 12;
+const STEP_OVERHEAD: usize = 4 * 1024;
 
 fn going(text: &str) -> Thread {
     let mut thread = Thread::new();
@@ -16,6 +25,136 @@ fn read_back(folder: &Path, thread: &Thread) -> Thread {
 
 fn journal(folder: &Path, thread: &Thread) -> PathBuf {
     folder.join(thread.id()).join("turns.jsonl")
+}
+
+fn meta(folder: &Path, thread: &Thread) -> PathBuf {
+    folder.join(thread.id()).join("meta.json")
+}
+
+fn file_at(path: &Path) -> (u64, u64) {
+    let metadata = std::fs::metadata(path).expect("file should exist");
+    (metadata.ino(), metadata.len())
+}
+
+fn kept_partial(store: &Store, thread: &mut Thread, answer: &Answer) {
+    let (text, rounds) = answer.finished();
+    thread.answer_partial(text, rounds);
+    store.keep(thread);
+    store
+        .read(thread.id())
+        .expect("conversation should read back");
+}
+
+fn worked(answer: &mut Answer, step: usize) {
+    let id: Arc<str> = Arc::from(format!("call-{step}"));
+    let pictured = match step {
+        0 => vec![
+            Attachment::new("shot.png", Media::Png, PNG.to_vec()).expect("picture should attach"),
+        ],
+        _ => Vec::new(),
+    };
+    for reply in [
+        Reply::Delta(format!("Looking at part {step}. ")),
+        Reply::Started {
+            id: Arc::clone(&id),
+            tool: Arc::from("Bash"),
+            input: Arc::new(json!({ "command": format!("cat part-{step}") })),
+        },
+        Reply::Finished {
+            id,
+            result: CallResult {
+                output: Arc::from("x".repeat(OUTPUT)),
+                pictured,
+                ..CallResult::default()
+            },
+        },
+        Reply::TurnFinished(Usage::default()),
+    ] {
+        answer.apply(&reply);
+    }
+}
+
+#[test]
+fn running_turn_appends_only_what_changed() {
+    let folder = tempfile::tempdir().expect("temp dir should be created");
+    let store = Store::new(folder.path());
+    let mut thread = going("read every part");
+    store.keep(&thread);
+    store
+        .read(thread.id())
+        .expect("conversation should read back");
+    let (journal_file, _) = file_at(&journal(folder.path(), &thread));
+    let (meta_file, _) = file_at(&meta(folder.path(), &thread));
+
+    let mut answer = Answer::new("scripted");
+    for step in 0..CALLS {
+        let (_, before) = file_at(&journal(folder.path(), &thread));
+        worked(&mut answer, step);
+        kept_partial(&store, &mut thread, &answer);
+        let (file, after) = file_at(&journal(folder.path(), &thread));
+        assert_eq!(file, journal_file, "step {step} replaced the journal");
+        let grown = (after - before) as usize;
+        assert!(
+            grown < OUTPUT + STEP_OVERHEAD,
+            "step {step} wrote {grown} bytes, more than its own call"
+        );
+    }
+    for word in ["All ", "parts ", "read."] {
+        answer.apply(&Reply::Delta(word.to_owned()));
+        let (_, before) = file_at(&journal(folder.path(), &thread));
+        kept_partial(&store, &mut thread, &answer);
+        let (_, after) = file_at(&journal(folder.path(), &thread));
+        assert!((after - before) < 256, "a streamed word rewrote the turn");
+    }
+    assert_eq!(
+        file_at(&meta(folder.path(), &thread)).0,
+        meta_file,
+        "meta.json was replaced while the turn ran"
+    );
+    drop(store);
+
+    let read = read_back(folder.path(), &thread);
+    assert_eq!(read.all_turns(), thread.all_turns());
+
+    let at = journal(folder.path(), &thread);
+    let mut torn = std::fs::read(&at).expect("journal should exist");
+    torn.extend_from_slice(b"{\"grown\":{\"at\":1,\"ke");
+    std::fs::write(&at, torn).expect("file should be written");
+    let read = read_back(folder.path(), &thread);
+    assert_eq!(
+        read.all_turns(),
+        thread.all_turns(),
+        "a torn tail loses nothing"
+    );
+}
+
+#[test]
+fn reopened_thread_appends_its_next_turn() {
+    let folder = tempfile::tempdir().expect("temp dir should be created");
+    let mut thread = going("go");
+    let mut answer = Answer::new("scripted");
+    worked(&mut answer, 1);
+    let (text, rounds) = answer.finish();
+    thread.answer(text, rounds);
+    let store = Store::new(folder.path());
+    store.keep(&thread);
+    drop(store);
+
+    let store = Store::new(folder.path());
+    let mut reopened = store
+        .read(thread.id())
+        .expect("conversation should read back");
+    let (file, before) = file_at(&journal(folder.path(), &thread));
+    reopened.push_ask("and again");
+    store.keep(&reopened);
+    let read = store
+        .read(thread.id())
+        .expect("conversation should read back");
+    let (again, after) = file_at(&journal(folder.path(), &thread));
+
+    assert_eq!(again, file, "the next turn rewrote the journal");
+    assert!((after - before) < 1024, "only the new turn is written");
+    assert_eq!(read.all_turns(), reopened.all_turns());
 }
 
 #[test]

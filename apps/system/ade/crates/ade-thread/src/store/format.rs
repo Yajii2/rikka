@@ -36,22 +36,7 @@ pub(super) fn stored(turn: &Turn, blobs: &Path) -> std::io::Result<StoredTurn> {
     for attachment in body.attachments() {
         attached.push(blob(attachment, blobs)?);
     }
-    let mut pictured = Vec::new();
-    let mut displayed = Vec::new();
-    for call in body.rounds().iter().flat_map(Round::calls) {
-        for picture in call.pictured() {
-            pictured.push(Showing {
-                call: call.id().to_owned(),
-                attachment: blob(picture, blobs)?,
-            });
-        }
-        for picture in call.displayed() {
-            displayed.push(Showing {
-                call: call.id().to_owned(),
-                attachment: blob(picture, blobs)?,
-            });
-        }
-    }
+    let (pictured, displayed) = showings(body.rounds(), blobs)?;
     Ok(StoredTurn {
         speaker: turn.speaker(),
         text: body.text().to_owned(),
@@ -67,6 +52,72 @@ pub(super) fn stored(turn: &Turn, blobs: &Path) -> std::io::Result<StoredTurn> {
         shown: displayed,
         at: turn.at(),
     })
+}
+
+pub(super) fn running_line(
+    written: Option<&Body>,
+    turn: &Turn,
+    blobs: &Path,
+) -> std::io::Result<Option<Line>> {
+    let body = turn.body();
+    let Some(written) = written.filter(|written| written.shares_head(&body)) else {
+        return Ok(Some(Line::Running(stored(turn, blobs)?)));
+    };
+    let kept = written
+        .rounds()
+        .iter()
+        .zip(body.rounds())
+        .take_while(|(was, now)| was == now)
+        .count();
+    let spoken = spoken(written, &body);
+    let unchanged = kept == written.rounds().len() && kept == body.rounds().len();
+    if unchanged && matches!(spoken, Spoken::Same) {
+        return Ok(None);
+    }
+    let rounds = body.rounds()[kept..].to_vec();
+    let (pictured, shown) = showings(&rounds, blobs)?;
+    Ok(Some(Line::Grown(Growth {
+        at: turn.at(),
+        kept,
+        rounds,
+        pictured,
+        shown,
+        spoken,
+    })))
+}
+
+fn spoken(written: &Body, body: &Body) -> Spoken {
+    let (was, now) = (written.text(), body.text());
+    if written.replay() != body.replay() || !now.starts_with(was) {
+        return Spoken::Now {
+            text: now.to_owned(),
+            replay: body.replay().cloned(),
+        };
+    }
+    match &now[was.len()..] {
+        "" => Spoken::Same,
+        more => Spoken::More(more.to_owned()),
+    }
+}
+
+fn showings(rounds: &[Round], blobs: &Path) -> std::io::Result<(Vec<Showing>, Vec<Showing>)> {
+    let mut pictured = Vec::new();
+    let mut displayed = Vec::new();
+    for call in rounds.iter().flat_map(Round::calls) {
+        for picture in call.pictured() {
+            pictured.push(Showing {
+                call: call.id().to_owned(),
+                attachment: blob(picture, blobs)?,
+            });
+        }
+        for picture in call.displayed() {
+            displayed.push(Showing {
+                call: call.id().to_owned(),
+                attachment: blob(picture, blobs)?,
+            });
+        }
+    }
+    Ok((pictured, displayed))
 }
 
 fn blob(attachment: &Attachment, blobs: &Path) -> std::io::Result<StoredAttachment> {
@@ -150,7 +201,41 @@ pub(super) fn digested(data: &[u8]) -> String {
 pub(crate) enum Line {
     Turn(StoredTurn),
     Running(StoredTurn),
+    Grown(Growth),
     Shed,
+}
+
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+pub(crate) struct Growth {
+    at: u64,
+    kept: usize,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    rounds: Vec<Round>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pictured: Vec<Showing>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    shown: Vec<Showing>,
+    #[serde(default, skip_serializing_if = "Spoken::is_same")]
+    spoken: Spoken,
+}
+
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Spoken {
+    #[default]
+    Same,
+    More(String),
+    Now {
+        text: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        replay: Option<Replay>,
+    },
+}
+
+impl Spoken {
+    fn is_same(&self) -> bool {
+        matches!(self, Spoken::Same)
+    }
 }
 
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
@@ -179,6 +264,37 @@ pub(crate) struct StoredTurn {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) shown: Vec<Showing>,
     pub(crate) at: u64,
+}
+
+impl StoredTurn {
+    pub(super) fn grow(&mut self, growth: Growth) -> bool {
+        if growth.kept > self.rounds.len() {
+            return false;
+        }
+        self.rounds.truncate(growth.kept);
+        let rounds = &self.rounds;
+        let kept = |showing: &Showing| {
+            rounds
+                .iter()
+                .flat_map(Round::calls)
+                .any(|call| call.id() == showing.call)
+        };
+        self.pictured.retain(kept);
+        self.shown.retain(kept);
+        self.rounds.extend(growth.rounds);
+        self.pictured.extend(growth.pictured);
+        self.shown.extend(growth.shown);
+        match growth.spoken {
+            Spoken::Same => {}
+            Spoken::More(more) => self.text.push_str(&more),
+            Spoken::Now { text, replay } => {
+                self.text = text;
+                self.replay = replay;
+            }
+        }
+        self.at = growth.at;
+        true
+    }
 }
 
 #[derive(Debug, serde::Serialize, serde::Deserialize)]

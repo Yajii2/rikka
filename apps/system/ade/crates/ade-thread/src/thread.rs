@@ -73,6 +73,15 @@ impl Summary {
     pub fn turns(&self) -> usize {
         self.turns
     }
+
+    pub(crate) fn lists_like(&self, other: &Summary) -> bool {
+        self.id == other.id
+            && self.title == other.title
+            && self.created == other.created
+            && self.worktree == other.worktree
+            && self.selection == other.selection
+            && self.turns == other.turns
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -133,6 +133,15 @@ impl Body {
         length + self.model.len() + replay + context + instructions + attached + rounds
     }
 
+    pub(crate) fn shares_head(&self, other: &Body) -> bool {
+        self.expanded == other.expanded
+            && self.model == other.model
+            && self.context == other.context
+            && self.connected == other.connected
+            && self.instructions == other.instructions
+            && self.attachments == other.attachments
+    }
+
     fn brief(&self) -> Brief {
         Brief::new(
             !self.text.trim().is_empty(),
@@ -266,6 +275,16 @@ impl Turn {
             stamp: STAMPED.fetch_add(1, Ordering::Relaxed),
             brief: body.brief(),
             holding: Mutex::new(Holding::Here(body)),
+        }
+    }
+
+    pub(crate) fn from_body(speaker: Speaker, at: u64, body: Body) -> Turn {
+        Turn {
+            speaker,
+            at,
+            stamp: STAMPED.fetch_add(1, Ordering::Relaxed),
+            brief: body.brief(),
+            holding: Mutex::new(Holding::Here(Arc::new(body))),
         }
     }
 

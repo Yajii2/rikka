@@ -4,12 +4,14 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Weak};
 use std::thread::JoinHandle;
 
-use super::format::{BLOBS, JOURNAL, Line, META, encode_line, read_summary, stored, write_blob};
-use super::journal::{appended, line_of, read_journal, rewritten};
+use super::format::{
+    BLOBS, JOURNAL, Line, META, encode_line, read_summary, running_line, write_blob,
+};
+use super::journal::{Extent, appended, line_of, read_journal, rewritten};
 use crate::error::{Error, Result};
 use crate::journal::Journal;
 use crate::thread::{Summary, Thread};
-use crate::turn::Turn;
+use crate::turn::{Body, Speaker, Turn};
 
 pub(super) const SLACK: usize = 64 * 1024;
 
@@ -61,6 +63,7 @@ pub(super) struct WriterState {
     gone: Mutex<BTreeSet<String>>,
     watcher: Mutex<Option<Watcher>>,
     knock: Condvar,
+    written: Condvar,
 }
 
 impl std::fmt::Debug for WriterState {
@@ -83,6 +86,7 @@ pub(super) enum Entry {
 #[derive(Debug)]
 struct Queue {
     waiting: BTreeMap<String, Entry>,
+    writing: BTreeSet<String>,
     keeping: bool,
     closed: bool,
 }
@@ -91,11 +95,81 @@ struct Queue {
 pub(super) struct Progress {
     pub(super) turns: usize,
     last: Option<Weak<Turn>>,
-    running: bool,
+    sketch: Option<Sketch>,
     meta: Option<Summary>,
     pub(super) committed: usize,
+    unsettled: usize,
     pub(super) journal: usize,
     journal_file: Option<Arc<Journal>>,
+}
+
+impl Progress {
+    fn from_reading(
+        thread: &Thread,
+        meta: Summary,
+        journal: Arc<Journal>,
+        extent: &Extent,
+    ) -> Progress {
+        Progress {
+            turns: extent.settled,
+            last: thread.all_turns()[..extent.settled]
+                .last()
+                .map(Arc::downgrade),
+            sketch: None,
+            meta: Some(meta),
+            committed: extent.committed,
+            unsettled: 0,
+            journal: extent.length,
+            journal_file: Some(journal),
+        }
+    }
+
+    fn is_held(&self) -> bool {
+        self.last
+            .as_ref()
+            .is_some_and(|last| last.strong_count() > 0)
+    }
+
+    pub(super) fn sketched(&mut self, sketch: Sketch, whole: bool, bytes: usize) {
+        self.unsettled = match whole {
+            true => bytes,
+            false => self.unsettled + bytes,
+        };
+        self.sketch = Some(sketch);
+    }
+
+    pub(super) fn settle_running(&mut self) {
+        self.sketch = None;
+        self.unsettled = 0;
+    }
+
+    fn written(&self, speaker: Speaker) -> Option<&Body> {
+        self.sketch
+            .as_ref()
+            .filter(|sketch| sketch.speaker == speaker)
+            .map(|sketch| &*sketch.body)
+    }
+
+    fn stale(&self) -> usize {
+        self.journal
+            .saturating_sub(self.committed)
+            .saturating_sub(self.unsettled)
+    }
+}
+
+#[derive(Debug)]
+pub(super) struct Sketch {
+    speaker: Speaker,
+    body: Arc<Body>,
+}
+
+impl Sketch {
+    pub(super) fn of(turn: &Turn) -> Sketch {
+        Sketch {
+            speaker: turn.speaker(),
+            body: turn.body(),
+        }
+    }
 }
 
 enum Course<'a> {
@@ -113,6 +187,7 @@ impl WriterState {
             folder,
             queue: Mutex::new(Queue {
                 waiting: BTreeMap::new(),
+                writing: BTreeSet::new(),
                 keeping: true,
                 closed: false,
             }),
@@ -120,6 +195,7 @@ impl WriterState {
             gone: Mutex::new(BTreeSet::new()),
             watcher: Mutex::new(None),
             knock: Condvar::new(),
+            written: Condvar::new(),
         }
     }
 
@@ -148,12 +224,23 @@ impl WriterState {
                 if queue.waiting.is_empty() {
                     return;
                 }
-                std::mem::take(&mut queue.waiting)
+                let batch = std::mem::take(&mut queue.waiting);
+                queue.writing = batch.keys().cloned().collect();
+                batch
             };
 
             for (id, entry) in batch {
                 self.write(&id, &entry);
+                self.queue().writing.remove(&id);
+                self.written.notify_all();
             }
+        }
+    }
+
+    fn settle(&self, id: &str) {
+        let mut queue = self.queue();
+        while queue.waiting.contains_key(id) || queue.writing.contains(id) {
+            queue = self.written.wait(queue);
         }
     }
 
@@ -163,19 +250,32 @@ impl WriterState {
     }
 
     pub(super) fn read(&self, id: &str) -> Result<Thread> {
+        self.settle(id);
         let at = self.folder.join(id);
-        let snapshot = self.progress();
+        let mut all = self.progress();
         let meta = at.join(META);
         let summary = read_summary(&meta).map_err(|reason| Error::Unreadable {
             path: meta.display().to_string(),
             reason,
         })?;
-        let (turns, _) = read_journal(&at).map_err(|error| Error::Unreadable {
+        let reading = read_journal(&at).map_err(|error| Error::Unreadable {
             path: at.join(JOURNAL).display().to_string(),
             reason: error.to_string(),
         })?;
-        drop(snapshot);
-        Ok(Thread::from_turns(summary, turns))
+        let thread = Thread::from_turns(summary.clone(), reading.turns);
+        if all.get(id).is_some_and(Progress::is_held) {
+            return Ok(thread);
+        }
+        match &reading.extent {
+            Some(extent) => {
+                let progress = Progress::from_reading(&thread, summary, reading.journal, extent);
+                all.insert(id.to_owned(), progress);
+            }
+            None => {
+                all.remove(id);
+            }
+        }
+        Ok(thread)
     }
 
     fn write(&self, id: &str, entry: &Entry) {
@@ -230,15 +330,30 @@ impl WriterState {
                 for turn in turns {
                     lines.push((Some(turn), line_of(turn, &blobs, &journal)?));
                 }
-                if let Some(running) = running {
-                    lines.push((None, encode_line(&Line::Running(stored(running, &blobs)?))?));
-                } else if shed {
+                if shed {
                     lines.push((None, encode_line(&Line::Shed)?));
                 }
-                if !lines.is_empty() {
-                    appended(at, &lines, progress, &journal)?;
+                let durable = !lines.is_empty();
+                if durable || running.is_none() {
+                    progress.settle_running();
                 }
-                if progress.journal > progress.committed.saturating_mul(2).saturating_add(SLACK) {
+                let mut grew = None;
+                if let Some(turn) = running
+                    && let Some(line) =
+                        running_line(progress.written(turn.speaker()), turn, &blobs)?
+                {
+                    let whole = matches!(line, Line::Running(_));
+                    let encoded = encode_line(&line)?;
+                    grew = Some((Sketch::of(turn), whole, encoded.len()));
+                    lines.push((None, encoded));
+                }
+                if !lines.is_empty() {
+                    appended(at, &lines, progress, &journal, durable)?;
+                }
+                if let Some((sketch, whole, bytes)) = grew {
+                    progress.sketched(sketch, whole, bytes);
+                }
+                if progress.stale() > progress.committed.saturating_add(SLACK) {
                     rewritten(at, thread, progress, &journal)?;
                 }
             }
@@ -249,9 +364,13 @@ impl WriterState {
         progress.last = thread.all_turns()[..settled_turns]
             .last()
             .map(Arc::downgrade);
-        progress.running = thread.is_running();
         let summary = thread.summary();
-        if progress.meta.as_ref() != Some(&summary) {
+        let current = match (&progress.meta, thread.is_running()) {
+            (None, _) => false,
+            (Some(meta), true) => meta.lists_like(&summary),
+            (Some(meta), false) => *meta == summary,
+        };
+        if !current {
             let encoded = serde_json::to_vec_pretty(&summary).map_err(std::io::Error::other)?;
             write_blob(&at.join(META), &encoded)?;
             progress.meta = Some(summary);
@@ -297,7 +416,7 @@ fn course<'a>(progress: &Progress, thread: &'a Thread) -> Course<'a> {
     Course::More {
         turns: &turns[progress.turns..settled_turns],
         running: turns.get(settled_turns),
-        shed: progress.running && turns.len() == progress.turns,
+        shed: progress.sketch.is_some() && turns.len() == progress.turns,
     }
 }
 

@@ -14,6 +14,7 @@ use crate::turn::{Body, Speaker};
 enum Marked {
     Turn(Mark),
     Running(serde::de::IgnoredAny),
+    Grown(serde::de::IgnoredAny),
     Shed,
 }
 
@@ -85,9 +86,8 @@ impl Journal {
 
     fn read_at(&self, placement: Placement, speaker: Speaker, at: u64) -> Option<Body> {
         let bytes = self.bytes(placement)?;
-        let line = match serde_json::from_slice::<Line>(&bytes).ok()? {
-            Line::Turn(line) | Line::Running(line) => line,
-            Line::Shed => return None,
+        let Line::Turn(line) = serde_json::from_slice::<Line>(&bytes).ok()? else {
+            return None;
         };
         if line.at != at || line.speaker != speaker {
             return None;
@@ -124,7 +124,6 @@ impl Journal {
 pub(crate) fn walked(at: &Path) -> Option<Vec<Placement>> {
     let journal = File::open(at).ok()?;
     let mut placements = Vec::new();
-    let mut running = None;
     let mut offset = 0_u64;
     for line in BufReader::new(journal).split(b'\n') {
         let line = line.ok()?;
@@ -135,19 +134,9 @@ pub(crate) fn walked(at: &Path) -> Option<Vec<Placement>> {
             at,
             len: line.len() as u32,
         };
-        match serde_json::from_slice::<Line>(&line) {
-            Ok(Line::Turn(_)) => {
-                running = None;
-                placements.push(placement);
-            }
-            Ok(Line::Running(_)) => running = Some(placement),
-            Ok(Line::Shed) => running = None,
-            Err(_) => {}
+        if let Ok(Marked::Turn(_)) = serde_json::from_slice::<Marked>(&line) {
+            placements.push(placement);
         }
-    }
-    if let Some(mut running) = running {
-        running.index = placements.len();
-        placements.push(running);
     }
     Some(placements)
 }
