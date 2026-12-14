@@ -64,6 +64,50 @@ impl Labels for AdeChat {
         tr!("ade.chat.ask.send")
     }
 
+    fn secret_heading() -> Label {
+        tr!("ade.chat.secret.heading")
+    }
+
+    fn secret_about() -> Label {
+        tr!("ade.chat.secret.about")
+    }
+
+    fn secret_placeholder() -> Label {
+        tr!("ade.chat.secret.placeholder")
+    }
+
+    fn secret_decline() -> Label {
+        tr!("ade.chat.secret.decline")
+    }
+
+    fn secret_give() -> Label {
+        tr!("ade.chat.secret.give")
+    }
+
+    fn password_heading() -> Label {
+        tr!("ade.chat.password.heading")
+    }
+
+    fn password_placeholder() -> Label {
+        tr!("ade.chat.password.placeholder")
+    }
+
+    fn password_retry() -> Label {
+        tr!("ade.chat.password.retry")
+    }
+
+    fn password_remember() -> Label {
+        tr!("ade.chat.password.remember")
+    }
+
+    fn password_refuse() -> Label {
+        tr!("ade.chat.password.refuse")
+    }
+
+    fn password_run() -> Label {
+        tr!("ade.chat.password.run")
+    }
+
     fn choose_files() -> Label {
         tr!("ade.chat.attach.chooser")
     }
@@ -158,6 +202,28 @@ impl Chat for AdeChat {
 
     fn go_ahead() -> Handler {
         Handler::new(act(|project| project.ahead()))
+    }
+
+    fn reveal() -> Handler<(usize,)> {
+        Handler::new(given(|project, at: usize| project.reveal(at)))
+    }
+
+    fn typed() -> Handler {
+        Handler::new(act(|project| project.typed()))
+    }
+
+    fn give() -> Handler {
+        Handler::new(act(|project| project.give()))
+    }
+
+    fn decline() -> Handler {
+        Handler::new(act(|project| project.decline()))
+    }
+
+    fn remember_password() -> Handler<(bool,)> {
+        Handler::new(given(|project, remember: bool| {
+            project.remember_password(remember);
+        }))
     }
 
     fn stop_job() -> Handler<(u64,)> {

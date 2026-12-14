@@ -13,6 +13,8 @@ use rikka_llm_accounts::Llm;
 
 use crate::project::catalogs::Catalogs;
 
+const ASKPASS: &str = "rikka-ade-askpass";
+
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum AssemblyError {
     #[error(transparent)]
@@ -63,6 +65,7 @@ pub(crate) fn assemble(
         Toolbox::builder(root)
             .granted(Catalogs::project_folders(root))
             .machine(Computer::new())
+            .askpass(rikka_open::companion(ASKPASS))
             .web()
             .path_instructions(Arc::new(Nearby::new(root))),
     );

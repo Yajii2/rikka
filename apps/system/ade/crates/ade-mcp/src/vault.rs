@@ -2,6 +2,7 @@ use std::fs::{File, OpenOptions};
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
+use ade_tools::Secret;
 use rikka_secrets::{Entry, Secrets, schema};
 use sha2::{Digest, Sha256};
 
@@ -12,6 +13,8 @@ const LOCK_MODE: u32 = 0o600;
 const LOCKS_MODE: u32 = 0o700;
 const KEY_BYTES: usize = 16;
 const SERVER: &str = "server";
+const PLACE: &str = "place";
+const SECRET: &str = "secret";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Vault {
@@ -48,6 +51,10 @@ impl Vault {
             .map(|_| ())
     }
 
+    pub(crate) async fn unlocked(&self) -> rikka_secrets::Result<Unlocked> {
+        Ok(Unlocked(Secrets::unlocked().await?))
+    }
+
     pub(crate) fn entry(&self, url: &str) -> CredentialEntry {
         CredentialEntry {
             url: normalized(url).to_owned(),
@@ -62,6 +69,48 @@ fn normalized(url: &str) -> &str {
 
 fn entry(url: &str) -> Entry {
     Entry::new(schema::MCP).attribute(SERVER, normalized(url))
+}
+
+pub(crate) struct Unlocked(Secrets);
+
+impl Unlocked {
+    pub(crate) async fn secret(
+        &self,
+        place: &Path,
+        name: &str,
+    ) -> rikka_secrets::Result<Option<Secret>> {
+        let found = self.0.lookup(&secret_entry(place, name)).await?;
+        Ok(found.map(|stored| Secret::new(String::from_utf8_lossy(stored.expose()))))
+    }
+
+    pub(crate) async fn keep_secret(
+        &self,
+        place: &Path,
+        name: &str,
+        secret: &Secret,
+    ) -> rikka_secrets::Result<()> {
+        self.0
+            .store(
+                &secret_entry(place, name),
+                &format!("MCP secret {name} for {}", place.display()),
+                secret.expose().as_bytes(),
+            )
+            .await
+    }
+
+    pub(crate) async fn forget_secret(
+        &self,
+        place: &Path,
+        name: &str,
+    ) -> rikka_secrets::Result<()> {
+        self.0.remove(&secret_entry(place, name)).await.map(|_| ())
+    }
+}
+
+fn secret_entry(place: &Path, name: &str) -> Entry {
+    Entry::new(schema::MCP)
+        .attribute(PLACE, place.to_string_lossy().as_ref())
+        .attribute(SECRET, name)
 }
 
 fn key(url: &str) -> String {

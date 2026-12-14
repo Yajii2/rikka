@@ -78,6 +78,21 @@ next = "次へ"
 send = "回答"
 stop = "中止"
 
+[ade.chat.secret]
+heading = "秘密情報"
+about = "入力した値はこの会話のコマンドにだけ渡り、アシスタントからは見えません。ADE を終了するか会話を削除すると消えます。"
+placeholder = "値"
+decline = "渡さない"
+give = "渡す"
+
+[ade.chat.password]
+heading = "管理者"
+placeholder = "パスワード"
+retry = "パスワードが違います。もう一度入力してください。"
+remember = "5分間記憶する"
+refuse = "拒否"
+run = "管理者として実行"
+
 [ade.chat.worktree]
 pick = "ワークツリー"
 make = "新しいワークツリー…"

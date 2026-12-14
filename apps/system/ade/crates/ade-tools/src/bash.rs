@@ -8,6 +8,7 @@ use rikka_prompt::{Facts, Prompt};
 use rikka_sync::Mutex;
 use serde::Deserialize;
 
+use crate::askpass::Askpass;
 use crate::dev_shell::{DevShell, Entered};
 use crate::environment::Environment;
 use crate::error::Result;
@@ -15,6 +16,7 @@ use crate::jobs::Jobs;
 use crate::known;
 use crate::logs::{Log, Logs};
 use crate::machine::{Entry, Machine};
+use crate::secrets::Secrets;
 use crate::shell::{CommandSpec, Ended, KillOnDrop, Limits, Running};
 
 #[derive(Debug, Deserialize)]
@@ -31,6 +33,8 @@ pub(crate) struct Bash {
     pub(crate) jobs: Jobs,
     pub(crate) logs: Logs,
     pub(crate) machine: Option<Arc<dyn Machine>>,
+    pub(crate) secrets: Secrets,
+    pub(crate) askpass: Option<Askpass>,
     pub(crate) told_failure: Mutex<Option<Arc<str>>>,
 }
 
@@ -145,6 +149,8 @@ impl Bash {
                 at: self.files.root(),
                 environment,
                 entry,
+                secrets: &self.secrets,
+                askpass: self.askpass.as_ref(),
                 log: log.clone(),
             },
             limits.retain(),

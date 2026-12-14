@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Weak};
 use std::time::Duration;
 
-use ade_tools::ToolboxBuilder;
+use ade_tools::{Secret, ToolboxBuilder};
 use futures_util::Stream;
 use rikka_agent::{Function, ToolKitSet};
 use rikka_mcp::Contents;
@@ -13,17 +13,19 @@ use tokio::sync::{mpsc, watch};
 
 use crate::catalog::Catalog;
 use crate::error::{Error, Result};
+use crate::expand::is_secret_name;
 use crate::mcp::Mcp;
 use crate::place::Place;
 use crate::prompt::Prompt;
 use crate::prompted::Prompted;
+use crate::resolved::{Resolved, Resolver};
 use crate::resource;
 use crate::server::Server;
 use crate::server_status::ServerStatus;
 use crate::session::{Ground, Session};
 use crate::sign_in;
 use crate::transport::Transport;
-use crate::vault::Vault;
+use crate::vault::{Unlocked, Vault};
 use crate::watch::Watch;
 use crate::{instruction, resources_tool, tool};
 
@@ -69,6 +71,7 @@ impl HubBuilder {
                 read: vec![Catalog::new(); self.places.len()],
                 declared: Catalog::new(),
                 origins: BTreeMap::new(),
+                resolved: BTreeMap::new(),
                 troubles: Vec::new(),
                 signing: BTreeSet::new(),
             }),
@@ -115,6 +118,7 @@ struct HubState {
     read: Vec<Catalog>,
     declared: Catalog,
     origins: BTreeMap<String, usize>,
+    resolved: BTreeMap<String, Resolved>,
     troubles: Vec<String>,
     signing: BTreeSet<String>,
 }
@@ -228,8 +232,21 @@ impl Hub {
         })
     }
 
-    pub async fn probe(&self, server: Server) -> ServerStatus {
-        let ground = self.inner.ground();
+    pub async fn probe(
+        &self,
+        server: Server,
+        place: &str,
+        given: &[(String, Secret)],
+    ) -> ServerStatus {
+        let (path, vault) = match self.place(place) {
+            Some(place) => (place.path().to_path_buf(), self.inner.vault.as_ref()),
+            None => (PathBuf::new(), None),
+        };
+        let resolved = BTreeMap::from([(
+            server.name().to_owned(),
+            Resolver::new(vault).resolve(&server, &path, given).await,
+        )]);
+        let ground = self.inner.ground(&resolved);
         let catalog = Catalog::from_servers([server.with_disabled(false)]);
         let mcp = Mcp::connect(
             &catalog,
@@ -246,13 +263,10 @@ impl Hub {
     }
 
     pub async fn sign_in(&self, server: &str) -> Result<()> {
-        let declared = self.declared(server)?;
-        let expanded = declared
-            .expanded(|name| std::env::var(name).ok())
-            .map_err(|unset| Error::SignIn {
-                server: server.to_owned(),
-                reason: unset.to_string(),
-            })?;
+        let expanded = self.expanded(server).map_err(|unset| Error::SignIn {
+            server: server.to_owned(),
+            reason: unset.to_string(),
+        })?;
         let Transport::Http(http) = expanded.transport() else {
             return Err(Error::Local(server.to_owned()));
         };
@@ -286,6 +300,70 @@ impl Hub {
         }
         self.settle(BTreeSet::from([server.to_owned()])).await;
         Ok(())
+    }
+
+    pub async fn keep_secrets(&self, place: &str, secrets: Vec<(String, Secret)>) -> Result<()> {
+        let path = self.located(place)?.path().to_path_buf();
+        if let Some((name, _)) = secrets.iter().find(|(name, _)| !is_secret_name(name)) {
+            return Err(Error::SecretName(name.clone()));
+        }
+        let keyring = self.keyring().await?;
+        for (name, secret) in &secrets {
+            keyring
+                .keep_secret(&path, name, secret)
+                .await
+                .map_err(|error| Error::Unkept {
+                    name: name.clone(),
+                    reason: error.to_string(),
+                })?;
+        }
+        let again = self.referencing(place, secrets.iter().map(|(name, _)| name.as_str()));
+        self.settle(again).await;
+        Ok(())
+    }
+
+    pub async fn copy_secrets(&self, from: &str, to: &str, names: Vec<String>) -> Result<()> {
+        let source = self.located(from)?.path().to_path_buf();
+        let keyring = self.keyring().await?;
+        let mut copied = Vec::new();
+        for name in names {
+            let found = keyring
+                .secret(&source, &name)
+                .await
+                .map_err(|error| Error::Unkept {
+                    name: name.clone(),
+                    reason: error.to_string(),
+                })?;
+            if let Some(secret) = found {
+                copied.push((name, secret));
+            }
+        }
+        self.keep_secrets(to, copied).await
+    }
+
+    pub async fn forget_secrets(&self, place: &str, names: Vec<String>) -> Result<()> {
+        let path = self.located(place)?.path().to_path_buf();
+        let keyring = self.keyring().await?;
+        for name in &names {
+            keyring
+                .forget_secret(&path, name)
+                .await
+                .map_err(|error| Error::Unkept {
+                    name: name.clone(),
+                    reason: error.to_string(),
+                })?;
+        }
+        let again = self.referencing(place, names.iter().map(String::as_str));
+        self.settle(again).await;
+        Ok(())
+    }
+
+    async fn keyring(&self) -> Result<Unlocked> {
+        let vault = self.inner.vault.as_ref().ok_or(Error::Vaultless)?;
+        vault
+            .unlocked()
+            .await
+            .map_err(|error| Error::Keyring(error.to_string()))
     }
 
     #[must_use]
@@ -427,9 +505,48 @@ impl Hub {
             .ok_or_else(|| Error::Placeless(place.to_owned()))
     }
 
+    fn expanded(&self, server: &str) -> Result<Server> {
+        let declared = self.declared(server)?;
+        let resolved = self
+            .inner
+            .state()
+            .resolved
+            .get(server)
+            .cloned()
+            .unwrap_or_default();
+        declared.expanded(|name| std::env::var(name).ok(), |name| resolved.value(name))
+    }
+
+    fn referencing<'n>(
+        &self,
+        place: &str,
+        names: impl Iterator<Item = &'n str>,
+    ) -> BTreeSet<String> {
+        let names: BTreeSet<&str> = names.collect();
+        let state = self.inner.state();
+        state
+            .declared
+            .servers()
+            .iter()
+            .filter(|server| {
+                state
+                    .origins
+                    .get(server.name())
+                    .and_then(|at| self.inner.places.get(*at))
+                    .is_some_and(|origin| origin.name() == place)
+            })
+            .filter(|server| {
+                server
+                    .secret_names()
+                    .iter()
+                    .any(|name| names.contains(name.as_str()))
+            })
+            .map(|server| server.name().to_owned())
+            .collect()
+    }
+
     fn reached_over_http(&self, server: &str) -> Option<String> {
-        let declared = self.declared(server).ok()?;
-        let expanded = declared.expanded(|name| std::env::var(name).ok()).ok()?;
+        let expanded = self.expanded(server).ok()?;
         match expanded.transport() {
             Transport::Http(http) => Some(http.url().to_owned()),
             Transport::Stdio(_) => None,
@@ -454,7 +571,7 @@ impl Hub {
         .await
         .unwrap_or_default();
 
-        let (declared, retained) = {
+        let (declared, origins, retained) = {
             let mut state = self.inner.state();
             state.troubles.clear();
             for (at, read) in read.into_iter().enumerate() {
@@ -470,15 +587,17 @@ impl Hub {
                 self.inner.beat();
                 return;
             }
-            (declared, Arc::clone(&state.mcp))
+            (declared, state.origins.clone(), Arc::clone(&state.mcp))
         };
 
-        let ground = self.inner.ground();
+        let resolved = self.inner.resolve(&declared, &origins).await;
+        let ground = self.inner.ground(&resolved);
         let mcp = Mcp::connect(&declared, &ground, &self.inner.watch, &retained, &again).await;
         {
             let mut state = self.inner.state();
             state.mcp = Arc::new(mcp);
             state.declared = declared;
+            state.resolved = resolved;
         }
         self.inner.restock();
         self.inner.beat();
@@ -549,11 +668,37 @@ impl Inner {
         self.state.lock()
     }
 
-    fn ground(&self) -> Ground<'_> {
+    fn ground<'a>(&'a self, resolved: &'a BTreeMap<String, Resolved>) -> Ground<'a> {
         Ground {
             folder: self.folder.as_deref(),
             vault: self.vault.as_ref(),
+            resolved,
         }
+    }
+
+    async fn resolve(
+        &self,
+        declared: &Catalog,
+        origins: &BTreeMap<String, usize>,
+    ) -> BTreeMap<String, Resolved> {
+        let mut resolver = Resolver::new(self.vault.as_ref());
+        let mut resolved = BTreeMap::new();
+        for server in declared.servers() {
+            let Some(place) = origins
+                .get(server.name())
+                .and_then(|at| self.places.get(*at))
+            else {
+                continue;
+            };
+            if server.is_disabled() || server.secret_names().is_empty() {
+                continue;
+            }
+            resolved.insert(
+                server.name().to_owned(),
+                resolver.resolve(server, place.path(), &[]).await,
+            );
+        }
+        resolved
     }
 
     fn restock(&self) {

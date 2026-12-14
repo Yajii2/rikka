@@ -33,6 +33,28 @@ pub trait Labels: 'static {
 
     fn send_answers() -> Label;
 
+    fn secret_heading() -> Label;
+
+    fn secret_about() -> Label;
+
+    fn secret_placeholder() -> Label;
+
+    fn secret_decline() -> Label;
+
+    fn secret_give() -> Label;
+
+    fn password_heading() -> Label;
+
+    fn password_placeholder() -> Label;
+
+    fn password_retry() -> Label;
+
+    fn password_remember() -> Label;
+
+    fn password_refuse() -> Label;
+
+    fn password_run() -> Label;
+
     fn choose_files() -> Label;
 
     fn attach() -> Label;
@@ -89,6 +111,16 @@ pub trait Chat: Labels {
     fn go_back() -> Handler;
 
     fn go_ahead() -> Handler;
+
+    fn reveal() -> Handler<(usize,)>;
+
+    fn typed() -> Handler;
+
+    fn give() -> Handler;
+
+    fn decline() -> Handler;
+
+    fn remember_password() -> Handler<(bool,)>;
 
     fn stop_job() -> Handler<(u64,)>;
 

@@ -50,6 +50,39 @@ impl Labels for Plain {
     fn send_answers() -> Label {
         Label::from("")
     }
+    fn secret_heading() -> Label {
+        Label::from("")
+    }
+    fn secret_about() -> Label {
+        Label::from("")
+    }
+    fn secret_placeholder() -> Label {
+        Label::from("")
+    }
+    fn secret_decline() -> Label {
+        Label::from("")
+    }
+    fn secret_give() -> Label {
+        Label::from("")
+    }
+    fn password_heading() -> Label {
+        Label::from("")
+    }
+    fn password_placeholder() -> Label {
+        Label::from("")
+    }
+    fn password_retry() -> Label {
+        Label::from("")
+    }
+    fn password_remember() -> Label {
+        Label::from("")
+    }
+    fn password_refuse() -> Label {
+        Label::from("")
+    }
+    fn password_run() -> Label {
+        Label::from("")
+    }
     fn choose_files() -> Label {
         Label::from("")
     }

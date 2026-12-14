@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::task::{Context, Poll};
 use std::time::{Duration, Instant};
 
-use ade_tools::{Job, Kind, QuestionEvent, QuestionSet, Selection};
+use ade_tools::{Asking, Job, Kind, QuestionEvent, Response};
 use futures_util::Stream;
 use rikka_llm_accounts::{ConnectedModel, Llm};
 
@@ -33,7 +33,7 @@ pub struct Desk {
     store: Option<Store>,
     run: Run,
     kept_at: Instant,
-    questions: Vec<QuestionSet>,
+    questions: Vec<Asking>,
     jobs: Vec<Job>,
     notify: Option<Notify>,
 }
@@ -79,7 +79,7 @@ impl Desk {
                 assistant.notices().post(held);
             }
         }
-        self.questions.clear();
+        self.reask();
         self.jobs = self
             .assistant
             .as_ref()
@@ -209,7 +209,7 @@ impl Desk {
             assistant.questions().withdraw();
             assistant.notices().hold();
         }
-        self.questions.clear();
+        self.reask();
         self.run.stop();
         self.run.recall()
     }
@@ -240,7 +240,7 @@ impl Desk {
                 if let Some(assistant) = &self.assistant {
                     assistant.questions().withdraw();
                 }
-                self.questions.clear();
+                self.reask();
                 self.keep();
                 RunOutcome::Finished
             }
@@ -249,9 +249,13 @@ impl Desk {
 
     pub fn heard(&mut self, event: DeskEvent) {
         match event {
-            DeskEvent::Asked(QuestionEvent::Posted(survey)) => self.questions.push(survey),
+            DeskEvent::Asked(QuestionEvent::Posted(asking)) => {
+                if self.questions.iter().all(|known| known.id() != asking.id()) {
+                    self.questions.push(asking);
+                }
+            }
             DeskEvent::Asked(QuestionEvent::Withdrawn(id)) => {
-                self.questions.retain(|survey| survey.id() != id);
+                self.questions.retain(|asking| asking.id() != id);
             }
             DeskEvent::JobsMoved => {
                 if let Some(assistant) = &self.assistant {
@@ -262,15 +266,22 @@ impl Desk {
     }
 
     #[must_use]
-    pub fn questions(&self) -> &[QuestionSet] {
+    pub fn questions(&self) -> &[Asking] {
         &self.questions
     }
 
-    pub fn answer_question(&mut self, id: u64, selections: Vec<Selection>) {
+    pub fn respond(&mut self, id: u64, response: Response) {
         if let Some(assistant) = &self.assistant {
-            assistant.questions().answer(id, selections);
+            assistant.questions().answer(id, response);
         }
-        self.questions.retain(|survey| survey.id() != id);
+        self.questions.retain(|asking| asking.id() != id);
+    }
+
+    fn reask(&mut self) {
+        self.questions = self
+            .assistant
+            .as_ref()
+            .map_or_else(Vec::new, |assistant| assistant.questions().pending());
     }
 
     #[must_use]

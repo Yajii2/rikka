@@ -131,6 +131,36 @@ impl Project {
         }
     }
 
+    pub(in crate::project) fn reveal(&mut self, at: usize) {
+        if let Some(runner) = self.runner_mut() {
+            runner.reveal(at);
+        }
+    }
+
+    pub(in crate::project) fn typed(&mut self) {
+        if let Some(runner) = self.runner_mut() {
+            runner.typed();
+        }
+    }
+
+    pub(in crate::project) fn give(&mut self) {
+        if let Some(runner) = self.runner_mut() {
+            runner.give();
+        }
+    }
+
+    pub(in crate::project) fn decline(&mut self) {
+        if let Some(runner) = self.runner_mut() {
+            runner.decline();
+        }
+    }
+
+    pub(in crate::project) fn remember_password(&mut self, remember: bool) {
+        if let Some(runner) = self.runner_mut() {
+            runner.remember_password(remember);
+        }
+    }
+
     pub(in crate::project) fn forward_input(&mut self, input: MachineInput) {
         match self.runner_mut() {
             Some(runner) => runner.queue_input(input),

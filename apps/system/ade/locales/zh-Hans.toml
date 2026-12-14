@@ -78,6 +78,21 @@ next = "下一个"
 send = "回答"
 stop = "停止"
 
+[ade.chat.secret]
+heading = "机密信息"
+about = "输入的值只交给本对话中的命令，助手看不到它。退出 ADE 或删除对话后即被遗忘。"
+placeholder = "值"
+decline = "不提供"
+give = "提供"
+
+[ade.chat.password]
+heading = "管理员"
+placeholder = "你的密码"
+retry = "密码错误，请重试。"
+remember = "记住 5 分钟"
+refuse = "拒绝"
+run = "以管理员身份运行"
+
 [ade.chat.worktree]
 pick = "工作区"
 make = "新建工作区…"

@@ -12,12 +12,15 @@ use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::process::{Child, Command};
 use tokio::sync::Notify;
 
+use crate::askpass::Askpass;
 use crate::environment::Environment;
 use crate::error::Result;
 use crate::limits::most;
 use crate::logs::Log;
 use crate::machine::Entry;
+use crate::masks::Masking;
 use crate::output_buffer::OutputBuffer;
+use crate::secrets::Secrets;
 
 const FLUSHING: Duration = Duration::from_millis(500);
 
@@ -57,6 +60,8 @@ pub(crate) struct CommandSpec<'a> {
     pub(crate) at: &'a Path,
     pub(crate) environment: Option<&'a Environment>,
     pub(crate) entry: Option<&'a dyn Entry>,
+    pub(crate) secrets: &'a Secrets,
+    pub(crate) askpass: Option<&'a Askpass>,
     pub(crate) log: Option<Log>,
 }
 
@@ -86,8 +91,13 @@ impl Running {
             .current_dir(command.at)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .process_group(0);
+            .stderr(Stdio::piped());
+        unsafe {
+            shell.pre_exec(|| {
+                rustix::process::setsid()?;
+                Ok(())
+            });
+        }
         if let Some(environment) = command.environment {
             environment.apply(&mut shell);
         }
@@ -98,6 +108,11 @@ impl Running {
         if let Some(entry) = command.entry {
             entry.apply(shell.as_std_mut());
         }
+        command.secrets.apply(&mut shell);
+        if let Some(askpass) = command.askpass {
+            askpass.apply(&mut shell);
+        }
+        let masks = command.secrets.masks();
         let mut child = shell
             .spawn()
             .map_err(|error| format!("bash could not be started: {error}"))?;
@@ -115,8 +130,8 @@ impl Running {
         let log = command.log;
         let mut draining = tokio::spawn(async move {
             tokio::join!(
-                drain(&mut out, &reading, log.as_ref()),
-                drain(&mut err, &reading, log.as_ref())
+                drain(&mut out, &reading, log.as_ref(), masks.masking()),
+                drain(&mut err, &reading, log.as_ref(), masks.masking())
             );
         });
 
@@ -249,18 +264,25 @@ async fn drain(
     pipe: &mut (impl AsyncRead + Unpin),
     trail: &Mutex<OutputBuffer>,
     log: Option<&Log>,
+    mut masking: Masking,
 ) {
     let mut buffer = [0u8; 8192];
 
     loop {
         match pipe.read(&mut buffer).await {
-            Ok(0) | Err(_) => return,
-            Ok(read) => {
-                trail.lock().push(&buffer[..read]);
-                if let Some(log) = log {
-                    log.wrote(&buffer[..read]);
-                }
-            }
+            Ok(0) | Err(_) => break,
+            Ok(read) => emit(&masking.push(&buffer[..read]), trail, log),
         }
+    }
+    emit(&masking.finish(), trail, log);
+}
+
+fn emit(bytes: &[u8], trail: &Mutex<OutputBuffer>, log: Option<&Log>) {
+    if bytes.is_empty() {
+        return;
+    }
+    trail.lock().push(bytes);
+    if let Some(log) = log {
+        log.wrote(bytes);
     }
 }

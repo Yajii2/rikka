@@ -7,6 +7,7 @@ use rikka_widgets::{column, row};
 
 const TALLEST: f32 = 280.0;
 const BACK: &str = "chat-question-back";
+const GLYPH: f32 = 18.0;
 
 pub(crate) fn view<C: Chat>(asking: &QuestionForm) -> impl View {
     let question = asking.question();
@@ -51,6 +52,20 @@ fn heading(question: &Question, at: usize, of: usize) -> impl View {
     .align_items(Align::Center)
     .shrink(0.0)
     .fill_width()
+}
+
+pub(crate) fn revealing(visible: bool) -> Button {
+    button(
+        icon(match visible {
+            true => MaterialSymbol::VISIBILITY_OFF,
+            false => MaterialSymbol::VISIBILITY,
+        })
+        .extent(Length::px(GLYPH))
+        .color(palette().text_muted),
+    )
+    .icon_only()
+    .ghost()
+    .small()
 }
 
 pub fn question_chip(header: &str) -> impl View + use<> {

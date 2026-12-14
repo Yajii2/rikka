@@ -1,7 +1,8 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use ade_mcp::{Catalog, Hub, Place, Server, ServerStatus};
+use ade_thread::Secret;
 use rikka_dialog::{Chooser, ChooserResponse};
 
 use crate::prelude::*;
@@ -22,7 +23,26 @@ pub struct Servers {
     troubles: Vec<String>,
     drafts: Vec<Option<Draft>>,
     unfolded: BTreeSet<(String, Offered)>,
+    entering: BTreeMap<(String, String), TextDocument>,
     trouble: Option<String>,
+}
+
+#[derive(Default)]
+struct Keyring {
+    kept: Option<(String, Vec<(String, Secret)>)>,
+    copied: Option<Copied>,
+}
+
+struct Copied {
+    from: String,
+    to: String,
+    names: Vec<String>,
+}
+
+struct Saving {
+    place: String,
+    catalog: Catalog,
+    released: Vec<String>,
 }
 
 impl Servers {
@@ -37,6 +57,7 @@ impl Servers {
             troubles: Vec::new(),
             drafts: (0..places).map(|_| None).collect(),
             unfolded: BTreeSet::new(),
+            entering: BTreeMap::new(),
             trouble: None,
         };
         servers.reread();
@@ -72,6 +93,26 @@ impl Servers {
             .collect();
         self.standings = self.hub.statuses();
         self.troubles = self.hub.errors();
+        let wanted: BTreeSet<(String, String)> = self
+            .standings
+            .iter()
+            .flat_map(|standing| {
+                standing
+                    .wanted_secrets()
+                    .iter()
+                    .map(|name| (standing.server().to_owned(), name.clone()))
+            })
+            .collect();
+        self.entering.retain(|key, _| wanted.contains(key));
+        for key in wanted {
+            self.entering
+                .entry(key)
+                .or_insert_with(|| TextDocument::new(""));
+        }
+    }
+
+    pub(crate) fn entering(&self, server: &str, name: &str) -> Option<&TextDocument> {
+        self.entering.get(&(server.to_owned(), name.to_owned()))
     }
 
     pub(crate) fn places(&self) -> &[Place] {
@@ -222,6 +263,42 @@ impl Servers {
         self.alter(Draft::toggle_secret);
     }
 
+    pub(crate) fn toggle_kept(&mut self, at: usize) {
+        self.alter(|draft| draft.toggle_kept(at));
+    }
+
+    pub(crate) fn enter_secrets(&mut self, server: &str) {
+        let Some(place) = self
+            .standing(server)
+            .and_then(ServerStatus::place)
+            .map(str::to_owned)
+        else {
+            return;
+        };
+        let entered: Vec<(String, Secret)> = self
+            .entering
+            .iter()
+            .filter(|((named, _), value)| named == server && !value.text().trim().is_empty())
+            .map(|((_, name), value)| {
+                let secret = Secret::new(value.text().trim());
+                value.set_text("");
+                (name.clone(), secret)
+            })
+            .collect();
+        if entered.is_empty() {
+            return;
+        }
+        let hub = self.hub.clone();
+        spawn(
+            async move {
+                hub.keep_secrets(&place, entered)
+                    .await
+                    .map_err(|error| error.to_string())
+            },
+            |servers: &mut Servers, kept: Result<(), String>| servers.landed(kept),
+        );
+    }
+
     pub(crate) fn unfold_advanced(&mut self) {
         motion::reshape();
         self.alter(Draft::unfold_advanced);
@@ -247,16 +324,18 @@ impl Servers {
     pub(crate) fn try_out(&mut self) {
         let scope = self.scope;
         let hub = self.hub.clone();
+        let place = self.place().name().to_owned();
         let Some(draft) = self.drafts.get_mut(scope).and_then(Option::as_mut) else {
             return;
         };
         let Ok(server) = draft.server() else {
             return;
         };
+        let secrets = draft.secrets();
         draft.tried(Trial::Trying(server.clone()));
         spawn_keyed(
             (TRIAL, scope),
-            Trial::run(hub, server.clone()),
+            Trial::run(hub, server.clone(), place, secrets),
             move |servers: &mut Servers, trial: Trial| servers.tried(scope, &server, trial),
         );
     }
@@ -277,33 +356,42 @@ impl Servers {
             return;
         };
         let was = self.draft().and_then(Draft::was).map(str::to_owned);
+        let kept = self.draft().map(Draft::secrets).unwrap_or_default();
         if let Some(was) = &was {
             self.fold(was);
         }
-        if self.change(self.scope, |catalog| {
+        let Some(saving) = self.rewrite(self.scope, |catalog| {
             if let Some(was) = &was {
                 catalog.remove(was);
             }
             catalog.insert(server);
-        }) {
-            self.dismiss();
-        }
+        }) else {
+            return;
+        };
+        let keyring = Keyring {
+            kept: Some((saving.place.clone(), kept)),
+            copied: None,
+        };
+        self.save(vec![saving], keyring);
+        self.dismiss();
     }
 
     pub(crate) fn enable(&mut self, name: &str, on: bool) {
-        self.change(self.scope, |catalog| {
+        let saving = self.rewrite(self.scope, |catalog| {
             if let Some(server) = catalog.get(name).cloned() {
                 catalog.insert(server.with_disabled(!on));
             }
         });
+        self.save(saving.into_iter().collect(), Keyring::default());
     }
 
     pub(crate) fn remove(&mut self, name: &str) {
         self.fold(name);
         motion::reshape();
-        self.change(self.scope, |catalog| {
+        let saving = self.rewrite(self.scope, |catalog| {
             catalog.remove(name);
         });
+        self.save(saving.into_iter().collect(), Keyring::default());
     }
 
     pub(crate) fn carry(&mut self, name: &str, to: usize, moving: bool) {
@@ -318,9 +406,24 @@ impl Servers {
         else {
             return;
         };
-        if self.change(to, |there| there.insert(server)) && moving {
-            self.remove(name);
+        let names: Vec<String> = server.secret_names().into_iter().collect();
+        let Some(arrival) = self.rewrite(to, |there| there.insert(server)) else {
+            return;
+        };
+        let copied = (!names.is_empty()).then(|| Copied {
+            from: self.place().name().to_owned(),
+            to: arrival.place.clone(),
+            names,
+        });
+        let mut savings = vec![arrival];
+        if moving {
+            self.fold(name);
+            motion::reshape();
+            savings.extend(self.rewrite(self.scope, |catalog| {
+                catalog.remove(name);
+            }));
         }
+        self.save(savings, Keyring { kept: None, copied });
     }
 
     pub(crate) fn sign_in(&mut self, name: &str) {
@@ -384,33 +487,68 @@ impl Servers {
         }
     }
 
-    fn change(&mut self, scope: usize, edit: impl FnOnce(&mut Catalog)) -> bool {
-        let Ok(mut catalog) = self.declared_at(scope).cloned() else {
-            return false;
-        };
+    fn rewrite(&mut self, scope: usize, edit: impl FnOnce(&mut Catalog)) -> Option<Saving> {
+        let mut catalog = self.declared_at(scope).ok()?.clone();
+        let referenced_before = referenced(&catalog);
         edit(&mut catalog);
+        let released = referenced_before
+            .difference(&referenced(&catalog))
+            .cloned()
+            .collect();
         self.trouble = None;
         if let Some(slot) = self.catalogs.get_mut(scope) {
             *slot = Ok(catalog.clone());
         }
+        Some(Saving {
+            place: self.places()[scope].name().to_owned(),
+            catalog,
+            released,
+        })
+    }
 
+    fn save(&mut self, savings: Vec<Saving>, keyring: Keyring) {
+        if savings.is_empty() {
+            return;
+        }
         let hub = self.hub.clone();
-        let place = self.places()[scope].name().to_owned();
         spawn(
             async move {
-                hub.save_catalog(&place, catalog)
-                    .await
-                    .map_err(|error| error.to_string())
+                for saving in &savings {
+                    hub.save_catalog(&saving.place, saving.catalog.clone())
+                        .await?;
+                }
+                if let Some(copied) = keyring.copied {
+                    hub.copy_secrets(&copied.from, &copied.to, copied.names)
+                        .await?;
+                }
+                if let Some((place, kept)) = keyring.kept.filter(|(_, kept)| !kept.is_empty()) {
+                    hub.keep_secrets(&place, kept).await?;
+                }
+                for saving in savings {
+                    if !saving.released.is_empty() {
+                        hub.forget_secrets(&saving.place, saving.released).await?;
+                    }
+                }
+                Ok::<(), ade_mcp::Error>(())
             },
-            |servers: &mut Servers, result: Result<(), String>| servers.landed(result),
+            |servers: &mut Servers, result: Result<(), ade_mcp::Error>| {
+                servers.landed(result.map_err(|error| error.to_string()));
+            },
         );
-        true
     }
 
     fn landed(&mut self, done: Result<(), String>) {
         self.trouble = done.err();
         self.reread();
     }
+}
+
+fn referenced(catalog: &Catalog) -> BTreeSet<String> {
+    catalog
+        .servers()
+        .iter()
+        .flat_map(Server::secret_names)
+        .collect()
 }
 
 fn pick_folder(title: &str, accept: &str, parent: Option<WindowIdentifier>) -> Option<PathBuf> {

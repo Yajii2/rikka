@@ -39,3 +39,12 @@ pub fn find(program: &str) -> Option<PathBuf> {
         .into_iter()
         .find_map(|directory| platform::runnable_in(&directory, program))
 }
+
+#[must_use]
+pub fn companion(program: &str) -> PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| platform::runnable_in(exe.parent()?, program))
+        .or_else(|| find(program))
+        .unwrap_or_else(|| PathBuf::from(program))
+}

@@ -22,6 +22,6 @@ Adds, changes and removes MCP servers and signs in to remote ones. Servers are k
 
 - Take the package, image or URL from the server's own documentation, preferring the service's official server; never guess one. Local servers usually start with `npx -y <package>`, `uvx <package>` or `docker run -i --rm <image>`.
 - Before `add`, `remove` or `enable`, say in one sentence what the server is and why.
-- Put a secret in a server only when the person gave it to you for that. Name one kept in the environment as `${NAME}` or `${NAME:-fallback}` in any field; it is filled in when the server starts. Otherwise add the server without it and ask the person to type the key into the server's entry in the MCP settings, keeping it out of this conversation.
+- Never write a secret into a server. Where a key or token goes, write `${secret:NAME}` (letters, digits, `_`, `.` and `-`, such as `${secret:github.token}`): the server waits until the person enters NAME in the MCP settings, which keep it in the keyring, and its tools mask it in what they return. `${NAME}` and `${NAME:-fallback}` read the environment when the server starts.
 - Services with accounts usually sign in with OAuth and need no keys. When a reply says a server needs sign-in, tell the person, then call `sign_in`: it opens their browser and waits until they finish.
 - `list` hides variable and header values.

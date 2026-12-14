@@ -3,7 +3,7 @@ use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use ade_chat::{QuestionForm, QuestionQueue};
+use ade_chat::{AskForm, QuestionQueue};
 use ade_computer::{Computer, Event};
 use ade_thread::{
     Answer, Ask, Assistant, Desk, DeskEvent, Job, QueuedAsk, Replies, Reply, RunOutcome, Store,
@@ -190,7 +190,7 @@ impl Runner {
         self.desk.assistant()?.subagents()?.get(job)
     }
 
-    pub(crate) fn asking(&self) -> Option<&QuestionForm> {
+    pub(crate) fn asking(&self) -> Option<&AskForm> {
         self.asks.open()
     }
 
@@ -373,26 +373,56 @@ impl Runner {
     }
 
     pub(crate) fn choose(&mut self, option: usize) {
-        if let Some(asking) = self.asks.open_mut() {
+        if let Some(AskForm::Questions(asking)) = self.asks.open_mut() {
             asking.choose(option);
         }
     }
 
     pub(crate) fn wrote(&mut self) {
-        if let Some(asking) = self.asks.open_mut() {
+        if let Some(AskForm::Questions(asking)) = self.asks.open_mut() {
             asking.wrote();
         }
     }
 
     pub(crate) fn back(&mut self) {
-        if let Some(asking) = self.asks.open_mut() {
+        if let Some(AskForm::Questions(asking)) = self.asks.open_mut() {
             asking.back();
         }
     }
 
     pub(crate) fn ahead(&mut self) {
         if let Some((id, picked)) = self.asks.ahead() {
-            self.desk.answer_question(id, picked);
+            self.desk.respond(id, picked);
+        }
+    }
+
+    pub(crate) fn reveal(&mut self, at: usize) {
+        match self.asks.open_mut() {
+            Some(AskForm::Secrets(asking)) => asking.reveal(at),
+            Some(AskForm::Password(asking)) => asking.reveal(),
+            _ => {}
+        }
+    }
+
+    pub(crate) fn typed(&mut self) {
+        let _changed: &mut QuestionQueue = &mut self.asks;
+    }
+
+    pub(crate) fn remember_password(&mut self, remember: bool) {
+        if let Some(AskForm::Password(asking)) = self.asks.open_mut() {
+            asking.remember(remember);
+        }
+    }
+
+    pub(crate) fn give(&mut self) {
+        if let Some((id, given)) = self.asks.give() {
+            self.desk.respond(id, given);
+        }
+    }
+
+    pub(crate) fn decline(&mut self) {
+        if let Some((id, declined)) = self.asks.decline() {
+            self.desk.respond(id, declined);
         }
     }
 

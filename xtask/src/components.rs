@@ -137,7 +137,13 @@ pub(crate) const COMPONENTS: &[Component] = &[
     application(
         "ade",
         Offer::Offered,
-        &[named("//apps/system/ade:rikka-ade", "rikka-ade")],
+        &[
+            named("//apps/system/ade:rikka-ade", "rikka-ade"),
+            named(
+                "//apps/system/ade/crates/ade-askpass:rikka-ade-askpass",
+                "rikka-ade-askpass",
+            ),
+        ],
         &[data_file(
             "apps/system/ade/rikka-ade.desktop",
             APPLICATIONS_DIRECTORY,

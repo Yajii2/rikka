@@ -1,16 +1,17 @@
 use rikka_sync::Mutex;
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
+use ade_tools::Masks;
 use rikka_agent::{Function, Reply};
 use rikka_llm::Value;
 use rikka_mcp::protocol::{
     Capability, CompleteParams, CompleteResult, GetPromptParams, GetPromptResult, Implementation,
     NotificationFilter, ReadResourceParams, ReadResourceResult, method,
 };
-use rikka_mcp::{Client, Contents, Failure, Greeting};
+use rikka_mcp::{Body, Client, Contents, Failure, Greeting, Part};
 use rikka_net::{HeaderMap, HeaderName, HeaderValue, header};
 use serde_json::Map;
 use tokio::io::AsyncBufReadExt;
@@ -22,6 +23,7 @@ use crate::declaration::Declared;
 use crate::http::Http;
 use crate::listing::{Listed, Lister, Listing};
 use crate::prompted::Prompted;
+use crate::resolved::Resolved;
 use crate::server::Server;
 use crate::server_status::{Condition, Peer};
 use crate::stdio::Stdio;
@@ -49,6 +51,7 @@ pub(crate) struct Session {
     lister: Lister,
     client: Client,
     peer: Peer,
+    masks: Masks,
     completes: bool,
     reads: bool,
 }
@@ -56,6 +59,7 @@ pub(crate) struct Session {
 pub(crate) struct Ground<'a> {
     pub(crate) folder: Option<&'a Path>,
     pub(crate) vault: Option<&'a Vault>,
+    pub(crate) resolved: &'a BTreeMap<String, Resolved>,
 }
 
 impl Session {
@@ -64,8 +68,9 @@ impl Session {
         label: &str,
         ground: &Ground<'_>,
         watch: &Watch,
+        masks: Masks,
     ) -> Result<Session, Condition> {
-        let overheard = Overheard::new();
+        let overheard = Overheard::new(masks.clone());
 
         let (lister, client, notes) = match server.transport() {
             Transport::Stdio(stdio) => {
@@ -131,6 +136,7 @@ impl Session {
             client,
             lister,
             peer,
+            masks,
         };
         overheard.forget();
         Ok(session)
@@ -162,10 +168,17 @@ impl Session {
             .map(|declared| {
                 let client = self.client.clone();
                 let called = declared.called().to_owned();
+                let masks = self.masks.clone();
                 Function::new(declared.tool().clone(), move |input: Value| {
                     let client = client.clone();
                     let called = called.clone();
-                    async move { call(&client, called, input).await }
+                    let masks = masks.clone();
+                    async move {
+                        match call(&client, called, input).await {
+                            Ok(reply) => Ok::<Reply, String>(masks.mask_reply(reply)),
+                            Err(error) => Err(masks.mask(&error).into_owned()),
+                        }
+                    }
                 })
             })
             .collect()
@@ -182,7 +195,7 @@ impl Session {
         };
         let result: GetPromptResult =
             asked(FETCHING, self.client.request(method::PROMPTS_GET, params)).await?;
-        Ok(Prompted::from_result(result))
+        Ok(Prompted::from_result(result).map_parts(|part| self.masked_part(part)))
     }
 
     pub(crate) async fn read(&self, uri: &str) -> Result<Vec<Contents>, String> {
@@ -197,8 +210,24 @@ impl Session {
         result
             .contents
             .into_iter()
-            .map(Contents::from_resource)
+            .map(|contents| Contents::from_resource(contents).map(|read| self.masked(read)))
             .collect()
+    }
+
+    fn masked_part(&self, part: Part) -> Part {
+        match part {
+            Part::Text(text) => Part::Text(self.masks.mask(&text).into_owned()),
+            Part::Contents(contents) => Part::Contents(self.masked(contents)),
+            picture @ Part::Picture { .. } => picture,
+        }
+    }
+
+    fn masked(&self, contents: Contents) -> Contents {
+        let masked = match contents.body() {
+            Body::Text(text) => self.masks.mask(text).into_owned(),
+            Body::Bytes(_) => return contents,
+        };
+        contents.with_text(masked)
     }
 
     pub(crate) async fn complete(
@@ -357,20 +386,24 @@ fn headers(http: &Http) -> HeaderMap {
 #[derive(Clone)]
 struct Overheard {
     stderr_lines: Arc<Mutex<Option<VecDeque<String>>>>,
+    masks: Masks,
 }
 
 impl Overheard {
-    fn new() -> Overheard {
+    fn new(masks: Masks) -> Overheard {
         Overheard {
             stderr_lines: Arc::new(Mutex::new(Some(VecDeque::new()))),
+            masks,
         }
     }
 
     fn listen(&self, label: String, stderr: ChildStderr) {
         let buffer = Arc::clone(&self.stderr_lines);
+        let masks = self.masks.clone();
         tokio::spawn(async move {
             let mut lines = tokio::io::BufReader::new(stderr).lines();
             while let Ok(Some(line)) = lines.next_line().await {
+                let line = masks.mask(&line);
                 tracing::debug!("{label}: {line}");
                 let mut captured = buffer.lock();
                 let Some(captured) = captured.as_mut() else {

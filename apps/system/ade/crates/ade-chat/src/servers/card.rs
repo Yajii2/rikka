@@ -10,6 +10,7 @@ use crate::servers::state::Servers;
 const GLYPH: f32 = 18.0;
 const CHEVRON: f32 = 16.0;
 const DOT: f32 = 8.0;
+const NAME: f32 = 0.4;
 
 enum CardState<'a> {
     Off,
@@ -18,6 +19,7 @@ enum CardState<'a> {
     Untried,
     Signing,
     Locked,
+    Wanting(&'a [String]),
     Failed(&'a str),
     Reached(&'a ServerStatus),
 }
@@ -35,6 +37,7 @@ pub(crate) fn card(server: &Server, servers: &Servers, titled: Titled) -> impl V
                 CardState::Reached(standing) => connected_row(name, standing, servers).any(),
                 CardState::Locked => signing(name, false).any(),
                 CardState::Signing => signing(name, true).any(),
+                CardState::Wanting(wanted) => wanting(name, wanted, servers).any(),
                 other => text(status_label(other)).caption().color(colour(other)).any(),
             },
         );
@@ -96,6 +99,9 @@ fn card_state<'a>(server: &Server, servers: &'a Servers, titled: Titled) -> Card
     if standing.needs_sign_in() {
         return CardState::Locked;
     }
+    if !standing.wanted_secrets().is_empty() {
+        return CardState::Wanting(standing.wanted_secrets());
+    }
     match standing.error() {
         Some(trouble) => CardState::Failed(trouble),
         None if standing.is_started() => CardState::Reached(standing),
@@ -113,6 +119,7 @@ fn status_key(status: &CardState<'_>) -> u8 {
         CardState::Locked => 5,
         CardState::Failed(_) => 6,
         CardState::Reached(_) => 7,
+        CardState::Wanting(_) => 8,
     }
 }
 
@@ -121,7 +128,7 @@ fn colour(status: &CardState<'_>) -> Color {
     match status {
         CardState::Off | CardState::Untried | CardState::Overridden(_) => palette.text_muted,
         CardState::Wrong(_) | CardState::Failed(_) => palette.danger,
-        CardState::Locked | CardState::Signing => palette.warning,
+        CardState::Locked | CardState::Signing | CardState::Wanting(_) => palette.warning,
         CardState::Reached(_) => palette.success,
     }
 }
@@ -134,6 +141,7 @@ fn status_label(status: &CardState<'_>) -> Label {
         CardState::Failed(trouble) => Label::from(*trouble),
         CardState::Locked => tr!("chat.servers.locked"),
         CardState::Signing => tr!("chat.servers.signing"),
+        CardState::Wanting(wanted) => tr!("chat.servers.wanting", names = &wanted.join(", ")),
         CardState::Reached(standing) => Offered::Tools.counted(standing.tool_count()),
     }
 }
@@ -222,6 +230,43 @@ fn signing(name: &str, waiting: bool) -> impl View {
     }
     .gap(Space::SNUG)
     .align_items(Align::Center)
+    .fill_width()
+}
+
+fn wanting(server: &str, wanted: &[String], servers: &Servers) -> impl View {
+    column! {
+        text(tr!("chat.servers.wanting", names = &wanted.join(", ")))
+            .caption()
+            .color(palette().warning);
+        for name in wanted {
+            if let Some(value) = servers.entering(server, name) {
+                row! {
+                    text(name.clone())
+                        .caption()
+                        .medium()
+                        .width(Length::portion(NAME));
+                    text_field(value)
+                        .placeholder(tr!("chat.servers.value-hint"))
+                        .control_size(ControlSize::Small)
+                        .secret(true)
+                        .on_submit(acting(server, Servers::enter_secrets))
+                        .grow(1.0);
+                }
+                .gap(Space::SNUG)
+                .align_items(Align::Center)
+                .fill_width();
+            }
+        }
+        row! {
+            spacer().grow(1.0);
+            button(text(tr!("chat.servers.keep-secrets")).caption())
+                .secondary()
+                .small()
+                .on_press(acting(server, Servers::enter_secrets));
+        }
+        .fill_width();
+    }
+    .gap(Space::TIGHT)
     .fill_width()
 }
 

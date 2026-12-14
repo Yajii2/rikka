@@ -17,6 +17,7 @@ pub(crate) enum Condition {
     Unused,
     Reached { offered: Listed, about: Peer },
     Locked { challenge: Option<String> },
+    Wanting { secrets: Vec<String> },
     Unreached { trouble: String },
 }
 
@@ -138,6 +139,14 @@ impl ServerStatus {
     #[must_use]
     pub fn needs_sign_in(&self) -> bool {
         matches!(self.condition, Condition::Locked { .. })
+    }
+
+    #[must_use]
+    pub fn wanted_secrets(&self) -> &[String] {
+        match &self.condition {
+            Condition::Wanting { secrets } => secrets,
+            _ => &[],
+        }
     }
 
     #[must_use]

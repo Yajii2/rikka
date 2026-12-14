@@ -45,8 +45,8 @@ pub use thread::{Summary, Thread};
 pub use turn::{Body, RoundSummary, Speaker, Turn, TurnText};
 
 pub use ade_tools::{
-    AnsweredQuestion, Answers, Choice, Job, Jobs, Kind, On, Question, QuestionEvent, QuestionSet,
-    Questions, Selection, State,
+    AnsweredQuestion, Answers, Asking, Choice, Job, Jobs, Kind, On, PasswordAsk, Question,
+    QuestionEvent, Questions, Request, Response, Secret, SecretAsk, SecretName, Selection, State,
 };
 pub use rikka_agent::{Notice, Notices};
 pub use rikka_file_edit::{History, RewindReport};

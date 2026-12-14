@@ -5,13 +5,13 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use tokio::sync::oneshot;
 
+use crate::asking::{Asking, Request, Response};
 use crate::question::Question;
-use crate::question_set::QuestionSet;
 use crate::selection::Selection;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum QuestionEvent {
-    Posted(QuestionSet),
+    Posted(Asking),
     Withdrawn(u64),
 }
 
@@ -30,7 +30,12 @@ struct Inner {
 
 struct Pending {
     open: bool,
-    waiting: BTreeMap<u64, oneshot::Sender<Vec<Selection>>>,
+    waiting: BTreeMap<u64, Waiter>,
+}
+
+struct Waiter {
+    asking: Asking,
+    answer: oneshot::Sender<Response>,
 }
 
 impl Default for Questions {
@@ -62,20 +67,40 @@ impl Questions {
         self.inner.pending.lock().open = true;
     }
 
-    pub fn answer(&self, id: u64, selections: Vec<Selection>) {
+    #[must_use]
+    pub fn pending(&self) -> Vec<Asking> {
+        self.inner
+            .pending
+            .lock()
+            .waiting
+            .values()
+            .map(|waiter| waiter.asking.clone())
+            .collect()
+    }
+
+    pub fn answer(&self, id: u64, response: Response) {
         let waiting = self.inner.pending.lock().waiting.remove(&id);
         if let Some(waiting) = waiting {
-            let _answered = waiting.send(selections);
+            let _answered = waiting.answer.send(response);
         }
     }
 
     pub fn withdraw(&self) {
-        let withdrawn = {
+        let withdrawn: Vec<u64> = {
             let mut pending = self.inner.pending.lock();
             pending.open = false;
-            std::mem::take(&mut pending.waiting)
+            let withdrawn = pending
+                .waiting
+                .iter()
+                .filter(|(_, waiter)| !waiter.asking.request().outlives_runs())
+                .map(|(id, _)| *id)
+                .collect();
+            for id in &withdrawn {
+                pending.waiting.remove(id);
+            }
+            withdrawn
         };
-        for id in withdrawn.into_keys() {
+        for id in withdrawn {
             self.notify(QuestionEvent::Withdrawn(id));
         }
     }
@@ -87,22 +112,33 @@ impl Questions {
         {
             return None;
         }
-        self.put(questions).answer().await
+        match self.put(Request::Questions(questions)).answer().await? {
+            Response::Selections(selections) => Some(selections),
+            _ => None,
+        }
     }
 
-    pub(crate) fn put(&self, questions: Vec<Question>) -> Waiting {
+    pub(crate) fn put(&self, request: Request) -> Waiting {
         let id = self.inner.next_id.fetch_add(1, Ordering::Relaxed);
         let (sender, answer) = oneshot::channel();
+        let asking = Asking::new(id, request);
 
         let put = {
             let mut pending = self.inner.pending.lock();
-            if pending.open {
-                pending.waiting.insert(id, sender);
+            let put = pending.open || asking.request().outlives_runs();
+            if put {
+                pending.waiting.insert(
+                    id,
+                    Waiter {
+                        asking: asking.clone(),
+                        answer: sender,
+                    },
+                );
             }
-            pending.open
+            put
         };
         if put {
-            self.notify(QuestionEvent::Posted(QuestionSet::new(id, questions)));
+            self.notify(QuestionEvent::Posted(asking));
         }
 
         Waiting {
@@ -124,11 +160,11 @@ impl Questions {
 pub(crate) struct Waiting {
     questions: Questions,
     id: u64,
-    answer: oneshot::Receiver<Vec<Selection>>,
+    answer: oneshot::Receiver<Response>,
 }
 
 impl Waiting {
-    pub(crate) async fn answer(&mut self) -> Option<Vec<Selection>> {
+    pub(crate) async fn answer(&mut self) -> Option<Response> {
         (&mut self.answer).await.ok()
     }
 }

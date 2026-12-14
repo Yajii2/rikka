@@ -83,6 +83,18 @@ impl Reply {
     }
 
     #[must_use]
+    pub fn map_text(mut self, map: impl FnOnce(String) -> String) -> Self {
+        self.text = map(self.text);
+        self
+    }
+
+    #[must_use]
+    pub fn map_detail(mut self, map: impl FnOnce(Value) -> Value) -> Self {
+        self.detail = self.detail.map(map);
+        self
+    }
+
+    #[must_use]
     pub fn failed(mut self) -> Self {
         self.failed = true;
         self
