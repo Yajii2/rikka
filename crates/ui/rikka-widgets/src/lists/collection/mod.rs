@@ -6,6 +6,7 @@ mod ride;
 mod rider;
 mod shuffle;
 mod spans;
+mod sweep;
 mod walk;
 
 use rikka_theme::Theme;
@@ -29,6 +30,7 @@ use rider::Rider;
 use rikka_ui::scroll::{Following, Place, ScrollPosition, Viewing, bar};
 use shuffle::{Shuffle, Stage};
 use std::sync::atomic::{AtomicU64, Ordering};
+use sweep::Sweeping;
 
 pub use highlight::Highlights;
 pub(crate) use lines::Lines;
@@ -37,6 +39,7 @@ pub(crate) use spans::Spans;
 pub(crate) use walk::KeyboardWalk;
 
 pub use lines::Surface;
+pub use sweep::MarqueeChange;
 
 const ESTIMATE: f32 = 160.0;
 
@@ -100,6 +103,7 @@ pub(crate) struct Props {
     pub(crate) on_focus: Action<(usize, Modifiers)>,
     pub(crate) on_key: Action<(Key, Modifiers, Option<usize>), bool>,
     pub(crate) press: Action<(PointerButton, Modifiers)>,
+    pub(crate) on_marquee: Action<(MarqueeChange,)>,
     pub(crate) on_pointer: Option<PointerFn>,
     pub(crate) drags: Option<DragFn>,
     pub(crate) typeahead: Option<TypedFn>,
@@ -134,6 +138,7 @@ impl Default for Props {
             on_focus: Action::default(),
             on_key: Action::default(),
             press: Action::default(),
+            on_marquee: Action::default(),
             on_pointer: None,
             drags: None,
             typeahead: None,
@@ -161,6 +166,7 @@ impl Clone for Props {
             on_focus: self.on_focus.clone(),
             on_key: self.on_key.clone(),
             press: self.press.clone(),
+            on_marquee: self.on_marquee.clone(),
             on_pointer: self.on_pointer.clone(),
             drags: self.drags.clone(),
             typeahead: self.typeahead.clone(),
@@ -460,6 +466,9 @@ impl Collection {
             .at(position)
             .filter(|index| self.reaches(*index))
         else {
+            if self.sweeps() {
+                self.begin_sweep(state, position, modifiers, body, ctx);
+            }
             return;
         };
         self.choose(index, modifiers, ctx);
@@ -601,6 +610,7 @@ pub struct CollectionState {
     ordering: Option<u64>,
     reordered: bool,
     lifting: Option<(usize, Point)>,
+    sweeping: Sweeping,
 }
 
 impl CollectionState {
@@ -871,6 +881,7 @@ impl Widget for Collection {
             state.viewing.follow(furthest, following);
         }
 
+        self.follow_edges(state, ctx, body, furthest);
         let offset = state.viewing.scroll.advance(ctx, along, furthest);
         let travel = state.viewing.scroll.target() - offset;
         if travel.abs() > NUDGE {
@@ -885,6 +896,7 @@ impl Widget for Collection {
         if self.props.lit {
             self.light(state, ctx, body, offset);
         }
+        self.paint_sweep(state, ctx, body);
 
         state.viewing.paint_bar(
             ctx,
@@ -938,6 +950,9 @@ impl Widget for Collection {
             ctx,
         ) {
             state.retries = 0;
+            return;
+        }
+        if self.swept(state, event, body, ctx) {
             return;
         }
         if self.lifted(state, event, body, ctx) {
@@ -1413,6 +1428,14 @@ macro_rules! collection_methods {
             >,
         ) -> Self {
             self.props.press = ::rikka_ui::Action::new(press);
+            self
+        }
+
+        pub fn on_marquee<Marker>(
+            mut self,
+            on_marquee: impl ::rikka_ui::IntoHandler<($crate::MarqueeChange,), (), Marker>,
+        ) -> Self {
+            self.props.on_marquee = ::rikka_ui::Action::new(on_marquee);
             self
         }
 

@@ -38,9 +38,8 @@ pub(crate) struct Rename {
 }
 
 #[derive(Debug, Default)]
-pub(crate) struct Band {
-    drawn: Option<(Point, Point)>,
-    base: HashSet<usize>,
+pub(crate) struct Gestures {
+    kept: HashSet<usize>,
     aim: Option<usize>,
 }
 
@@ -51,7 +50,7 @@ pub(crate) struct Browser {
     pub(crate) drawing: Watchers,
     scroll: Place,
     widths: ColumnWidths,
-    band: Rc<RefCell<Band>>,
+    gestures: Rc<RefCell<Gestures>>,
     chosen: Rc<HashSet<usize>>,
     focus: Option<usize>,
     mode: ViewMode,
@@ -77,7 +76,7 @@ impl Browser {
         drawing: Watchers,
         scroll: Place,
         widths: ColumnWidths,
-        band: Rc<RefCell<Band>>,
+        gestures: Rc<RefCell<Gestures>>,
     ) -> Self {
         Self {
             rows,
@@ -86,7 +85,7 @@ impl Browser {
             drawing,
             scroll,
             widths,
-            band,
+            gestures,
             chosen: Rc::new(HashSet::new()),
             focus: None,
             mode: ViewMode::default(),
@@ -251,6 +250,7 @@ impl View for Browser {
                 (chosen, Some(index))
             })
         });
+        let on_marquee = self.marquee();
         let browser = Rc::new(self);
         let (drawn, handled) = (Rc::clone(&browser), Rc::clone(&browser));
         let named = Rc::clone(&browser.rows);
@@ -279,7 +279,6 @@ impl View for Browser {
             handled.typed(event, ctx)
                 || handled.contextual(event, ctx, surface)
                 || handled.dropping(event, ctx, surface)
-                || handled.dragged(event, ctx, surface)
         })
         .grow(1.0)
         .fill_width();
@@ -288,6 +287,9 @@ impl View for Browser {
         }
         if let Some(on_focus) = on_focus {
             list = list.on_focus(on_focus);
+        }
+        if let Some(on_marquee) = on_marquee {
+            list = list.on_marquee(on_marquee);
         }
 
         if mode == ViewMode::Icons {
@@ -348,7 +350,7 @@ impl Browser {
                     return true;
                 }
                 ctx.request_focus();
-                match hit(surface, position) {
+                match surface.at(position) {
                     Some(index) if !self.chosen.contains(&index) => {
                         self.select(HashSet::from([index]), Some(index), ctx);
                     }
@@ -375,47 +377,28 @@ impl Browser {
         true
     }
 
-    fn dragged(&self, event: &Input, ctx: &mut EventCtx<'_>, surface: &Surface<'_>) -> bool {
-        let mut band = self.band.borrow_mut();
-        match *event {
-            Input::PointerPressed {
-                position,
-                button: PointerButton::Primary,
-                modifiers,
-            } => {
-                ctx.request_focus();
-                let base = match modifiers.control || modifiers.shift {
-                    true => (*self.chosen).clone(),
-                    false => HashSet::new(),
-                };
-                band.drawn = Some((position, position));
-                band.base = base.clone();
-                ctx.capture_pointer();
-                self.select(base, self.focus, ctx);
-                ctx.set_handled();
-                true
-            }
-            Input::PointerMoved(position) => {
-                let Some((from, _)) = band.drawn else {
-                    return false;
-                };
-                band.drawn = Some((from, position));
-                let mut chosen = band.base.clone();
-                chosen.extend(banded(surface, from, position));
-                self.select(chosen, self.focus, ctx);
-                ctx.request_paint();
-                true
-            }
-            Input::PointerReleased { .. } => {
-                if band.drawn.take().is_none() {
-                    return false;
+    fn marquee(&self) -> Option<Handler<(MarqueeChange,)>> {
+        let on_select = self.on_select.clone()?;
+        let gestures = Rc::clone(&self.gestures);
+        let (chosen, focus) = (Rc::clone(&self.chosen), self.focus);
+        Some(on_select.map(move |(change,): (MarqueeChange,)| {
+            let mut gestures = gestures.borrow_mut();
+            let chosen = match change {
+                MarqueeChange::Began(modifiers) => {
+                    gestures.kept = match modifiers.control || modifiers.shift {
+                        true => (*chosen).clone(),
+                        false => HashSet::new(),
+                    };
+                    gestures.kept.clone()
                 }
-                ctx.release_pointer();
-                ctx.request_paint();
-                true
-            }
-            _ => false,
-        }
+                MarqueeChange::Covered(covered) => {
+                    let mut chosen = gestures.kept.clone();
+                    chosen.extend(covered);
+                    chosen
+                }
+            };
+            (chosen, focus)
+        }))
     }
 
     fn dropping(&self, event: &Input, ctx: &mut EventCtx<'_>, surface: &Surface<'_>) -> bool {
@@ -426,8 +409,8 @@ impl Browser {
             Input::DragMoved { position, offer } => {
                 let aim = self.folder_at(surface, *position, offer);
                 let changed = {
-                    let mut band = self.band.borrow_mut();
-                    std::mem::replace(&mut band.aim, aim) != aim
+                    let mut gestures = self.gestures.borrow_mut();
+                    std::mem::replace(&mut gestures.aim, aim) != aim
                 };
                 if changed {
                     ctx.request_paint();
@@ -440,13 +423,13 @@ impl Browser {
                 true
             }
             Input::DragLeft => {
-                if self.band.borrow_mut().aim.take().is_some() {
+                if self.gestures.borrow_mut().aim.take().is_some() {
                     ctx.request_paint();
                 }
                 false
             }
             Input::DragDropped { offer, action, .. } => {
-                let Some(into) = self.band.borrow_mut().aim.take() else {
+                let Some(into) = self.gestures.borrow_mut().aim.take() else {
                     return false;
                 };
                 ctx.request_paint();
@@ -464,14 +447,14 @@ impl Browser {
         position: Point,
         offer: &DragOffer,
     ) -> Option<usize> {
-        let index = hit(surface, position)?;
+        let index = surface.at(position)?;
         let folder = self.rows.get(index).is_some_and(Row::is_directory);
         let carried = offer.is_ours() && self.chosen.contains(&index);
         (folder && !carried).then_some(index)
     }
 
     pub(crate) fn is_drop_target(&self, index: usize) -> bool {
-        self.band.borrow().aim == Some(index)
+        self.gestures.borrow().aim == Some(index)
     }
 
     pub(crate) fn start_drag(&self, index: usize, ctx: &mut EventCtx<'_>) {
@@ -546,38 +529,9 @@ pub(crate) fn accept_files(offer: &DragOffer) -> Option<Accept> {
         .then(|| Accept::copy_or_move(URI_LIST, offer))
 }
 
-fn banded(surface: &Surface<'_>, from: Point, to: Point) -> HashSet<usize> {
-    let band = band_rect(from, to);
-    surface
-        .visible()
-        .filter(|&index| {
-            let cell = surface.cell(index);
-            cell.min_x() < band.max_x()
-                && cell.max_x() > band.min_x()
-                && cell.min_y() < band.max_y()
-                && cell.max_y() > band.min_y()
-        })
-        .collect()
-}
-
-fn hit(surface: &Surface<'_>, position: Point) -> Option<usize> {
-    surface
-        .visible()
-        .find(|&index| surface.cell(index).contains(position))
-}
-
 fn run_to(anchor: Option<usize>, index: usize) -> HashSet<usize> {
     let anchor = anchor.unwrap_or(index);
     (anchor.min(index)..=anchor.max(index)).collect()
-}
-
-fn band_rect(from: Point, to: Point) -> Rect {
-    Rect::new(
-        from.x.min(to.x),
-        from.y.min(to.y),
-        (to.x - from.x).abs(),
-        (to.y - from.y).abs(),
-    )
 }
 
 fn tint(row: &Row, palette: &Palette) -> Color {

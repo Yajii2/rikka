@@ -1,7 +1,6 @@
 use std::ops::Range;
 
 use rikka_app::prelude::*;
-use rikka_timeline::Band;
 use video_editor_project::{
     AnimationPresets, Clip, ClipId, Edge, Edit, EditPoint, MoveLimits, Project, Snap, Transition,
 };
@@ -135,7 +134,7 @@ pub(crate) struct PresetResize {
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Banding {
-    pub(crate) band: Band,
+    pub(crate) band: Marquee,
     pub(crate) base: Vec<ClipId>,
 }
 

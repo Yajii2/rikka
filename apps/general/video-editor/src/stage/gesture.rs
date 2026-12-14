@@ -32,8 +32,7 @@ pub(crate) enum Gesture {
         end: Point,
     },
     Banding {
-        from: Point,
-        to: Point,
+        band: Marquee,
         base: Vec<ClipId>,
     },
     Selecting {
@@ -238,8 +237,7 @@ impl Stage {
         };
         select(ctx, base.clone());
         *gesture = Some(Gesture::Banding {
-            from: position,
-            to: position,
+            band: Marquee::at(position),
             base,
         });
     }
@@ -337,8 +335,8 @@ impl Stage {
                 }
                 true
             }
-            Some(Gesture::Banding { to, .. }) => {
-                *to = position;
+            Some(Gesture::Banding { band, .. }) => {
+                band.to = position;
                 true
             }
             Some(Gesture::Selecting { clip }) => {
@@ -399,12 +397,12 @@ impl Stage {
                     ctx.run(move |editor: &mut VideoEditor| editor.draw(tool, from, to));
                 }
             }
-            Some(Gesture::Banding { from, to, base }) => {
-                let (low, high) = (
-                    viewing.to_stage(from.min(to)),
-                    viewing.to_stage(from.max(to)),
-                );
-                let band = Rect::new(low.x, low.y, high.x - low.x, high.y - low.y);
+            Some(Gesture::Banding { band, base }) => {
+                let band = Marquee {
+                    from: viewing.to_stage(band.from),
+                    to: viewing.to_stage(band.to),
+                }
+                .rect();
                 let mut selected: BTreeSet<ClipId> = base.into_iter().collect();
                 selected.extend(
                     self.items()

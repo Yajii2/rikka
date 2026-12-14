@@ -1,6 +1,6 @@
 use rikka_app::prelude::*;
 use rikka_figure::Grips;
-use rikka_figure_editing::{paint_band, paint_grips, paint_loop};
+use rikka_figure_editing::{paint_grips, paint_loop};
 
 use super::{Canvas, CanvasState};
 use crate::figures::grips_of;
@@ -19,7 +19,11 @@ impl Canvas {
         }
         let place = |point: Point| at(point.x, point.y);
         if let Some(band) = state.band {
-            paint_band(ctx, place(band.from), place(band.to));
+            let marquee = Marquee {
+                from: place(band.marquee.from),
+                to: place(band.marquee.to),
+            };
+            paint_marquee(ctx, marquee.rect());
         }
         let (figures, grips) = match state
             .manipulating

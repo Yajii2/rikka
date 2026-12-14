@@ -74,14 +74,7 @@ pub(super) fn bones_within(points: Points<'_>, rect: Rect, area: Rect) -> Vec<us
 }
 
 pub(super) fn paint_box(ctx: &mut PaintCtx<'_>, area: Rect, frame: Rect) {
-    let accent = palette().accent;
-    ctx.clipped(frame, |ctx| {
-        ctx.draw_quad(
-            Quad::new(area)
-                .fill(accent.scale_alpha(0.12))
-                .stroke(1.0, accent),
-        );
-    });
+    ctx.clipped(frame, |ctx| paint_marquee(ctx, area));
 }
 
 pub(super) fn paint_bones(

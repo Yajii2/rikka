@@ -8,7 +8,6 @@ const LINE: f32 = 1.0;
 const HANDLE: f32 = 8.0;
 const KNOB: f32 = 9.0;
 const KNOB_CORE: f32 = 5.0;
-const BAND_TINT: f32 = 0.12;
 const SELECTED_TINT: f32 = 0.35;
 const CARET: f32 = 1.5;
 const UNDERLINE: f32 = 1.5;
@@ -128,16 +127,6 @@ pub fn paint_grips(
                 .stroke(LINE, accent),
         );
     }
-}
-
-pub fn paint_band(ctx: &mut PaintCtx<'_>, from: Point, to: Point) {
-    let accent = palette().accent;
-    let (low, high) = (from.min(to), from.max(to));
-    ctx.draw_quad(
-        Quad::new(Rect::new(low.x, low.y, high.x - low.x, high.y - low.y))
-            .fill(accent.scale_alpha(BAND_TINT))
-            .stroke(LINE, accent),
-    );
 }
 
 pub fn paint_loop(ctx: &mut PaintCtx<'_>, corners: &[Point], color: Color) {

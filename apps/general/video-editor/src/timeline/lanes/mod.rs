@@ -16,7 +16,6 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use rikka_app::prelude::*;
-use rikka_timeline::Band;
 use rikka_types::ResizeEdge;
 use rikka_ui::{Accept, DRAG_SLOP, DragOffer};
 use video_editor_project::{
@@ -184,7 +183,7 @@ impl Lanes {
             };
             select(ctx, base.clone());
             state.grab = Some(Grab::Banding(Banding {
-                band: Band::at(local),
+                band: Marquee::at(local),
                 base,
             }));
             return;
@@ -402,7 +401,7 @@ impl Lanes {
                 Grab::Marking(marking)
             }
             Grab::Banding(Banding { band, base }) => Grab::Banding(Banding {
-                band: Band { to: local, ..band },
+                band: Marquee { to: local, ..band },
                 base,
             }),
         });

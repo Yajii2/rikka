@@ -147,21 +147,8 @@ pub struct ScreenState {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Boxing {
-    from: Point,
-    to: Point,
+    marquee: Marquee,
     adding: bool,
-}
-
-impl Boxing {
-    fn area(&self) -> Rect {
-        let (left, top) = (self.from.x.min(self.to.x), self.from.y.min(self.to.y));
-        Rect::new(
-            left,
-            top,
-            (self.from.x - self.to.x).abs(),
-            (self.from.y - self.to.y).abs(),
-        )
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -568,8 +555,7 @@ impl Screen {
             }
             if figure_aim.tool == Some(BoneTool::Box) {
                 state.boxing = Some(Boxing {
-                    from: position,
-                    to: position,
+                    marquee: Marquee::at(position),
                     adding: modifiers.shift || modifiers.control,
                 });
                 return Some(Grab::Boxing);
@@ -642,7 +628,7 @@ impl Screen {
             false => Vec::new(),
         };
         let points = figure_aim.points(projection, self.transport.frame());
-        for index in overlay::bones_within(points, frame, boxing.area()) {
+        for index in overlay::bones_within(points, frame, boxing.marquee.rect()) {
             if let Some(bone) = figure_aim.skeleton.bone(index) {
                 let lane = Lane::Bone(bone.name.clone());
                 if !lanes.contains(&lane) {
@@ -1101,7 +1087,7 @@ impl Widget for Screen {
             &self.lettering,
         );
         if let Some(boxing) = state.boxing {
-            overlay::paint_box(ctx, boxing.area(), frame);
+            overlay::paint_box(ctx, boxing.marquee.rect(), frame);
         }
     }
 
@@ -1217,7 +1203,7 @@ impl Widget for Screen {
                 }
                 Some(Grab::Boxing) => {
                     if let Some(boxing) = &mut state.boxing {
-                        boxing.to = position;
+                        boxing.marquee.to = position;
                     }
                     ctx.request_paint();
                 }

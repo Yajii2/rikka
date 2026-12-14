@@ -44,7 +44,6 @@ const MARKS: &str = "marks";
 const LANDING: &str = "landing";
 const LANDING_AT: &str = "landing-at";
 const LINE: f32 = 1.0;
-const BAND: f32 = 0.16;
 const ARRIVAL: f32 = 2.0;
 const BADGE: f32 = 13.0;
 const BADGE_GAP: f32 = 3.0;
@@ -189,12 +188,7 @@ impl Scene<'_> {
             Some(Grab::Moving(moving)) if moving.has_moved() => self.paint_moving(ctx, moving),
             Some(Grab::Trimming(trimming)) => self.paint_trimming(ctx, trimming),
             Some(Grab::Banding(banding)) => {
-                let band = banding.band.rect().translate(self.origin());
-                ctx.draw_quad(
-                    Quad::new(band)
-                        .fill(palette.selection.scale_alpha(BAND))
-                        .stroke(LINE, palette.selection),
-                );
+                paint_marquee(ctx, banding.band.rect().translate(self.origin()));
             }
             _ => {}
         }

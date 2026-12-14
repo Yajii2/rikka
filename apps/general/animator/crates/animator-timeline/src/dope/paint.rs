@@ -143,14 +143,7 @@ pub(crate) fn sheet(
 }
 
 pub fn selection(ctx: &mut PaintCtx<'_>, geometry: &Geometry, area: Rect) {
-    let accent = palette().accent;
-    ctx.clipped(geometry.keys(), |ctx| {
-        ctx.draw_quad(
-            Quad::new(area)
-                .fill(accent.scale_alpha(0.12))
-                .stroke(LINE, accent),
-        );
-    });
+    ctx.clipped(geometry.keys(), |ctx| paint_marquee(ctx, area));
 }
 
 fn chosen_band(ctx: &mut PaintCtx<'_>, geometry: &Geometry, board: &Board) {

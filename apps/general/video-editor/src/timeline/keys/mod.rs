@@ -32,9 +32,6 @@ use super::snapping;
 pub(crate) const KEY: &str = "video-editor-keys";
 pub(crate) const HEADER: &str = "video-editor-keys-header";
 
-const BAND: f32 = 0.16;
-const BAND_LINE: f32 = 1.0;
-
 #[derive(Debug)]
 pub(crate) struct Keys {
     pub(crate) project: Arc<Project>,
@@ -92,19 +89,8 @@ impl Keys {
     }
 
     fn paint_grab(&self, ctx: &mut PaintCtx<'_>, state: &PointerState, bounds: Rect) {
-        let palette = palette();
         if let Some(Grab::Banding(banding)) = &state.grab {
-            let band = banding.band.rect();
-            ctx.draw_quad(
-                Quad::new(Rect::new(
-                    bounds.x() + band.x(),
-                    bounds.y() + band.y(),
-                    band.width(),
-                    band.height(),
-                ))
-                .fill(palette.selection.scale_alpha(BAND))
-                .stroke(BAND_LINE, palette.selection),
-            );
+            paint_marquee(ctx, banding.band.rect().translate(bounds.origin));
         }
         let snapped = match &state.grab {
             Some(Grab::Shifting(shift, _)) => shift.snapped(),

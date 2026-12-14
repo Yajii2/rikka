@@ -5,7 +5,7 @@ use animator_sheet::HoldSpan;
 use animator_track::Edge;
 use animator_transport::Transport;
 use rikka_app::prelude::*;
-use rikka_timeline::{Band, KeyShift, Pick, ScrollTrack, paint_thumb, press};
+use rikka_timeline::{KeyShift, Pick, ScrollTrack, paint_thumb, press};
 use rustc_hash::FxHashSet;
 
 use super::Names;
@@ -53,7 +53,7 @@ enum Grab {
         solo: Option<Vec<KeyId>>,
     },
     Box {
-        band: Band,
+        band: Marquee,
         adding: bool,
     },
     Pour {
@@ -164,7 +164,7 @@ impl Dope {
         self.timeline.choose(row);
         if modifiers.shift {
             return Grab::Box {
-                band: Band::at(position),
+                band: Marquee::at(position),
                 adding: modifiers.control,
             };
         }

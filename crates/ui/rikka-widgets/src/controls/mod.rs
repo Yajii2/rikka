@@ -8,6 +8,7 @@ pub(crate) mod gauge;
 pub(crate) mod grab;
 pub(crate) mod live_progress;
 pub(crate) mod mark;
+pub(crate) mod marquee;
 pub mod node_canvas;
 pub(crate) mod press;
 pub(crate) mod progress;
