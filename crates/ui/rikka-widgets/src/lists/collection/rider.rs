@@ -1,7 +1,7 @@
 use rikka_types::{Point, Rect, Size};
 use rikka_ui::{Axis, Behavior, Element, Layout, Length, PaintCtx, Widget};
 
-use crate::blocks::cell_content::{CellContent, Lazily};
+use crate::blocks::cell_content::{CellContent, seat_layout};
 use crate::lists::collection::ride::Riders;
 
 fn snap(home: f32) -> f32 {
@@ -15,7 +15,7 @@ pub(crate) struct Rider {
     along: Axis,
     home: f32,
     placed: Option<(f32, f32)>,
-    lazily: Option<Lazily>,
+    cell: Option<CellContent>,
 }
 
 impl Rider {
@@ -33,7 +33,7 @@ impl Rider {
             along,
             home,
             placed: None,
-            lazily: None,
+            cell: None,
         }
     }
 
@@ -46,10 +46,9 @@ impl Rider {
         self.home - snap(self.home)
     }
 
-    pub(crate) fn with_content(mut self, content: CellContent) -> Element {
-        let (children, lazily) = content.parts();
-        self.lazily = lazily;
-        Element::with_children(self, children)
+    pub(crate) fn seating(mut self, content: CellContent) -> Element {
+        self.cell = Some(content);
+        Element::new(self)
     }
 }
 
@@ -67,9 +66,9 @@ impl Widget for Rider {
 
     fn layout(&self) -> Layout {
         let Some((across, breadth)) = self.placed else {
-            return Layout::DEFAULT;
+            return seat_layout();
         };
-        let layout = Layout::DEFAULT.placed_at(self.along.point(snap(self.home), across));
+        let layout = seat_layout().placed_at(self.along.point(snap(self.home), across));
         match self.along {
             Axis::Vertical => layout.width(Length::px(breadth)),
             Axis::Horizontal => layout.height(Length::px(breadth)),
@@ -109,11 +108,11 @@ impl Widget for Rider {
     }
 
     fn build(&self, _state: &mut RiderState) -> Vec<Element> {
-        self.lazily.iter().map(Lazily::build).collect()
+        self.cell.iter().map(CellContent::build).collect()
     }
 
     fn memo(&self) -> Option<u64> {
-        self.lazily.as_ref().map(Lazily::digest)
+        self.cell.as_ref().map(CellContent::digest)
     }
 
     fn same(&self, other: &Self) -> bool {

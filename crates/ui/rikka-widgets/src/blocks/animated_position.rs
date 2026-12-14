@@ -1,7 +1,7 @@
 use rikka_types::{Point, Rect, Size};
-use rikka_ui::{Axis, Behavior, Element, PaintCtx, View, Widget, motion};
+use rikka_ui::{Axis, Behavior, Element, Layout, PaintCtx, View, Widget, motion};
 
-use crate::blocks::cell_content::{CellContent, Lazily};
+use crate::blocks::cell_content::{CellContent, seat_layout};
 
 const NUDGE: f32 = 0.5;
 
@@ -14,7 +14,7 @@ pub struct AnimatedPosition {
     along: Axis,
     at: Option<Seat>,
     arriving: bool,
-    lazily: Option<Lazily>,
+    cell: Option<CellContent>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -33,7 +33,7 @@ impl Default for AnimatedPosition {
             along: Axis::Vertical,
             at: None,
             arriving: false,
-            lazily: None,
+            cell: None,
         }
     }
 }
@@ -55,13 +55,12 @@ impl AnimatedPosition {
     }
 
     pub fn holding(self, child: impl View) -> Element {
-        self.with_content(CellContent::Built(child.build()))
+        Element::with_children(self, vec![child.build()])
     }
 
-    pub(crate) fn with_content(mut self, content: CellContent) -> Element {
-        let (children, lazily) = content.parts();
-        self.lazily = lazily;
-        Element::with_children(self, children)
+    pub(crate) fn seating(mut self, content: CellContent) -> Element {
+        self.cell = Some(content);
+        Element::new(self)
     }
 
     fn standing(&self, ctx: &PaintCtx<'_>) -> Seat {
@@ -95,6 +94,13 @@ impl Widget for AnimatedPosition {
 
     fn behavior(&self, _state: &AnimatedPositionState) -> Behavior {
         Behavior::TRAVELS | Behavior::TRACKS_PLACE.when(self.at.is_none())
+    }
+
+    fn layout(&self) -> Layout {
+        match self.cell {
+            Some(_) => seat_layout(),
+            None => Layout::DEFAULT,
+        }
     }
 
     fn paint(&self, state: &mut AnimatedPositionState, ctx: &mut PaintCtx<'_>) {
@@ -131,11 +137,11 @@ impl Widget for AnimatedPosition {
     }
 
     fn build(&self, _state: &mut AnimatedPositionState) -> Vec<Element> {
-        self.lazily.iter().map(Lazily::build).collect()
+        self.cell.iter().map(CellContent::build).collect()
     }
 
     fn memo(&self) -> Option<u64> {
-        self.lazily.as_ref().map(Lazily::digest)
+        self.cell.as_ref().map(CellContent::digest)
     }
 
     fn same(&self, other: &Self) -> bool {

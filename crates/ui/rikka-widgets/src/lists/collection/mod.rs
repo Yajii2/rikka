@@ -1128,7 +1128,7 @@ impl Collection {
                     .along(self.along())
                     .anchored(index, along)
                     .arriving(state.arrivals.contains(&key))
-                    .with_content(content)
+                    .seating(content)
                     .keyed(key)
             })
             .collect()
@@ -1164,7 +1164,7 @@ impl Collection {
                 }
                 let (content, _) = built.seat(index, place, keys);
                 Rider::new(riders, riding, name, along, home)
-                    .with_content(content)
+                    .seating(content)
                     .keyed(key)
             })
             .collect()
@@ -1186,7 +1186,7 @@ impl Collection {
                 let riding = Some(state.generation);
                 let rider = Rider::new(&state.riders, riding, ghost.id, along, home)
                     .placed(along.across().coord(corner), state.breadth);
-                Some(rider.with_content(content).keyed(ghost.id))
+                Some(rider.seating(content).keyed(ghost.id))
             })
             .collect()
     }
