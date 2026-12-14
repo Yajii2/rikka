@@ -86,6 +86,10 @@ paste_effects = "粘贴效果"
 remove_effects = "移除效果"
 relink_media = "链接媒体…"
 replace_media = "替换媒体…"
+detach_sound = "分离音频"
+link = "链接"
+unlink = "取消链接"
+linked_selection = "链接选择"
 
 [video-editor.action]
 ripple_trim = "波纹修剪"
@@ -123,6 +127,11 @@ transitions = "更改转场"
 paste_attributes = "粘贴属性"
 remove_effects = "移除效果"
 relink = "链接媒体"
+overwrite = "覆盖"
+insert_edit = "插入"
+detach = "分离音频"
+link = "链接"
+unlink = "取消链接"
 
 [video-editor.refused]
 locked = "图层已锁定。"

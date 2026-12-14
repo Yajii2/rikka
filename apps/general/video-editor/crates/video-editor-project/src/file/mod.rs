@@ -18,8 +18,9 @@ use crate::effect_slot::EffectSlot;
 use crate::error::{Error, Result};
 use crate::height::Height;
 use crate::layer::Layer;
+use crate::linking::LinkId;
 use crate::markers::{Marker, MarkerId};
-use crate::media::{Media, MediaId, Picture, Sound};
+use crate::media::{Media, MediaId, Picture, Sound, Streams};
 use crate::project::{Format, Marks, Project};
 use crate::rate::Rate;
 use animation_presets::{
@@ -110,6 +111,10 @@ struct StoredClip {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     source_in: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    streams: Option<StoredStreams>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    link: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     treatment: Option<StoredTreatment>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     graphic: Option<StoredGraphic>,
@@ -127,6 +132,13 @@ struct StoredClip {
     transitions: Option<StoredEnds>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     markers: Vec<StoredMarker>,
+}
+
+#[derive(Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum StoredStreams {
+    Picture,
+    Sound,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -284,7 +296,14 @@ fn restored(stored: Stored, folder: &Path) -> Result<Project, String> {
         return Err("a mark lies outside the project".to_owned());
     }
 
-    let highest = used_ids.iter().copied().max().unwrap_or(0);
+    let highest = stored
+        .layers
+        .iter()
+        .flat_map(|layer| &layer.clips)
+        .filter_map(|clip| clip.link)
+        .chain(used_ids.iter().copied())
+        .max()
+        .unwrap_or(0);
     let mut project = Project {
         format: Format {
             rate: rate(&stored.rate)?,
@@ -315,6 +334,7 @@ fn restored(stored: Stored, folder: &Path) -> Result<Project, String> {
         }
     }
     project.normalize_transitions();
+    project.normalize_links();
     Ok(project)
 }
 
@@ -325,6 +345,8 @@ fn stored_clip(clip: &Clip) -> StoredClip {
         length: clip.length,
         media: None,
         source_in: None,
+        streams: None,
+        link: clip.link.map(|link| link.0),
         treatment: None,
         graphic: None,
         region: None,
@@ -339,10 +361,16 @@ fn stored_clip(clip: &Clip) -> StoredClip {
         Source::Footage {
             media,
             source_in,
+            streams,
             treatment,
         } => {
             stored.media = Some(media.0);
             stored.source_in = Some(*source_in);
+            stored.streams = match streams {
+                Streams::Both => None,
+                Streams::Picture => Some(StoredStreams::Picture),
+                Streams::Sound => Some(StoredStreams::Sound),
+            };
             stored.treatment = Some(stored_treatment(treatment));
         }
         Source::Graphic(graphic) => stored.graphic = Some(stored_graphic(graphic)),
@@ -368,6 +396,11 @@ fn restored_clip(clip: &StoredClip, media: &BTreeMap<MediaId, Media>) -> Result<
             Source::Footage {
                 media: MediaId(*named),
                 source_in: source_in.unwrap_or(0),
+                streams: match clip.streams {
+                    None => Streams::Both,
+                    Some(StoredStreams::Picture) => Streams::Picture,
+                    Some(StoredStreams::Sound) => Streams::Sound,
+                },
                 treatment: clip
                     .treatment
                     .as_ref()
@@ -375,6 +408,9 @@ fn restored_clip(clip: &StoredClip, media: &BTreeMap<MediaId, Media>) -> Result<
                     .transpose()?
                     .unwrap_or_default(),
             }
+        }
+        _ if clip.streams.is_some() && clip.media.is_none() => {
+            return Err(format!("clip {} chooses streams without media", clip.id));
         }
         (None, None, Some(graphic), None, None) if clip.treatment.is_none() => {
             Source::Graphic(Arc::new(restored_graphic(graphic, clip.id)?))
@@ -399,7 +435,11 @@ fn restored_clip(clip: &StoredClip, media: &BTreeMap<MediaId, Media>) -> Result<
     {
         return Err(format!("clip {} has no place in time", clip.id));
     }
+    if clip.link == Some(0) {
+        return Err(format!("clip {} has an invalid link", clip.id));
+    }
     let mut restored = Clip::new(ClipId(clip.id), clip.start, clip.length, source);
+    restored.link = clip.link.map(LinkId);
     restored.motion =
         tracks::restored_motion(&clip.tracks, &restored, clip.id)?.cropped(&(0..clip.length));
     restored.effects = clip

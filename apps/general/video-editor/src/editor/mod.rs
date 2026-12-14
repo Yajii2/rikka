@@ -9,12 +9,14 @@ mod exporting;
 mod files;
 mod importing;
 mod keyframing;
+mod linking;
 mod marking;
 mod playing;
 mod popup;
 mod previewing;
 mod reformatting;
 mod relinking;
+mod serving;
 mod session;
 mod sheet;
 mod styling;
@@ -30,6 +32,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use rikka_app::prelude::*;
+use rikka_assist::ToolRegistration;
 use rikka_figure::ShapeKind;
 use video_editor_preferences::Preferences;
 use video_editor_project::{ClipId, Document, MediaId, Project};
@@ -80,6 +83,7 @@ pub(crate) struct VideoEditor {
     sheet: Option<Sheet>,
     offline: Arc<BTreeSet<MediaId>>,
     snapping: bool,
+    linking: bool,
     volume: f32,
     clipboard: Option<Clipboard>,
     notice: Option<Label>,
@@ -128,6 +132,10 @@ pub(crate) struct VideoEditor {
     ticking: bool,
     #[untracked]
     dollying: Option<Dollying>,
+    #[untracked]
+    seat: Option<ToolRegistration>,
+    #[untracked]
+    export_waiters: Vec<serving::Answer>,
 }
 
 impl VideoEditor {
@@ -139,6 +147,7 @@ impl VideoEditor {
             sheet: None,
             offline: Arc::default(),
             snapping: true,
+            linking: true,
             volume: 1.0,
             clipboard: None,
             notice: None,
@@ -170,12 +179,15 @@ impl VideoEditor {
             origin: 0,
             ticking: false,
             dollying: None,
+            seat: None,
+            export_waiters: Vec::new(),
         }
     }
 
     pub(crate) fn start(&mut self) {
         let arriving = std::mem::take(&mut self.arriving);
         self.arrive(arriving, None);
+        self.offer();
     }
 
     pub(crate) fn document(&self) -> &Document {

@@ -17,7 +17,7 @@ use video_editor_project::Project;
 use crate::error::{Error, Result};
 use crate::output::OutputFile;
 use crate::plan::Plan;
-use crate::settings::{Audio, Still, Video};
+use crate::settings::{Audio, Settings, Still, Target, Video};
 use crate::span::Span;
 
 const PROGRESS_EVERY: Duration = Duration::from_millis(100);
@@ -55,6 +55,21 @@ impl Order {
     pub fn still(project: Arc<Project>, frame: i64, still: Still, path: PathBuf) -> Order {
         let frame = frame.max(0);
         Order::new(project, path, Work::Still { still, frame })
+    }
+
+    #[must_use]
+    pub fn from_settings(
+        project: Arc<Project>,
+        settings: &Settings,
+        span: Option<Span>,
+        frame: i64,
+        path: PathBuf,
+    ) -> Option<Order> {
+        Some(match settings.target {
+            Target::Video => Order::video(project, span?, settings.video, path),
+            Target::Audio => Order::audio(project, span?, settings.audio, path),
+            Target::Still => Order::still(project, frame, settings.still, path),
+        })
     }
 
     fn new(project: Arc<Project>, path: PathBuf, work: Work) -> Order {

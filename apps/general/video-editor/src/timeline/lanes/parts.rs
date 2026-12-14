@@ -1,5 +1,5 @@
 use rikka_app::prelude::*;
-use video_editor_project::{Clip, Edge, Fade, Media, Mix, MixField, Property, Stream};
+use video_editor_project::{Clip, Edge, Fade, Mix, MixField, Project, Property, Stream};
 
 use crate::timeline::rows::Row;
 use crate::timeline::scale::Scale;
@@ -19,14 +19,30 @@ pub(super) struct Parts {
     pub(super) sound: Option<Rect>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Carried {
+    picture: bool,
+    sound: bool,
+}
+
+impl Carried {
+    pub(super) fn of(project: &Project, clip: &Clip) -> Option<Carried> {
+        clip.media()?;
+        Some(Carried {
+            picture: project.carries(clip, Stream::Picture),
+            sound: project.carries(clip, Stream::Sound),
+        })
+    }
+}
+
 impl Parts {
-    pub(super) fn layout(body: Rect, media: Option<&Media>) -> Parts {
+    pub(super) fn layout(body: Rect, carried: Option<Carried>) -> Parts {
         let whole = Parts {
             header: body,
             picture: None,
             sound: None,
         };
-        let Some(media) = media else {
+        let Some(carried) = carried else {
             return whole;
         };
         let content = body.height() - HEADER;
@@ -35,7 +51,7 @@ impl Parts {
         }
         let header = Rect::new(body.x(), body.y(), body.width(), HEADER);
         let below = Rect::new(body.x(), body.y() + HEADER, body.width(), content);
-        let (picture, sound) = match (media.has(Stream::Picture), media.has(Stream::Sound)) {
+        let (picture, sound) = match (carried.picture, carried.sound) {
             (true, true) if content >= SPLIT_FROM => {
                 let picture_height = (content * PICTURE_SHARE).round();
                 (

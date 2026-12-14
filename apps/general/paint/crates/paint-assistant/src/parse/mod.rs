@@ -8,12 +8,13 @@ mod select;
 mod transform;
 
 use paint_document::Backdrop;
+use rikka_contact_sheet::MAX_SIDE;
 use rikka_types::Color;
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value as Json;
 
-use crate::framing::{LONGEST, MAX_SIDE};
+use crate::framing::LONGEST;
 use crate::ops::Parsed;
 use crate::order::{
     Area, Grid, HistoryOrder, MeasureOrder, NewOrder, Order, Rect, Request, ViewOrder,

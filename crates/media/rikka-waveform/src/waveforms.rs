@@ -6,10 +6,11 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
+use rikka_file_format::SourceStamp;
 use rikka_worker::{Stop, Worker};
 
 use crate::error::{Error, Result};
-use crate::file::{Fingerprint, decode, encode};
+use crate::file::{EXTENSION, decode, encode, stamp};
 use crate::peaks::Peaks;
 
 const DECODERS: [&str; 2] = ["rikka-waveform-0", "rikka-waveform-1"];
@@ -146,15 +147,12 @@ impl Inner {
 
     fn read(&self, waveform: &Waveform) -> Result<()> {
         let path = &waveform.0.path;
-        let fingerprint = Fingerprint::read(path)?;
+        let stamp = stamp(path)?;
         let cached = self
             .cache
             .as_ref()
-            .map(|folder| folder.join(fingerprint.cache_name()));
-        if let Some(peaks) = cached
-            .as_deref()
-            .and_then(|file| read_cached(&fingerprint, file))
-        {
+            .map(|folder| folder.join(stamp.cache_name(EXTENSION)));
+        if let Some(peaks) = cached.as_deref().and_then(|file| read_cached(&stamp, file)) {
             waveform.write().peaks = Some(peaks);
             return Ok(());
         }
@@ -192,7 +190,7 @@ impl Inner {
             }
         }
 
-        let encoded = cached.zip(waveform.with_peaks(|peaks| encode(&fingerprint, peaks)));
+        let encoded = cached.zip(waveform.with_peaks(|peaks| encode(&stamp, peaks)));
         if let Some((file, bytes)) = encoded {
             let result = file
                 .parent()
@@ -212,9 +210,9 @@ impl Inner {
     }
 }
 
-fn read_cached(fingerprint: &Fingerprint, file: &Path) -> Option<Peaks> {
+fn read_cached(stamp: &SourceStamp, file: &Path) -> Option<Peaks> {
     let bytes = std::fs::read(file).ok()?;
-    match decode(fingerprint, &bytes) {
+    match decode(stamp, &bytes) {
         Ok(peaks) => Some(peaks),
         Err(error) => {
             tracing::debug!(%error, path = %file.display(), "discarding waveform cache");

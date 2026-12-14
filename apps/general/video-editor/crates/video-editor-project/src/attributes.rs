@@ -7,6 +7,7 @@ use crate::edit::Applied;
 use crate::effect_slot::EffectSlot;
 use crate::error::{Error, Result};
 use crate::footage::{MixField, Treatment};
+use crate::media::Stream;
 use crate::piece::{Content, Piece};
 use crate::placement::{Placement, PlacementField};
 use crate::project::Project;
@@ -89,8 +90,8 @@ impl Piece {
         if visual {
             offered.push(Attribute::Placement);
         }
-        if let Content::Footage { media, .. } = &self.content
-            && media.picture().is_some()
+        if let Content::Footage { .. } = &self.content
+            && self.content.carries(Stream::Picture)
         {
             offered.extend([Attribute::Picture, Attribute::Speed]);
         }
@@ -99,7 +100,7 @@ impl Piece {
             offered.extend((0..self.effects.len()).map(Attribute::Effect));
         }
         match &self.content {
-            Content::Footage { media, .. } if media.sound().is_some() => {
+            Content::Footage { .. } if self.content.carries(Stream::Sound) => {
                 offered.push(Attribute::Sound);
             }
             Content::Camera(_) => offered.push(Attribute::Camera),
@@ -115,8 +116,9 @@ impl Piece {
 
     fn is_visual(&self) -> bool {
         match &self.content {
-            Content::Footage { media, .. } => media.picture().is_some(),
-            Content::Graphic(_) | Content::Region(_) => true,
+            Content::Footage { .. } | Content::Graphic(_) | Content::Region(_) => {
+                self.content.carries(Stream::Picture)
+            }
             Content::Camera(_) => false,
         }
     }

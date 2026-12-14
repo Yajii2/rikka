@@ -5,7 +5,7 @@ use video_editor_project::{Area, Format, Region};
 
 use super::outline::outline;
 use super::rows::{choice, group, sliding, switch_row};
-use crate::{art, wording};
+use crate::wording;
 
 const AREAS: [Option<ShapeKind>; 7] = [
     None,
@@ -25,7 +25,7 @@ fn reshaped(area: Area, kind: Option<ShapeKind>, format: Format) -> Area {
             width,
             height,
         },
-        (Some(kind), Area::Whole) => art::area(kind, format),
+        (Some(kind), Area::Whole) => Area::starting(kind, format),
     }
 }
 

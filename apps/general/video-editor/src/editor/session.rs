@@ -9,6 +9,7 @@ use super::{Draft, Keyframing, Marking, Pointing, Popup, TransitionPreview};
 #[derive(State, Default)]
 pub(super) struct Session {
     pub(super) selected: Arc<BTreeSet<ClipId>>,
+    pub(super) focused: Option<ClipId>,
     pub(super) edit_point: Option<EditPoint>,
     pub(super) keyframing: Keyframing,
     pub(super) marking: Option<Marking>,

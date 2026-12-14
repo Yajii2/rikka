@@ -129,6 +129,7 @@ impl Layer {
                 (true, true) => {
                     let mut right = clip.clone();
                     right.id = fresh();
+                    right.link = None;
                     right.cut_head(range.end - clip.start);
                     right.animation_presets.in_preset = None;
                     right.transitions.into = None;
@@ -151,18 +152,18 @@ impl Layer {
         self.clips = clips;
     }
 
-    pub(crate) fn shift_from(&mut self, frame: i64, by: i64, except: Option<ClipId>) {
+    pub(crate) fn shift_from(&mut self, frame: i64, by: i64, except: &[ClipId]) {
         for clip in &mut self.clips {
-            if clip.start >= frame && Some(clip.id) != except {
+            if clip.start >= frame && !except.contains(&clip.id) {
                 clip.start += by;
             }
         }
     }
 
-    pub(crate) fn shifts_from(&self, frame: i64, except: Option<ClipId>) -> bool {
+    pub(crate) fn shifts_from(&self, frame: i64, except: &[ClipId]) -> bool {
         self.clips
             .iter()
-            .any(|clip| clip.start >= frame && Some(clip.id) != except)
+            .any(|clip| clip.start >= frame && !except.contains(&clip.id))
     }
 
     pub(crate) fn room_before(&self, frame: i64) -> Option<i64> {

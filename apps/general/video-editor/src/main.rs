@@ -1,6 +1,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod art;
+mod assistant;
 mod attributes;
 mod caption;
 mod command;
@@ -33,6 +34,9 @@ use rikka_app::prelude::*;
 rikka_app::mimalloc!();
 
 fn main() -> rikka_app::Result<()> {
+    if rikka_assist::relaying() {
+        return assistant::serve_relay();
+    }
     App::new("rikka-video-editor")
         .decodes_video()
         .computes()
@@ -40,7 +44,8 @@ fn main() -> rikka_app::Result<()> {
             rikka_i18n::embedded!()
                 .embedded(rikka_effects::CATALOGS)
                 .embedded(rikka_figure_editing::CATALOGS)
-                .embedded(rikka_timeline::CATALOGS),
+                .embedded(rikka_timeline::CATALOGS)
+                .embedded(rikka_assist_connect::CATALOGS),
         )
         .windows(|open: LaunchRequest| window::opening(open.paths()))
         .run()

@@ -8,10 +8,50 @@ const RESEMBLANCE: Duration = Duration::from_millis(100);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct MediaId(pub(crate) u64);
 
+impl MediaId {
+    #[must_use]
+    pub fn from_number(number: u64) -> MediaId {
+        MediaId(number)
+    }
+
+    #[must_use]
+    pub fn number(self) -> u64 {
+        self.0
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Stream {
     Picture,
     Sound,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Streams {
+    #[default]
+    Both,
+    Picture,
+    Sound,
+}
+
+impl Streams {
+    #[must_use]
+    pub fn includes(self, stream: Stream) -> bool {
+        match (self, stream) {
+            (Streams::Both, _)
+            | (Streams::Picture, Stream::Picture)
+            | (Streams::Sound, Stream::Sound) => true,
+            (Streams::Picture, Stream::Sound) | (Streams::Sound, Stream::Picture) => false,
+        }
+    }
+
+    #[must_use]
+    pub fn only(stream: Stream) -> Streams {
+        match stream {
+            Stream::Picture => Streams::Picture,
+            Stream::Sound => Streams::Sound,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -89,6 +129,13 @@ impl Media {
     #[must_use]
     pub fn sound(&self) -> Option<Sound> {
         self.sound
+    }
+
+    #[must_use]
+    pub fn offers(&self, streams: Streams) -> bool {
+        [Stream::Picture, Stream::Sound]
+            .into_iter()
+            .any(|stream| streams.includes(stream) && self.has(stream))
     }
 
     #[must_use]

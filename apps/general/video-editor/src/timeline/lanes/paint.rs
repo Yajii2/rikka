@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use rikka_app::prelude::*;
 use video_editor_project::{
@@ -7,7 +7,7 @@ use video_editor_project::{
 };
 
 use super::hit::{self, DISCLOSURE};
-use super::parts::{self, Parts};
+use super::parts::{self, Carried, Parts};
 use super::sound::Sound;
 use super::staging::Staging;
 use super::strip::{Requests, Strip};
@@ -54,9 +54,16 @@ const CLIP_FLAG: f32 = 6.0;
 const DELTA: f32 = 10.5;
 const DELTA_LINE: f32 = 16.0;
 const DELTA_WIDTH: f32 = 96.0;
+const SYNC: f32 = 10.0;
+const SYNC_WIDTH: f32 = 34.0;
+const SYNC_LINE: f32 = 13.0;
+const LINK_BADGE: &str = "video-editor-link-badge";
+const SYNC_SHOWN: &str = "video-editor-sync-shown";
+const SYNC_VALUE: &str = "video-editor-sync-value";
 
 pub(crate) struct Scene<'a> {
     pub(crate) project: &'a Project,
+    pub(crate) sync_offsets: &'a BTreeMap<ClipId, i64>,
     pub(crate) rows: &'a Rows,
     pub(crate) scale: &'a Scale,
     pub(crate) selected: &'a BTreeSet<ClipId>,
@@ -373,9 +380,7 @@ impl Scene<'_> {
             Source::Region(_) => palette.accent.mix(palette.danger, RANGE_HUE),
             Source::Camera(_) => palette.text_muted,
             Source::Footage { .. } if offline => palette.danger,
-            Source::Footage { .. } if media.is_some_and(|media| media.has(Stream::Picture)) => {
-                palette.accent
-            }
+            Source::Footage { .. } if self.project.carries(clip, Stream::Picture) => palette.accent,
             Source::Footage { .. } => palette.success,
         };
         let selected = self.selected.contains(&clip.id());
@@ -389,7 +394,10 @@ impl Scene<'_> {
         let fill = hue.scale_alpha((FILL + (SELECTED_FILL - FILL) * lit) * factor);
         let ink = palette.text.scale_alpha(factor);
         ctx.draw_quad(Quad::new(body).fill(fill).radius(Corner::Detail));
-        let parts = Parts::layout(body, media.filter(|_| !offline && look != Look::Ghost));
+        let parts = Parts::layout(
+            body,
+            Carried::of(self.project, clip).filter(|_| !offline && look != Look::Ghost),
+        );
         if let (Some(painters), Some(media)) = (painters, media) {
             self.paint_content(ctx, painters, &parts, clip, media, factor);
         }
@@ -437,6 +445,17 @@ impl Scene<'_> {
         if body.width() - NAME_PAD * 2.0 < NAME {
             return;
         }
+        let linked = ctx.presence(
+            (LINK_BADGE, clip.id()),
+            clip.link().is_some(),
+            motion::ARRIVAL,
+            motion::ARRIVAL,
+        );
+        let offset = match look {
+            Look::Placed => self.sync_offsets.get(&clip.id()).copied(),
+            Look::Lifted | Look::Ghost => None,
+        };
+        let syncing = self.paint_sync_offset(ctx, &parts, clip.id(), offset, factor);
         let name = match clip.source() {
             Source::Graphic(graphic) => wording::graphic(graphic),
             Source::Region(region) => wording::region(region, clip.effects()),
@@ -460,14 +479,76 @@ impl Scene<'_> {
                 );
                 left += BADGE + BADGE_GAP;
             }
+            if linked > 0.0 {
+                ctx.draw_icon(
+                    Rect::from_center(
+                        Point::new(left + BADGE / 2.0, middle),
+                        Size::new(BADGE * linked, BADGE * linked),
+                    ),
+                    IconGlyph::from(MaterialSymbol::LINK).spec(BADGE),
+                    ink.scale_alpha(linked),
+                );
+                left += (BADGE + BADGE_GAP) * linked;
+            }
             let text = Rect::new(
                 left,
                 middle - NAME_LINE / 2.0,
-                (body.max_x() - left - NAME_PAD).max(0.0),
+                (body.max_x() - left - NAME_PAD - syncing).max(0.0),
                 NAME_LINE,
             );
             ctx.draw_text(text, run, ink);
         });
+    }
+
+    fn paint_sync_offset(
+        &self,
+        ctx: &mut PaintCtx<'_>,
+        parts: &Parts,
+        clip: ClipId,
+        offset: Option<i64>,
+        factor: f32,
+    ) -> f32 {
+        let shown = ctx.presence(
+            (SYNC_SHOWN, clip),
+            offset.is_some(),
+            motion::ARRIVAL,
+            motion::ARRIVAL,
+        );
+        let value = ctx.hold(
+            (SYNC_VALUE, clip),
+            offset.map(|offset| offset as f32),
+            motion::MORPH,
+        );
+        let (Some(value), true) = (value, shown > 0.0) else {
+            return 0.0;
+        };
+        let header = parts.header;
+        if header.width() < SYNC_WIDTH * 2.0 {
+            return 0.0;
+        }
+        let pill = Rect::from_center(
+            Point::new(
+                header.max_x() - NAME_PAD / 2.0 - SYNC_WIDTH / 2.0,
+                header.center().y,
+            ),
+            Size::new(SYNC_WIDTH * shown, SYNC_LINE),
+        );
+        let palette = palette();
+        let frames = value.round() as i64;
+        let label = match frames {
+            0 => "0".to_owned(),
+            positive if positive > 0 => format!("+{positive}"),
+            negative => format!("−{}", negative.unsigned_abs()),
+        };
+        ctx.with_opacity(shown * factor, |ctx| {
+            ctx.draw_quad(Quad::new(pill).fill(palette.danger).radius(Corner::Item));
+            ctx.draw_text(
+                pill,
+                TextRun::new(label, SYNC).no_wrap().align(TextAlign::Center),
+                palette.on_danger,
+            );
+        });
+        (SYNC_WIDTH + NAME_PAD / 2.0) * shown
     }
 
     fn paint_content(

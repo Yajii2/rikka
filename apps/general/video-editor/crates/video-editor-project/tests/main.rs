@@ -3,6 +3,7 @@ mod attributes;
 mod effects;
 mod files;
 mod keyframes;
+mod linking;
 mod project;
 mod projection;
 mod sound;

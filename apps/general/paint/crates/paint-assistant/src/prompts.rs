@@ -1,8 +1,9 @@
-use rikka_prompt::Facts;
+use rikka_contact_sheet::MAX_SIDE;
+use rikka_prompt::{Facts, listed};
 
-use crate::framing::{LONGEST, MAX_SIDE};
+use crate::framing::LONGEST;
 use crate::ops;
-use crate::vocabulary::{PROFILES, formats, listed, names};
+use crate::vocabulary::{PROFILES, formats, names};
 
 pub(crate) const SYSTEM: &str = include_str!("../../../prompts/system.md");
 

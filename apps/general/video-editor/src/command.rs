@@ -22,6 +22,7 @@ pub(crate) enum Command {
     SaveAs,
     Export,
     ExportFrame,
+    ConnectAssistants,
     Quit,
     Undo,
     Redo,
@@ -38,7 +39,11 @@ pub(crate) enum Command {
     Delete,
     RippleDelete,
     Split,
+    DetachSound,
+    Link,
+    Unlink,
     Snapping,
+    LinkedSelection,
     PlayPause,
     Stop,
     Pause,
@@ -97,7 +102,7 @@ const CONTROL_ALT: Modifiers = Modifiers {
     ..Modifiers::NONE
 };
 
-const BINDINGS: [(Modifiers, Key, Command); 69] = [
+const BINDINGS: [(Modifiers, Key, Command); 71] = [
     (Modifiers::CONTROL, Key::Char('n'), Command::New),
     (Modifiers::CONTROL, Key::Char('o'), Command::Open),
     (Modifiers::CONTROL, Key::Char('i'), Command::Import),
@@ -121,6 +126,8 @@ const BINDINGS: [(Modifiers, Key, Command); 69] = [
     (Modifiers::SHIFT, Key::Delete, Command::RippleDelete),
     (Modifiers::SHIFT, Key::Backspace, Command::RippleDelete),
     (Modifiers::CONTROL, Key::Char('b'), Command::Split),
+    (Modifiers::CONTROL, Key::Char('l'), Command::Link),
+    (CONTROL_SHIFT, Key::Char('l'), Command::Unlink),
     (Modifiers::NONE, Key::Char('s'), Command::Snapping),
     (Modifiers::NONE, Key::Space, Command::PlayPause),
     (
@@ -271,9 +278,17 @@ impl Command {
             Command::SaveAs => editor.save_as(),
             Command::Export => editor.open_export(None),
             Command::ExportFrame => editor.open_export(Some(video_editor_export::Target::Still)),
+            Command::ConnectAssistants => rikka_assist_connect::open(
+                video_editor_assistant::KIT.name(),
+                tr!("video-editor.title"),
+            ),
             Command::Quit => editor.ask_to_close(),
-            Command::Undo => editor.undo(),
-            Command::Redo => editor.redo(),
+            Command::Undo => {
+                editor.undo();
+            }
+            Command::Redo => {
+                editor.redo();
+            }
             Command::Cut if editor.has_picked_keys() => editor.cut_keys(),
             Command::Copy if editor.has_picked_keys() => editor.copy_keys(),
             Command::Paste if editor.can_paste_keys() => editor.paste_keys(),
@@ -292,7 +307,11 @@ impl Command {
             Command::Delete => editor.delete(false),
             Command::RippleDelete => editor.delete(true),
             Command::Split => editor.split_at_playhead(),
+            Command::DetachSound => editor.detach_selected(),
+            Command::Link => editor.link_selected(),
+            Command::Unlink => editor.unlink_selected(),
             Command::Snapping => editor.toggle_snapping(),
+            Command::LinkedSelection => editor.toggle_linking(),
             Command::PlayPause => editor.play_pause(),
             Command::Stop => editor.stop(),
             Command::Pause => editor.pause(),
@@ -367,6 +386,9 @@ impl Command {
             Command::RemoveEffects => editor.can_remove_effects(),
             Command::RelinkMedia => editor.can_relink(),
             Command::ReplaceMedia => editor.can_replace_media(),
+            Command::DetachSound => editor.can_detach(),
+            Command::Link => editor.can_link(),
+            Command::Unlink => editor.can_unlink(),
             Command::SelectAll | Command::Split | Command::ZoomToFit => !project.is_empty(),
             Command::PlayPause | Command::Shuttle(_) => !project.is_empty(),
             Command::ClearMarks => marks.mark_in.is_some() || marks.mark_out.is_some(),

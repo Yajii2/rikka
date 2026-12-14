@@ -36,9 +36,14 @@ pub(crate) fn bar(editor: &VideoEditor) -> impl View {
             ])
             .priority(ToolPriority::High),
         )
-        .group(tool_group([Command::Snapping
-            .tool(MaterialSymbol::ALIGN_HORIZONTAL_CENTER, editor)
-            .checked(editor.snapping())]))
+        .group(tool_group([
+            Command::Snapping
+                .tool(MaterialSymbol::ALIGN_HORIZONTAL_CENTER, editor)
+                .checked(editor.snapping()),
+            Command::LinkedSelection
+                .tool(MaterialSymbol::LINK, editor)
+                .checked(editor.linking()),
+        ]))
         .group(tool_group(Trimmer::ALL.map(|trimmer| {
             Command::Trimmer(trimmer)
                 .tool(trimmer.symbol(), editor)

@@ -16,7 +16,9 @@ mod tween;
 
 use rikka_app::prelude::*;
 use rikka_widgets::column;
-use video_editor_project::{Appearance, Art, Clip, Graphic, Project, Region, Source, Treatment};
+use video_editor_project::{
+    Appearance, Art, Clip, Graphic, Project, Region, Source, Stream, Treatment,
+};
 
 use crate::easing;
 use crate::editor::{Popup, Side, VideoEditor};
@@ -127,7 +129,10 @@ fn properties(editor: &VideoEditor, project: &Project, clip: &Clip, frame: i64) 
                 _ => clip.treatment_at(frame)?,
             };
             let media = project.media(*media)?;
-            if let Some(picture) = media.picture() {
+            let picture = media
+                .picture()
+                .filter(|_| project.carries(clip, Stream::Picture));
+            if let Some(picture) = picture {
                 let picture = project.format().fitted(picture.width, picture.height);
                 groups.push(moving());
                 groups.push(
@@ -138,8 +143,10 @@ fn properties(editor: &VideoEditor, project: &Project, clip: &Clip, frame: i64) 
                 groups.push(footage::playing(&treatment).build());
                 groups.push(animation_presets());
                 groups.push(effecting());
+            } else {
+                groups.push(footage::playing(&treatment).build());
             }
-            if media.sound().is_some() {
+            if project.carries(clip, Stream::Sound) {
                 groups.push(footage::sound(clip, treatment.mix, keying, project.rate()).build());
             }
         }

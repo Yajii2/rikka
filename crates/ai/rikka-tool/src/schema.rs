@@ -74,8 +74,13 @@ impl Schema {
 
     #[must_use]
     pub fn enumerate<T: Into<Value>>(mut self, values: impl IntoIterator<Item = T>) -> Self {
-        let values = values.into_iter().map(Into::into).collect::<Vec<_>>();
-        self.set("enum", Value::Array(values));
+        let mut unique: Vec<Value> = Vec::new();
+        for value in values.into_iter().map(Into::into) {
+            if !unique.contains(&value) {
+                unique.push(value);
+            }
+        }
+        self.set("enum", Value::Array(unique));
         self
     }
 

@@ -13,7 +13,7 @@ mod tool_host;
 mod tools;
 mod vocabulary;
 
-pub use framing::{Framing, LONGEST, MAX_PATCHES, MAX_SIDE, PATCH, number};
+pub use framing::{Framing, LONGEST};
 pub use masking::{MaskOrder, MaskShape};
 pub use measure::{Statistics, sample_line};
 pub use offering::{KIT, functions, offering};

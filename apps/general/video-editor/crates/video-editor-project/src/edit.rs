@@ -13,8 +13,10 @@ use crate::height::Height;
 use crate::item::Item;
 use crate::keying::{KeyChange, KeyPiece, KeyRef, KeysChange};
 use crate::layer::Switch;
+use crate::laying::{Excerpt, Placing};
+use crate::linking::Relinking;
 use crate::markers::{MarkerChange, MarkerId, MarkerScope};
-use crate::media::Media;
+use crate::media::{Media, Streams};
 use crate::piece::{Content, Piece};
 use crate::project::{Edge, Format, Marks, Project};
 use crate::property::Property;
@@ -45,6 +47,12 @@ pub enum Edit {
         media: Vec<Media>,
         at: i64,
         layer: usize,
+    },
+    Lay {
+        excerpts: Vec<Excerpt>,
+        at: i64,
+        layer: usize,
+        placing: Placing,
     },
     Insert {
         item: Item,
@@ -120,16 +128,16 @@ pub enum Edit {
         by: i64,
     },
     RippleTrim {
-        clip: ClipId,
+        clips: Vec<ClipId>,
         edge: Edge,
         by: i64,
     },
     Roll {
-        edit_point: EditPoint,
+        edit_points: Vec<EditPoint>,
         by: i64,
     },
     Slide {
-        clip: ClipId,
+        clips: Vec<ClipId>,
         by: i64,
     },
     Extract(Range<i64>),
@@ -140,6 +148,9 @@ pub enum Edit {
     Delete(Vec<ClipId>),
     Cut(Vec<ClipId>),
     RippleDelete(Vec<ClipId>),
+    Detach(Vec<ClipId>),
+    Link(Vec<ClipId>),
+    Unlink(Vec<ClipId>),
     Set {
         layer: usize,
         switch: Switch,
@@ -165,6 +176,7 @@ pub enum Edit {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
     Place,
+    Lay(Placing),
     Insert,
     Redraw(Redraw),
     Effects,
@@ -187,6 +199,9 @@ pub enum Action {
     Delete,
     Cut,
     RippleDelete,
+    Detach,
+    Link,
+    Unlink,
     Switch(Switch),
     Resize,
     Mark(Point),
@@ -200,6 +215,7 @@ impl Edit {
     pub fn action(&self) -> Action {
         match self {
             Edit::Place { .. } => Action::Place,
+            Edit::Lay { placing, .. } => Action::Lay(*placing),
             Edit::Insert { .. } => Action::Insert,
             Edit::Redraw { by, .. } => Action::Redraw(*by),
             Edit::Effects { .. } => Action::Effects,
@@ -225,6 +241,9 @@ impl Edit {
             Edit::Delete(_) => Action::Delete,
             Edit::Cut(_) => Action::Cut,
             Edit::RippleDelete(_) => Action::RippleDelete,
+            Edit::Detach(_) => Action::Detach,
+            Edit::Link(_) => Action::Link,
+            Edit::Unlink(_) => Action::Unlink,
             Edit::Set { switch, .. } => Action::Switch(*switch),
             Edit::Resize { .. } | Edit::ResizeAll(_) => Action::Resize,
             Edit::Mark { point, .. } => Action::Mark(*point),
@@ -255,6 +274,12 @@ impl Project {
         let mut project = self.clone();
         let applied = match edit {
             Edit::Place { media, at, layer } => project.place(media, *at, *layer)?,
+            Edit::Lay {
+                excerpts,
+                at,
+                layer,
+                placing,
+            } => project.lay(excerpts, *at, *layer, *placing)?,
             Edit::Insert {
                 item,
                 at,
@@ -292,13 +317,16 @@ impl Project {
             Edit::Move { clips, by, across } => project.shift(clips, *by, *across)?,
             Edit::Trim { clips, edge, by } => project.trim(clips, *edge, *by)?,
             Edit::Slip { clips, by } => project.slip(clips, *by)?,
-            Edit::RippleTrim { clip, edge, by } => project.ripple_trim(*clip, *edge, *by)?,
-            Edit::Roll { edit_point, by } => project.roll(*edit_point, *by)?,
-            Edit::Slide { clip, by } => project.slide(*clip, *by)?,
+            Edit::RippleTrim { clips, edge, by } => project.ripple_trim(clips, *edge, *by)?,
+            Edit::Roll { edit_points, by } => project.roll(edit_points, *by)?,
+            Edit::Slide { clips, by } => project.slide(clips, *by)?,
             Edit::Extract(span) => project.extract(span)?,
             Edit::Split { clips, at } => project.split(clips, *at)?,
             Edit::Delete(clips) | Edit::Cut(clips) => project.delete(clips)?,
             Edit::RippleDelete(clips) => project.ripple_delete(clips)?,
+            Edit::Detach(clips) => project.detach(clips)?,
+            Edit::Link(clips) => project.link(clips)?,
+            Edit::Unlink(clips) => project.unlink(clips)?,
             Edit::Set { layer, switch, on } => project.set(*layer, *switch, *on),
             Edit::Resize { layer, height } => project.resize(*layer, *height),
             Edit::ResizeAll(height) => project.resize_all(*height),
@@ -308,23 +336,27 @@ impl Project {
             Edit::Reformat(format) => project.reformat(*format)?,
         };
         project.normalize_transitions();
+        project.normalize_links();
         if project.end() > Project::LONGEST {
             return Err(Error::OutOfReach);
         }
         Ok((project, applied))
     }
 
-    fn fit(&mut self, media: &Media) {
-        if let Some(picture) = media.picture()
-            && !self.fitted
-            && self.is_empty()
-        {
-            self.format = Format {
+    pub(crate) fn fit(&mut self, media: &Media) {
+        self.format = self.format_with(media);
+        self.fitted |= media.picture().is_some() && self.is_empty();
+    }
+
+    #[must_use]
+    pub fn format_with(&self, media: &Media) -> Format {
+        match media.picture() {
+            Some(picture) if !self.fitted && self.is_empty() => Format {
                 rate: picture.rate,
                 width: picture.width,
                 height: picture.height,
-            };
-            self.fitted = true;
+            },
+            _ => self.format,
         }
     }
 
@@ -342,6 +374,7 @@ impl Project {
             let source = Source::Footage {
                 media: self.adopt(media),
                 source_in: 0,
+                streams: Streams::Both,
                 treatment: Treatment::default(),
             };
             let clip = Clip::new(self.next_clip_id(), cursor, length, source);
@@ -375,15 +408,18 @@ impl Project {
             })
             .unwrap_or(layer);
         let mut selected = Vec::with_capacity(pieces.len());
+        let mut relinking = Relinking::new();
         for (piece, (offset, span)) in pieces.iter().zip(spans) {
             let source = match &piece.content {
                 Content::Footage {
                     media,
                     source_in,
+                    streams,
                     treatment,
                 } => Source::Footage {
                     media: self.adopt(media),
                     source_in: *source_in,
+                    streams: *streams,
                     treatment: *treatment,
                 },
                 Content::Graphic(graphic) => Source::Graphic(Arc::clone(graphic)),
@@ -396,6 +432,7 @@ impl Project {
                 animation_presets: piece.animation_presets,
                 transitions: piece.transitions,
                 markers: piece.markers.clone(),
+                link: relinking.fresh(self, piece.link),
                 ..Clip::new(self.next_clip_id(), span.start, piece.length, source)
             };
             selected.push(clip.id);
@@ -601,12 +638,7 @@ impl Project {
             lifted.push((to, clip));
         }
         for (to, clip) in &lifted {
-            let mut next = self.next_id;
-            self.layer_mut(*to).carve(&clip.span(), || {
-                next += 1;
-                ClipId(next - 1)
-            });
-            self.next_id = next;
+            self.carve(*to, &clip.span());
         }
         for (to, clip) in lifted {
             self.layer_mut(to).place(clip);
@@ -649,22 +681,31 @@ impl Project {
 
     fn split(&mut self, clips: &[ClipId], at: i64) -> Result<Applied> {
         self.check_unlocked(clips)?;
-        let mut made = 0;
-        for id in clips {
-            let fresh = self.next_clip_id();
-            let layer = self.scope_mut(*id)?;
-            let clip = layer.find_mut(*id).ok_or(Error::UnknownClip)?;
-            if at <= clip.start || at >= clip.end() {
-                continue;
-            }
-            let right = clip.divided(fresh, at);
-            layer.place(right);
-            made += 1;
-        }
-        if made == 0 {
+        if self.split_at(clips, at)? == 0 {
             return Err(Error::NothingToSplit);
         }
         Ok(Applied::default())
+    }
+
+    pub(crate) fn split_at(&mut self, clips: &[ClipId], at: i64) -> Result<usize> {
+        let mut relinking = Relinking::new();
+        let mut made = 0;
+        for id in clips {
+            let (_, clip) = self.locate(*id).ok_or(Error::UnknownClip)?;
+            if at <= clip.start || at >= clip.end() {
+                continue;
+            }
+            let link = clip.link;
+            let link = relinking.fresh(self, link);
+            let fresh = self.next_clip_id();
+            let layer = self.scope_mut(*id)?;
+            let clip = layer.find_mut(*id).ok_or(Error::UnknownClip)?;
+            let mut right = clip.divided(fresh, at);
+            right.link = link;
+            layer.place(right);
+            made += 1;
+        }
+        Ok(made)
     }
 
     fn delete(&mut self, clips: &[ClipId]) -> Result<Applied> {
@@ -693,7 +734,7 @@ impl Project {
             if !open {
                 continue;
             }
-            self.ripple_from(gap.end, gap.start - gap.end, None);
+            self.ripple_from(gap.end, gap.start - gap.end, &[]);
         }
         Ok(Applied::selecting(Vec::new()))
     }

@@ -65,20 +65,36 @@ impl Project {
     }
 
     #[must_use]
-    pub fn ripple_limits(&self, id: ClipId, edge: Edge) -> RangeInclusive<i64> {
-        let Some((layer, clip)) = self.locate(id) else {
+    pub fn ripple_limits(&self, clips: &[ClipId], edge: Edge) -> RangeInclusive<i64> {
+        let mut least = -ENDLESS;
+        let mut most = ENDLESS;
+        let mut point = None;
+        let mut layers = Vec::with_capacity(clips.len());
+        for id in clips {
+            let Some((layer, clip)) = self.locate(*id) else {
+                return 0..=0;
+            };
+            let media = clip.media().map_or(0, |media| self.media_frames(media));
+            let (own_least, own_most, at) = match edge {
+                Edge::Head => (-clip.head_reach(), clip.length - 1, clip.start),
+                Edge::Tail => (1 - clip.length, clip.tail_reach(media), clip.end()),
+            };
+            if point.is_some_and(|point| point != at) {
+                return 0..=0;
+            }
+            point = Some(at);
+            layers.push(layer);
+            least = least.max(own_least);
+            most = most.min(own_most);
+        }
+        let Some(point) = point else {
             return 0..=0;
-        };
-        let media = clip.media().map_or(0, |media| self.media_frames(media));
-        let (mut least, mut most, point) = match edge {
-            Edge::Head => (-clip.head_reach(), clip.length - 1, clip.start),
-            Edge::Tail => (1 - clip.length, clip.tail_reach(media), clip.end()),
         };
         let room = self
             .layers
             .iter()
             .enumerate()
-            .filter(|(index, other)| *index != layer && !other.locked)
+            .filter(|(index, other)| !layers.contains(index) && !other.locked)
             .filter_map(|(_, other)| other.room_before(point))
             .min()
             .unwrap_or(ENDLESS);
@@ -90,10 +106,29 @@ impl Project {
     }
 
     #[must_use]
-    pub fn roll_limits(&self, edit_point: EditPoint) -> RangeInclusive<i64> {
-        let Some(joint) = self.joint(edit_point) else {
-            return 0..=0;
-        };
+    pub fn roll_limits(&self, edit_points: &[EditPoint]) -> RangeInclusive<i64> {
+        let mut least = -ENDLESS;
+        let mut most = ENDLESS;
+        let mut point = None;
+        for edit_point in edit_points {
+            let Some(joint) = self.joint(*edit_point) else {
+                return 0..=0;
+            };
+            if point.is_some_and(|point| point != joint.at) {
+                return 0..=0;
+            }
+            point = Some(joint.at);
+            let own = self.joint_limits(joint);
+            least = least.max(*own.start());
+            most = most.min(*own.end());
+        }
+        match point {
+            Some(_) => range_between(least, most),
+            None => 0..=0,
+        }
+    }
+
+    fn joint_limits(&self, joint: Joint) -> RangeInclusive<i64> {
         let layer_ref = &self.layers[joint.layer];
         let clip = |id: Option<ClipId>| id.and_then(|id| layer_ref.find(id));
         let (out, into) = (clip(joint.out), clip(joint.into));
@@ -120,7 +155,21 @@ impl Project {
     }
 
     #[must_use]
-    pub fn slide_limits(&self, id: ClipId) -> RangeInclusive<i64> {
+    pub fn slide_limits(&self, clips: &[ClipId]) -> RangeInclusive<i64> {
+        let mut least = -ENDLESS;
+        let mut most = ENDLESS;
+        for id in clips {
+            let own = self.slide_limit(*id);
+            least = least.max(*own.start());
+            most = most.min(*own.end());
+        }
+        match clips.is_empty() {
+            true => 0..=0,
+            false => range_between(least, most),
+        }
+    }
+
+    fn slide_limit(&self, id: ClipId) -> RangeInclusive<i64> {
         let Some((layer, clip)) = self.locate(id) else {
             return 0..=0;
         };
@@ -153,49 +202,72 @@ impl Project {
         (out, into)
     }
 
-    pub(crate) fn ripple_trim(&mut self, id: ClipId, edge: Edge, by: i64) -> Result<Applied> {
-        self.check_unlocked(&[id])?;
-        if !self.ripple_limits(id, edge).contains(&by) {
+    pub(crate) fn ripple_trim(&mut self, clips: &[ClipId], edge: Edge, by: i64) -> Result<Applied> {
+        self.check_unlocked(clips)?;
+        let Some(first) = clips.first() else {
+            return Err(Error::UnknownClip);
+        };
+        if !self.ripple_limits(clips, edge).contains(&by) {
             return Err(Error::OutOfReach);
         }
-        let (_, clip) = self.locate(id).ok_or(Error::UnknownClip)?;
+        let (_, clip) = self.locate(*first).ok_or(Error::UnknownClip)?;
         let (point, shift) = match edge {
             Edge::Head => (clip.start, -by),
             Edge::Tail => (clip.end(), by),
         };
-        self.ripple_from(point, shift, Some(id));
-        self.held_mut(id)?.stretching(|clip| match edge {
-            Edge::Head => {
-                let start = clip.start;
-                clip.cut_head(by);
-                clip.start = start;
-            }
-            Edge::Tail => clip.cut_tail(-by),
-        });
-        Ok(Applied::selecting(vec![id]))
+        self.ripple_from(point, shift, clips);
+        for id in clips {
+            self.held_mut(*id)?.stretching(|clip| match edge {
+                Edge::Head => {
+                    let start = clip.start;
+                    clip.cut_head(by);
+                    clip.start = start;
+                }
+                Edge::Tail => clip.cut_tail(-by),
+            });
+        }
+        Ok(Applied::selecting(clips.to_vec()))
     }
 
-    pub(crate) fn roll(&mut self, edit_point: EditPoint, by: i64) -> Result<Applied> {
-        let joint = self.joint(edit_point).ok_or(Error::UnknownClip)?;
-        let sides: Vec<ClipId> = joint.out.into_iter().chain(joint.into).collect();
+    pub(crate) fn roll(&mut self, edit_points: &[EditPoint], by: i64) -> Result<Applied> {
+        let joints: Vec<Joint> = edit_points
+            .iter()
+            .map(|edit_point| self.joint(*edit_point).ok_or(Error::UnknownClip))
+            .collect::<Result<_>>()?;
+        if joints.is_empty() {
+            return Err(Error::NoEditPoint);
+        }
+        let sides: Vec<ClipId> = joints
+            .iter()
+            .flat_map(|joint| joint.out.into_iter().chain(joint.into))
+            .collect();
         self.check_unlocked(&sides)?;
-        if !self.roll_limits(edit_point).contains(&by) {
+        if !self.roll_limits(edit_points).contains(&by) {
             return Err(Error::OutOfReach);
         }
-        if let Some(out) = joint.out {
-            self.held_mut(out)?.stretching(|clip| clip.cut_tail(-by));
-        }
-        if let Some(into) = joint.into {
-            self.held_mut(into)?.stretching(|clip| clip.cut_head(by));
+        for joint in joints {
+            if let Some(out) = joint.out {
+                self.held_mut(out)?.stretching(|clip| clip.cut_tail(-by));
+            }
+            if let Some(into) = joint.into {
+                self.held_mut(into)?.stretching(|clip| clip.cut_head(by));
+            }
         }
         Ok(Applied::default())
     }
 
-    pub(crate) fn slide(&mut self, id: ClipId, by: i64) -> Result<Applied> {
-        self.check_unlocked(&[id])?;
-        if !self.slide_limits(id).contains(&by) {
+    pub(crate) fn slide(&mut self, clips: &[ClipId], by: i64) -> Result<Applied> {
+        self.check_unlocked(clips)?;
+        if !self.slide_limits(clips).contains(&by) {
             return Err(Error::OutOfReach);
         }
+        for id in clips {
+            self.slide_one(*id, by)?;
+        }
+        Ok(Applied::selecting(clips.to_vec()))
+    }
+
+    fn slide_one(&mut self, id: ClipId, by: i64) -> Result<()> {
         let (layer, _) = self.locate(id).ok_or(Error::UnknownClip)?;
         let (before, after) = self.abutting(id);
         let layer_ref = self.layer_mut(layer);
@@ -209,29 +281,28 @@ impl Project {
             clip.start += by;
         }
         layer_ref.clips.sort_by_key(|clip| clip.start);
-        Ok(Applied::selecting(vec![id]))
+        Ok(())
     }
 
     pub(crate) fn extract(&mut self, span: &Range<i64>) -> Result<Applied> {
         if span.is_empty() || span.start < 0 {
             return Err(Error::NothingToTrim);
         }
-        let mut next = self.next_id;
-        for layer in self.layers.iter_mut().filter(|layer| !layer.locked) {
-            if layer.is_empty_over(span) {
-                continue;
-            }
-            Arc::make_mut(layer).carve(span, || {
-                next += 1;
-                ClipId(next - 1)
-            });
+        let carved: Vec<usize> = self
+            .layers
+            .iter()
+            .enumerate()
+            .filter(|(_, layer)| !layer.locked && !layer.is_empty_over(span))
+            .map(|(index, _)| index)
+            .collect();
+        for layer in carved {
+            self.carve(layer, span);
         }
-        self.next_id = next;
-        self.ripple_from(span.end, span.start - span.end, None);
+        self.ripple_from(span.end, span.start - span.end, &[]);
         Ok(Applied::selecting(Vec::new()))
     }
 
-    pub(crate) fn ripple_from(&mut self, frame: i64, by: i64, except: Option<ClipId>) {
+    pub(crate) fn ripple_from(&mut self, frame: i64, by: i64, except: &[ClipId]) {
         for layer in self
             .layers
             .iter_mut()

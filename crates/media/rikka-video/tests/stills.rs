@@ -1,9 +1,9 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use rikka_video::{
-    EncodeSpeed, EncoderBackend, EncoderConfig, Keyframes, Still, Stills, VideoEncoder,
-};
+use rikka_image::Image;
+use rikka_types::Flow;
+use rikka_video::{EncodeSpeed, EncoderBackend, EncoderConfig, Keyframes, Stills, VideoEncoder};
 
 const WIDTH: u32 = 64;
 const HEIGHT: u32 = 48;
@@ -14,22 +14,21 @@ fn level(index: u32) -> u8 {
     (16 + index * 3) as u8
 }
 
-fn index_of(still: &Still) -> u32 {
-    let image = still.image.rgba8();
-    let middle =
-        ((still.image.height() / 2 * still.image.width() + still.image.width() / 2) * 4) as usize;
-    ((f64::from(image[middle]) - 16.0) / 3.0).round() as u32
+fn index_of(image: &Image) -> u32 {
+    let pixels = image.rgba8();
+    let middle = ((image.height() / 2 * image.width() + image.width() / 2) * 4) as usize;
+    ((f64::from(pixels[middle]) - 16.0) / 3.0).round() as u32
 }
 
 fn at(index: u32) -> Duration {
     Duration::from_millis(u64::from(index) * 1000 / u64::from(FPS))
 }
 
-fn greys() -> Option<(tempfile::TempDir, PathBuf)> {
+fn greys(fps: u32) -> Option<(tempfile::TempDir, PathBuf)> {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("greys.mp4");
     let config = EncoderConfig::new(WIDTH, HEIGHT)
-        .frame_rate(FPS)
+        .frame_rate(fps)
         .backend(EncoderBackend::Software)
         .speed(EncodeSpeed::Balanced)
         .quality(100);
@@ -54,7 +53,7 @@ fn opened(path: &Path) -> Stills {
 
 #[test]
 fn keyframe_within_reach_is_preferred() {
-    let Some((_directory, path)) = greys() else {
+    let Some((_directory, path)) = greys(FPS) else {
         return;
     };
     let keyframes = Keyframes::scan(&path).expect("keyframes");
@@ -67,7 +66,28 @@ fn keyframe_within_reach_is_preferred() {
     let still = stills.still(requested_at, at(5)).expect("a still");
 
     assert_eq!(still.pts, keyframe);
-    assert_eq!(index_of(&still), (keyframe.as_millis() / 100) as u32);
+    assert_eq!(index_of(&still.image), (keyframe.as_millis() / 100) as u32);
     let exact = stills.still(requested_at, Duration::ZERO).expect("a still");
     assert_eq!(exact.pts, requested_at);
+}
+
+#[test]
+fn sampling_mid_frame_sees_every_frame_once() {
+    const RATE: u32 = 30;
+    let Some((_directory, path)) = greys(RATE) else {
+        return;
+    };
+    let frame = Duration::from_secs_f64(1.0 / f64::from(RATE));
+    let mut seen = Vec::new();
+
+    rikka_video::sample(&path)
+        .starting_at(frame / 2)
+        .every(frame)
+        .each(|_, image| {
+            seen.push(index_of(&image));
+            Flow::Continue
+        })
+        .expect("sample");
+
+    assert_eq!(seen, (0..FRAMES).collect::<Vec<_>>());
 }

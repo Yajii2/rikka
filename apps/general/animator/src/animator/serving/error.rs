@@ -44,7 +44,7 @@ pub(crate) enum ServeError {
     #[error("the stage did not draw in time; the window may be hidden or minimised")]
     RenderTimeout,
     #[error("cannot assemble the contact sheet")]
-    ContactSheet(#[source] rikka_image::Error),
+    ContactSheet(#[source] rikka_contact_sheet::Error),
     #[error("cannot assemble the contact sheet")]
     ContactSheetTask(#[source] tokio::task::JoinError),
     #[error("the scene is busy loading; try again when it settles")]

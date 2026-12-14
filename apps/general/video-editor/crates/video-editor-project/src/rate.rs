@@ -102,7 +102,7 @@ impl Rate {
     }
 
     #[must_use]
-    pub(crate) fn drops_frames(self) -> bool {
+    pub fn drops_frames(self) -> bool {
         self.denominator == NTSC && self.numerator.is_multiple_of(30_000)
     }
 

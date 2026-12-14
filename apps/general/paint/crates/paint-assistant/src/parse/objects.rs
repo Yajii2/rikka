@@ -1,3 +1,4 @@
+use rikka_prompt::listed;
 use rikka_types::Point;
 use serde::Deserialize;
 use serde_json::{Map, Value as Json};
@@ -7,7 +8,7 @@ use super::item::{Item, changed, numbered};
 use super::read;
 use crate::ops::Parsed;
 use crate::order::{Change, ObjectStep, Order};
-use crate::vocabulary::{OBJECT_ITEMS, OBJECTINGS, STACKINGS, listed};
+use crate::vocabulary::{OBJECT_ITEMS, OBJECTINGS, STACKINGS};
 
 const MAX_OBJECTS: usize = 256;
 const STEP: f32 = 10.0;

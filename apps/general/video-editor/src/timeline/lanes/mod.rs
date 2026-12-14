@@ -55,6 +55,7 @@ pub(crate) struct Lanes {
     pub(crate) edit_point: Option<EditPoint>,
     pub(crate) offline: Arc<BTreeSet<MediaId>>,
     pub(crate) snapping: bool,
+    pub(crate) linking: bool,
     pub(crate) trimmer: Trimmer,
     pub(crate) scale: Scale,
     pub(crate) transport: Transport,
@@ -98,6 +99,13 @@ impl Lanes {
                 local,
             )
         })
+    }
+
+    fn group(&self, clip: ClipId) -> Vec<ClipId> {
+        match self.linking {
+            true => self.project.linked(&[clip]),
+            false => vec![clip],
+        }
     }
 
     fn snap(&self, moving: &[ClipId]) -> Option<Snap> {
@@ -270,12 +278,21 @@ impl Lanes {
             }
             Part::Body | Part::End(_) | Part::TransitionSpan(..) | Part::EditPoint(_) => {}
         }
+        let group = self.group(hit.clip);
         if let Some(trim) = self.trim_of(hit, local, modifiers) {
-            select(ctx, vec![hit.clip]);
-            let moving = trim.moving(&self.project);
+            select(ctx, group);
+            let targets = trim.targets(&self.project, self.linking);
+            let moving = targets.moving(&self.project);
             let snap = self.snap(&moving);
-            state.grab = Trimming::begin(local, trim, &self.project, snap, self.transport.frame())
-                .map(Grab::Trimming);
+            state.grab = Trimming::begin(
+                local,
+                trim,
+                targets,
+                &self.project,
+                snap,
+                self.transport.frame(),
+            )
+            .map(Grab::Trimming);
             return;
         }
         let already_selected = self.selected.contains(&hit.clip);
@@ -285,25 +302,22 @@ impl Lanes {
                     .selected
                     .iter()
                     .copied()
-                    .filter(|id| *id != hit.clip)
+                    .filter(|id| !group.contains(id))
                     .collect();
                 select(ctx, left);
                 return;
             }
             (true, false) => {
                 let mut more: BTreeSet<ClipId> = self.selected.iter().copied().collect();
-                more.insert(hit.clip);
+                more.extend(group);
                 let more: Vec<ClipId> = more.into_iter().collect();
                 select(ctx, more.clone());
                 (more, None)
             }
-            (false, true) => (
-                self.selected.iter().copied().collect(),
-                Some(vec![hit.clip]),
-            ),
+            (false, true) => (self.selected.iter().copied().collect(), Some(group)),
             (false, false) => {
-                select(ctx, vec![hit.clip]);
-                (vec![hit.clip], None)
+                select(ctx, group.clone());
+                (group, None)
             }
         };
         let clips = self.project.editable(&clips);
@@ -448,7 +462,10 @@ impl Lanes {
                 let caught =
                     hit::banded(&self.project, &self.rows, &self.scale, banding.band.rect());
                 let mut selected: BTreeSet<ClipId> = banding.base.into_iter().collect();
-                selected.extend(caught);
+                selected.extend(match self.linking {
+                    true => self.project.linked(&caught),
+                    false => caught,
+                });
                 select(ctx, selected.into_iter().collect());
             }
             _ => {}
@@ -570,8 +587,10 @@ impl Widget for Lanes {
     fn paint(&self, state: &mut PointerState, ctx: &mut PaintCtx<'_>) {
         let project = self.live.project_or(&self.project);
         state.staging.observe(&project, &self.selected);
+        let sync_offsets = project.sync_offsets();
         let departed = Scene {
             project: &project,
+            sync_offsets: &sync_offsets,
             rows: &self.rows,
             scale: &self.scale,
             selected: &self.selected,
@@ -703,6 +722,7 @@ impl Widget for Lanes {
             && self.edit_point == other.edit_point
             && Arc::ptr_eq(&self.offline, &other.offline)
             && self.snapping == other.snapping
+            && self.linking == other.linking
             && self.trimmer == other.trimmer
             && self.scale == other.scale
             && self.transport == other.transport

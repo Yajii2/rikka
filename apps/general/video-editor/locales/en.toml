@@ -86,6 +86,10 @@ paste_effects = "Paste Effects"
 remove_effects = "Remove Effects"
 relink_media = "Link Media…"
 replace_media = "Replace Media…"
+detach_sound = "Separate Sound"
+link = "Link"
+unlink = "Unlink"
+linked_selection = "Linked Selection"
 
 [video-editor.action]
 ripple_trim = "Ripple Trim"
@@ -123,6 +127,11 @@ transitions = "Transition Change"
 paste_attributes = "Paste Attributes"
 remove_effects = "Remove Effects"
 relink = "Link Media"
+overwrite = "Overwrite"
+insert_edit = "Insert"
+detach = "Separate Sound"
+link = "Link"
+unlink = "Unlink"
 
 [video-editor.refused]
 locked = "The layer is locked."

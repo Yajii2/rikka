@@ -1,7 +1,7 @@
 use rikka_app::prelude::*;
 use video_editor_project::{Clip, ClipId, Edge, EditPoint, MarkerId, Project};
 
-use super::parts::{self, Parts, fade_handle, level_keys, level_y};
+use super::parts::{self, Carried, Parts, fade_handle, level_keys, level_y};
 use super::transition_spans::{self, Grip};
 use super::wedges::{self, WedgeSide};
 use crate::timeline::rows::{Row, Rows};
@@ -66,8 +66,10 @@ pub(crate) fn discloses(
 }
 
 pub(crate) fn parts_of(project: &Project, scale: &Scale, row: &Row, clip: &Clip) -> Parts {
-    let media = clip.media().and_then(|media| project.media(media));
-    Parts::layout(parts::body(scale, row, clip.start(), clip.end()), media)
+    Parts::layout(
+        parts::body(scale, row, clip.start(), clip.end()),
+        Carried::of(project, clip),
+    )
 }
 
 pub(crate) fn hit(project: &Project, rows: &Rows, scale: &Scale, local: Point) -> Option<Hit> {
