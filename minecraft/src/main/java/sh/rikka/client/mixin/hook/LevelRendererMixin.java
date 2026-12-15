@@ -275,7 +275,7 @@ abstract class LevelRendererMixin implements RearviewLevel {
 		this.rikka$featurePass = featurePass;
 	}
 
-	@WrapOperation(method = "render", at = @At(value = "INVOKE", target = BLIT_SKY))
+	@WrapOperation(method = "lambda$addMainPass$0", at = @At(value = "INVOKE", target = BLIT_SKY))
 	private void rikka$blitSkyAfterSplit(LevelRenderer level, RenderPass pass, GpuSampler sampler, Operation<Void> original) {
 		original.call(level, this.rikka$featurePass != null ? this.rikka$featurePass : pass, sampler);
 	}

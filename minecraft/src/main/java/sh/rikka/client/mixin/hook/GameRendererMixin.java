@@ -21,7 +21,7 @@ import sh.rikka.client.render.terrain.TerrainRenderer;
 abstract class GameRendererMixin {
 	private static final String GUI_RENDER = "Lnet/minecraft/client/gui/render/GuiRenderer;render()V";
 	private static final String LEVEL_RENDER =
-		"Lnet/minecraft/client/renderer/LevelRenderer;render(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;ZLnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;Lorg/joml/Vector4f;ZZ)V";
+		"Lnet/minecraft/client/renderer/LevelRenderer;render(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;ZLnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;Z)V";
 
 	@Shadow
 	@Final
@@ -48,13 +48,9 @@ abstract class GameRendererMixin {
 	}
 
 	@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = LEVEL_RENDER, shift = At.Shift.AFTER))
-	private void rikka$levelDrawn(
-		CallbackInfo callback,
-		@Local(name = "cameraState") CameraRenderState cameraState,
-		@Local(name = "shouldCreateBossFog") boolean shouldCreateBossFog
-	) {
+	private void rikka$levelDrawn(CallbackInfo callback, @Local(name = "cameraState") CameraRenderState cameraState) {
 		MotionBlurHooks.levelDrawn(this.mainRenderTarget);
-		RearviewHooks.levelDrawn(cameraState, !shouldCreateBossFog);
+		RearviewHooks.levelDrawn(cameraState, !cameraState.fogData.shouldCreateBossFog);
 	}
 
 	@Inject(method = "renderLevel", at = @At("TAIL"))

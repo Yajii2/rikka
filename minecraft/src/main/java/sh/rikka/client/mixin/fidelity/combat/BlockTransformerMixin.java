@@ -55,8 +55,14 @@ abstract class BlockTransformerMixin {
 		return blocking && (!ServerVersion.atMost(ProtocolVersion.v26_2) || rikka$is(context, BlockTransformers.AXE));
 	}
 
-	@WrapWithCondition(method = "transformBlock", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/core/BlockPos;Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V"))
-	private boolean rikka$transformSoundFromServer(Level level, @Nullable Entity except, BlockPos pos, SoundEvent sound, SoundSource source, float volume, float pitch) {
+	@WrapWithCondition(
+		method = "transformBlock",
+		at = @At(
+			value = "INVOKE",
+			target = "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/core/BlockPos;Lnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;)V"
+		)
+	)
+	private boolean rikka$transformSoundFromServer(Level level, @Nullable Entity except, BlockPos pos, SoundEvent sound, SoundSource source) {
 		return !ServerVersion.atMost(ProtocolVersion.v1_8);
 	}
 

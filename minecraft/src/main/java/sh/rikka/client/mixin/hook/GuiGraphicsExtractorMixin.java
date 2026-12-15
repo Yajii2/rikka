@@ -12,7 +12,7 @@ import sh.rikka.client.render.gui.TooltipImage;
 @Mixin(GuiGraphicsExtractor.class)
 abstract class GuiGraphicsExtractorMixin {
 	@WrapOperation(
-		method = {"lambda$setTooltipForNextFrame$0", "lambda$setTooltipForNextFrame$1"},
+		method = {"lambda$setTooltipForNextFrame$0", "lambda$createTooltipComponents$0"},
 		at = @At(
 			value = "INVOKE",
 			target = "Lnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipComponent;create(Lnet/minecraft/world/inventory/tooltip/TooltipComponent;)Lnet/minecraft/client/gui/screens/inventory/tooltip/ClientTooltipComponent;"

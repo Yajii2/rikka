@@ -17,7 +17,7 @@ import sh.rikka.client.mods.translate.ChatTranslateHooks;
 abstract class ChatListenerMixin {
 	private static final String DECORATE = "Lnet/minecraft/network/chat/ChatType$Bound;decorate(Lnet/minecraft/network/chat/Component;)Lnet/minecraft/network/chat/Component;";
 
-	@WrapOperation(method = {"handlePlayerChatMessage", "showMessageToPlayer"}, at = @At(value = "INVOKE", target = DECORATE))
+	@WrapOperation(method = "showMessageToPlayer", at = @At(value = "INVOKE", target = DECORATE))
 	private Component rikka$decoratePlayerChat(
 		ChatType.Bound chatType, Component content, Operation<Component> original, @Local(argsOnly = true) PlayerChatMessage message
 	) {

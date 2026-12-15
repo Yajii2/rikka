@@ -43,7 +43,7 @@ abstract class SDLEventHandlerMixin {
 
 	@WrapOperation(method = "handleKeyEvent", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;execute(Ljava/lang/Runnable;)V"))
 	private void rikka$queueKey(
-		Minecraft minecraft, Runnable input, Operation<Void> original, @Local(argsOnly = true) SDL_Event event, @Local int action, @Local KeyEvent key
+		Minecraft minecraft, Runnable input, Operation<Void> original, @Local(argsOnly = true) SDL_Event event, @Local Integer action, @Local KeyEvent key
 	) {
 		long window = getWindowHandle(event);
 		Runnable press = () -> this.minecraft.keyboardHandler.keyPress(window, action, key);

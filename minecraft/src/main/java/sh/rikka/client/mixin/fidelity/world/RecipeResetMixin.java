@@ -15,7 +15,7 @@ abstract class RecipeResetMixin {
 			target = "Lcom/viaversion/viaversion/api/protocol/version/ProtocolVersion;newerThanOrEqualTo(Lcom/viaversion/viaversion/api/protocol/version/ProtocolVersion;)Z"
 		)
 	)
-	private boolean rikka$keepRecipes(ProtocolVersion client, ProtocolVersion version, Operation<Boolean> original) {
+	private static boolean rikka$keepRecipes(ProtocolVersion client, ProtocolVersion version, Operation<Boolean> original) {
 		return false;
 	}
 }
