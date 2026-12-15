@@ -1,4 +1,6 @@
+use rikka_compositor_desktop::WindowId;
 use rikka_compositor_geometry::{Logical, Point};
+use rikka_compositor_group::Axis;
 use rikka_compositor_seat::{Button, GrabFocus, Motion, PointerGrab, PointerHandle};
 
 use super::release;
@@ -33,6 +35,47 @@ impl Divide {
         for window in &self.group.windows {
             windows_ctx!(state).release_window(*window);
         }
+    }
+}
+
+#[derive(Debug)]
+pub(crate) struct PaneDivide {
+    group: WindowId,
+    divider: rikka_compositor_group::Divider,
+    from: Point<f64, Logical>,
+}
+
+impl PaneDivide {
+    pub(crate) fn new(
+        group: WindowId,
+        divider: rikka_compositor_group::Divider,
+        from: Point<f64, Logical>,
+    ) -> Self {
+        Self {
+            group,
+            divider,
+            from,
+        }
+    }
+
+    pub(crate) fn follow(&mut self, state: &mut Compositor, at: Point<f64, Logical>) {
+        let line = self.divider.line.loc.to_f64();
+        let to = match self.divider.axis {
+            Axis::Horizontal => line.x + (at.x - self.from.x),
+            Axis::Vertical => line.y + (at.y - self.from.y),
+        };
+        state.input.grabs.requests.push(GrabRequest::Paned {
+            group: self.group,
+            divider: self.divider.id.clone(),
+            to,
+        });
+    }
+
+    pub(crate) fn finish(&self, state: &mut Compositor) {
+        input_ctx!(state).apply_grab_requests();
+        state.input.grabs.requests.end();
+        state.windows.resizing(self.group, false);
+        windows_ctx!(state).release_window(self.group);
     }
 }
 

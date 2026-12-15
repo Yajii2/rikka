@@ -79,7 +79,7 @@ impl WindowsCtx<'_> {
     }
 
     fn focus_toward(&mut self, direction: Direction) -> Option<Rect<i32, Logical>> {
-        let focused = windows_ref!(self).focused_window();
+        let focused = windows_ref!(self).focused_unit();
         let output = match focused.and_then(|window| self.windows.output_of(window)) {
             Some(output) => output,
             None => windows_ref!(self).active_output()?,
@@ -117,7 +117,7 @@ impl WindowsCtx<'_> {
     }
 
     fn move_toward(&mut self, direction: Direction) -> Option<Rect<i32, Logical>> {
-        let focused = windows_ref!(self).focused_window()?;
+        let focused = windows_ref!(self).focused_unit()?;
         if self.windows.enlargements(focused).any() {
             return None;
         }
@@ -160,7 +160,7 @@ impl WindowsCtx<'_> {
         dimension: Dimension,
         resize: Resize,
     ) -> Option<Rect<i32, Logical>> {
-        let focused = windows_ref!(self).focused_window()?;
+        let focused = windows_ref!(self).focused_unit()?;
         if self.windows.enlargements(focused).any() {
             return None;
         }

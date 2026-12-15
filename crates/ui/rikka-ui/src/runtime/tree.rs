@@ -36,7 +36,7 @@ use crate::runtime::tips::Tips;
 use crate::runtime::walk::{Spare, Walk, WalkResult};
 use crate::view::observe::log::{self, LANGUAGE, LogSlice};
 use crate::view::{Behavior, Element, Env, State};
-use crate::window::WindowRequest;
+use crate::window::{GroupOffer, WindowRequest};
 use rikka_picture::Pulse;
 
 pub(crate) struct UiTree {
@@ -84,6 +84,8 @@ pub(crate) struct UiTree {
     windows: Vec<WindowView>,
     glass_synced: Vec<RoundedRect>,
     windows_synced: Vec<WindowView>,
+    group: GroupOffer,
+    pub(crate) group_owner: Option<u64>,
     pub(super) has_anchors: bool,
     autofocus: Vec<u64>,
     claimed: Option<u64>,
@@ -178,6 +180,8 @@ impl UiTree {
             windows: Vec::new(),
             glass_synced: Vec::new(),
             windows_synced: Vec::new(),
+            group: GroupOffer::default(),
+            group_owner: None,
             has_anchors: false,
             autofocus: Vec::new(),
             claimed: None,
@@ -785,6 +789,10 @@ impl UiTree {
         &self.casters
     }
 
+    pub(crate) fn group_offer(&self) -> &GroupOffer {
+        &self.group
+    }
+
     pub(crate) fn windows(&self) -> &[WindowView] {
         &self.windows
     }
@@ -1048,10 +1056,23 @@ impl UiTree {
         );
         hosting.sort_by_key(|node| self.table.labels.label(*node));
         let mut grounded = false;
+        let mut owner_well = None;
+        let mut any_well = None;
+        let mut group = GroupOffer::default();
+        let mut group_owner = None;
         for &node in &hosting {
             let instance = self.table.get(node);
             let outputs = &instance.outputs;
             grounded |= outputs.grounded;
+            if group_owner.is_none()
+                && let Some(offered) = &outputs.tabs
+            {
+                group_owner = Some(instance.id);
+                group.tabs.clone_from(&offered.tabs);
+                group.selected = offered.selected;
+                owner_well = outputs.well;
+            }
+            any_well = any_well.or(outputs.well);
             self.glass.extend_from_slice(&outputs.glass);
             self.casters.extend_from_slice(&outputs.casters);
             if instance
@@ -1064,6 +1085,14 @@ impl UiTree {
             self.windows.extend_from_slice(&outputs.windows);
         }
         self.hosting_order = hosting;
+        let unscale = if self.scale > 0.0 {
+            1.0 / self.scale
+        } else {
+            1.0
+        };
+        group.well = owner_well.or(any_well).map(|well| well.scale(unscale).rect);
+        self.group = group;
+        self.group_owner = group_owner;
         damage_changed(scene, &self.glass_synced, &self.glass, |pane| pane.rect);
         damage_changed(scene, &self.windows_synced, &self.windows, |view| view.rect);
         self.glass_synced.clone_from(&self.glass);

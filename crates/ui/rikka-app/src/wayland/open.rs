@@ -24,6 +24,7 @@ pub(crate) fn open(
     let glaze = theme.translucency();
     let client_side = !look.server_decorations;
     let needs_alpha = look.transparent;
+    let claim = crate::window::take_claim();
     let transparent = needs_alpha || glaze.is_translucent();
     let toplevel = Toplevel::open(
         &windows.client.globals,
@@ -41,6 +42,7 @@ pub(crate) fn open(
                 .as_ref()
                 .and_then(|parent| parent_toplevel(windows, parent)),
             modal: look.modal,
+            claim: claim.as_deref(),
         },
     );
     if let Some(token) = &look.token {

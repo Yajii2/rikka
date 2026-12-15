@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use rikka_compositor_desktop::WindowId;
 use rikka_compositor_switcher::{Choosing, Finished, Step};
-use rikka_session::switcher::{Candidate, Switch};
+use rikka_session::switcher::{Candidate, CandidatePane, Switch};
 use rikka_session::toplevels::Toplevel;
 use rikka_types::Modifiers;
 
@@ -19,13 +19,18 @@ use crate::switcher::Switcher;
 
 const OPENING: Duration = Duration::from_millis(150);
 
-fn candidate(toplevel: Toplevel) -> Candidate {
+fn candidate(toplevel: Toplevel, panes: Vec<CandidatePane>) -> Candidate {
+    let bounds = toplevel
+        .group
+        .as_ref()
+        .map_or(toplevel.bounds, |group| group.bounds);
     Candidate {
         id: toplevel.id,
         app_id: toplevel.app_id,
         title: toplevel.title,
-        width: toplevel.bounds.width,
-        height: toplevel.bounds.height,
+        width: bounds.width,
+        height: bounds.height,
+        panes,
     }
 }
 
@@ -139,12 +144,16 @@ impl SwitcherRef<'_> {
                 .is_some()
         };
         let mut listed: Vec<WindowId> = Vec::new();
+        let mut units: Vec<WindowId> = Vec::new();
         let hidden = current
             .into_iter()
             .chain(self.windows.recency.order())
             .chain(desktop.stacking().rev());
         for window in hidden {
-            if offered(window) && !listed.contains(&window) {
+            let unit = self.windows.unit_of(window);
+            let window = self.windows.group_focus(unit);
+            if offered(window) && !units.contains(&unit) {
+                units.push(unit);
                 listed.push(window);
             }
         }
@@ -237,6 +246,39 @@ impl WindowsCtx<'_> {
         }
     }
 
+    fn group_panes(&mut self, window: WindowId) -> Vec<CandidatePane> {
+        let Some(group) = self.windows.group_of(window) else {
+            return Vec::new();
+        };
+        let Some(outer) = self
+            .windows
+            .desktop
+            .window(group)
+            .map(|record| record.geometry())
+        else {
+            return Vec::new();
+        };
+        let shown = self
+            .windows
+            .groups
+            .get(group)
+            .map(|record| record.tree.shown())
+            .unwrap_or_default();
+        shown
+            .into_iter()
+            .filter_map(|member| {
+                let toplevel = self.toplevel(member, None)?;
+                Some(CandidatePane {
+                    id: toplevel.id,
+                    x: toplevel.bounds.x - outer.loc.x,
+                    y: toplevel.bounds.y - outer.loc.y,
+                    width: toplevel.bounds.width,
+                    height: toplevel.bounds.height,
+                })
+            })
+            .collect()
+    }
+
     pub(crate) fn publish_switch(&mut self) {
         let Phase::Choosing(switching) = &self.switcher.phase else {
             return self.session.switches.publish(None);
@@ -250,14 +292,20 @@ impl WindowsCtx<'_> {
             .and_then(|output| self.outputs.wayland().name(output))
             .unwrap_or_default()
             .to_owned();
-        let described: Vec<(WindowId, Option<Toplevel>)> = windows
+        let described: Vec<(WindowId, Option<Toplevel>, Vec<CandidatePane>)> = windows
             .into_iter()
-            .map(|window| (window, self.toplevel(window, None)))
+            .map(|window| {
+                let toplevel = self.toplevel(window, None);
+                (window, toplevel, self.group_panes(window))
+            })
             .collect();
         let Phase::Choosing(switching) = &mut self.switcher.phase else {
             return;
         };
-        for (window, _) in described.iter().filter(|(_, toplevel)| toplevel.is_none()) {
+        for (window, _, _) in described
+            .iter()
+            .filter(|(_, toplevel, _)| toplevel.is_none())
+        {
             switching.choosing.lose(*window);
         }
         if switching.choosing.is_empty() {
@@ -268,7 +316,7 @@ impl WindowsCtx<'_> {
             output,
             windows: described
                 .into_iter()
-                .filter_map(|(_, toplevel)| toplevel.map(candidate))
+                .filter_map(|(_, toplevel, panes)| Some(candidate(toplevel?, panes)))
                 .collect(),
             selected: switching.choosing.selected(),
         };

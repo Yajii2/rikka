@@ -1,6 +1,5 @@
 use std::time::Instant;
 
-use rikka_compositor_caption::Button;
 use rikka_compositor_desktop::{Desktop, Drawn, Target, WindowId};
 use rikka_compositor_geometry::{Logical, Rect};
 use rikka_compositor_types::OutputId;
@@ -12,9 +11,13 @@ use super::lock_transition::{LockTransitionView, recedes};
 use super::scrim::{Fader, Scrim};
 use super::slide::SlidePosition;
 use crate::policy::CaptionLook;
-use crate::render::{Moved, Outline, Preselected, Staging, View, Visual, WindowShape};
+use crate::render::{
+    CaptionPaint, Moved, Outline, Preselected, Staging, View, Visual, WindowShape,
+};
 use crate::snap::Snapping;
-use crate::windows::{ButtonLight, Windows};
+use crate::windows::{
+    ButtonLight, CaptionFocus, Lit, StripMotion, StripTabs, Windows, stage_joining,
+};
 
 const TRANSLUCENT_ALPHA: f32 = 0.4;
 
@@ -76,7 +79,7 @@ impl StageContext<'_> {
                 .and_then(|policy| policy.stretch)
                 .and_then(|stretch| stretch.shown(geometry));
             let sampled = stretched.or_else(|| self.animations.sample(window, geometry, now));
-            let shift = match self.animations.slid(window, output) {
+            let slid = match self.animations.slid(window, output) {
                 SlidePosition::Along(offset) => offset,
                 SlidePosition::Still => 0.0,
                 SlidePosition::Elsewhere => {
@@ -84,9 +87,19 @@ impl StageContext<'_> {
                     continue;
                 }
             };
-            running |= sampled.is_some() || shift != 0.0;
+            let turned = self.animations.turn_pose(window);
+            let shift = slid + turned.map_or(0.0, |pose| pose.shift);
+            running |= sampled.is_some() || shift != 0.0 || turned.is_some();
             let see_through = self.see_through == Some(window);
             let shown = faded(shifted(sampled, geometry, shift), geometry, see_through);
+            let shown = match turned {
+                Some(pose) => Some(
+                    shown
+                        .unwrap_or_else(|| Visual::opaque(geometry))
+                        .faded(pose.alpha),
+                ),
+                None => shown,
+            };
             if let Some(shown) = shown {
                 staging.moved.insert(target, Moved { geometry, shown });
             }
@@ -122,6 +135,21 @@ impl StageContext<'_> {
         running |= self.stage_captions(drawn, &focus, &mut staging);
         running |= self.stage_shadows(drawn, &focus, &mut staging);
         running |= self.stage_scrims(drawn, &mut staging);
+        let screen = View {
+            area,
+            scale: display.scale(),
+        };
+        if let Some(preview) =
+            stage_joining(self.windows, self.animations, output, screen, self.palette)
+        {
+            match &mut staging.beneath {
+                Some((window, panel)) if *window == preview.window => {
+                    panel.pieces.extend(preview.panel.pieces);
+                }
+                beneath => *beneath = Some((preview.window, preview.panel)),
+            }
+        }
+        running |= self.animations.join_moving();
         for item in drawn {
             let Drawn::Surface {
                 target: target @ Target::Popup(_),
@@ -154,9 +182,12 @@ impl StageContext<'_> {
             else {
                 continue;
             };
-            let Some(shape) = self.windows.shape(window) else {
+            let Some(mut shape) = self.windows.shape(window) else {
                 continue;
             };
+            if let Some(pose) = self.animations.turn_pose(window) {
+                shape.geometry.loc.x -= pose.shift.round() as i32;
+            }
             let rounding = self.animations.round(window, shape.rounding);
             running |= !rounding.settled;
             staging.shapes.insert(
@@ -178,8 +209,8 @@ impl StageContext<'_> {
     ) -> bool {
         let windows = self.windows;
         let pointer = &windows.captions;
-        let buttons: Vec<Fade<(WindowId, Button)>> =
-            self.animations.caption_buttons(pointer.lit()).collect();
+        let lights: Vec<Fade<(WindowId, Lit)>> =
+            self.animations.caption_lights(pointer.lit()).collect();
         let mut running = false;
         for item in drawn {
             let Drawn::Surface {
@@ -189,19 +220,52 @@ impl StageContext<'_> {
             else {
                 continue;
             };
-            let focus = focus.iter().find(|fade| fade.key == window);
-            let lit = buttons.iter().filter(|fade| fade.key.0 == window);
+            let frame = focus
+                .iter()
+                .find(|fade| fade.key == window || windows.grouped_together(fade.key, window));
+            let own = focus.iter().find(|fade| fade.key == window);
+            let lit = lights.iter().filter(|fade| fade.key.0 == window);
+            running |= frame.is_some_and(|fade| !fade.settled);
+            running |= own.is_some_and(|fade| !fade.settled);
             running |= lit.clone().any(|fade| !fade.settled);
-            let light = |button: Button| ButtonLight {
+            let light = |wanted: Lit| ButtonLight {
                 amount: lit
                     .clone()
-                    .find(|fade| fade.key.1 == button)
+                    .find(|fade| fade.key.1 == wanted)
                     .map_or(0.0, |fade| fade.opacity),
-                pressed: pointer.is_held(window, button),
+                pressed: pointer.is_held(window, wanted),
             };
-            let focused = focus.map_or(0.0, |fade| fade.opacity);
-            if let Some(paint) = windows.caption_paint(window, self.caption, focused, light) {
-                running |= focus.is_some_and(|fade| !fade.settled);
+            let motion = windows
+                .strip_tabs(window)
+                .zip(windows.strip_anchor(window))
+                .map(|(StripTabs { tabs, selected }, anchor)| {
+                    let pill = self.animations.pill(anchor, selected as f64);
+                    running |= !pill.settled;
+                    let slots = tabs
+                        .iter()
+                        .enumerate()
+                        .map(|(index, tab)| {
+                            let slot = self.animations.tab_slot(tab.key(), index as f64);
+                            running |= !slot.settled;
+                            slot.at
+                        })
+                        .collect();
+                    StripMotion {
+                        pill: pill.at,
+                        slots,
+                    }
+                });
+            let frame = frame.map_or(0.0, |fade| fade.opacity);
+            let caption_focus = CaptionFocus {
+                frame,
+                title: match windows.group_of(window) {
+                    Some(_) => own.map_or(0.0, |fade| fade.opacity),
+                    None => frame,
+                },
+            };
+            let paint =
+                windows.caption_paint(window, self.caption, caption_focus, light, motion.as_ref());
+            if let Some(paint) = paint.and_then(|paint| self.turning(window, paint)) {
                 staging.captions.insert(window, paint);
             }
         }
@@ -227,6 +291,17 @@ impl StageContext<'_> {
             staging.focus.insert(fade.key, fade.opacity);
         }
         running
+    }
+
+    fn turning(&self, window: WindowId, mut paint: CaptionPaint) -> Option<CaptionPaint> {
+        if self.animations.turned_away(window) {
+            return None;
+        }
+        if let Some(pose) = self.animations.turn_pose(window) {
+            paint.geometry.loc.x -= pose.shift.round() as i32;
+            paint.steady = true;
+        }
+        Some(paint)
     }
 
     fn stage_outlines(&mut self, drawn: &[Drawn], staging: &mut Staging) -> bool {

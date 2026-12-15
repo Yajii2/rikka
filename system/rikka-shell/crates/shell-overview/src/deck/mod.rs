@@ -13,10 +13,11 @@ pub(crate) use cards::Cards;
 pub(crate) use drawn::Drawn;
 use input::{Drag, Dropped, Press, Scrolling, Spot};
 use paint::DeckLayout;
-use rikka_types::{Point, Rect};
+use rikka_types::{Point, Rect, WindowView};
 use rikka_ui::{Behavior, Element, Event, EventCtx, Layout, Length, PaintCtx, View, Widget};
 use shell_kit::DesktopFrost;
 use shell_kit::taskbar::Shape;
+use shell_kit::toplevels;
 use shell_wallpaper::Picture;
 
 use crate::stage::stepped;
@@ -50,6 +51,24 @@ pub(super) struct Pane {
     pub(crate) id: Arc<str>,
     pub(crate) real: Rect,
     pub(crate) minimized: bool,
+    pub(crate) members: Vec<PaneMember>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct PaneMember {
+    pub(crate) id: Arc<str>,
+    pub(crate) real: Rect,
+}
+
+impl Pane {
+    pub(crate) fn views(&self, rect: Rect) -> impl Iterator<Item = WindowView> + '_ {
+        self.members.iter().map(move |member| {
+            WindowView::new(
+                Arc::clone(&member.id),
+                toplevels::carried_into(member.real, self.real, rect),
+            )
+        })
+    }
 }
 
 pub(crate) struct Backdrop {

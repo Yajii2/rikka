@@ -1726,6 +1726,41 @@
           "summary": "Goes to the window used longest ago; holding Alt, each Tab goes one window more recent"
         },
         {
+          "name": "next-tab",
+          "default": "Super+PageDown",
+          "summary": "Shows the next tab of the focused window group"
+        },
+        {
+          "name": "previous-tab",
+          "default": "Super+PageUp",
+          "summary": "Shows the previous tab of the focused window group"
+        },
+        {
+          "name": "join-left",
+          "default": "Super+Ctrl+Shift+Left",
+          "summary": "Puts the focused window into the window on its left as a tab"
+        },
+        {
+          "name": "join-right",
+          "default": "Super+Ctrl+Shift+Right",
+          "summary": "Puts the focused window into the window on its right as a tab"
+        },
+        {
+          "name": "join-up",
+          "default": "Super+Ctrl+Shift+Up",
+          "summary": "Puts the focused window into the window above it as a tab"
+        },
+        {
+          "name": "join-down",
+          "default": "Super+Ctrl+Shift+Down",
+          "summary": "Puts the focused window into the window below it as a tab"
+        },
+        {
+          "name": "leave-group",
+          "default": "Super+Shift+U",
+          "summary": "Takes the focused window out of its group into a window of its own"
+        },
+        {
           "name": "focus-left",
           "default": "Super+Left",
           "summary": "Focuses the tile to the left, going on to the next display past the edge; with scrolling, the column to the left, scrolled into view"

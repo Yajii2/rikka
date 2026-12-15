@@ -1,12 +1,15 @@
 use rikka_theme::Theme;
 use rikka_types::Color;
 
+use crate::window::Grouping;
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Env {
     pub text_color: Color,
     pub font_size: f32,
     pub carried: bool,
     pub leaving: bool,
+    pub grouping: Grouping,
 }
 
 impl Env {
@@ -16,6 +19,7 @@ impl Env {
             font_size: theme.typography().body_size,
             carried: false,
             leaving: false,
+            grouping: Grouping::Alone,
         }
     }
 }

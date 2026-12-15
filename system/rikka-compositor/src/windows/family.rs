@@ -46,6 +46,7 @@ impl WindowsRef<'_> {
             WindowKind::X11(x11) => {
                 desktop.window_for_x11(self.x11.get()?.window(x11)?.transient_for?)
             }
+            WindowKind::Group => None,
         }
         .filter(|parent| *parent != window)
     }
@@ -69,6 +70,7 @@ impl WindowsRef<'_> {
                 .get()
                 .and_then(|xwm| xwm.window(x11))
                 .is_some_and(|state| state.states.contains(WindowStates::MODAL)),
+            WindowKind::Group => false,
         }
     }
 
@@ -101,12 +103,14 @@ impl WindowsRef<'_> {
     }
 
     pub(crate) fn family_of(&self, window: WindowId) -> Vec<WindowId> {
-        let mut family = vec![self.family_root(window)];
+        let mut family = vec![self.windows.unit_of(self.family_root(window))];
         let mut at = 0;
         while at < family.len() && family.len() < FAMILY_DEPTH * FAMILY_DEPTH {
-            for dialog in self.dialogs_of(family[at]) {
-                if !family.contains(&dialog) {
-                    family.push(dialog);
+            for owner in self.windows.real_windows(family[at]) {
+                for dialog in self.dialogs_of(owner) {
+                    if !family.contains(&dialog) {
+                        family.push(dialog);
+                    }
                 }
             }
             at += 1;

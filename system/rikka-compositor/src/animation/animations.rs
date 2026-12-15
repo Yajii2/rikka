@@ -1,7 +1,6 @@
 use std::time::Instant;
 
 use rikka_animation::{Curve, DurationToken, Easing, Spring};
-use rikka_compositor_caption::Button;
 use rikka_compositor_desktop::{SnapshotId, WindowId};
 use rikka_compositor_geometry::{Direction, Logical, Rect, Size};
 use rikka_compositor_shell::LayerId;
@@ -11,13 +10,18 @@ use slotmap::SecondaryMap;
 
 use super::closing::Closing;
 use super::fades::{Fade, Fades};
+use super::grouping::{
+    GuideAim, GuideShown, JoinMotion, JoinShown, Pill, PreviewAim, Slides, Turn, TurnPose,
+};
 use super::lock_transition::LockTransition;
 use super::motion::WindowMotion;
 use super::rounding::{Rounding, Roundings};
 use super::scrim::{Fader, Scrim};
 use super::shadow::ShadowPresence;
 use super::slide::{Slide, SlidePosition};
+use super::stepper::Stepper;
 use crate::render::{Leaving, Shading, Visual};
+use crate::windows::Lit;
 
 const OUTLINE_FADE: Curve = Curve::Tween {
     easing: Easing::Standard,
@@ -40,6 +44,9 @@ pub(crate) enum Finished {
         snapshot: SnapshotId,
     },
     Left(SnapshotId),
+    Turned {
+        outgoing: WindowId,
+    },
 }
 
 #[derive(Debug)]
@@ -52,9 +59,16 @@ pub(crate) struct Animations {
     preselections: Fades<(WindowId, Direction)>,
     roundings: Roundings,
     scrims: Fades<LayerId>,
-    caption_buttons: Fades<(WindowId, Button)>,
+    caption_lights: Fades<(WindowId, Lit)>,
     focus: Fades<WindowId>,
     shadows: ShadowPresence,
+    join: JoinMotion,
+    join_moving: bool,
+    turns: Vec<Turn>,
+    turned_out: Vec<WindowId>,
+    pills: Slides<WindowId>,
+    tab_slots: Slides<(WindowId, Option<u32>)>,
+    grouping: Stepper,
     minted: u64,
     done: Vec<Finished>,
     frames_needed: Vec<OutputId>,
@@ -71,9 +85,16 @@ impl Default for Animations {
             preselections: Fades::new(OUTLINE_FADE),
             roundings: Roundings::default(),
             scrims: Fades::new(SCRIM_FADE),
-            caption_buttons: Fades::new(CAPTION_HOVER),
+            caption_lights: Fades::new(CAPTION_HOVER),
             focus: Fades::new(FOCUS),
             shadows: ShadowPresence::default(),
+            join: JoinMotion::default(),
+            join_moving: false,
+            turns: Vec::new(),
+            turned_out: Vec::new(),
+            pills: Slides::default(),
+            tab_slots: Slides::default(),
+            grouping: Stepper::default(),
             slides: Vec::new(),
             minted: 0,
             done: Vec::new(),
@@ -116,6 +137,8 @@ impl Animations {
         self.roundings = Roundings::default();
         let closing = std::mem::take(&mut self.closing);
         let slides = std::mem::take(&mut self.slides);
+        let turns = std::mem::take(&mut self.turns);
+        self.end_turns(turns);
         self.done.extend(closing.into_iter().map(closed));
         self.done.extend(slides.into_iter().flat_map(left));
         self.lock_transition.drop_all();
@@ -167,6 +190,95 @@ impl Animations {
         self.preselections.retain(|(marked, _)| marked != window);
         self.focus.forget(window);
         self.roundings.forget(window);
+        self.pills.retain(|strip| strip != window);
+        self.tab_slots.retain(|(member, _)| member != window);
+        self.forget_turns(window);
+    }
+
+    pub(crate) fn forget_turns(&mut self, window: WindowId) {
+        let (gone, kept): (Vec<Turn>, Vec<Turn>) = std::mem::take(&mut self.turns)
+            .into_iter()
+            .partition(|turn| turn.involves(window));
+        self.turns = kept;
+        self.end_turns(gone);
+        self.turned_out.retain(|turned| *turned != window);
+    }
+
+    pub(crate) fn aim_join_preview(&mut self, aim: Option<PreviewAim>) {
+        self.join.aim(aim);
+    }
+
+    pub(crate) fn join_preview(&self) -> Option<JoinShown> {
+        self.join.shown()
+    }
+
+    pub(crate) fn aim_join_guide(&mut self, guide: Option<GuideAim>) {
+        self.join.guide(guide);
+    }
+
+    pub(crate) fn join_guide(&self) -> Option<GuideShown> {
+        self.join.guide_shown()
+    }
+
+    pub(crate) fn join_moving(&self) -> bool {
+        self.join_moving
+    }
+
+    pub(crate) fn turn_page(&mut self, incoming: WindowId, outgoing: WindowId, forward: bool) {
+        self.turn(Turn::page(incoming, outgoing, forward));
+    }
+
+    pub(crate) fn cover(&mut self, incoming: WindowId, outgoing: WindowId) {
+        self.turn(Turn::cover(incoming, outgoing));
+    }
+
+    fn turn(&mut self, turn: Turn) {
+        let (incoming, outgoing) = (turn.incoming, turn.outgoing);
+        let (stale, kept): (Vec<Turn>, Vec<Turn>) = std::mem::take(&mut self.turns)
+            .into_iter()
+            .partition(|turn| turn.involves(incoming) || turn.involves(outgoing));
+        self.turns = kept;
+        self.end_turns(stale);
+        self.turned_out
+            .retain(|window| *window != incoming && *window != outgoing);
+        match self.enabled {
+            true => self.turns.push(turn),
+            false => self.end_turns(vec![turn]),
+        }
+    }
+
+    fn end_turns(&mut self, turns: Vec<Turn>) {
+        for turn in turns {
+            self.turned_out.push(turn.outgoing);
+            self.done.push(turned(turn));
+        }
+    }
+
+    pub(crate) fn settle_turn(&mut self, outgoing: WindowId) {
+        self.turned_out.retain(|window| *window != outgoing);
+    }
+
+    pub(crate) fn turn_pose(&self, window: WindowId) -> Option<TurnPose> {
+        self.turns
+            .iter()
+            .find_map(|turn| turn.pose(window))
+            .or_else(|| self.turned_out.contains(&window).then_some(TurnPose::GONE))
+    }
+
+    pub(crate) fn turned_away(&self, window: WindowId) -> bool {
+        self.turning_out(window) || self.turned_out.contains(&window)
+    }
+
+    pub(crate) fn turning_out(&self, window: WindowId) -> bool {
+        self.turns.iter().any(|turn| turn.outgoing == window)
+    }
+
+    pub(crate) fn pill(&mut self, strip: WindowId, target: f64) -> Pill {
+        self.pills.follow(strip, target, self.enabled)
+    }
+
+    pub(crate) fn tab_slot(&mut self, tab: (WindowId, Option<u32>), target: f64) -> Pill {
+        self.tab_slots.follow(tab, target, self.enabled)
     }
 
     fn start(&mut self, window: WindowId, begin: impl FnOnce(&mut WindowMotion, Instant)) {
@@ -227,11 +339,24 @@ impl Animations {
         self.lock_transition.advance(now);
         self.outlines.advance(now);
         self.preselections.advance(now);
-        self.caption_buttons.advance(now);
+        self.caption_lights.advance(now);
         self.focus.advance(now);
         self.shadows.advance(now);
         self.roundings.advance(now);
         self.scrims.advance(now);
+        self.pills.advance(now);
+        self.tab_slots.advance(now);
+        let elapsed = self.grouping.step(now);
+        self.join_moving = self.join.step(elapsed);
+        let (finished, turns): (Vec<Turn>, Vec<Turn>) = std::mem::take(&mut self.turns)
+            .into_iter()
+            .map(|mut turn| {
+                turn.step(elapsed);
+                turn
+            })
+            .partition(Turn::is_finished);
+        self.turns = turns;
+        self.end_turns(finished);
         let (finished, closing): (Vec<Closing>, Vec<Closing>) = std::mem::take(&mut self.closing)
             .into_iter()
             .map(|mut closing| {
@@ -256,13 +381,13 @@ impl Animations {
         });
     }
 
-    pub(crate) fn caption_buttons(
+    pub(crate) fn caption_lights(
         &mut self,
-        lit: Option<(WindowId, Button)>,
-    ) -> impl Iterator<Item = Fade<(WindowId, Button)>> + '_ {
-        self.caption_buttons
+        lit: Option<(WindowId, Lit)>,
+    ) -> impl Iterator<Item = Fade<(WindowId, Lit)>> + '_ {
+        self.caption_lights
             .follow(lit.map(|key| (key, true)), self.enabled);
-        self.caption_buttons.fades()
+        self.caption_lights.fades()
     }
 
     pub(crate) fn focus(
@@ -375,6 +500,12 @@ fn closed(closing: Closing) -> Finished {
             snapshot: closing.snapshot,
         },
         None => Finished::Left(closing.snapshot),
+    }
+}
+
+fn turned(turn: Turn) -> Finished {
+    Finished::Turned {
+        outgoing: turn.outgoing,
     }
 }
 

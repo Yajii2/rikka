@@ -42,8 +42,8 @@ use crate::snap::Snapping;
 use crate::state::{Compositor, Core};
 use crate::switcher::Switcher;
 use crate::wayland::{
-    Leasing, Presence, SandboxProtocol, Sandboxes, Views, WindowViewProtocol, WorkspaceList,
-    WorkspaceProtocol, enable_gpu_protocols,
+    Leasing, Presence, SandboxProtocol, Sandboxes, Views, WindowGroupProtocol, WindowViewProtocol,
+    WorkspaceList, WorkspaceProtocol, enable_gpu_protocols,
 };
 use crate::windows::Windows;
 use crate::x11::X11;
@@ -355,6 +355,7 @@ fn install_protocols(display: &DisplayHandle<Compositor>, profile: Profile) {
     display.install(DrmLeaseProtocols);
     display.install(SelectionProtocols);
     display.install(SandboxProtocol);
+    display.install(WindowGroupProtocol);
     if profile.is_full() {
         display.install(WorkspaceProtocol);
         display.install(WindowViewProtocol);

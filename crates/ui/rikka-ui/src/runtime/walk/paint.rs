@@ -30,6 +30,8 @@ impl Walk<'_> {
         opaque.clear();
         let mut windows = std::mem::take(&mut instance.outputs.windows);
         windows.clear();
+        let mut well = None;
+        let mut tabs = None;
         let mut ctx = PaintCtx {
             bounds: drawn.bounds,
             local_origin: self.table.placed(node).origin,
@@ -66,6 +68,8 @@ impl Walk<'_> {
             casters: &mut casters,
             opaque: &mut opaque,
             windows: &mut windows,
+            well: &mut well,
+            tabs: &mut tabs,
             pulses: &mut self.out.pulses,
             grounded: &mut grounded,
             clip_kind: ClipKind::Base,
@@ -111,6 +115,8 @@ impl Walk<'_> {
         outputs.casters = casters;
         outputs.opaque = opaque;
         outputs.windows = windows;
+        outputs.well = well;
+        outputs.tabs = tabs;
         outputs.sections.clone_from(&self.spare.sections);
         outputs.volatile = self.spare.scratch.iter().any(|painted| {
             painted.clip == ClipKind::Volatile
@@ -122,7 +128,9 @@ impl Walk<'_> {
             || !outputs.glass.is_empty()
             || !outputs.casters.is_empty()
             || !outputs.opaque.is_empty()
-            || !outputs.windows.is_empty();
+            || !outputs.windows.is_empty()
+            || outputs.well.is_some()
+            || outputs.tabs.is_some();
         if hosts != instance.hosts {
             instance.hosts = hosts;
             self.out.hosting.push((node, hosts));

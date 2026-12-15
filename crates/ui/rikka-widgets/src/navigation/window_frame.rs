@@ -1,5 +1,5 @@
 use rikka_ui::{
-    Element, Layout, Length, PaintCtx, Quad, Styled, View, Widget, WindowChrome, motion,
+    Element, Env, Layout, Length, PaintCtx, Quad, Styled, View, Widget, WindowChrome, motion,
 };
 
 use crate::blocks::container::container;
@@ -47,6 +47,10 @@ impl Widget for WindowFrame {
 
     fn layout(&self) -> Layout {
         Layout::column().size(Length::FILL, Length::FILL)
+    }
+
+    fn surroundings(&self, env: &mut Env) {
+        env.grouping = self.chrome.grouping;
     }
 
     fn paint(&self, _state: &mut (), ctx: &mut PaintCtx<'_>) {

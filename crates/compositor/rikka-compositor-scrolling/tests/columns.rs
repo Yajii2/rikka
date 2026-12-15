@@ -302,3 +302,14 @@ fn dropped_window_swaps_or_inserts_column() {
         [(1, [10, 10, 485, 780]), (2, [505, 10, 485, 780])]
     );
 }
+
+#[test]
+fn a_replaced_window_keeps_its_cell() {
+    let mut strip = strip_with(&[1, 2]);
+    let before = laid(&mut strip);
+    assert!(strip.replace(&2, 7));
+    assert!(!strip.replace(&1, 7));
+    assert!(!strip.replace(&5, 8));
+    assert_eq!(laid(&mut strip), [(1, before[0].1), (7, before[1].1)]);
+    assert_eq!(strip.active(), Some(7));
+}

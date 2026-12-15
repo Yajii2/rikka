@@ -122,7 +122,9 @@ impl Deck {
                         .filter(|pane| !pane.minimized && dragged.as_ref() != Some(&pane.id));
                     for pane in shown {
                         let rect = painting.frame.placed_within(pane.real, thumb);
-                        ctx.draw_window(WindowView::new(Arc::clone(&pane.id), rect));
+                        for view in pane.views(rect) {
+                            ctx.draw_window(view);
+                        }
                     }
                 });
                 if let Some(edge) = edge {
@@ -264,7 +266,9 @@ impl Deck {
             true => painting.spread,
             false => 1.0,
         };
-        ctx.draw_window(WindowView::new(Arc::clone(&pane.id), rect).opacity(opacity));
+        for view in pane.views(rect) {
+            ctx.draw_window(view.opacity(opacity));
+        }
         if current {
             state.hits.windows.push(Hit {
                 id: Arc::clone(&pane.id),
@@ -317,7 +321,20 @@ impl Deck {
             size,
         );
         drag.rect = rect;
-        ctx.draw_window(WindowView::new(Arc::clone(&drag.id), rect));
+        let pane = self
+            .board
+            .spaces
+            .iter()
+            .flat_map(|space| space.panes.iter())
+            .find(|pane| pane.id == drag.id);
+        match pane {
+            Some(pane) => {
+                for view in pane.views(rect) {
+                    ctx.draw_window(view);
+                }
+            }
+            None => ctx.draw_window(WindowView::new(Arc::clone(&drag.id), rect)),
+        }
     }
 
     fn settle_homes(&self, state: &mut DeckState) {

@@ -8,6 +8,8 @@ pub const BAR: f32 = HEIGHT + SEPARATOR;
 
 pub const BUTTON_WIDTH: f32 = 46.0;
 
+pub const BUTTON_ROW: f32 = BUTTON_WIDTH * 3.0;
+
 pub const GLYPH: f32 = 16.0;
 
 pub const TITLE_INSET: f32 = 12.0;

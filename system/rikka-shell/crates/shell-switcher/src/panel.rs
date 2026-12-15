@@ -6,6 +6,7 @@ use rikka_ui::{
     Action, DRAG_SLOP, Element, Event, EventCtx, IntoHandler, Layout, Length, PaintCtx, Quad,
     TextRole, TextRun, View, Widget, motion, palette, theme,
 };
+use shell_kit::toplevels;
 use switcher_layout::Arrangement;
 
 use crate::board::Face;
@@ -105,10 +106,15 @@ impl Panel {
             let from = icon.max_x() + ICON_GAP;
             ctx.draw_text_line(header, from, header.max_x() - from, title, palette.text);
             let window = card.window.translate(lift);
-            ctx.draw_window(
-                WindowView::new(Arc::clone(&face.id), window)
-                    .clip(RoundedRect::new(window, Corner::Item.radius())),
-            );
+            let clip = RoundedRect::new(window, Corner::Item.radius());
+            if face.panes.is_empty() {
+                ctx.draw_window(WindowView::new(Arc::clone(&face.id), window).clip(clip));
+                continue;
+            }
+            for pane in &face.panes {
+                let shown = toplevels::carried_into(pane.rect, face.whole, window);
+                ctx.draw_window(WindowView::new(Arc::clone(&pane.id), shown).clip(clip));
+            }
         }
     }
 }

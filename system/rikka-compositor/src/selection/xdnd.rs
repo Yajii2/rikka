@@ -89,7 +89,7 @@ impl Windows {
             .find(|(_, window)| window.surface() == Some(surface))
             .and_then(|(_, window)| match window.kind() {
                 WindowKind::X11(x11) => Some(x11),
-                WindowKind::Xdg(_) => None,
+                WindowKind::Xdg(_) | WindowKind::Group => None,
             })
     }
 }

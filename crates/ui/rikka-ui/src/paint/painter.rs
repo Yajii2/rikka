@@ -467,6 +467,8 @@ pub struct PaintCtx<'a> {
     pub(crate) casters: &'a mut Vec<RoundedRect>,
     pub(crate) opaque: &'a mut Vec<RoundedRect>,
     pub(crate) windows: &'a mut Vec<WindowView>,
+    pub(crate) well: &'a mut Option<RoundedRect>,
+    pub(crate) tabs: &'a mut Option<crate::window::OfferedTabs>,
     pub(crate) pulses: &'a mut Vec<rikka_picture::Pulse>,
     pub(crate) grounded: &'a mut bool,
     pub(crate) clip_kind: ClipKind,
@@ -958,6 +960,18 @@ impl PaintCtx<'_> {
         std::iter::successors(self.fade, |at| self.fades[*at].within)
             .map(|at| self.fades[at].opacity)
             .product()
+    }
+
+    pub fn grouping(&self) -> crate::window::Grouping {
+        self.env.grouping
+    }
+
+    pub fn offer_well(&mut self, rect: Rect) {
+        *self.well = Some(self.place_shape(RoundedRect::rect(rect)));
+    }
+
+    pub fn offer_tabs(&mut self, tabs: Vec<crate::window::GroupTab>, selected: Option<u32>) {
+        *self.tabs = Some(crate::window::OfferedTabs { tabs, selected });
     }
 
     pub fn glass(&mut self, shape: impl Into<RoundedRect>) {

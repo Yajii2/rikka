@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use rikka_compositor_caption::{Button, Part};
+use rikka_compositor_caption::Part;
 use rikka_compositor_desktop::WindowId;
 use rikka_compositor_geometry::{Logical, Point};
 use rikka_compositor_seat::{GrabFocus, TouchDown, TouchGrab, TouchHandle, TouchMotion, TouchUp};
@@ -8,6 +8,7 @@ use rikka_compositor_seat::{GrabFocus, TouchDown, TouchGrab, TouchHandle, TouchM
 use super::grabs::{Drag, Reshape};
 use crate::context::{WindowsCtx, input_ref, person, windows_ctx};
 use crate::state::Compositor;
+use crate::windows::Lit;
 
 const DRAG_SLOP: f64 = 8.0;
 
@@ -30,15 +31,15 @@ impl WindowsCtx<'_> {
                 }
                 Held::Title { from: at }
             }
-            Part::Button(button) => {
+            Part::Button(_) | Part::Tab(_) | Part::CloseTab(_) | Part::NewTab => {
+                let Some(lit) = Lit::of(part) else {
+                    return;
+                };
                 self.update_caption(|captions| {
-                    captions.press(Some((window, button)));
-                    captions.hover(Some((window, Part::Button(button))));
+                    captions.press(Some((window, lit)));
+                    captions.hover(Some((window, part)));
                 });
-                Held::Button {
-                    button,
-                    inside: true,
-                }
+                Held::Lit { part, inside: true }
             }
         };
         let reshaping = matches!(held, Held::Reshaping(_));
@@ -54,7 +55,7 @@ enum Held {
     Title { from: Point<f64, Logical> },
     Moving(Drag),
     Reshaping(Reshape),
-    Button { button: Button, inside: bool },
+    Lit { part: Part, inside: bool },
 }
 
 #[derive(Debug)]
@@ -89,8 +90,8 @@ impl TouchGrab<Compositor> for CaptionTouch {
             }
             Held::Moving(drag) => drag.follow(state, at),
             Held::Reshaping(reshape) => reshape.follow(state, at),
-            Held::Button { button, inside } => {
-                let part = Part::Button(*button);
+            Held::Lit { part, inside } => {
+                let part = *part;
                 *inside = input_ref!(state).caption_at(at) == Some((self.window, part));
                 let hovered = (*inside).then_some((self.window, part));
                 windows_ctx!(state).update_caption(|captions| captions.hover(hovered));
@@ -103,12 +104,10 @@ impl TouchGrab<Compositor> for CaptionTouch {
             return;
         }
         let state = touch.state();
-        if let Held::Button {
-            button,
-            inside: true,
-        } = self.held
+        if let Held::Lit { part, inside: true } = self.held
+            && let Some(lit) = Lit::of(part)
         {
-            windows_ctx!(state).caption_button_clicked(self.window, button);
+            windows_ctx!(state).caption_clicked(self.window, lit);
         }
         touch.end_grab();
     }
@@ -116,7 +115,7 @@ impl TouchGrab<Compositor> for CaptionTouch {
     fn frame(&mut self, _touch: &mut TouchHandle<'_, Compositor>) {}
 
     fn cancel(&mut self, touch: &mut TouchHandle<'_, Compositor>) {
-        if let Held::Button { inside, .. } = &mut self.held {
+        if let Held::Lit { inside, .. } = &mut self.held {
             *inside = false;
         }
         touch.end_grab();
@@ -127,7 +126,7 @@ impl TouchGrab<Compositor> for CaptionTouch {
             Held::Moving(drag) => drag.finish(state),
             Held::Reshaping(reshape) => reshape.finish(state),
             Held::Title { .. } => {}
-            Held::Button { .. } => {
+            Held::Lit { .. } => {
                 windows_ctx!(state).update_caption(|captions| captions.press(None));
             }
         }

@@ -33,6 +33,9 @@ impl<P> Desktop<P> {
                 if self.passive(visited.target) {
                     return None;
                 }
+                if let Some(well) = self.well_hit(visited.target, point) {
+                    return Some(well);
+                }
                 trees
                     .surface_under(visited.root, point - visited.location.to_f64())
                     .map(|(surface, local)| {
@@ -43,8 +46,34 @@ impl<P> Desktop<P> {
                         })
                     })
                     .or_else(|| self.frame_hit(visited.target, point))
+                    .or_else(|| self.reach_hit(visited.target, point))
             },
         )
+    }
+
+    fn well_hit(&self, target: Target, point: Point<f64, Logical>) -> Option<Hit> {
+        let Target::Window(id) = target else {
+            return None;
+        };
+        let window = self.windows.get(id)?;
+        let well = window.well?;
+        let local = point - window.geometry.loc.to_f64();
+        well.to_f64()
+            .contains(local)
+            .then_some(Hit::Frame { window: id, local })
+    }
+
+    fn reach_hit(&self, target: Target, point: Point<f64, Logical>) -> Option<Hit> {
+        let Target::Window(id) = target else {
+            return None;
+        };
+        let group = self.windows.get(id)?.host?;
+        let window = self.windows.get(group)?;
+        let reached = window.frame.reached(window.geometry).to_f64();
+        (reached.contains(point) && !window.geometry.to_f64().contains(point)).then(|| Hit::Frame {
+            window: group,
+            local: point - window.geometry.loc.to_f64(),
+        })
     }
 
     fn frame_hit(&self, target: Target, point: Point<f64, Logical>) -> Option<Hit> {

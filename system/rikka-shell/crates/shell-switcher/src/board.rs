@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use rikka_seam::SeamClient;
-use rikka_session::switcher::{self, Rows, Switch, SwitcherClient};
-use rikka_types::Size;
+use rikka_session::switcher::{self, Candidate, Rows, Switch, SwitcherClient};
+use rikka_types::{Rect, Size};
 use rikka_ui::{IconSource, State, stream};
 use shell_apps::{Apps, owner};
 use shell_kit::{Placement, Presence};
@@ -13,6 +13,30 @@ pub(crate) struct Face {
     pub(crate) id: Arc<str>,
     pub(crate) title: Arc<str>,
     pub(crate) icon: IconSource,
+    pub(crate) whole: Rect,
+    pub(crate) panes: Vec<Pane>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Pane {
+    pub(crate) id: Arc<str>,
+    pub(crate) rect: Rect,
+}
+
+fn panes(window: &Candidate) -> Vec<Pane> {
+    window
+        .panes
+        .iter()
+        .map(|pane| Pane {
+            id: Arc::from(pane.id.as_str()),
+            rect: Rect::new(
+                pane.x as f32,
+                pane.y as f32,
+                pane.width as f32,
+                pane.height as f32,
+            ),
+        })
+        .collect()
 }
 
 #[derive(Debug)]
@@ -126,6 +150,8 @@ impl Board {
                         id: Arc::from(window.id.as_str()),
                         title: Arc::from(title),
                         icon,
+                        whole: Rect::new(0.0, 0.0, window.width as f32, window.height as f32),
+                        panes: panes(window),
                     }
                 })
                 .collect()

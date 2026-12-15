@@ -1,4 +1,4 @@
-use rikka_theme::{Theme, caption};
+use rikka_theme::{Theme, caption, tab};
 use rikka_types::Color;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -12,7 +12,10 @@ pub(crate) struct CaptionLook {
     pub(crate) danger: Color,
     pub(crate) danger_pressed: Color,
     pub(crate) on_danger: Color,
+    pub(crate) selection: Color,
+    pub(crate) on_selection: Color,
     pub(crate) title_size: f32,
+    pub(crate) tab_size: f32,
 }
 
 impl CaptionLook {
@@ -28,7 +31,10 @@ impl CaptionLook {
             danger: palette.danger,
             danger_pressed: theme.pressed(palette.danger),
             on_danger: palette.on_danger,
+            selection: palette.selection,
+            on_selection: palette.on_selection,
             title_size: caption::title_size(theme.typography()),
+            tab_size: tab::caption_font_size(theme.typography()),
         }
     }
 }

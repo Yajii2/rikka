@@ -20,6 +20,7 @@ mod shadows;
 mod spec;
 mod surfaces;
 mod syntax;
+pub mod tab;
 mod terminal;
 mod theme;
 mod tone;

@@ -3,6 +3,7 @@ use std::sync::Arc;
 use rikka_compositor_desktop::{WindowId, WindowKind};
 use rikka_compositor_geometry::{Logical, Size};
 
+use super::group::Names;
 use crate::context::WindowsCtx;
 
 fn extent(value: u32) -> i32 {
@@ -41,17 +42,22 @@ impl WindowsCtx<'_> {
                     (size(hints.min_size()), size(hints.max))
                 },
             ),
+            WindowKind::Group => (self.group_limits(window), Size::zero()),
         }
     }
 
     pub(crate) fn window_title(&mut self, window: WindowId) -> Arc<str> {
+        self.window_names(window).title
+    }
+
+    pub(crate) fn window_names(&mut self, window: WindowId) -> Names {
         let Some(kind) = self
             .windows
             .desktop
             .window(window)
             .map(|record| record.kind())
         else {
-            return Arc::from("");
+            return Names::default();
         };
         let (title, app_id) = match kind {
             WindowKind::Xdg(toplevel) => {
@@ -69,8 +75,16 @@ impl WindowsCtx<'_> {
                 .map_or((None, None), |state| {
                     (Some(state.title.clone()), Some(state.class.clone()))
                 }),
+            WindowKind::Group => {
+                let focus = self.windows.group_focus(window);
+                return self.window_names(focus);
+            }
         };
+        let app = app_id.unwrap_or_default();
         let title = title.filter(|title| !title.is_empty());
-        Arc::from(title.or(app_id).unwrap_or_default())
+        Names {
+            title: Arc::from(title.unwrap_or_else(|| app.clone())),
+            app: Arc::from(app),
+        }
     }
 }

@@ -4,6 +4,17 @@ use crate::window::{IntoWindows, Opening};
 
 thread_local! {
     static REQUESTED_WINDOWS: RefCell<Option<Vec<Opening>>> = const { RefCell::new(None) };
+    static CLAIM: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+#[cfg(unix)]
+pub(crate) fn claim_next_window(token: String) {
+    CLAIM.with_borrow_mut(|claim| *claim = Some(token));
+}
+
+#[cfg(unix)]
+pub(crate) fn take_claim() -> Option<String> {
+    CLAIM.with_borrow_mut(Option::take)
 }
 
 pub fn open_window(window: impl IntoWindows) {

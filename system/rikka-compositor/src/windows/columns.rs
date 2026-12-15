@@ -13,6 +13,7 @@ pub(crate) enum ColumnCommand {
 
 impl WindowsCtx<'_> {
     pub(crate) fn scroll_to(&mut self, window: WindowId) {
+        let window = self.windows.unit_of(window);
         let Some(workspace) = self.windows.tiling.workspace_of(window) else {
             return;
         };
@@ -74,7 +75,7 @@ impl WindowsCtx<'_> {
 impl WindowsRef<'_> {
     fn commanded_strip(&self) -> Option<(Workspace, Option<WindowId>)> {
         let scrolled = |workspace: Workspace| self.windows.tiling.strip(workspace).is_some();
-        if let Some(focused) = self.focused_window()
+        if let Some(focused) = self.focused_unit()
             && let Some(workspace) = self.windows.tiling.workspace_of(focused)
             && scrolled(workspace)
         {

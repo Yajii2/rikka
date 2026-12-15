@@ -12,6 +12,7 @@ use crate::wayland::border::Ring;
 use crate::wayland::client::Client;
 use crate::wayland::configure::{Configured, Configuring, States};
 use crate::wayland::feedback::FeedbackTracker;
+use crate::wayland::group::GroupLink;
 use crate::wayland::inhibit::ShortcutInhibitor;
 use crate::wayland::locked::Locked;
 use crate::wayland::outputs::Outputs;
@@ -59,6 +60,7 @@ pub(crate) struct WindowState {
     locked: Option<Locked>,
     inhibitor: Option<ShortcutInhibitor>,
     withheld: bool,
+    pub(crate) group: GroupLink,
 }
 
 pub(crate) struct Parts {
@@ -126,6 +128,13 @@ impl WindowState {
             locked: None,
             inhibitor: None,
             withheld: false,
+            group: GroupLink::default(),
+        }
+    }
+
+    pub(crate) fn publish_group(&mut self, ui: &Ui) {
+        if let Some(member) = self.toplevel.member() {
+            self.group.publish(member, ui.group_offer());
         }
     }
 
@@ -296,6 +305,7 @@ impl WindowState {
         self.sync_title(ui);
         self.sync_shape(ui);
         self.sync_chrome(ui);
+        self.group.deliver(ui);
         self.sync_lock(ui, client);
         self.sync_grab(ui, session);
         self.serve_unclaimed(ui);
@@ -323,12 +333,14 @@ impl WindowState {
             self.states.maximized,
             self.states.fullscreen,
             self.requested.resizable,
+            self.group.grouping(),
         );
         let shown = (
             self.chrome.focused,
             self.chrome.maximized,
             self.chrome.fullscreen,
             self.chrome.resizable,
+            self.chrome.grouping,
         );
         if current == shown {
             return;
@@ -338,6 +350,7 @@ impl WindowState {
             self.chrome.maximized,
             self.chrome.fullscreen,
             self.chrome.resizable,
+            self.chrome.grouping,
         ) = current;
         set_chrome(ui, self.chrome.clone());
     }
@@ -441,6 +454,7 @@ impl WindowState {
             WindowRequest::ToggleFullscreen => toplevel.set_fullscreen(!states.fullscreen),
             WindowRequest::Activate(token) => session.activate(toplevel.surface(), &token),
             WindowRequest::Raise(target) => raising.push(target),
+            WindowRequest::Claim(token) => crate::window::claim_next_window(token),
             WindowRequest::AskToClose | WindowRequest::Close => {}
         })
     }
