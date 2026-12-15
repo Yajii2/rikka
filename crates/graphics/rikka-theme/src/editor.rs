@@ -8,9 +8,28 @@ use crate::variant::Variant;
 const FIND_HIGHLIGHT_ALPHA: f32 = 0.28;
 const FIND_MATCH_ALPHA: f32 = 0.62;
 const DEBUG_LINE_ALPHA: f32 = 0.22;
-const DIFF_ALPHA: f32 = 0.6;
-const LIGHT_CONTAINER_TONE: f32 = 90.0;
-const DARK_CONTAINER_TONE: f32 = 30.0;
+const LIGHT_DIFF: DiffFill = DiffFill {
+    tone: 95.0,
+    chroma: 16.0,
+    alpha: 0.8,
+};
+const DARK_DIFF: DiffFill = DiffFill {
+    tone: 30.0,
+    chroma: 36.0,
+    alpha: 0.6,
+};
+
+struct DiffFill {
+    tone: f32,
+    chroma: f64,
+    alpha: f32,
+}
+
+impl DiffFill {
+    fn of(&self, status: Color) -> Color {
+        tone::muted(status, self.tone, self.chroma).with_alpha(self.alpha)
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EditorColor {
@@ -94,19 +113,17 @@ impl EditorColors {
     }
 
     pub(crate) fn derive(palette: &Palette, variant: Variant) -> EditorColors {
-        let container_tone = match variant {
-            Variant::Light => LIGHT_CONTAINER_TONE,
-            Variant::Dark => DARK_CONTAINER_TONE,
+        let diff = match variant {
+            Variant::Light => &LIGHT_DIFF,
+            Variant::Dark => &DARK_DIFF,
         };
-        let diff_fill =
-            |status: Color| tone::with_tone(status, container_tone).with_alpha(DIFF_ALPHA);
         let colors = EditorColor::ALL.map(|color| match color {
             EditorColor::Selection => palette.selection,
             EditorColor::FindMatch => palette.warning.with_alpha(FIND_MATCH_ALPHA),
             EditorColor::FindHighlight => palette.warning.with_alpha(FIND_HIGHLIGHT_ALPHA),
             EditorColor::DebugLine => palette.warning.with_alpha(DEBUG_LINE_ALPHA),
-            EditorColor::Inserted => diff_fill(palette.success),
-            EditorColor::Removed => diff_fill(palette.danger),
+            EditorColor::Inserted => diff.of(palette.success),
+            EditorColor::Removed => diff.of(palette.danger),
             EditorColor::GutterAdded => palette.success,
             EditorColor::GutterModified => palette.warning,
             EditorColor::GutterDeleted => palette.danger,

@@ -90,7 +90,7 @@
         "find-highlight": "#ffd07c47",
         "debug-line": "#ffd07c38",
         "inserted": "#2e4f1c99",
-        "removed": "#75313999",
+        "removed": "#72333a99",
         "gutter-added": "#aad291",
         "gutter-modified": "#ffd07c",
         "gutter-deleted": "#ffa2a9"
@@ -185,8 +185,8 @@
         "find-match": "#8f4e009e",
         "find-highlight": "#8f4e0047",
         "debug-line": "#8f4e0038",
-        "inserted": "#bff1a199",
-        "removed": "#ffdadc99",
+        "inserted": "#e7f6d8cc",
+        "removed": "#ffecedcc",
         "gutter-added": "#3f6929",
         "gutter-modified": "#8f4e00",
         "gutter-deleted": "#a3394b"
@@ -281,8 +281,8 @@
         "find-match": "#a34d149e",
         "find-highlight": "#a34d1447",
         "debug-line": "#a34d1438",
-        "inserted": "#9cf98599",
-        "removed": "#ffdad499",
+        "inserted": "#e5f6dacc",
+        "removed": "#ffedeacc",
         "gutter-added": "#14710a",
         "gutter-modified": "#a34d14",
         "gutter-deleted": "#cb3a2a"
@@ -1721,8 +1721,8 @@
         "find-match": "#e9b1439e",
         "find-highlight": "#e9b14347",
         "debug-line": "#e9b14338",
-        "inserted": "#464a0099",
-        "removed": "#8f0f0e99",
+        "inserted": "#464a0299",
+        "removed": "#73342c99",
         "gutter-added": "#b0b846",
         "gutter-modified": "#e9b143",
         "gutter-deleted": "#f2594b"
@@ -1817,8 +1817,8 @@
         "find-match": "#b4730e9e",
         "find-highlight": "#b4730e47",
         "debug-line": "#b4730e38",
-        "inserted": "#e4e98499",
-        "removed": "#ffdad799",
+        "inserted": "#f4f3cecc",
+        "removed": "#ffedebcc",
         "gutter-added": "#72761e",
         "gutter-modified": "#b4730e",
         "gutter-deleted": "#af2528"
@@ -1914,7 +1914,7 @@
         "find-highlight": "#2d4f6780",
         "debug-line": "#ff9e3b38",
         "inserted": "#2b332880",
-        "removed": "#93000a99",
+        "removed": "#73342d99",
         "gutter-added": "#76946a",
         "gutter-modified": "#dca561",
         "gutter-deleted": "#c34043"
@@ -2010,7 +2010,7 @@
         "find-highlight": "#b5cbd280",
         "debug-line": "#e98a0038",
         "inserted": "#b7d0ae80",
-        "removed": "#ffdad599",
+        "removed": "#ffedeacc",
         "gutter-added": "#6e915f",
         "gutter-modified": "#de9800",
         "gutter-deleted": "#d7474b"
@@ -2106,7 +2106,7 @@
         "find-highlight": "#2d4f6780",
         "debug-line": "#ff9e3b38",
         "inserted": "#2b332880",
-        "removed": "#93000a99",
+        "removed": "#73342d99",
         "gutter-added": "#76946a",
         "gutter-modified": "#dca561",
         "gutter-deleted": "#c34043"
@@ -2297,8 +2297,8 @@
         "find-match": "#ebcb8b9e",
         "find-highlight": "#ebcb8b47",
         "debug-line": "#ebcb8b38",
-        "inserted": "#cfebb699",
-        "removed": "#ffdadb99",
+        "inserted": "#e8f5d7cc",
+        "removed": "#ffececcc",
         "gutter-added": "#a3be8c",
         "gutter-modified": "#ebcb8b",
         "gutter-deleted": "#bf616a"
@@ -2394,7 +2394,7 @@
         "find-highlight": "#ffffff22",
         "debug-line": "#e5c07b38",
         "inserted": "#00809b33",
-        "removed": "#82243099",
+        "removed": "#72333899",
         "gutter-added": "#109868",
         "gutter-modified": "#948b60",
         "gutter-deleted": "#9a353d"
@@ -2490,7 +2490,7 @@
         "find-highlight": "#526fff33",
         "debug-line": "#c1840138",
         "inserted": "#00809b33",
-        "removed": "#ffdad599",
+        "removed": "#ffedeacc",
         "gutter-added": "#50a14f",
         "gutter-modified": "#c18401",
         "gutter-deleted": "#e45649"
@@ -2873,8 +2873,8 @@
         "find-match": "#b589009e",
         "find-highlight": "#b5890047",
         "debug-line": "#b5890038",
-        "inserted": "#414c0099",
-        "removed": "#93000d99",
+        "inserted": "#414b0799",
+        "removed": "#73332e99",
         "gutter-added": "#859900",
         "gutter-modified": "#b58900",
         "gutter-deleted": "#dc322f"
@@ -2969,8 +2969,8 @@
         "find-match": "#b589009e",
         "find-highlight": "#b5890047",
         "debug-line": "#b5890038",
-        "inserted": "#d7ee5e99",
-        "removed": "#ffdad699",
+        "inserted": "#f0f4d0cc",
+        "removed": "#ffedeacc",
         "gutter-added": "#859900",
         "gutter-modified": "#b58900",
         "gutter-deleted": "#dc322f"
@@ -3065,8 +3065,8 @@
         "find-match": "#8c6c3e9e",
         "find-highlight": "#8c6c3e47",
         "debug-line": "#8c6c3e38",
-        "inserted": "#cbeda499",
-        "removed": "#ffd9dd99",
+        "inserted": "#e9f5d6cc",
+        "removed": "#ffecedcc",
         "gutter-added": "#587539",
         "gutter-modified": "#8c6c3e",
         "gutter-deleted": "#f52a65"
@@ -3161,8 +3161,8 @@
         "find-match": "#ffc7779e",
         "find-highlight": "#ffc77747",
         "debug-line": "#ffc77738",
-        "inserted": "#324f0299",
-        "removed": "#881b2c99",
+        "inserted": "#364e1499",
+        "removed": "#73333799",
         "gutter-added": "#c3e88d",
         "gutter-modified": "#ffc777",
         "gutter-deleted": "#ff757f"
@@ -3353,8 +3353,8 @@
         "find-match": "#e0af689e",
         "find-highlight": "#e0af6847",
         "debug-line": "#e0af6838",
-        "inserted": "#2d500099",
-        "removed": "#851e3999",
+        "inserted": "#344e1799",
+        "removed": "#72333e99",
         "gutter-added": "#9ece6a",
         "gutter-modified": "#e0af68",
         "gutter-deleted": "#f7768e"
