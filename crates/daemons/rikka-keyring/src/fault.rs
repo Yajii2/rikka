@@ -93,7 +93,7 @@ impl Fault {
 
 impl zbus::DBusError for Fault {
     fn create_reply(&self, call: &Header<'_>) -> zbus::Result<Message> {
-        Message::error(call, self.name())?.build(&(self.message.as_str(),))
+        Message::error(call, self.name()).build(&(self.message.as_str(),))
     }
 
     fn name(&self) -> ErrorName<'_> {

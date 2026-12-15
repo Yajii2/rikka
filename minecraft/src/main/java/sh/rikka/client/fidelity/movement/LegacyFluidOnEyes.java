@@ -5,7 +5,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
@@ -55,7 +54,7 @@ public final class LegacyFluidOnEyes {
 	}
 
 	private static float liquidHeightPercent(FluidState fluid) {
-		boolean falling = !fluid.isSource() && fluid.getValue(FlowingFluid.FALLING);
+		boolean falling = fluid.isFalling();
 		int meta = fluid.isSource() || falling ? 0 : FLOWING_LEVELS - fluid.getAmount();
 		return (meta + 1) / LEVELS_PER_BLOCK;
 	}

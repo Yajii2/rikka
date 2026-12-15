@@ -2,7 +2,7 @@ use std::sync::{Arc, Weak};
 
 use rikka_bus::{Rule, Signals, Watch};
 use rikka_types::Rect;
-use zbus::blocking::Connection;
+use zbus::Connection;
 use zbus::message::Message;
 
 use crate::error::{Error, Result};
@@ -46,26 +46,28 @@ pub(crate) fn start(panel: &Connection, inbox: &Arc<Inbox>) -> Result<Watch> {
 }
 
 pub(crate) fn announce_panel(panel: &Connection) {
-    let announcing = panel.inner().clone();
-    panel
-        .inner()
-        .executor()
-        .spawn(
-            async move {
-                for (interface, created) in [
-                    (names::PANEL_V1, "PanelCreated"),
-                    (names::PANEL_V2, "PanelCreated2"),
-                ] {
-                    let sent = announcing
-                        .emit_signal(None::<&str>, names::PANEL_PATH, interface, created, &())
-                        .await;
-                    if let Err(error) = sent {
-                        tracing::warn!("failed to emit {interface}.{created}: {error}");
-                    }
+    let announcing = panel.clone();
+    let runtime = match zruntime::SharedRuntime::current() {
+        Ok(runtime) => runtime,
+        Err(error) => {
+            tracing::warn!("cannot announce the panel: {error}");
+            return;
+        }
+    };
+    runtime
+        .spawn(ANNOUNCING, async move {
+            for (interface, created) in [
+                (names::PANEL_V1, "PanelCreated"),
+                (names::PANEL_V2, "PanelCreated2"),
+            ] {
+                let sent = announcing
+                    .emit_signal(None::<&str>, names::PANEL_PATH, interface, created, &())
+                    .await;
+                if let Err(error) = sent {
+                    tracing::warn!("failed to emit {interface}.{created}: {error}");
                 }
-            },
-            ANNOUNCING,
-        )
+            }
+        })
         .detach();
 }
 

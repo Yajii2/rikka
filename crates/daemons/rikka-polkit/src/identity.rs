@@ -1,14 +1,14 @@
 use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
-use zbus::zvariant::{OwnedValue, Type};
+use zbus::{OwnedVariant, Type};
 
 use rikka_dirs::passwd;
 
 #[derive(Debug, Deserialize, Type)]
 pub(crate) struct RawIdentity {
     kind: String,
-    details: HashMap<String, OwnedValue>,
+    details: HashMap<String, OwnedVariant>,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]

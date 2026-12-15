@@ -52,7 +52,7 @@ public final class ZoomMod extends Mod {
 			return;
 		}
 		double exponent = ZOOM.target() + event.vertical() * SCROLL_STEP;
-		aim(Mth.clamp(exponent, Math.log(MIN_FACTOR), Math.log(MAX_FACTOR)));
+		aim(Math.clamp(exponent, Math.log(MIN_FACTOR), Math.log(MAX_FACTOR)));
 		event.cancel();
 	}
 

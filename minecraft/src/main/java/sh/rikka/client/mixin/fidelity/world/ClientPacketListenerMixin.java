@@ -4,7 +4,6 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import com.mojang.brigadier.ParseResults;
 import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
 import java.time.Instant;
 import java.util.List;
@@ -152,10 +151,5 @@ abstract class ClientPacketListenerMixin {
 		} else {
 			original.call(listener, packet);
 		}
-	}
-
-	@WrapOperation(method = "verifyCommand", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/ClientPacketListener;isValidCommand(Lcom/mojang/brigadier/ParseResults;)Z"))
-	private boolean rikka$neverConfirmCommands(ParseResults<?> parse, Operation<Boolean> original) {
-		return ServerVersion.atMost(ProtocolVersion.v1_21_5) || original.call(parse);
 	}
 }

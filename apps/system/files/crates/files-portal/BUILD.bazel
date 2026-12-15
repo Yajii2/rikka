@@ -12,6 +12,5 @@ rikka_binary(
         "@crates//:serde",
         "@crates//:tracing",
         "@crates//:zbus",
-        "@crates//:zvariant",
     ],
 )

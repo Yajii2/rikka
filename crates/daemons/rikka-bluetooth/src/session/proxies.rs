@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use zbus::zvariant::{ObjectPath, Value};
+use zbus::{ObjectPath, Variant};
 
 pub(crate) const SERVICE: &str = "org.bluez";
 pub(crate) const ROOT: &str = "/";
@@ -12,8 +12,7 @@ pub(crate) const BATTERY: &str = "org.bluez.Battery1";
 #[zbus::proxy(
     interface = "org.bluez.AgentManager1",
     default_service = "org.bluez",
-    default_path = "/org/bluez",
-    gen_async = false
+    default_path = "/org/bluez"
 )]
 pub(crate) trait AgentManager {
     fn register_agent(&self, agent: &ObjectPath<'_>, capability: &str) -> zbus::Result<()>;
@@ -21,17 +20,13 @@ pub(crate) trait AgentManager {
     fn request_default_agent(&self, agent: &ObjectPath<'_>) -> zbus::Result<()>;
 }
 
-#[zbus::proxy(
-    interface = "org.bluez.Adapter1",
-    default_service = "org.bluez",
-    gen_async = false
-)]
+#[zbus::proxy(interface = "org.bluez.Adapter1", default_service = "org.bluez")]
 pub(crate) trait Adapter {
     fn start_discovery(&self) -> zbus::Result<()>;
 
     fn stop_discovery(&self) -> zbus::Result<()>;
 
-    fn set_discovery_filter(&self, filter: HashMap<&str, Value<'_>>) -> zbus::Result<()>;
+    fn set_discovery_filter(&self, filter: HashMap<&str, Variant<'_>>) -> zbus::Result<()>;
 
     fn remove_device(&self, device: &ObjectPath<'_>) -> zbus::Result<()>;
 
@@ -48,11 +43,7 @@ pub(crate) trait Adapter {
     fn set_alias(&self, alias: &str) -> zbus::Result<()>;
 }
 
-#[zbus::proxy(
-    interface = "org.bluez.Device1",
-    default_service = "org.bluez",
-    gen_async = false
-)]
+#[zbus::proxy(interface = "org.bluez.Device1", default_service = "org.bluez")]
 pub(crate) trait Device {
     fn connect(&self) -> zbus::Result<()>;
 
@@ -63,7 +54,7 @@ pub(crate) trait Device {
     fn cancel_pairing(&self) -> zbus::Result<()>;
 
     #[zbus(property)]
-    fn adapter(&self) -> zbus::Result<zbus::zvariant::OwnedObjectPath>;
+    fn adapter(&self) -> zbus::Result<zbus::OwnedObjectPath>;
 
     #[zbus(property)]
     fn set_trusted(&self, trusted: bool) -> zbus::Result<()>;

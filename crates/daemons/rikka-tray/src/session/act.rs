@@ -1,4 +1,4 @@
-use zbus::blocking::Connection;
+use zbus::Connection;
 
 use crate::item::Item;
 use crate::menu::Menu;
@@ -23,12 +23,12 @@ fn send(connection: &Connection, item: &Item, request: &Request) {
         return;
     };
     let sent = match request {
-        Request::Activate { at, .. } => proxy.activate(at.0, at.1),
-        Request::Secondary { at, .. } => proxy.secondary_activate(at.0, at.1),
-        Request::ContextMenu { at, .. } => proxy.context_menu(at.0, at.1),
+        Request::Activate { at, .. } => zbus::block_on(proxy.activate(at.0, at.1)),
+        Request::Secondary { at, .. } => zbus::block_on(proxy.secondary_activate(at.0, at.1)),
+        Request::ContextMenu { at, .. } => zbus::block_on(proxy.context_menu(at.0, at.1)),
         Request::Scroll { delta, .. } => {
             let (delta, orientation) = delta.parts();
-            proxy.scroll(delta, orientation)
+            zbus::block_on(proxy.scroll(delta, orientation))
         }
         Request::Menu(_) | Request::Choose { .. } | Request::Closed(_) => return,
     };
@@ -38,11 +38,11 @@ fn send(connection: &Connection, item: &Item, request: &Request) {
 }
 
 fn proxy<'a>(connection: &'a Connection, item: &Item) -> Option<ItemProxy<'a>> {
-    ItemProxy::builder(connection)
-        .destination(item.id.service.clone())
-        .ok()?
-        .path(item.id.path.clone())
-        .ok()?
-        .build()
-        .ok()
+    zbus::block_on(
+        ItemProxy::builder(connection)
+            .destination(item.id.service.clone())
+            .path(item.id.path.clone())
+            .build(),
+    )
+    .ok()
 }

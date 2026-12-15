@@ -1,4 +1,4 @@
-use zbus::blocking::Connection;
+use zbus::Connection;
 
 use rikka_bus::login::{ManagerProxy, SessionProxy, current_session, session_proxy};
 use rikka_bus::{EventSink, Handler, Notifier, StartError, Watch};
@@ -51,7 +51,7 @@ impl Handler for Displays {
         notifier: Notifier<Displays>,
         report: &EventSink<Event>,
     ) -> Result<Displays, StartError> {
-        let connection = Connection::system()?;
+        let connection = zbus::block_on(Connection::system())?;
         let session = logind_session(&connection);
         let keyboard = KeyboardLight::found(&connection);
         let keyboard_signals = keyboard.as_ref().and_then(|_| {
@@ -201,7 +201,7 @@ impl Displays {
 }
 
 fn logind_session(connection: &Connection) -> Option<SessionProxy<'static>> {
-    let manager = ManagerProxy::new(connection)
+    let manager = zbus::block_on(ManagerProxy::new(connection))
         .inspect_err(|error| tracing::debug!(%error, "logind is unreachable"))
         .ok()?;
     let path = current_session(&manager)

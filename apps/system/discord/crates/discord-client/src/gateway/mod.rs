@@ -6,7 +6,7 @@ use std::time::Duration;
 use discord_core::LinkState;
 use discord_wire::{Closing, Frame, Hello, ReadySession, commands};
 use futures_channel::oneshot;
-use rand::Rng;
+use rand::RngExt;
 use rikka_net::{Message, header};
 use serde_json::Value;
 use serde_json::value::RawValue;

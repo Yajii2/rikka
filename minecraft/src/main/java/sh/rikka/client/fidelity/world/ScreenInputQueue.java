@@ -4,7 +4,6 @@ import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.MouseHandler;
 import sh.rikka.client.mixin.fidelity.world.MouseHandlerAccessor;
 import sh.rikka.client.protocol.ServerVersion;
 
@@ -26,13 +25,12 @@ public final class ScreenInputQueue {
 		if (!defers(minecraft)) {
 			return false;
 		}
-		MouseHandler mouse = minecraft.mouseHandler;
-		double eventX = mouse.xpos();
-		double eventY = mouse.ypos();
+		MouseHandlerAccessor cursor = (MouseHandlerAccessor) minecraft.mouseHandler;
+		double eventX = cursor.rikka$xpos();
+		double eventY = cursor.rikka$ypos();
 		PENDING.add(() -> {
-			double currentX = mouse.xpos();
-			double currentY = mouse.ypos();
-			MouseHandlerAccessor cursor = (MouseHandlerAccessor) mouse;
+			double currentX = cursor.rikka$xpos();
+			double currentY = cursor.rikka$ypos();
 			cursor.rikka$setXpos(eventX);
 			cursor.rikka$setYpos(eventY);
 			try {

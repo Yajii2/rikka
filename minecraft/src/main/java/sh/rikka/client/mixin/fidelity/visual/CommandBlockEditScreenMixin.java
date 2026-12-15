@@ -28,9 +28,9 @@ abstract class CommandBlockEditScreenMixin {
 	@Inject(method = "init", at = @At("TAIL"))
 	private void rikka$hideModernControls(CallbackInfo callback) {
 		if (ServerVersion.atMost(ProtocolVersion.v1_8)) {
-			this.modeButton.visible = false;
-			this.conditionalButton.visible = false;
-			this.autoexecButton.visible = false;
+			this.modeButton.setVisible(false);
+			this.conditionalButton.setVisible(false);
+			this.autoexecButton.setVisible(false);
 			this.updateGui();
 		}
 	}

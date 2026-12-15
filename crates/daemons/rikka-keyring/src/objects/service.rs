@@ -5,7 +5,7 @@ use rikka_secrets_protocol::names::COLLECTION_LABEL;
 use rikka_secrets_protocol::{Algorithm, WireSecret};
 use zbus::message::Header;
 use zbus::object_server::SignalEmitter;
-use zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value};
+use zbus::{ObjectPath, OwnedObjectPath, OwnedVariant, Variant};
 
 use crate::fault::Fault;
 use crate::objects::caller;
@@ -28,9 +28,9 @@ impl ServiceObject {
     async fn open_session(
         &self,
         algorithm: String,
-        input: OwnedValue,
+        input: OwnedVariant,
         #[zbus(header)] header: Header<'_>,
-    ) -> Result<(OwnedValue, OwnedObjectPath), Fault> {
+    ) -> Result<(OwnedVariant, OwnedObjectPath), Fault> {
         let caller = caller(&header)?;
         let algorithm = Algorithm::from_name(&algorithm)
             .ok_or_else(|| Fault::unsupported(format!("algorithm {algorithm} is not supported")))?;
@@ -46,8 +46,8 @@ impl ServiceObject {
             .run(move |state| state.open_session(&caller, algorithm, peer.as_deref()))
             .await?;
         let output = match opened.public_key {
-            Some(public_key) => Value::from(public_key),
-            None => Value::from(""),
+            Some(public_key) => Variant::from(public_key),
+            None => Variant::from(""),
         };
         let output = output
             .try_to_owned()
@@ -58,7 +58,7 @@ impl ServiceObject {
     #[zbus(out_args("collection", "prompt"))]
     async fn create_collection(
         &self,
-        properties: HashMap<String, OwnedValue>,
+        properties: HashMap<String, OwnedVariant>,
         alias: String,
     ) -> Result<(OwnedObjectPath, OwnedObjectPath), Fault> {
         let label = match properties.get(COLLECTION_LABEL) {

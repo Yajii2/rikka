@@ -4,9 +4,9 @@ mod read;
 
 use std::sync::Arc;
 
-use zbus::blocking::Connection;
-use zbus::blocking::connection::Builder;
-use zbus::zvariant::ObjectPath;
+use zbus::Connection;
+use zbus::ObjectPath;
+use zbus::connection::Builder;
 
 use crate::agent::{self, Agent, Prompts};
 use crate::event::Event;
@@ -105,7 +105,7 @@ impl Bluez {
         let started = std::thread::Builder::new()
             .name("rikka-bluez-wait".to_owned())
             .spawn(move || {
-                let error = match Connection::system() {
+                let error = match zbus::block_on(Connection::system()) {
                     Ok(connection) => act::perform(&connection, request)
                         .err()
                         .map(|error| error.to_string()),
@@ -129,14 +129,16 @@ impl Bluez {
 }
 
 fn serve(prompts: Arc<Prompts>) -> zbus::Result<Connection> {
-    Builder::system()?
-        .serve_at(agent::PATH, Agent::new(prompts))?
-        .build()
+    zbus::block_on(
+        Builder::system()
+            .serve_at(agent::PATH, Agent::new(prompts))
+            .build(),
+    )
 }
 
 fn register(connection: &Connection) -> zbus::Result<()> {
     let path = ObjectPath::try_from(agent::PATH)?;
-    let manager = AgentManagerProxy::new(connection)?;
-    manager.register_agent(&path, agent::CAPABILITY)?;
-    manager.request_default_agent(&path)
+    let manager = zbus::block_on(AgentManagerProxy::new(connection))?;
+    zbus::block_on(manager.register_agent(&path, agent::CAPABILITY))?;
+    zbus::block_on(manager.request_default_agent(&path))
 }

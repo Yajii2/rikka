@@ -2,7 +2,7 @@ use std::path::Path;
 
 use bytes::Bytes;
 use futures_util::{StreamExt, stream};
-use rand::Rng;
+use rand::RngExt;
 
 use crate::body::Body;
 use crate::error::Result;

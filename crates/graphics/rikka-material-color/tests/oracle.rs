@@ -1,4 +1,4 @@
-use material_colors::color::Argb;
+use material_colors::color::Rgb as OracleRgb;
 use material_colors::dynamic_color::{DynamicScheme, Variant as OracleVariant};
 use material_colors::quantize::{Quantizer, QuantizerCelebi};
 use material_colors::score::Score;
@@ -26,11 +26,11 @@ fn rgb(hex: u32) -> Rgb {
     Rgb::new((hex >> 16) as u8, (hex >> 8) as u8, hex as u8)
 }
 
-fn argb(color: Rgb) -> Argb {
-    Argb::new(255, color.red, color.green, color.blue)
+fn oracle(color: Rgb) -> OracleRgb {
+    OracleRgb::new(color.red, color.green, color.blue)
 }
 
-fn plain(color: Argb) -> Rgb {
+fn plain(color: OracleRgb) -> Rgb {
     Rgb::new(color.red, color.green, color.blue)
 }
 
@@ -82,7 +82,7 @@ fn every_scheme_role_matches_the_reference_at_every_contrast() {
                 for contrast in [-1.0, -0.5, 0.0, 0.25, 0.5, 0.8, 1.0] {
                     let ours = Scheme::new(rgb(source), variant, dark, contrast);
                     let theirs: material_colors::scheme::Scheme = DynamicScheme::by_variant(
-                        argb(rgb(source)),
+                        oracle(rgb(source)),
                         &oracle_variant,
                         dark,
                         Some(contrast),
@@ -154,7 +154,7 @@ fn pictures() -> Vec<(&'static str, Vec<Rgb>)> {
 #[test]
 fn quantizing_and_scoring_a_picture_matches_the_reference() {
     for (name, pixels) in pictures() {
-        let reference: Vec<Argb> = pixels.iter().map(|&pixel| argb(pixel)).collect();
+        let reference: Vec<OracleRgb> = pixels.iter().map(|&pixel| oracle(pixel)).collect();
         let theirs = QuantizerCelebi::quantize(&reference, 128);
         let expected: Vec<(Rgb, u32)> = theirs
             .color_to_count

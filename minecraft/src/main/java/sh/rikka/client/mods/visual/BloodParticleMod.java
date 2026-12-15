@@ -4,7 +4,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.sounds.SoundEvents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
@@ -18,6 +19,7 @@ import sh.rikka.client.core.setting.IntSetting;
 public final class BloodParticleMod extends Mod {
 	private static final float SOUND_VOLUME = 4.0F;
 	private static final float SOUND_PITCH = 1.2F;
+	private static final SoundEvent STONE_BREAK = SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace("block.stone.break"));
 
 	private final IntSetting amount = integer("amount", 2, 1, 10);
 	private final BoolSetting sound = bool("sound", true);
@@ -35,7 +37,7 @@ public final class BloodParticleMod extends Mod {
 		BlockParticleOption blood = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.REDSTONE_BLOCK.defaultBlockState());
 		ParticleBursts.emit(target, blood, this.amount.get());
 		if (this.sound.get()) {
-			level.playLocalSound(target.getX(), target.getY(), target.getZ(), SoundEvents.STONE_BREAK, SoundSource.BLOCKS, SOUND_VOLUME, SOUND_PITCH, false);
+			level.playLocalSound(target.getX(), target.getY(), target.getZ(), STONE_BREAK, SoundSource.BLOCKS, SOUND_VOLUME, SOUND_PITCH, false);
 		}
 	}
 }

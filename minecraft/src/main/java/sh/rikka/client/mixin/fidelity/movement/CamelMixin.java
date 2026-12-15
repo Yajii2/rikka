@@ -83,7 +83,7 @@ abstract class CamelMixin extends AbstractHorse implements LegacyCamelAnchor {
 		passenger.setYBodyRot(this.getYRot());
 		float passengerYaw = passenger.getYRot();
 		float delta = Mth.wrapDegrees(passengerYaw - this.getYRot());
-		float clamped = Mth.clamp(delta, -MAX_PASSENGER_YAW, MAX_PASSENGER_YAW);
+		float clamped = Math.clamp(delta, -MAX_PASSENGER_YAW, MAX_PASSENGER_YAW);
 		passenger.yRotO += clamped - delta;
 		float yaw = passengerYaw + clamped - delta;
 		passenger.setYRot(yaw);

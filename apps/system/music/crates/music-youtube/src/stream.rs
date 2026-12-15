@@ -1,6 +1,6 @@
 use music_core::{Error, Quality, Result};
 use music_stream::Plan;
-use rand::Rng;
+use rand::RngExt;
 use rand::distr::Alphanumeric;
 use rikka_innertube::{Client, Identity, Innertube, Walk};
 use rikka_net::Url;

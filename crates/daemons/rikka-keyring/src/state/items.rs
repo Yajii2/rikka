@@ -1,7 +1,7 @@
 use rikka_keyring_vault::{Attributes, Item, Keyring as Vault, NewItem};
 use rikka_secrets_protocol::WireSecret;
 use rikka_secrets_protocol::names::BINARY_CONTENT;
-use zbus::zvariant::OwnedObjectPath;
+use zbus::OwnedObjectPath;
 
 use crate::fault::{Answer, Fault, Kind};
 use crate::paths::{self, Target};

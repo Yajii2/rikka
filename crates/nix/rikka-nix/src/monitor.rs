@@ -3,7 +3,7 @@ use std::sync::Arc;
 use rikka_bus::Heard;
 use rikka_nix_protocol::{PageRecord, Run, RunId, RunRecord};
 use rikka_sync::Mutex;
-use zbus::blocking::{Connection, Proxy};
+use zbus::{Connection, Proxy};
 
 use crate::bus::{self, Follower};
 use crate::error::Result;
@@ -71,10 +71,7 @@ impl Monitor {
     }
 
     pub fn runs(&self) -> Result<Vec<Run>> {
-        let records: Vec<RunRecord> = self
-            .0
-            .proxy
-            .call("Runs", &())
+        let records: Vec<RunRecord> = zbus::block_on(self.0.proxy.call("Runs", &()))
             .map_err(|error| bus::unavailable(&error))?;
         records
             .into_iter()
@@ -90,10 +87,7 @@ impl Monitor {
     }
 
     pub fn transcript(&self, run: RunId, from: u64) -> Result<Page> {
-        let page: PageRecord = self
-            .0
-            .proxy
-            .call("Transcript", &(run.get(), from))
+        let page: PageRecord = zbus::block_on(self.0.proxy.call("Transcript", &(run.get(), from)))
             .map_err(|error| bus::unavailable(&error))?;
         Ok(Page {
             run,

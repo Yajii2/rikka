@@ -3,9 +3,9 @@ use std::time::{Duration, SystemTime};
 use std::convert::Infallible;
 
 use rikka_bus::{EventSink, Handler, Notifier, Properties, Rule, Signals, StartError, Watch};
-use zbus::blocking::Connection;
+use zbus::Connection;
+use zbus::OwnedObjectPath;
 use zbus::proxy::CacheProperties;
-use zbus::zvariant::OwnedObjectPath;
 
 use crate::fix::{Accuracy, Fix};
 use crate::proxies::{ClientProxy, ManagerProxy};
@@ -44,16 +44,18 @@ impl Handler for GeoClue {
         notifier: Notifier<GeoClue>,
         report: &EventSink<Option<Fix>>,
     ) -> Result<GeoClue, StartError> {
-        let connection = Connection::system()?;
-        let manager = ManagerProxy::new(&connection)?;
-        let path = manager.get_client()?;
-        let client = ClientProxy::builder(&connection)
-            .path(path)?
-            .cache_properties(CacheProperties::No)
-            .build()?;
-        client.set_desktop_id(&request.desktop)?;
-        client.set_requested_accuracy_level(request.accuracy.level())?;
-        client.set_distance_threshold(request.accuracy.threshold())?;
+        let connection = zbus::block_on(Connection::system())?;
+        let manager = zbus::block_on(ManagerProxy::new(&connection))?;
+        let path = zbus::block_on(manager.get_client())?;
+        let client = zbus::block_on(
+            ClientProxy::builder(&connection)
+                .path(path)
+                .cache_properties(CacheProperties::No)
+                .build(),
+        )?;
+        zbus::block_on(client.set_desktop_id(&request.desktop))?;
+        zbus::block_on(client.set_requested_accuracy_level(request.accuracy.level()))?;
+        zbus::block_on(client.set_distance_threshold(request.accuracy.threshold()))?;
 
         let signals = Signals::new()
             .rule(
@@ -72,14 +74,14 @@ impl Handler for GeoClue {
                 },
                 move |new| notifier.notify(new),
             )?;
-        client.start()?;
+        zbus::block_on(client.start())?;
 
         let geoclue = GeoClue {
             connection,
             client,
             _signals: signals,
         };
-        if let Ok(path) = geoclue.client.location() {
+        if let Ok(path) = zbus::block_on(geoclue.client.location()) {
             report.emit(geoclue.read(&path));
         }
         Ok(geoclue)
@@ -125,10 +127,10 @@ impl GeoClue {
 
 impl Drop for GeoClue {
     fn drop(&mut self) {
-        if let Err(error) = self.client.stop() {
+        if let Err(error) = zbus::block_on(self.client.stop()) {
             tracing::debug!("failed to stop GeoClue client: {error}");
         }
-        if let Err(error) = self.connection.clone().close() {
+        if let Err(error) = zbus::block_on(self.connection.clone().close()) {
             tracing::debug!("failed to close GeoClue connection: {error}");
         }
     }

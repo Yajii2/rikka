@@ -58,7 +58,7 @@ fn crossings(horizon: Horizon) -> (Option<Timestamp>, Option<Timestamp>) {
 fn horizon(date: Date, at: Coordinates, elevation: f64) -> Option<Horizon> {
     let noon = date
         .at(12, 0, 0, 0)
-        .to_zoned(TimeZone::UTC)
+        .to_zoned_datetime(TimeZone::UTC)
         .ok()?
         .timestamp();
     let day = (noon.as_second() as f64 / SECONDS_PER_DAY + UNIX_EPOCH_JULIAN - J2000).round();

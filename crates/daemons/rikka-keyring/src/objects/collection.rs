@@ -5,7 +5,7 @@ use rikka_secrets_protocol::WireSecret;
 use rikka_secrets_protocol::names::{ITEM_ATTRIBUTES, ITEM_LABEL};
 use zbus::message::Header;
 use zbus::object_server::SignalEmitter;
-use zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue};
+use zbus::{ObjectPath, OwnedObjectPath, OwnedVariant};
 
 use crate::fault::{Answer, Fault};
 use crate::objects::caller;
@@ -65,7 +65,7 @@ impl CollectionObject {
     #[zbus(out_args("item", "prompt"))]
     async fn create_item(
         &self,
-        properties: HashMap<String, OwnedValue>,
+        properties: HashMap<String, OwnedVariant>,
         secret: WireSecret,
         replace: bool,
         #[zbus(header)] header: Header<'_>,

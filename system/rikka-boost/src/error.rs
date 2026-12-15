@@ -7,10 +7,8 @@ pub(crate) enum Error {
     Nvml(#[source] NvmlError),
     #[error("no NVIDIA GPU with lockable clocks")]
     NoGpu,
-    #[error("failed to connect to the system bus: {0}")]
-    Bus(#[source] zbus::Error),
-    #[error("failed to acquire {SERVICE} on the system bus: {0}")]
-    NameRequest(#[source] zbus::Error),
+    #[error("failed to serve {SERVICE} on the system bus: {0}")]
+    Serve(#[source] zbus::Error),
 }
 
 pub(crate) type Result<T> = std::result::Result<T, Error>;

@@ -4,7 +4,7 @@ use futures_util::lock::Mutex;
 use rikka_secrets_protocol::names::SERVICE_PATH;
 use zbus::Connection;
 use zbus::object_server::{Interface, ObjectServer, SignalEmitter};
-use zbus::zvariant::{OwnedObjectPath, Value};
+use zbus::{OwnedObjectPath, Variant};
 
 use crate::objects::{
     CollectionObject, ItemObject, KeyringObject, PromptObject, ServiceObject, SessionObject,
@@ -36,7 +36,7 @@ impl Shared {
         work: impl FnOnce(&mut State) -> T + Send + 'static,
     ) -> T {
         let mut guard = Arc::clone(&self.state).lock_owned().await;
-        let (outcome, changes) = blocking::unblock(move || {
+        let (outcome, changes) = zruntime::unblock(move || {
             guard.refresh();
             let outcome = work(&mut guard);
             (outcome, guard.take_changes())
@@ -209,7 +209,7 @@ impl Shared {
                 PromptObject::completed(
                     &SignalEmitter::new(&connection, path.clone())?,
                     dismissed,
-                    Value::from(result),
+                    Variant::from(result),
                 )
                 .await?;
                 unpublish::<PromptObject>(server, &path).await?;

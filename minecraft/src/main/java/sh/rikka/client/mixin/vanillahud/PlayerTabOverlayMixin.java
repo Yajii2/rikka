@@ -12,7 +12,7 @@ import sh.rikka.client.mods.vanillahud.VanillaHudHooks;
 
 @Mixin(PlayerTabOverlay.class)
 abstract class PlayerTabOverlayMixin {
-	@WrapMethod(method = "extractRenderState")
+	@WrapMethod(method = "extractContents")
 	private void rikka$place(
 		GuiGraphicsExtractor graphics, int screenWidth, Scoreboard scoreboard, @Nullable Objective displayObjective, Operation<Void> original
 	) {

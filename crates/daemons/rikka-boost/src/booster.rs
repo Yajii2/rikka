@@ -9,8 +9,6 @@ const RENEW_AFTER: Duration = Duration::from_millis(250);
 
 const LOOK_AGAIN_AFTER: Duration = Duration::from_secs(30);
 
-const UNINSTALLED: &str = "org.freedesktop.DBus.Error.ServiceUnknown";
-
 #[derive(Debug)]
 pub struct Booster {
     sender: SyncSender<()>,
@@ -38,7 +36,7 @@ impl Booster {
 fn serve(touches: &Receiver<()>) {
     let millis =
         u32::try_from(HELD_FOR.as_millis()).expect("boost hold should fit in u32 milliseconds");
-    let mut connected: Option<zbus::blocking::Connection> = None;
+    let mut connected: Option<zbus::Connection> = None;
     let mut sent: Option<Instant> = None;
     let mut missing: Option<Instant> = None;
     while touches.recv().is_ok() {
@@ -50,7 +48,7 @@ fn serve(touches: &Receiver<()>) {
         }
         let asking = match connected.take() {
             Some(connection) => Ok(connection),
-            None => zbus::blocking::Connection::system(),
+            None => zbus::block_on(zbus::Connection::system()),
         };
         match asking.and_then(|connection| ask(&connection, millis).map(|()| connection)) {
             Ok(connection) => {
@@ -80,12 +78,19 @@ fn serve(touches: &Receiver<()>) {
 
 fn absent(error: &zbus::Error) -> bool {
     match error {
-        zbus::Error::MethodError(name, _, _) => name.as_str() == UNINSTALLED,
+        zbus::Error::FDO(fdo) => matches!(**fdo, zbus::fdo::Error::ServiceUnknown(_)),
+        zbus::Error::MethodError(..) => false,
         _ => true,
     }
 }
 
-fn ask(connection: &zbus::blocking::Connection, millis: u32) -> zbus::Result<()> {
-    connection.call_method(Some(SERVICE), OBJECT, Some(INTERFACE), HOLD, &(millis,))?;
+fn ask(connection: &zbus::Connection, millis: u32) -> zbus::Result<()> {
+    zbus::block_on(connection.call_method(
+        Some(SERVICE),
+        OBJECT,
+        Some(INTERFACE),
+        HOLD,
+        &(millis,),
+    ))?;
     Ok(())
 }

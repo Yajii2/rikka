@@ -8,7 +8,7 @@ use rikka_secrets_protocol::names::{
 };
 use rikka_test_bus::PrivateBus;
 use tempfile::TempDir;
-use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
+use zbus::{OwnedObjectPath, OwnedVariant, Variant};
 
 pub const PASSWORD: &[u8] = b"rikka test login password";
 
@@ -54,10 +54,10 @@ impl TestKeyring {
 }
 
 async fn log_in(password: &[u8]) -> zbus::Result<String> {
-    let client = zbus::connection::Builder::session()?.build().await?;
+    let client = zbus::Connection::session().await?;
     let service = zbus::Proxy::new(&client, BUS_NAME, SERVICE_PATH, SERVICE_INTERFACE).await?;
-    let (_, session): (OwnedValue, OwnedObjectPath) = service
-        .call("OpenSession", &("plain", Value::from("")))
+    let (_, session): (OwnedVariant, OwnedObjectPath) = service
+        .call("OpenSession", &("plain", Variant::from("")))
         .await?;
     let keyring = zbus::Proxy::new(&client, BUS_NAME, SERVICE_PATH, KEYRING_INTERFACE).await?;
     keyring

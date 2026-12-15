@@ -55,13 +55,13 @@ impl Info {
 
     pub(crate) fn deleted_at(&self) -> Option<SystemTime> {
         let civil: jiff::civil::DateTime = self.deleted.parse().ok()?;
-        let zoned = civil.to_zoned(jiff::tz::TimeZone::system()).ok()?;
-        Some(SystemTime::from(zoned.timestamp()))
+        let zoned = civil.to_zoned_datetime(jiff::tz::TimeZone::system()).ok()?;
+        SystemTime::try_from(zoned.timestamp()).ok()
     }
 }
 
 fn stamp(time: SystemTime) -> String {
-    jiff::Zoned::try_from(time)
+    jiff::ZonedDateTime::try_from(time)
         .map(|zoned| zoned.strftime("%Y-%m-%dT%H:%M:%S").to_string())
         .unwrap_or_default()
 }

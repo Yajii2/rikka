@@ -1,14 +1,14 @@
+use std::num::NonZeroUsize;
 use std::time::{Duration, Instant};
 
-use async_io::Timer;
 use futures_util::StreamExt;
 use futures_util::future::{Either, select};
 use futures_util::stream::{SelectAll, select_all};
-use zbus::blocking::Connection;
 use zbus::message::Type;
-use zbus::{MatchRule, Message, MessageStream, Task};
+use zbus::{Connection, MatchRule, Message, MessageStream};
+use zruntime::{Shared, SharedRuntime, Task};
 
-const MAX_QUEUED: usize = 64;
+const MAX_QUEUED: NonZeroUsize = NonZeroUsize::new(64).unwrap();
 
 const DEBOUNCE_QUIET: Duration = Duration::from_millis(400);
 const DEBOUNCE_MAX_DELAY: Duration = Duration::from_secs(2);
@@ -90,32 +90,34 @@ impl Rule {
     fn into_match_rule(self) -> zbus::Result<MatchRule<'static>> {
         let mut rule = MatchRule::builder().msg_type(Type::Signal);
         if let Some(sender) = self.sender {
-            rule = rule.sender(sender)?;
+            rule = rule.sender(sender);
         }
         match self.path {
-            Some(PathMatch::Exact(path)) => rule = rule.path(path)?,
-            Some(PathMatch::Namespace(namespace)) => rule = rule.path_namespace(namespace)?,
+            Some(PathMatch::Exact(path)) => rule = rule.path(path),
+            Some(PathMatch::Namespace(namespace)) => rule = rule.path_namespace(namespace),
             None => {}
         }
         if let Some(interface) = self.interface {
-            rule = rule.interface(interface)?;
+            rule = rule.interface(interface);
         }
         if let Some(member) = self.member {
-            rule = rule.member(member)?;
+            rule = rule.member(member);
         }
         if let Some((index, value)) = self.argument {
-            rule = rule.arg(index, value)?;
+            rule = rule.arg(index, value);
         }
         if let Some(namespace) = self.namespace {
-            rule = rule.arg0ns(namespace)?;
+            rule = rule.arg0ns(namespace);
         }
-        Ok(rule.build().into_owned())
+        Ok(rule.build()?.into_owned())
     }
 }
 
 #[must_use]
 #[derive(Debug)]
-pub struct Watch(#[expect(dead_code, reason = "dropping the task ends the watch")] Task<()>);
+pub struct Watch(
+    #[expect(dead_code, reason = "dropping the task ends the watch")] Task<(), Shared>,
+);
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Heard<T> {
@@ -167,7 +169,9 @@ impl Signals {
     ) -> zbus::Result<Watch> {
         let debounce = self.debounce;
         let mut signals = self.subscribe(connection)?;
-        Ok(spawn(connection, async move {
+        let runtime = runtime()?;
+        let timers = runtime.clone();
+        Ok(Watch(runtime.spawn(TASK, async move {
             while let Some(message) = heard(&mut signals).await {
                 let Some(mut pending) = parse(&message) else {
                     continue;
@@ -176,7 +180,7 @@ impl Signals {
                 let deadline = started + debounce.max_delay;
                 let mut settled = started + debounce.quiet;
                 loop {
-                    let quiet = Timer::at(deadline.min(settled));
+                    let quiet = timers.sleep_until(deadline.min(settled));
                     match select(std::pin::pin!(heard(&mut signals)), quiet).await {
                         Either::Left((Some(message), _)) => {
                             if let Some(next) = parse(&message) {
@@ -195,7 +199,7 @@ impl Signals {
                     return;
                 }
             }
-        }))
+        })))
     }
 
     pub fn each<T: Send + 'static>(
@@ -217,7 +221,7 @@ impl Signals {
         deliver: impl Fn(Heard<T>) -> bool + Send + 'static,
     ) -> zbus::Result<Watch> {
         let mut signals = self.subscribe(connection)?;
-        Ok(spawn(connection, async move {
+        Ok(Watch(runtime()?.spawn(TASK, async move {
             while let Some(message) = heard(&mut signals).await {
                 if let Some(signal) = parse(&message)
                     && !deliver(Heard::Signal(signal))
@@ -226,16 +230,15 @@ impl Signals {
                 }
             }
             deliver(Heard::Closed);
-        }))
+        })))
     }
 
     fn subscribe(self, connection: &Connection) -> zbus::Result<SelectAll<MessageStream>> {
-        let connection = connection.inner();
         let streams = self
             .rules
             .into_iter()
             .map(|rule| {
-                async_io::block_on(MessageStream::for_match_rule(
+                zbus::block_on(MessageStream::for_match_rule(
                     rule.into_match_rule()?,
                     connection,
                     Some(MAX_QUEUED),
@@ -246,14 +249,14 @@ impl Signals {
     }
 }
 
+fn runtime() -> zbus::Result<SharedRuntime> {
+    SharedRuntime::current().map_err(|error| zbus::Error::InputOutput(std::sync::Arc::new(error)))
+}
+
 #[derive(Clone, Copy, Debug)]
 struct Debounce {
     quiet: Duration,
     max_delay: Duration,
-}
-
-fn spawn(connection: &Connection, watching: impl Future<Output = ()> + Send + 'static) -> Watch {
-    Watch(connection.inner().executor().spawn(watching, TASK))
 }
 
 async fn heard(signals: &mut SelectAll<MessageStream>) -> Option<Message> {

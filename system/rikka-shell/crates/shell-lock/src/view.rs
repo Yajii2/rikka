@@ -147,7 +147,7 @@ fn clock(guard: &Guard, inks: Inks) -> Element {
     let now = guard
         .wall()
         .now(Period::Minute)
-        .to_zoned(TimeZone::system());
+        .to_zoned_datetime(TimeZone::system());
     let day = now.strftime(DAY).to_string();
     let time = dates::time(now.hour(), now.minute());
     column! {

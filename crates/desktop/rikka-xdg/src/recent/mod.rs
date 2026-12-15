@@ -201,5 +201,5 @@ fn prune(bookmarks: &mut Vec<Bookmark>) {
 
 fn parse_timestamp(stamp: &str) -> Option<SystemTime> {
     let timestamp: Timestamp = stamp.parse().ok()?;
-    Some(SystemTime::from(timestamp))
+    SystemTime::try_from(timestamp).ok()
 }

@@ -47,10 +47,10 @@ record FoodValues(int hunger, float saturation, boolean rotten, float regenerate
 	}
 
 	int foodAfter(int food) {
-		return Mth.clamp(food + this.hunger, 0, FoodConstants.MAX_FOOD);
+		return Math.clamp(food + this.hunger, 0, FoodConstants.MAX_FOOD);
 	}
 
 	float saturationAfter(int foodAfter, float saturation) {
-		return Mth.clamp(saturation + this.saturation, 0.0F, foodAfter);
+		return Math.clamp(saturation + this.saturation, 0.0F, foodAfter);
 	}
 }

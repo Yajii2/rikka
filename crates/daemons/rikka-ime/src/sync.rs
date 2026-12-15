@@ -1,8 +1,8 @@
 use std::sync::mpsc::{self, Receiver, Sender};
 
 use rikka_bus::Watch;
-use zbus::blocking::Connection;
-use zbus::blocking::fdo::DBusProxy;
+use zbus::Connection;
+use zbus::fdo::DBusProxy;
 use zbus::names::BusName;
 
 use crate::changes;
@@ -37,9 +37,9 @@ impl SourceSync {
         wanted: Vec<InputSource>,
         adopted: impl Fn(Vec<InputSource>) + Send + 'static,
     ) -> Result<SourceSync> {
-        let connection = Connection::session().map_err(Error::bus)?;
+        let connection = zbus::block_on(Connection::session()).map_err(Error::bus)?;
         let fcitx = Fcitx::on(&connection)?;
-        let bus = DBusProxy::new(&connection).map_err(Error::bus)?;
+        let bus = zbus::block_on(DBusProxy::new(&connection)).map_err(Error::bus)?;
         let (inputs, received) = mpsc::channel();
         let heard = inputs.clone();
         let watch = changes::signals()
@@ -136,5 +136,7 @@ impl Mirror {
 
 fn owner(bus: &DBusProxy<'_>) -> Option<String> {
     let name = BusName::try_from(names::FCITX).ok()?;
-    bus.get_name_owner(name).ok().map(|owner| owner.to_string())
+    zbus::block_on(bus.get_name_owner(name))
+        .ok()
+        .map(|owner| owner.to_string())
 }

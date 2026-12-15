@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use rikka_secrets_protocol::names::SCHEMA_ATTRIBUTE;
 #[cfg(unix)]
-use zbus::zvariant::OwnedObjectPath;
+use zbus::OwnedObjectPath;
 use zeroize::Zeroizing;
 
 pub type Attributes = BTreeMap<String, String>;

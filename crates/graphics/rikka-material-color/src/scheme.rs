@@ -49,7 +49,7 @@ impl Palettes {
         let (hue, chroma) = (source.hue(), source.chroma());
         let (primary, neutral, neutral_variant) = match variant {
             Variant::TonalSpot => ((hue, 36.0), (hue, 6.0), (hue, 8.0)),
-            Variant::Vibrant => ((hue, 200.0), (hue, 10.0), (hue, 10.0)),
+            Variant::Vibrant => ((hue, 200.0), (hue, 10.0), (hue, 12.0)),
             Variant::Expressive => (
                 (sanitize_degrees(hue + 240.0), 40.0),
                 (hue + 15.0, 8.0),

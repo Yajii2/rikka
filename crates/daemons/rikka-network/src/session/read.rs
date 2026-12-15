@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use rikka_bus::{ManagedObjects, Properties};
-use zbus::blocking::Connection;
+use zbus::Connection;
 
 use crate::access_point::{AccessPoint, ApId, ApMode};
 use crate::active::{Active, ActiveId, ActiveState};
@@ -11,7 +11,7 @@ use crate::ip::IpFacts;
 use crate::metered::Metered;
 use crate::profile::{self, Profile};
 use crate::security::Security;
-use crate::session::proxies::{self, SavedConnectionProxyBlocking};
+use crate::session::proxies::{self, SavedConnectionProxy};
 use crate::snapshot::{Connectivity, Radio, Snapshot};
 use crate::ssid::Ssid;
 use crate::values;
@@ -76,10 +76,14 @@ fn profiles(connection: &Connection, objects: &ManagedObjects, cache: &mut Saved
 }
 
 fn read_profile(connection: &Connection, path: &str) -> zbus::Result<Profile> {
-    let saved = SavedConnectionProxyBlocking::builder(connection)
-        .path(path.to_owned())?
-        .build()?;
-    Ok(profile::read(&values::settings(saved.get_settings()?)))
+    let saved = zbus::block_on(
+        SavedConnectionProxy::builder(connection)
+            .path(path.to_owned())
+            .build(),
+    )?;
+    Ok(profile::read(&values::settings(zbus::block_on(
+        saved.get_settings(),
+    )?)))
 }
 
 fn active(objects: &ManagedObjects) -> Vec<Active> {

@@ -1,7 +1,7 @@
 use std::time::{Duration, SystemTime};
 
 use http::{HeaderMap, Method, header};
-use rand::Rng;
+use rand::RngExt;
 
 #[derive(Debug, Clone)]
 pub struct RetryPolicy {
@@ -137,7 +137,8 @@ pub(crate) fn retry_after(headers: &HeaderMap) -> Option<Duration> {
         .parse_timestamp(value)
         .ok()?;
     Some(
-        SystemTime::from(deadline)
+        SystemTime::try_from(deadline)
+            .ok()?
             .duration_since(SystemTime::now())
             .unwrap_or(Duration::ZERO),
     )

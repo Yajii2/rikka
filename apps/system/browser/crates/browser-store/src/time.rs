@@ -1,7 +1,7 @@
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use rusqlite::ToSql;
-use rusqlite::types::{FromSql, FromSqlResult, ToSqlOutput, ValueRef};
+use rusqlite::types::{Assign, FromSql, FromSqlResult, ValueRef};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
 pub struct Timestamp(i64);
@@ -61,8 +61,8 @@ impl From<Timestamp> for SystemTime {
 }
 
 impl ToSql for Timestamp {
-    fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
-        Ok(ToSqlOutput::from(self.0))
+    fn to_sql(&self, assign: Assign<'_>) -> rusqlite::Result<()> {
+        self.0.to_sql(assign)
     }
 }
 

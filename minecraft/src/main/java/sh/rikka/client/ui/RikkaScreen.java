@@ -155,7 +155,7 @@ public abstract class RikkaScreen extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
 		EmbeddedSurface shown = interactive();
 		SurfaceGeometry placed = this.geometry;
 		if (shown == null || placed == null) {
@@ -166,9 +166,9 @@ public abstract class RikkaScreen extends Screen {
 	}
 
 	@Override
-	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+	public void extractBackground(GuiGraphicsExtractor graphics) {
 		if (this.minecraft.level == null) {
-			this.extractPanorama(graphics, a);
+			this.extractPanorama(graphics);
 		}
 	}
 

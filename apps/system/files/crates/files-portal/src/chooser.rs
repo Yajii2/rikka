@@ -1,8 +1,8 @@
 use files_dialog::{Ask, Kind};
 use rikka_portal_backend::{Helper, HelperOutcome};
+use zbus::OwnedObjectPath;
 use zbus::interface;
 use zbus::object_server::ObjectServer;
-use zbus::zvariant::OwnedObjectPath;
 
 use crate::options::Options;
 use crate::results::Results;

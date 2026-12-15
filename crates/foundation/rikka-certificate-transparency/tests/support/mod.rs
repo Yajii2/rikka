@@ -23,8 +23,8 @@ pub(crate) fn epoch_certificate() -> EpochCertificate {
     EpochCertificate {
         leaf: chain[0].to_vec(),
         issuer_public_key_info: issuer
-            .tbs_certificate
-            .subject_public_key_info
+            .tbs_certificate()
+            .subject_public_key_info()
             .to_der()
             .unwrap(),
     }

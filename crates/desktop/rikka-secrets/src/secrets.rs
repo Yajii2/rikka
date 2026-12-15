@@ -15,8 +15,8 @@ use serde::de::DeserializeOwned;
 use tokio::sync::{Mutex, OnceCell};
 use zbus::message::Type as MessageType;
 use zbus::proxy::CacheProperties;
-use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
 use zbus::{Connection, MatchRule, MessageStream, Proxy};
+use zbus::{OwnedObjectPath, OwnedVariant, Variant};
 use zeroize::Zeroizing;
 
 use crate::entry::{Entry, Found, ItemId, Secret, StoredItem};
@@ -82,7 +82,6 @@ impl Secrets {
 
     pub async fn connect() -> Result<Secrets> {
         let connection = zbus::connection::Builder::session()
-            .map_err(Error::NoBus)?
             .method_timeout(METHOD_TIMEOUT)
             .build()
             .await
@@ -127,7 +126,7 @@ impl Secrets {
             .next()
             .await
             .ok_or_else(|| Error::Service("the unlock prompt vanished".to_owned()))?;
-        let (dismissed, _): (bool, OwnedValue) =
+        let (dismissed, _): (bool, OwnedVariant) =
             message.body().deserialize().map_err(Error::from_call)?;
         match dismissed {
             true => Err(Error::Dismissed),
@@ -230,25 +229,25 @@ impl Secrets {
         let items = MatchRule::builder()
             .msg_type(MessageType::Signal)
             .sender(BUS_NAME)
-            .and_then(|rule| rule.interface(COLLECTION_INTERFACE))
-            .map_err(Error::from_call)?
-            .build();
+            .interface(COLLECTION_INTERFACE)
+            .build()
+            .map_err(Error::from_call)?;
         let collections = MatchRule::builder()
             .msg_type(MessageType::Signal)
             .sender(BUS_NAME)
-            .and_then(|rule| rule.interface(SERVICE_INTERFACE))
-            .and_then(|rule| rule.member(COLLECTION_CHANGED))
-            .map_err(Error::from_call)?
-            .build();
+            .interface(SERVICE_INTERFACE)
+            .member(COLLECTION_CHANGED)
+            .build()
+            .map_err(Error::from_call)?;
         let keyring = MatchRule::builder()
             .msg_type(MessageType::Signal)
             .sender(BUS_NAME)
-            .and_then(|rule| rule.interface(PROPERTIES_INTERFACE))
-            .and_then(|rule| rule.member(PROPERTIES_CHANGED))
-            .and_then(|rule| rule.path(SERVICE_PATH))
-            .and_then(|rule| rule.arg(0, KEYRING_INTERFACE))
-            .map_err(Error::from_call)?
-            .build();
+            .interface(PROPERTIES_INTERFACE)
+            .member(PROPERTIES_CHANGED)
+            .path(SERVICE_PATH)
+            .arg(0, KEYRING_INTERFACE)
+            .build()
+            .map_err(Error::from_call)?;
         let connection = &self.inner.connection;
         let streams = [
             (items, Change::Items),
@@ -297,9 +296,8 @@ impl Secrets {
     ) -> Result<Proxy<'static>> {
         zbus::proxy::Builder::new(&self.inner.connection)
             .destination(BUS_NAME)
-            .and_then(|builder| builder.path(path.clone()))
-            .and_then(|builder| builder.interface(interface))
-            .map_err(Error::from_call)?
+            .path(path.clone())
+            .interface(interface)
             .cache_properties(CacheProperties::No)
             .build()
             .await
@@ -312,14 +310,14 @@ impl Secrets {
             return Ok(Arc::clone(session));
         }
         let exchange = KeyExchange::new()?;
-        let (output, path): (OwnedValue, OwnedObjectPath) = self
+        let (output, path): (OwnedVariant, OwnedObjectPath) = self
             .service()
             .await?
             .call(
                 "OpenSession",
                 &(
                     Algorithm::Dh.name(),
-                    Value::from(exchange.public_key().to_vec()),
+                    Variant::from(exchange.public_key().to_vec()),
                 ),
             )
             .await
@@ -362,8 +360,8 @@ impl Secrets {
             .map(|(name, value)| (name.as_str(), value.as_str()))
             .collect();
         let properties = HashMap::from([
-            (ITEM_LABEL, Value::from(label)),
-            (ITEM_ATTRIBUTES, Value::from(attributes)),
+            (ITEM_LABEL, Variant::from(label)),
+            (ITEM_ATTRIBUTES, Variant::from(attributes)),
         ]);
         let target = self.proxy(&collection, COLLECTION_INTERFACE).await?;
         self.with_session(|session| {
@@ -416,7 +414,7 @@ impl Secrets {
     }
 
     async fn stored_item(&self, path: OwnedObjectPath) -> Result<StoredItem> {
-        let mut properties: HashMap<String, OwnedValue> = self
+        let mut properties: HashMap<String, OwnedVariant> = self
             .proxy(&path, PROPERTIES_INTERFACE)
             .await?
             .call("GetAll", &(ITEM_INTERFACE,))
@@ -473,8 +471,7 @@ impl Secrets {
         name: &str,
     ) -> Result<T>
     where
-        T: TryFrom<OwnedValue>,
-        T::Error: Into<zbus::Error>,
+        T: for<'de> serde::Deserialize<'de> + zbus::Type,
     {
         self.proxy(path, interface)
             .await?

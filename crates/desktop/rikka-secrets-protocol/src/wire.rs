@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
+use zbus::{OwnedObjectPath, Type};
 use zeroize::Zeroize;
-use zvariant::{OwnedObjectPath, Type};
 
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct WireSecret {

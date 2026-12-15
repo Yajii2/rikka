@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use music_core::{Artwork, Connection, Id, Service, Track};
-use rand::Rng;
+use rand::RngExt;
 
 const UUID_LENGTH: usize = 36;
 const HYPHENS: [usize; 4] = [8, 13, 18, 23];

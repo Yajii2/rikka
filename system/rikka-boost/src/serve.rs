@@ -28,13 +28,11 @@ impl Boost {
 pub(crate) async fn run(mut clocks: Clocks) -> Result<()> {
     let (sender, mut holds) = mpsc::unbounded();
     let _connection = Builder::system()
-        .map_err(Error::Bus)?
         .name(SERVICE)
-        .and_then(|builder| builder.serve_at(OBJECT, Boost { holds: sender }))
-        .map_err(Error::NameRequest)?
+        .serve_at(OBJECT, Boost { holds: sender })
         .build()
         .await
-        .map_err(Error::NameRequest)?;
+        .map_err(Error::Serve)?;
 
     let mut expires_at: Option<Instant> = None;
     loop {

@@ -84,7 +84,7 @@ impl Widget for Dial {
         let radius = bounds.width().min(bounds.height()) / 2.0;
         draw_ticks(ctx, center, radius, ink);
 
-        let zoned = Timestamp::now().to_zoned(self.zone());
+        let zoned = Timestamp::now().to_zoned_datetime(self.zone());
         let second = f32::from(zoned.second());
         let minute = f32::from(zoned.minute())
             + match self.seconds {

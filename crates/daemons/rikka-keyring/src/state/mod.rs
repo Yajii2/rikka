@@ -13,7 +13,7 @@ use rikka_keyring_vault::{Keyring as Vault, Opener};
 use rikka_secrets_protocol::names::{
     DEFAULT_ALIAS, LOGIN_COLLECTION, SESSION_ALIAS, SESSION_COLLECTION,
 };
-use zbus::zvariant::OwnedObjectPath;
+use zbus::OwnedObjectPath;
 use zeroize::Zeroizing;
 
 use crate::daemon::Binding;

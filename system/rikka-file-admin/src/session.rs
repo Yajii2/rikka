@@ -12,7 +12,7 @@ use zbus::interface;
 use zbus::message::Header;
 use zbus::names::OwnedUniqueName;
 use zbus::object_server::ObjectServer;
-use zbus::zvariant::{self, OwnedObjectPath};
+use zbus::{self, OwnedObjectPath};
 
 use crate::sessions::Sessions;
 
@@ -92,11 +92,11 @@ impl Session {
         &self,
         #[zbus(header)] header: Header<'_>,
         path: Vec<u8>,
-    ) -> Result<zvariant::OwnedFd, Refusal> {
+    ) -> Result<zbus::OwnedFd, Refusal> {
         let path = self.admit(&header, path)?;
-        blocking::unblock(move || {
+        zruntime::unblock(move || {
             open_regular(&path)
-                .map(zvariant::OwnedFd::from)
+                .map(zbus::OwnedFd::from)
                 .map_err(Refusal::of)
         })
         .await
@@ -107,14 +107,14 @@ impl Session {
         #[zbus(header)] header: Header<'_>,
         path: Vec<u8>,
         synced: bool,
-    ) -> Result<(zvariant::OwnedFd, u64), Refusal> {
+    ) -> Result<(zbus::OwnedFd, u64), Refusal> {
         let path = self.admit(&header, path)?;
         if self.drafts.lock().staged.len() >= MAX_DRAFTS {
             return Err(Refusal::Failed(format!(
                 "a session holds at most {MAX_DRAFTS} drafts"
             )));
         }
-        let (staged, fd) = blocking::unblock(move || {
+        let (staged, fd) = zruntime::unblock(move || {
             stage(&path, synced).map_err(|error| Refusal::of(Error::from_io(&error, &path)))
         })
         .await?;
@@ -122,7 +122,7 @@ impl Session {
         let token = drafts.next;
         drafts.next += 1;
         drafts.staged.insert(token, staged);
-        Ok((zvariant::OwnedFd::from(fd), token))
+        Ok((zbus::OwnedFd::from(fd), token))
     }
 
     async fn commit(&self, #[zbus(header)] header: Header<'_>, draft: u64) -> Result<(), Refusal> {
@@ -133,7 +133,7 @@ impl Session {
             .staged
             .remove(&draft)
             .ok_or_else(|| Refusal::Invalid(format!("no draft {draft}")))?;
-        blocking::unblock(move || {
+        zruntime::unblock(move || {
             let target = staged.target().to_path_buf();
             staged
                 .commit()
@@ -145,7 +145,7 @@ impl Session {
     async fn abandon(&self, #[zbus(header)] header: Header<'_>, draft: u64) -> Result<(), Refusal> {
         self.check_caller(&header)?;
         let abandoned = self.drafts.lock().staged.remove(&draft);
-        blocking::unblock(move || drop(abandoned)).await;
+        zruntime::unblock(move || drop(abandoned)).await;
         Ok(())
     }
 
@@ -225,7 +225,7 @@ impl Session {
     ) -> Result<bool, Refusal> {
         let from = self.admit(&header, from)?;
         let to = self.admit(&header, to)?;
-        Ok(blocking::unblock(move || Local.can_rename_across(&from, &to)).await)
+        Ok(zruntime::unblock(move || Local.can_rename_across(&from, &to)).await)
     }
 
     async fn set_metadata(
@@ -257,7 +257,7 @@ impl Session {
 async fn run<T: Send + 'static>(
     work: impl FnOnce() -> rikka_file_operations::Result<T, PathBuf> + Send + 'static,
 ) -> Result<T, Refusal> {
-    blocking::unblock(move || work().map_err(Refusal::of)).await
+    zruntime::unblock(move || work().map_err(Refusal::of)).await
 }
 
 fn open_regular(path: &Path) -> Result<OwnedFd, Error<PathBuf>> {

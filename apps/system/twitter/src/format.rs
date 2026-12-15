@@ -1,5 +1,5 @@
 use jiff::tz::TimeZone;
-use jiff::{Timestamp, Zoned};
+use jiff::{Timestamp, ZonedDateTime};
 use rikka_app::prelude::*;
 
 const MINUTE: i64 = 60;
@@ -51,8 +51,8 @@ pub(crate) fn grouped(value: u64) -> String {
     out
 }
 
-fn zoned(at: Timestamp) -> Zoned {
-    at.to_zoned(TimeZone::system())
+fn zoned(at: Timestamp) -> ZonedDateTime {
+    at.to_zoned_datetime(TimeZone::system())
 }
 
 pub(crate) fn since(at: Timestamp) -> String {
@@ -63,7 +63,7 @@ pub(crate) fn since(at: Timestamp) -> String {
         _ if apart < DAY => tr!("twitter.time.hours", count = apart / HOUR).to_string(),
         _ => {
             let at = zoned(at);
-            if at.year() == Zoned::now().year() {
+            if at.year() == ZonedDateTime::now().year() {
                 tr!(
                     "twitter.time.day",
                     month = i64::from(at.month()),
@@ -77,7 +77,7 @@ pub(crate) fn since(at: Timestamp) -> String {
     }
 }
 
-pub(crate) fn date(at: &Zoned) -> String {
+pub(crate) fn date(at: &ZonedDateTime) -> String {
     tr!(
         "twitter.time.date",
         year = i64::from(at.year()),

@@ -3,7 +3,7 @@ package sh.rikka.client.mods.preview;
 import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 
@@ -36,7 +36,7 @@ final class ContainerPanel {
 		for (int index = 0; index < cells.size(); index++) {
 			int slotX = x + BORDER + index % grid.columns() * SLOT;
 			int slotY = y + BORDER + index / grid.columns() * SLOT;
-			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, SLOT_SPRITE, slotX, slotY, SLOT, SLOT, tint);
+			graphics.blitSprite(GuiPipeline.TEXTURED, SLOT_SPRITE, slotX, slotY, SLOT, SLOT, tint);
 			PreviewGrid.Cell cell = cells.get(index);
 			if (!cell.stack().isEmpty()) {
 				graphics.item(cell.stack(), slotX + ITEM_INSET, slotY + ITEM_INSET);

@@ -104,8 +104,8 @@ fn serve() -> Result<(), Error> {
 fn relay(keyring: &str) -> Result<(), Error> {
     let starter = std::env::var(STARTER_ADDRESS_ENV).map_err(|_| Error::NotActivated)?;
     zbus::block_on(async {
-        let keyring = zbus::connection::Builder::address(keyring)?.build().await?;
-        let relayed = zbus::connection::Builder::address(starter.as_str())?
+        let keyring = zbus::connection::Builder::address(keyring).build().await?;
+        let relayed = zbus::connection::Builder::address(starter.as_str())
             .build()
             .await?;
         let mut relay = SecretsRelay::start(keyring, relayed).await?;

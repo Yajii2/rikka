@@ -3,7 +3,6 @@
 	"package": "sh.rikka.client.mixin.memory",
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
-		"MinecraftServerMixin",
 		"PalettedContainerMixin"
 	],
 	"client": [

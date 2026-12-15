@@ -9,6 +9,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -17,12 +18,13 @@ import java.util.OptionalDouble;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LevelTargetBundle;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
-import net.minecraft.client.renderer.oit.OitRenderPassProvider;
 import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 import org.joml.Matrix4fc;
@@ -38,6 +40,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import sh.rikka.client.mods.motionblur.MotionBlurHooks;
 import sh.rikka.client.mods.rearview.RearviewLevel;
 import sh.rikka.client.render.terrain.TerrainRenderer;
+import sh.rikka.client.render.terrain.TerrainView;
 
 @Mixin(LevelRenderer.class)
 abstract class LevelRendererMixin implements RearviewLevel {
@@ -52,9 +55,11 @@ abstract class LevelRendererMixin implements RearviewLevel {
 	private static final String PREPARE_SEPARATE =
 		"Lnet/minecraft/client/renderer/LevelRenderer;prepareChunkRenders(Lorg/joml/Matrix4fc;Z)Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;";
 	private static final String RENDER_GROUP =
-		"Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/textures/GpuSampler;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Z)V";
-	private static final String RENDER_OIT =
-		"Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderOit(Lcom/mojang/renderpearl/api/textures/GpuSampler;Lnet/minecraft/client/renderer/oit/OitStage;Lnet/minecraft/client/renderer/oit/OitRenderPassProvider$Parameters;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuTextureView;)V";
+		"Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/textures/GpuSampler;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender$ImprovedFogTextures;ZZ)V";
+	private static final String RENDER_LAYERS =
+		"Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderLayers([Lnet/minecraft/client/renderer/chunk/ChunkSectionLayer;Lcom/mojang/renderpearl/api/textures/GpuSampler;Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender$ImprovedFogTextures;ZLnet/minecraft/client/renderer/oit/OitStage;Z)V";
+	private static final String BLIT_SKY =
+		"Lnet/minecraft/client/renderer/LevelRenderer;blitSky(Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/textures/GpuSampler;)V";
 
 	@Shadow
 	@Final
@@ -186,23 +191,32 @@ abstract class LevelRendererMixin implements RearviewLevel {
 		RenderPass pass,
 		GpuSampler sampler,
 		GpuTextureView atlas,
+		ChunkSectionsToRender.@Nullable ImprovedFogTextures improvedFog,
 		boolean wireframe,
+		boolean hasWaterMask,
 		Operation<Void> original
 	) {
-		TerrainRenderer.get().mainView().draw(group, pass, sampler, atlas, wireframe);
+		GpuTextureView lightmap = this.gameRenderer.lightmap();
+		TerrainView.Shading shading = new TerrainView.Shading(improvedFog, wireframe, null, hasWaterMask);
+		TerrainRenderer.get().mainView().draw(group.layers(), pass, sampler, atlas, lightmap, shading);
 	}
 
-	@WrapOperation(method = "executeOit", at = @At(value = "INVOKE", target = RENDER_OIT))
+	@WrapOperation(method = "executeOit", at = @At(value = "INVOKE", target = RENDER_LAYERS))
 	private void rikka$drawTerrainOit(
 		@Nullable ChunkSectionsToRender sections,
+		ChunkSectionLayer[] layers,
 		GpuSampler sampler,
-		OitStage stage,
-		OitRenderPassProvider.Parameters parameters,
+		RenderPass pass,
 		GpuTextureView atlas,
 		GpuTextureView lightmap,
+		ChunkSectionsToRender.@Nullable ImprovedFogTextures improvedFog,
+		boolean wireframe,
+		@Nullable OitStage stage,
+		boolean hasWaterMask,
 		Operation<Void> original
 	) {
-		TerrainRenderer.get().mainView().drawOit(sampler, stage, parameters, atlas, lightmap);
+		TerrainView.Shading shading = new TerrainView.Shading(improvedFog, wireframe, stage, hasWaterMask);
+		TerrainRenderer.get().mainView().draw(layers, pass, sampler, atlas, lightmap, shading);
 	}
 
 	@Inject(method = {"invalidateCompiledGeometry", "resetLevelRenderData"}, at = @At("TAIL"))
@@ -241,36 +255,57 @@ abstract class LevelRendererMixin implements RearviewLevel {
 		MotionBlurHooks.terrainDrawn(main);
 		RenderPass featurePass = RenderSystem.getDevice()
 			.createCommandEncoder()
-			.createRenderPass(() -> "Solid features", main.getColorTextureView(), Optional.empty(), main.getDepthTextureView(), OptionalDouble.empty());
+			.createRenderPass(
+				() -> "Solid features",
+				RenderPassLayouts.COLOR_DEPTH,
+				main.getColorTextureView(),
+				Optional.empty(),
+				main.getDepthTextureView(),
+				OptionalDouble.empty()
+			);
 		RenderSystem.bindDefaultUniforms(featurePass);
+		GpuSampler nearest = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+		featurePass.setUniform("WaterMaskSampler", this.targets.waterMask.get().getColorTextureView(), nearest);
 		try {
 			original.call(frame, featurePass);
 		} catch (RuntimeException failure) {
 			featurePass.close();
 			throw failure;
 		}
-		if (this.gameRenderer.useImprovedTransparency()) {
-			featurePass.close();
-		} else {
-			this.rikka$featurePass = featurePass;
-		}
+		this.rikka$featurePass = featurePass;
+	}
+
+	@WrapOperation(method = "render", at = @At(value = "INVOKE", target = BLIT_SKY))
+	private void rikka$blitSkyAfterSplit(LevelRenderer level, RenderPass pass, GpuSampler sampler, Operation<Void> original) {
+		original.call(level, this.rikka$featurePass != null ? this.rikka$featurePass : pass, sampler);
 	}
 
 	@WrapMethod(method = "executeClassicTransparency")
 	private void rikka$continueTransparency(
 		@Nullable ChunkSectionsToRender sections,
+		ChunkSectionsToRender.@Nullable ImprovedFogTextures improvedFog,
 		FeatureRenderDispatcher.PreparedFrame frame,
 		RenderPass pass,
+		boolean hasWaterMask,
 		Operation<Void> original
 	) {
 		RenderPass featurePass = this.rikka$featurePass;
 		if (featurePass == null) {
-			original.call(sections, frame, pass);
+			original.call(sections, improvedFog, frame, pass, hasWaterMask);
 			return;
 		}
 		this.rikka$featurePass = null;
 		try (featurePass) {
-			original.call(sections, frame, featurePass);
+			original.call(sections, improvedFog, frame, featurePass, hasWaterMask);
+		}
+	}
+
+	@Inject(method = "executeOit", at = @At("HEAD"))
+	private void rikka$closeSplitPass(CallbackInfo callback) {
+		RenderPass featurePass = this.rikka$featurePass;
+		if (featurePass != null) {
+			this.rikka$featurePass = null;
+			featurePass.close();
 		}
 	}
 }

@@ -60,11 +60,11 @@ public final class FreeLookMod extends Mod {
 
 	void turn(LocalPlayer player, double horizontal, double vertical) {
 		seed(player);
-		this.pitch = Mth.clamp(this.pitch + (float) vertical * TURN_SCALE, -MAX_PITCH, MAX_PITCH);
+		this.pitch = Math.clamp(this.pitch + (float) vertical * TURN_SCALE, -MAX_PITCH, MAX_PITCH);
 		float turned = this.yaw + (float) horizontal * TURN_SCALE;
 		if (this.limitYaw.get()) {
 			float range = this.maxYaw.get();
-			turned = Mth.clamp(turned, this.anchorYaw - range, this.anchorYaw + range);
+			turned = Math.clamp(turned, this.anchorYaw - range, this.anchorYaw + range);
 		}
 		this.yaw = turned;
 	}

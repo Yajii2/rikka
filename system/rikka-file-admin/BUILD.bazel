@@ -11,11 +11,11 @@ rikka_binary(
         "//crates/foundation/rikka-log",
         "//crates/foundation/rikka-sync",
         "@crates//:async-io",
-        "@crates//:blocking",
         "@crates//:futures-util",
         "@crates//:rustix",
         "@crates//:thiserror",
         "@crates//:zbus",
+        "@crates//:zruntime",
     ],
 )
 

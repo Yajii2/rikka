@@ -1,4 +1,4 @@
-use rand::RngCore as _;
+use rand::Rng as _;
 
 #[must_use]
 pub fn random_bytes<const N: usize>() -> [u8; N] {

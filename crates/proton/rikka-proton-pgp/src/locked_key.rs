@@ -1,7 +1,7 @@
 use std::fmt;
 use std::sync::Arc;
 
-use proton_rpgp::{AccessKeyInfo as _, DataEncoding};
+use proton_rpgp::{AccessKeyInfo as _, DataEncoding, KeyLock};
 
 use crate::armor::armored_text;
 use crate::error::Result;
@@ -26,7 +26,7 @@ impl LockedKey {
         } else {
             &[]
         };
-        let unlocked = self.inner.unlock(passphrase)?;
+        let unlocked = self.inner.unlock(passphrase, KeyLock::NotRequired)?;
         Ok(PrivateKey::from_inner(unlocked))
     }
 

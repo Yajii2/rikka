@@ -22,7 +22,7 @@ abstract class SpawnEggItemMixin {
 		}
 	}
 
-	@Inject(method = "use", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/SpawnEggItem;getType(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/EntityType;"), cancellable = true)
+	@Inject(method = "use", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/component/TypedEntityData;getType(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/EntityType;"), cancellable = true)
 	private void rikka$spawnInWaterWithoutValidation(Level level, Player player, InteractionHand hand, CallbackInfoReturnable<InteractionResult> callback) {
 		if (ServerVersion.atMost(ProtocolVersion.v26_1)) {
 			callback.setReturnValue(InteractionResult.SUCCESS);

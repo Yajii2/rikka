@@ -1,7 +1,7 @@
 package sh.rikka.client.mods.boost.scale;
 
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.UniformType;
 import sh.rikka.client.render.post.ScreenPipeline;
 

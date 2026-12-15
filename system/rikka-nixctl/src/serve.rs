@@ -40,18 +40,14 @@ pub(crate) async fn run() -> Result<()> {
     let running = Arc::new(AtomicBool::new(false));
 
     let connection = Builder::system()
-        .map_err(Error::Bus)?
         .name(SERVICE)
-        .and_then(|builder| {
-            builder.serve_at(
-                OBJECT,
-                Nix::new(sender, Arc::clone(&running), journal.clone()),
-            )
-        })
-        .map_err(Error::NameRequest)?
+        .serve_at(
+            OBJECT,
+            Nix::new(sender, Arc::clone(&running), journal.clone()),
+        )
         .build()
         .await
-        .map_err(Error::NameRequest)?;
+        .map_err(Error::Serve)?;
 
     let emitter = SignalEmitter::new(&connection, OBJECT).map_err(Error::SignalEmitter)?;
 

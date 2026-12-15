@@ -1,10 +1,9 @@
-use zbus::zvariant::OwnedObjectPath;
+use zbus::OwnedObjectPath;
 
 #[zbus::proxy(
     interface = "org.freedesktop.GeoClue2.Manager",
     default_service = "org.freedesktop.GeoClue2",
-    default_path = "/org/freedesktop/GeoClue2/Manager",
-    gen_async = false
+    default_path = "/org/freedesktop/GeoClue2/Manager"
 )]
 pub(crate) trait Manager {
     fn get_client(&self) -> zbus::Result<OwnedObjectPath>;
@@ -12,8 +11,7 @@ pub(crate) trait Manager {
 
 #[zbus::proxy(
     interface = "org.freedesktop.GeoClue2.Client",
-    default_service = "org.freedesktop.GeoClue2",
-    gen_async = false
+    default_service = "org.freedesktop.GeoClue2"
 )]
 pub(crate) trait Client {
     fn start(&self) -> zbus::Result<()>;

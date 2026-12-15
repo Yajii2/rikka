@@ -1,7 +1,7 @@
 package sh.rikka.client.mods.appleskin;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
@@ -29,7 +29,7 @@ final class FoodOverlay {
 		if (!this.mod.exhaustionUnderlay()) {
 			return;
 		}
-		float fraction = Mth.clamp(this.mod.exhaustion() / FoodConstants.EXHAUSTION_DROP, 0.0F, 1.0F);
+		float fraction = Math.clamp(this.mod.exhaustion() / FoodConstants.EXHAUSTION_DROP, 0.0F, 1.0F);
 		int width = Math.round(FoodSprites.BAR_WIDTH * fraction);
 		if (width > 0) {
 			graphics.fill(xRight - width, yBase, xRight, yBase + FoodSprites.SIZE, UNDERLAY);
@@ -67,9 +67,9 @@ final class FoodOverlay {
 				continue;
 			}
 			if (mark < held.foodAfter()) {
-				graphics.blitSprite(RenderPipelines.GUI_TEXTURED, FoodSprites.full(rotten), this.iconX[index], this.iconY[index], FoodSprites.SIZE, FoodSprites.SIZE, alpha);
+				graphics.blitSprite(GuiPipeline.TEXTURED, FoodSprites.full(rotten), this.iconX[index], this.iconY[index], FoodSprites.SIZE, FoodSprites.SIZE, alpha);
 			} else if (mark == held.foodAfter()) {
-				graphics.blitSprite(RenderPipelines.GUI_TEXTURED, FoodSprites.half(rotten), this.iconX[index], this.iconY[index], FoodSprites.SIZE, FoodSprites.SIZE, alpha);
+				graphics.blitSprite(GuiPipeline.TEXTURED, FoodSprites.half(rotten), this.iconX[index], this.iconY[index], FoodSprites.SIZE, FoodSprites.SIZE, alpha);
 			}
 		}
 	}
@@ -83,7 +83,7 @@ final class FoodOverlay {
 			if (above >= 0.0F && tier <= FoodSprites.saturationTier(above / 2.0F - index)) {
 				continue;
 			}
-			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, FoodSprites.saturation(tier), this.iconX[index], this.iconY[index], FoodSprites.SIZE, FoodSprites.SIZE, alpha);
+			graphics.blitSprite(GuiPipeline.TEXTURED, FoodSprites.saturation(tier), this.iconX[index], this.iconY[index], FoodSprites.SIZE, FoodSprites.SIZE, alpha);
 		}
 	}
 }

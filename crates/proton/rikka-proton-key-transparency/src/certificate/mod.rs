@@ -57,8 +57,8 @@ impl EpochCertificate {
     #[must_use]
     pub fn not_before(&self) -> u64 {
         self.leaf
-            .tbs_certificate
-            .validity
+            .tbs_certificate()
+            .validity()
             .not_before
             .to_unix_duration()
             .as_secs()
@@ -68,9 +68,9 @@ impl EpochCertificate {
     pub fn alternative_name(&self) -> Option<String> {
         let extension = self
             .leaf
-            .tbs_certificate
-            .extensions
-            .iter()
+            .tbs_certificate()
+            .extensions()
+            .into_iter()
             .flatten()
             .find(|extension| extension.extn_id == SUBJECT_ALTERNATIVE_NAME)?;
         let names = SubjectAltName::from_der(extension.extn_value.as_bytes()).ok()?;

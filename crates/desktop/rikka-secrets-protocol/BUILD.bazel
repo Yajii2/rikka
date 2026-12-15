@@ -17,8 +17,8 @@ rikka_library(
         "@crates//:serde",
         "@crates//:sha2",
         "@crates//:thiserror",
+        "@crates//:zbus",
         "@crates//:zeroize",
-        "@crates//:zvariant",
     ],
 )
 

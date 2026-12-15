@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
 use rikka_keyring_vault::Keyring as Vault;
-use zbus::zvariant::OwnedObjectPath;
+use zbus::OwnedObjectPath;
 
 use crate::fault::{Answer, Fault};
 use crate::paths::{self, Target};

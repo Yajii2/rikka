@@ -1,18 +1,17 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use futures_util::StreamExt;
 use rikka_sync::{Mutex, MutexGuard};
 use serde::Serialize;
-use zbus::Message;
-use zbus::blocking::{Connection, MessageIterator};
 use zbus::message::{Header, Type};
-use zbus::zvariant::{DynamicType, ObjectPath, OwnedValue, Value};
+use zbus::{Connection, DynamicType, Message, MessageStream, ObjectPath, OwnedVariant, Variant};
 
 const OBJECT_MANAGER: &str = "org.freedesktop.DBus.ObjectManager";
 const PROPERTIES: &str = "org.freedesktop.DBus.Properties";
 const UNKNOWN_METHOD: &str = "org.freedesktop.DBus.Error.UnknownMethod";
 
-type Values = HashMap<String, OwnedValue>;
+type Values = HashMap<String, OwnedVariant>;
 type Interfaces = HashMap<String, Values>;
 type Answer = Box<dyn Fn(&Header<'_>) -> zbus::Result<Message> + Send>;
 
@@ -20,7 +19,7 @@ type Answer = Box<dyn Fn(&Header<'_>) -> zbus::Result<Message> + Send>;
 struct Tree {
     objects: HashMap<String, Interfaces>,
     answers: HashMap<(String, String, String), Answer>,
-    before_read: Vec<(String, String, String, OwnedValue)>,
+    before_read: Vec<(String, String, String, OwnedVariant)>,
 }
 
 pub struct FakeService {
@@ -33,23 +32,25 @@ pub struct FakeService {
 impl FakeService {
     #[must_use]
     pub fn serve(name: &str, root: &str) -> FakeService {
-        let connection = Connection::session().expect("the private bus should accept a client");
+        let connection =
+            zbus::block_on(Connection::session()).expect("the private bus should accept a client");
         let tree = Arc::new(Mutex::new(Tree::default()));
-        let calls = MessageIterator::from(&connection);
+        let mut calls = MessageStream::from(&connection);
         let answering = (connection.clone(), root.to_owned(), Arc::clone(&tree));
         std::thread::Builder::new()
             .name("rikka-test-objects".to_owned())
             .spawn(move || {
                 let (connection, root, tree) = answering;
-                for message in calls.flatten() {
-                    if message.message_type() == Type::MethodCall {
+                while let Some(message) = zbus::block_on(calls.next()) {
+                    if let Ok(message) = message
+                        && message.message_type() == Type::MethodCall
+                    {
                         answer(&connection, &root, &tree, &message);
                     }
                 }
             })
             .expect("the fake service thread should start");
-        connection
-            .request_name(name)
+        zbus::block_on(connection.request_name(name))
             .expect("the private bus should grant the name");
         FakeService {
             connection,
@@ -63,7 +64,7 @@ impl FakeService {
         &self,
         path: &str,
         interface: &str,
-        properties: impl IntoIterator<Item = (&'static str, Value<'v>)>,
+        properties: impl IntoIterator<Item = (&'static str, Variant<'v>)>,
     ) {
         let values: Values = properties
             .into_iter()
@@ -100,7 +101,7 @@ impl FakeService {
         );
     }
 
-    pub fn set(&self, path: &str, interface: &str, key: &str, value: Value<'_>) {
+    pub fn set(&self, path: &str, interface: &str, key: &str, value: Variant<'_>) {
         let value = owned(value);
         let changed = HashMap::from([(key.to_owned(), copy(&value))]);
         self.store(path, interface, key, value);
@@ -112,7 +113,7 @@ impl FakeService {
         );
     }
 
-    pub fn invalidate(&self, path: &str, interface: &str, key: &str, value: Value<'_>) {
+    pub fn invalidate(&self, path: &str, interface: &str, key: &str, value: Variant<'_>) {
         self.store(path, interface, key, owned(value));
         self.signal(
             path,
@@ -126,7 +127,7 @@ impl FakeService {
     where
         B: Serialize + DynamicType + Send + 'static,
     {
-        let reply: Answer = Box::new(move |call| Message::method_return(call)?.build(&body));
+        let reply: Answer = Box::new(move |call| Message::method_return(call).build(&body));
         self.tree().answers.insert(
             (path.to_owned(), interface.to_owned(), member.to_owned()),
             reply,
@@ -137,18 +138,19 @@ impl FakeService {
     where
         B: Serialize + DynamicType,
     {
-        self.connection
-            .emit_signal(None::<&str>, path, interface, member, body)
-            .expect("the fake service should emit its signal");
+        zbus::block_on(
+            self.connection
+                .emit_signal(None::<&str>, path, interface, member, body),
+        )
+        .expect("the fake service should emit its signal");
     }
 
     pub fn leave(self) {
-        self.connection
-            .release_name(self.name.as_str())
+        zbus::block_on(self.connection.release_name(self.name.as_str()))
             .expect("the fake service should release its name");
     }
 
-    fn store(&self, path: &str, interface: &str, key: &str, value: OwnedValue) {
+    fn store(&self, path: &str, interface: &str, key: &str, value: OwnedVariant) {
         self.tree()
             .objects
             .entry(path.to_owned())
@@ -175,7 +177,7 @@ impl std::fmt::Debug for FakeService {
 
 impl Drop for FakeService {
     fn drop(&mut self) {
-        if let Err(error) = self.connection.clone().close() {
+        if let Err(error) = zbus::block_on(self.connection.clone().close()) {
             eprintln!("fake service connection did not close: {error}");
         }
     }
@@ -203,15 +205,14 @@ fn answer(connection: &Connection, root: &str, tree: &Mutex<Tree>, call: &Messag
                     .entry(interface.clone())
                     .or_default()
                     .insert(key, value);
-                connection
-                    .emit_signal(
-                        None::<&str>,
-                        path.as_str(),
-                        PROPERTIES,
-                        "PropertiesChanged",
-                        &(interface.as_str(), changed, Vec::<String>::new()),
-                    )
-                    .expect("the fake service should emit its signal");
+                zbus::block_on(connection.emit_signal(
+                    None::<&str>,
+                    path.as_str(),
+                    PROPERTIES,
+                    "PropertiesChanged",
+                    &(interface.as_str(), changed, Vec::<String>::new()),
+                ))
+                .expect("the fake service should emit its signal");
             }
             let objects: HashMap<ObjectPath<'_>, Interfaces> = tree
                 .objects
@@ -224,7 +225,7 @@ fn answer(connection: &Connection, root: &str, tree: &Mutex<Tree>, call: &Messag
                     (object_path(path), interfaces)
                 })
                 .collect();
-            connection.reply(&header, &objects)
+            zbus::block_on(connection.reply(&header, &objects))
         }
         (PROPERTIES, "GetAll") => {
             let wanted: String = call
@@ -237,14 +238,14 @@ fn answer(connection: &Connection, root: &str, tree: &Mutex<Tree>, call: &Messag
                 .and_then(|object| object.get(&wanted))
                 .map(copied)
                 .unwrap_or_default();
-            connection.reply(&header, &values)
+            zbus::block_on(connection.reply(&header, &values))
         }
         _ => match tree
             .answers
             .get(&(path.to_owned(), interface.to_owned(), member.to_owned()))
         {
-            Some(reply) => reply(&header).and_then(|reply| connection.send(&reply)),
-            None => connection.reply_error(&header, UNKNOWN_METHOD, &member),
+            Some(reply) => reply(&header).and_then(|reply| zbus::block_on(connection.send(&reply))),
+            None => zbus::block_on(connection.reply_error(&header, UNKNOWN_METHOD, &member)),
         },
     };
     if let Err(error) = sent {
@@ -256,11 +257,11 @@ fn object_path(path: &str) -> ObjectPath<'_> {
     ObjectPath::try_from(path).expect("fake object paths should be valid")
 }
 
-fn owned(value: Value<'_>) -> OwnedValue {
-    OwnedValue::try_from(value).expect("fake values should hold no file descriptors")
+fn owned(value: Variant<'_>) -> OwnedVariant {
+    OwnedVariant::try_from(value).expect("fake values should hold no file descriptors")
 }
 
-fn copy(value: &OwnedValue) -> OwnedValue {
+fn copy(value: &OwnedVariant) -> OwnedVariant {
     value
         .try_clone()
         .expect("fake values should hold no file descriptors")

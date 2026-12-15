@@ -23,50 +23,53 @@ const SESSION_UNIT: &str = "rikka-session.target";
 
 const SHUTDOWN_UNIT: &str = "rikka-session-shutdown.target";
 
-fn start_graphical_session_target(manager: &zbus::blocking::Proxy<'_>) {
-    match manager.call_method("StartUnit", &(SESSION_UNIT, "replace")) {
+fn start_graphical_session_target(manager: &zbus::Proxy<'_>) {
+    match zbus::block_on(manager.call_method("StartUnit", &(SESSION_UNIT, "replace"))) {
         Ok(_) => tracing::info!("started {SESSION_UNIT}"),
         Err(error) => {
             return tracing::warn!("cannot start {SESSION_UNIT}; portals will not run: {error}");
         }
     }
     for unit in OUTLIVING_UNITS {
-        match manager.call_method("TryRestartUnit", &(*unit, "replace")) {
+        match zbus::block_on(manager.call_method("TryRestartUnit", &(*unit, "replace"))) {
             Ok(_) => tracing::debug!("restarted {unit}"),
             Err(error) => tracing::debug!("cannot restart {unit}: {error}"),
         }
     }
 }
 
-fn stop_graphical_session_target(manager: &zbus::blocking::Proxy<'_>) {
-    match manager.call_method("StartUnit", &(SHUTDOWN_UNIT, "replace-irreversibly")) {
+fn stop_graphical_session_target(manager: &zbus::Proxy<'_>) {
+    match zbus::block_on(manager.call_method("StartUnit", &(SHUTDOWN_UNIT, "replace-irreversibly")))
+    {
         Ok(_) => tracing::info!("stopping graphical session target"),
         Err(error) => tracing::debug!("cannot start {SHUTDOWN_UNIT}: {error}"),
     }
 }
 
-fn manager(connection: &zbus::blocking::Connection) -> zbus::Result<zbus::blocking::Proxy<'_>> {
+fn manager(connection: &zbus::Connection) -> zbus::Result<zbus::Proxy<'_>> {
     const SERVICE: &str = "org.freedesktop.systemd1";
 
-    zbus::blocking::proxy::Builder::new(connection)
-        .destination(SERVICE)?
-        .path("/org/freedesktop/systemd1")?
-        .interface("org.freedesktop.systemd1.Manager")?
-        .cache_properties(zbus::proxy::CacheProperties::No)
-        .build()
+    zbus::block_on(
+        zbus::proxy::Builder::new(connection)
+            .destination(SERVICE)
+            .path("/org/freedesktop/systemd1")
+            .interface("org.freedesktop.systemd1.Manager")
+            .cache_properties(zbus::proxy::CacheProperties::No)
+            .build(),
+    )
 }
 
 fn update_activation_environment(
-    connection: &zbus::blocking::Connection,
+    connection: &zbus::Connection,
     environment: &HashMap<String, String>,
 ) {
-    match connection.call_method(
+    match zbus::block_on(connection.call_method(
         Some("org.freedesktop.DBus"),
         "/org/freedesktop/DBus",
         Some("org.freedesktop.DBus"),
         "UpdateActivationEnvironment",
         &(environment,),
-    ) {
+    )) {
         Ok(_) => tracing::info!(
             "updated D-Bus activation environment ({} variables)",
             environment.len()
@@ -75,22 +78,19 @@ fn update_activation_environment(
     }
 }
 
-fn set_systemd_environment(
-    manager: &zbus::blocking::Proxy<'_>,
-    environment: &HashMap<String, String>,
-) {
+fn set_systemd_environment(manager: &zbus::Proxy<'_>, environment: &HashMap<String, String>) {
     let assignments: Vec<String> = environment
         .iter()
         .map(|(name, value)| format!("{name}={value}"))
         .collect();
-    match manager.call_method("SetEnvironment", &(assignments,)) {
+    match zbus::block_on(manager.call_method("SetEnvironment", &(assignments,))) {
         Ok(_) => tracing::info!("updated systemd user environment"),
         Err(error) => tracing::debug!("no user systemd manager: {error}"),
     }
 }
 
-fn systemd_forgets(manager: &zbus::blocking::Proxy<'_>, names: &[&'static str]) {
-    match manager.call_method("UnsetEnvironment", &(names,)) {
+fn systemd_forgets(manager: &zbus::Proxy<'_>, names: &[&'static str]) {
+    match zbus::block_on(manager.call_method("UnsetEnvironment", &(names,))) {
         Ok(_) => tracing::info!("unset session variables in systemd user environment"),
         Err(error) => tracing::debug!("no user systemd manager: {error}"),
     }
@@ -164,7 +164,7 @@ impl SessionRef<'_> {
     fn publish_to_login_session(&self) {
         let environment = self.published_environment(LOGIN_ONLY_VARIABLE);
 
-        let Ok(connection) = zbus::blocking::Connection::session() else {
+        let Ok(connection) = zbus::block_on(zbus::Connection::session()) else {
             tracing::debug!("no session bus; environment not published");
             return;
         };
@@ -180,8 +180,7 @@ impl SessionRef<'_> {
     }
 
     fn publish_to_session_bus(&self, address: &str) {
-        let connected = zbus::blocking::connection::Builder::address(address)
-            .and_then(zbus::blocking::connection::Builder::build);
+        let connected = zbus::block_on(zbus::connection::Builder::address(address).build());
         match connected {
             Ok(connection) => {
                 update_activation_environment(
@@ -199,7 +198,7 @@ impl SessionRef<'_> {
         if !self.session.standing.is_login() {
             return;
         }
-        let Ok(connection) = zbus::blocking::Connection::session() else {
+        let Ok(connection) = zbus::block_on(zbus::Connection::session()) else {
             tracing::debug!("no session bus; nothing to retract");
             return;
         };

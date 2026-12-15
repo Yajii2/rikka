@@ -43,13 +43,13 @@ impl Certificate {
     pub fn parse(encoded: &str) -> Option<Certificate> {
         let der = der_of(encoded)?;
         let parsed = x509_cert::Certificate::from_der(&der).ok();
-        let tbs = parsed.as_ref().map(|parsed| &parsed.tbs_certificate);
+        let tbs = parsed.as_ref().map(|parsed| parsed.tbs_certificate());
         Some(Certificate {
             pem: pem_of(&der),
-            subject: tbs.map(|tbs| tbs.subject.to_string()),
-            issuer: tbs.map(|tbs| tbs.issuer.to_string()),
-            valid_from: tbs.and_then(|tbs| seconds(tbs.validity.not_before.to_unix_duration())),
-            valid_until: tbs.and_then(|tbs| seconds(tbs.validity.not_after.to_unix_duration())),
+            subject: tbs.map(|tbs| tbs.subject().to_string()),
+            issuer: tbs.map(|tbs| tbs.issuer().to_string()),
+            valid_from: tbs.and_then(|tbs| seconds(tbs.validity().not_before.to_unix_duration())),
+            valid_until: tbs.and_then(|tbs| seconds(tbs.validity().not_after.to_unix_duration())),
         })
     }
 }

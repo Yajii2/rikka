@@ -4,7 +4,7 @@ use std::os::fd::{AsFd, BorrowedFd};
 
 use rikka_file_admin_protocol::Refusal;
 use rikka_file_operations::Sink;
-use zbus::blocking::Proxy;
+use zbus::Proxy;
 
 #[derive(Debug)]
 pub struct Draft {
@@ -26,8 +26,7 @@ impl Draft {
 
     pub fn commit(mut self) -> io::Result<()> {
         self.file.flush()?;
-        self.session
-            .call::<_, _, ()>("Commit", &(self.token,))
+        zbus::block_on(self.session.call::<_, _, ()>("Commit", &(self.token,)))
             .map_err(|error| io::Error::from(Refusal::from(error)))?;
         self.committed = true;
         Ok(())
@@ -61,7 +60,7 @@ impl Drop for Draft {
         if self.committed {
             return;
         }
-        if let Err(error) = self.session.call_noreply("Abandon", &(self.token,)) {
+        if let Err(error) = zbus::block_on(self.session.call_noreply("Abandon", &(self.token,))) {
             tracing::warn!(%error, "failed to abandon an administrator draft");
         }
     }

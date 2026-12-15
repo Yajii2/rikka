@@ -1,29 +1,25 @@
 package sh.rikka.client.render.terrain;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.IndexType;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
-import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Function;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.ShaderDefines;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
-import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
+import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
-import net.minecraft.client.renderer.oit.OitRenderPassProvider;
 import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -49,8 +45,8 @@ public final class TerrainView implements AutoCloseable {
 	};
 	static final int CULL_CONSTANT_BYTES = 96;
 
-	private static final String OIT_PASS = "Terrain";
 	private static final int LAYER_SHIFT = 28;
+	private static final int VERTICES_PER_QUAD = 4;
 	private static final int MAX_SLOTS = 1 << LAYER_SHIFT;
 	private static final int DRAWS_PER_ITEM = 3;
 	private static final int DRAW_BYTES = 20;
@@ -69,13 +65,17 @@ public final class TerrainView implements AutoCloseable {
 		.define("BUCKETS", SectionTable.BUCKETS)
 		.define("UNASSIGNED", SectionTable.UNASSIGNED_BUCKET)
 		.define("INDICES_PER_QUAD", SectionTable.INDICES_PER_QUAD)
+		.define("VERTICES_PER_QUAD", VERTICES_PER_QUAD)
+		.define("LAYERS", SectionTable.LAYERS)
+		.define("INSTANCE_WORDS", SectionTable.INSTANCE_WORDS)
+		.define("ORIGIN_WORD", SectionTable.ORIGIN_WORD)
 		.define("DRAWS_PER_ITEM", DRAWS_PER_ITEM)
 		.define("DRAW_WORDS", DRAW_BYTES / Integer.BYTES)
 		.build();
 
 	private final VulkanDevice device;
 	private final List<List<Batch>> batches = new ArrayList<>();
-	private final LongArrayList keys = new LongArrayList();
+	private final List<GpuBuffer> keys = new ArrayList<>();
 	private final Matrix4f viewProjection = new Matrix4f();
 	private final ByteBuffer constants = ByteBuffer.allocateDirect(CULL_CONSTANT_BYTES).order(ByteOrder.nativeOrder());
 	private int[] items = new int[INITIAL_ITEMS];
@@ -85,7 +85,6 @@ public final class TerrainView implements AutoCloseable {
 	private @Nullable DeviceBuffer drawBuffer;
 	private int builtVisible = -1;
 	private int builtGeometry = -1;
-	private boolean builtCompact;
 	private @Nullable GpuBufferSlice transform;
 	private long instanceBuffer;
 
@@ -109,11 +108,9 @@ public final class TerrainView implements AutoCloseable {
 	) {
 		this.transform = transform;
 		VkCommandBuffer commands = VulkanCommands.outsidePass();
-		boolean compact = BoostFeature.COMPACT_VERTICES.isActive();
-		if (this.builtVisible != visibleVersion || this.builtGeometry != table.geometryVersion() || this.builtCompact != compact) {
+		if (this.builtVisible != visibleVersion || this.builtGeometry != table.geometryVersion()) {
 			this.builtVisible = visibleVersion;
 			this.builtGeometry = table.geometryVersion();
-			this.builtCompact = compact;
 			this.build(table, visible);
 			this.uploadItems(commands);
 		}
@@ -146,22 +143,48 @@ public final class TerrainView implements AutoCloseable {
 		VulkanCommands.barrier(commands);
 	}
 
-	public void draw(ChunkSectionLayerGroup group, RenderPass pass, GpuSampler sampler, GpuTextureView atlas, boolean wireframe) {
-		GpuTextureView lightmap = Minecraft.getInstance().gameRenderer.lightmap();
-		if (wireframe) {
-			RenderPipeline pipeline = TerrainPipelines.of(RenderPipelines.WIREFRAME_MULTIDRAW, this.builtCompact, false);
-			this.draw(group.layers(), pass, sampler, atlas, lightmap, layer -> pipeline);
-		} else {
-			boolean fastFiltering = BoostFeature.FAST_FILTERING.isActive();
-			this.draw(group.layers(), pass, sampler, atlas, lightmap, layer -> TerrainPipelines.of(layer.pipeline(true), this.builtCompact, fastFiltering));
+	public void draw(ChunkSectionLayer[] layers, RenderPass pass, GpuSampler sampler, GpuTextureView atlas, GpuTextureView lightmap, Shading shading) {
+		if (this.itemCount == 0) {
+			return;
 		}
-	}
-
-	public void drawOit(GpuSampler sampler, OitStage stage, OitRenderPassProvider.Parameters parameters, GpuTextureView atlas, GpuTextureView lightmap) {
-		try (RenderPass pass = OitRenderPassProvider.createRenderPass(stage, () -> OIT_PASS, parameters)) {
-			RenderPipeline vanilla = RenderPipelines.OIT_TERRAIN_MULTIDRAW.getPipeline(stage);
-			RenderPipeline pipeline = TerrainPipelines.of(vanilla, this.builtCompact, BoostFeature.FAST_FILTERING.isActive());
-			this.draw(ChunkSectionLayerGroup.TRANSLUCENT.layers(), pass, sampler, atlas, lightmap, layer -> pipeline);
+		RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
+		pass.setUniform("TerrainUniform", require(this.transform));
+		pass.setUniform("Sampler0", atlas, sampler);
+		pass.setUniform("Sampler2", lightmap, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
+		shading.bindFog(pass);
+		boolean fastFiltering = BoostFeature.FAST_FILTERING.isActive() && !shading.wireframe();
+		int limit = RenderSystem.getDevice().getDeviceInfo().limits().maxDrawIndirectDrawCount();
+		long draws = require(this.drawBuffer).handle();
+		for (ChunkSectionLayer layer : layers) {
+			List<Batch> layerBatches = this.batches.get(layer.ordinal());
+			if (layerBatches.isEmpty()) {
+				continue;
+			}
+			RenderPipeline pipeline = TerrainPipelines.of(shading.pipeline(layer), fastFiltering);
+			pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline, pass.activeSubpass()));
+			for (Batch batch : layerBatches) {
+				pass.setUniform("TerrainVertexBuffer", batch.vertexBuffer.slice());
+				VulkanRenderPassAccessor raw = VulkanCommands.inside(pass);
+				raw.rikka$pushDescriptors();
+				VkCommandBuffer commands = raw.rikka$commandBuffer();
+				try (MemoryStack stack = MemoryStack.stackPush()) {
+					VK10.vkCmdBindVertexBuffers(commands, 0, stack.longs(this.instanceBuffer), stack.longs(0L));
+					if (batch.indexBuffer != 0L) {
+						VK10.vkCmdBindIndexBuffer(commands, batch.indexBuffer, 0L, batch.wideIndices ? VK10.VK_INDEX_TYPE_UINT32 : VK10.VK_INDEX_TYPE_UINT16);
+					} else {
+						int type = sequential.type() == IndexType.INT ? VK10.VK_INDEX_TYPE_UINT32 : VK10.VK_INDEX_TYPE_UINT16;
+						VK10.vkCmdBindIndexBuffer(commands, VulkanCommands.handle(sequential.getBuffer()), 0L, type);
+					}
+				}
+				int remaining = batch.itemCount * DRAWS_PER_ITEM;
+				long offset = (long) batch.firstItem * DRAWS_PER_ITEM * DRAW_BYTES;
+				while (remaining > 0) {
+					int count = Math.min(remaining, limit);
+					VK10.vkCmdDrawIndexedIndirect(commands, draws, offset, count, DRAW_BYTES);
+					remaining -= count;
+					offset += (long) count * DRAW_BYTES;
+				}
+			}
 		}
 	}
 
@@ -179,55 +202,6 @@ public final class TerrainView implements AutoCloseable {
 		this.builtVisible = -1;
 		this.itemCount = 0;
 		this.batches.forEach(List::clear);
-	}
-
-	private void draw(
-		ChunkSectionLayer[] layers,
-		RenderPass pass,
-		GpuSampler sampler,
-		GpuTextureView atlas,
-		GpuTextureView lightmap,
-		Function<ChunkSectionLayer, RenderPipeline> pipelines
-	) {
-		if (this.itemCount == 0) {
-			return;
-		}
-		RenderSystem.AutoStorageIndexBuffer sequential = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
-		pass.setUniform("TerrainUniform", require(this.transform));
-		pass.setUniform("Sampler0", atlas, sampler);
-		pass.setUniform("Sampler2", lightmap, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
-		int limit = RenderSystem.getDevice().getDeviceInfo().limits().maxDrawIndirectDrawCount();
-		long draws = require(this.drawBuffer).handle();
-		for (ChunkSectionLayer layer : layers) {
-			List<Batch> layerBatches = this.batches.get(layer.ordinal());
-			if (layerBatches.isEmpty()) {
-				continue;
-			}
-			pass.setPipeline(RenderSystem.getCompiledPipeline(pipelines.apply(layer)));
-			VulkanRenderPassAccessor raw = VulkanCommands.inside(pass);
-			raw.rikka$pushDescriptors();
-			VkCommandBuffer commands = raw.rikka$commandBuffer();
-			try (MemoryStack stack = MemoryStack.stackPush()) {
-				VK10.vkCmdBindVertexBuffers(commands, 1, stack.longs(this.instanceBuffer), stack.longs(0L));
-				for (Batch batch : layerBatches) {
-					VK10.vkCmdBindVertexBuffers(commands, 0, stack.longs(batch.vertexBuffer), stack.longs(0L));
-					if (batch.indexBuffer != 0L) {
-						VK10.vkCmdBindIndexBuffer(commands, batch.indexBuffer, 0L, batch.wideIndices ? VK10.VK_INDEX_TYPE_UINT32 : VK10.VK_INDEX_TYPE_UINT16);
-					} else {
-						int type = sequential.type() == IndexType.INT ? VK10.VK_INDEX_TYPE_UINT32 : VK10.VK_INDEX_TYPE_UINT16;
-						VK10.vkCmdBindIndexBuffer(commands, VulkanCommands.handle(sequential.getBuffer()), 0L, type);
-					}
-					int remaining = batch.itemCount * DRAWS_PER_ITEM;
-					long offset = (long) batch.firstItem * DRAWS_PER_ITEM * DRAW_BYTES;
-					while (remaining > 0) {
-						int count = Math.min(remaining, limit);
-						VK10.vkCmdDrawIndexedIndirect(commands, draws, offset, count, DRAW_BYTES);
-						remaining -= count;
-						offset += (long) count * DRAW_BYTES;
-					}
-				}
-			}
-		}
 	}
 
 	private void build(SectionTable table, ObjectArrayList<SectionRenderDispatcher.RenderSection> visible) {
@@ -250,8 +224,8 @@ public final class TerrainView implements AutoCloseable {
 		List<Batch> layerBatches = this.batches.get(layer);
 		this.keys.clear();
 		for (int index = 0; index < visible.size(); index++) {
-			long vertexBuffer = this.vertexBuffer(table, slot(visible.get(index)), layer);
-			if (vertexBuffer == 0L) {
+			GpuBuffer vertexBuffer = table.vertexBuffer(slot(visible.get(index)), layer);
+			if (vertexBuffer == null) {
 				continue;
 			}
 			int key = this.keys.indexOf(vertexBuffer);
@@ -271,8 +245,8 @@ public final class TerrainView implements AutoCloseable {
 		this.itemCount = first;
 		for (int index = 0; index < visible.size(); index++) {
 			int slot = visible.get(index).index;
-			long vertexBuffer = this.vertexBuffer(table, slot, layer);
-			if (vertexBuffer != 0L) {
+			GpuBuffer vertexBuffer = table.vertexBuffer(slot, layer);
+			if (vertexBuffer != null) {
 				Batch batch = layerBatches.get(this.keys.indexOf(vertexBuffer));
 				this.items[batch.firstItem + batch.itemCount++] = slot | layer << LAYER_SHIFT;
 			}
@@ -284,8 +258,8 @@ public final class TerrainView implements AutoCloseable {
 		Batch batch = null;
 		for (int index = visible.size() - 1; index >= 0; index--) {
 			int slot = slot(visible.get(index));
-			long vertexBuffer = this.vertexBuffer(table, slot, layer);
-			if (vertexBuffer == 0L) {
+			GpuBuffer vertexBuffer = table.vertexBuffer(slot, layer);
+			if (vertexBuffer == null) {
 				continue;
 			}
 			long indexBuffer = table.indexBuffer(slot, layer);
@@ -299,10 +273,6 @@ public final class TerrainView implements AutoCloseable {
 			batch.itemCount++;
 			this.items[this.itemCount++] = slot | layer << LAYER_SHIFT;
 		}
-	}
-
-	private long vertexBuffer(SectionTable table, int slot, int layer) {
-		return table.compactVertices(slot, layer) == this.builtCompact ? table.vertexBuffer(slot, layer) : 0L;
 	}
 
 	private static int slot(SectionRenderDispatcher.RenderSection section) {
@@ -364,14 +334,38 @@ public final class TerrainView implements AutoCloseable {
 		return value;
 	}
 
+	public record Shading(
+		ChunkSectionsToRender.@Nullable ImprovedFogTextures improvedFog,
+		boolean wireframe,
+		@Nullable OitStage oitStage,
+		boolean hasWaterMask
+	) {
+		RenderPipeline pipeline(ChunkSectionLayer layer) {
+			boolean cloudsInFog = this.improvedFog != null && this.improvedFog.cloudsView() != null;
+			return layer.pipeline(true, this.improvedFog != null, cloudsInFog, this.wireframe, this.oitStage, this.hasWaterMask);
+		}
+
+		void bindFog(RenderPass pass) {
+			if (this.improvedFog == null) {
+				return;
+			}
+			GpuSampler nearest = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+			pass.setUniform("SkySampler", this.improvedFog.skyView(), nearest);
+			if (this.improvedFog.cloudsView() != null) {
+				pass.setUniform("CloudsSampler", this.improvedFog.cloudsView(), nearest);
+				pass.setUniform("CloudsDepthSampler", this.improvedFog.cloudsDepthView(), nearest);
+			}
+		}
+	}
+
 	private static final class Batch {
-		final long vertexBuffer;
+		final GpuBuffer vertexBuffer;
 		final long indexBuffer;
 		final boolean wideIndices;
 		int firstItem;
 		int itemCount = 1;
 
-		Batch(long vertexBuffer, long indexBuffer, boolean wideIndices) {
+		Batch(GpuBuffer vertexBuffer, long indexBuffer, boolean wideIndices) {
 			this.vertexBuffer = vertexBuffer;
 			this.indexBuffer = indexBuffer;
 			this.wideIndices = wideIndices;

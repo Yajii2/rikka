@@ -5,7 +5,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use rikka_file_operations::{Entry, EntryKind, Link};
 use serde::{Deserialize, Serialize};
-use zvariant::Type;
+use zbus::Type;
 
 const DIRECTORY: u8 = 0;
 const FILE: u8 = 1;

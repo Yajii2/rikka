@@ -1,6 +1,6 @@
 package sh.rikka.client.mods.motionblur;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 
 enum VelocityComponent {
 	TRANSLATION(MotionBlurPipelines.VELOCITY_TRANSLATION),

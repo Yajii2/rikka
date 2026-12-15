@@ -87,7 +87,8 @@ public final class VanillaHudHooks {
 		if (!element.wasDrawn() && previewing() && minecraft.level != null && minecraft.getConnection() != null) {
 			Scoreboard scoreboard = minecraft.level.getScoreboard();
 			graphics.nextStratum();
-			hud.getTabList().extractRenderState(graphics, graphics.guiWidth(), scoreboard, scoreboard.getDisplayObjective(DisplaySlot.LIST));
+			((PlayerTabOverlayAccessor) hud.getTabList())
+				.rikka$extractContents(graphics, graphics.guiWidth(), scoreboard, scoreboard.getDisplayObjective(DisplaySlot.LIST));
 		}
 	}
 

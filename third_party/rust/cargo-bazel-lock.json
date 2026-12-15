@@ -1,5 +1,5 @@
 {
-  "checksum": "9d1531a94ffebf6e881e1c05223a76df911b787621b02bcbdff0e188adea9371",
+  "checksum": "0422d717569c181b2f3dcd8bafc1f117f26dbe2140d0b9fce4dbfae3801aad09",
   "conditions": {
     "aarch64-apple-darwin": [],
     "aarch64-linux-android": [],
@@ -84,7 +84,6 @@
     ],
     "cfg(any(target_os = \"dragonfly\", target_os = \"freebsd\", target_os = \"hurd\", target_os = \"illumos\", target_os = \"cygwin\", all(target_os = \"horizon\", target_arch = \"arm\")))": [],
     "cfg(any(target_os = \"dragonfly\", target_os = \"freebsd\", target_os = \"hurd\", target_os = \"illumos\", target_os = \"cygwin\", target_os = \"nuttx\", all(target_os = \"horizon\", target_arch = \"arm\")))": [],
-    "cfg(any(target_os = \"freebsd\", target_os = \"dragonfly\"))": [],
     "cfg(any(target_os = \"freebsd\", target_os = \"netbsd\"))": [],
     "cfg(any(target_os = \"haiku\", target_os = \"nto\", target_os = \"aix\", target_os = \"qnx\"))": [],
     "cfg(any(target_os = \"haiku\", target_os = \"redox\", target_os = \"nto\", target_os = \"aix\"))": [],
@@ -585,11 +584,20 @@
         ]
       },
       "common_attrs": {
+        "crate_features": [
+          "getrandom",
+          "runtime-rng",
+          "std"
+        ],
         "deps": {
           "common": [
             {
               "id": "cfg-if 1.0.5",
               "target": "cfg_if"
+            },
+            {
+              "id": "getrandom 0.4.4",
+              "target": "getrandom"
             },
             {
               "id": "zerocopy 0.8.66",
@@ -601,12 +609,6 @@
               {
                 "id": "once_cell 1.21.4",
                 "target": "once_cell"
-              }
-            ],
-            "cfg(target_arch = \"wasm32\")": [
-              {
-                "id": "getrandom 0.4.4",
-                "target": "getrandom"
               }
             ]
           }
@@ -2053,57 +2055,6 @@
       ],
       "version": "0.2.0"
     },
-    "async-channel 2.5.0": {
-      "common_attrs": {
-        "crate_features": [
-          "default",
-          "std"
-        ],
-        "deps": [
-          {
-            "id": "concurrent-queue 2.5.0",
-            "target": "concurrent_queue"
-          },
-          {
-            "id": "event-listener-strategy 0.5.4",
-            "target": "event_listener_strategy"
-          },
-          {
-            "id": "futures-core 0.3.34",
-            "target": "futures_core"
-          },
-          {
-            "id": "pin-project-lite 0.2.19",
-            "target": "pin_project_lite"
-          }
-        ],
-        "edition": "2021"
-      },
-      "library_target_name": "async_channel",
-      "license": "Apache-2.0 OR MIT",
-      "license_file": "LICENSE-APACHE",
-      "license_ids": [
-        "Apache-2.0",
-        "MIT"
-      ],
-      "name": "async-channel",
-      "package_url": "https://github.com/smol-rs/async-channel",
-      "repository": {
-        "Http": {
-          "sha256": "924ed96dd52d1b75e9c1a3e6275715fd320f5f9439fb5a4a11fa51f4221158d2",
-          "url": "https://static.crates.io/crates/async-channel/2.5.0/download"
-        }
-      },
-      "targets": [
-        {
-          "Library": {
-            "crate_name": "async_channel",
-            "crate_root": "src/lib.rs"
-          }
-        }
-      ],
-      "version": "2.5.0"
-    },
     "async-compression 0.4.54": {
       "common_attrs": {
         "crate_features": [
@@ -2247,39 +2198,6 @@
         }
       ],
       "version": "2.6.0"
-    },
-    "async-task 4.8.0": {
-      "common_attrs": {
-        "crate_features": [
-          "default",
-          "std"
-        ],
-        "edition": "2021"
-      },
-      "library_target_name": "async_task",
-      "license": "Apache-2.0 OR MIT",
-      "license_file": "LICENSE-APACHE",
-      "license_ids": [
-        "Apache-2.0",
-        "MIT"
-      ],
-      "name": "async-task",
-      "package_url": "https://github.com/smol-rs/async-task",
-      "repository": {
-        "Http": {
-          "sha256": "ba73fde82d895a41b0f864a3657264424d9804474e343edc5ca2a4a804218736",
-          "url": "https://static.crates.io/crates/async-task/4.8.0/download"
-        }
-      },
-      "targets": [
-        {
-          "Library": {
-            "crate_name": "async_task",
-            "crate_root": "src/lib.rs"
-          }
-        }
-      ],
-      "version": "4.8.0"
     },
     "async-trait 0.1.92": {
       "common_attrs": {
@@ -3410,57 +3328,6 @@
         }
       ],
       "version": "0.4.2"
-    },
-    "blocking 1.7.0": {
-      "common_attrs": {
-        "deps": [
-          {
-            "id": "async-channel 2.5.0",
-            "target": "async_channel"
-          },
-          {
-            "id": "async-task 4.8.0",
-            "target": "async_task"
-          },
-          {
-            "id": "futures-io 0.3.34",
-            "target": "futures_io"
-          },
-          {
-            "id": "futures-lite 2.7.0",
-            "target": "futures_lite"
-          },
-          {
-            "id": "piper 0.2.5",
-            "target": "piper"
-          }
-        ],
-        "edition": "2021"
-      },
-      "library_target_name": "blocking",
-      "license": "Apache-2.0 OR MIT",
-      "license_file": "LICENSE-APACHE",
-      "license_ids": [
-        "Apache-2.0",
-        "MIT"
-      ],
-      "name": "blocking",
-      "package_url": "https://github.com/smol-rs/blocking",
-      "repository": {
-        "Http": {
-          "sha256": "a70e4329df6cb94385eed412ec92375c3cdd8a6e502493d1229b6414e4036dfa",
-          "url": "https://static.crates.io/crates/blocking/1.7.0/download"
-        }
-      },
-      "targets": [
-        {
-          "Library": {
-            "crate_name": "blocking",
-            "crate_root": "src/lib.rs"
-          }
-        }
-      ],
-      "version": "1.7.0"
     },
     "blowfish 0.9.1": {
       "common_attrs": {
@@ -8452,10 +8319,6 @@
             "target": "blake2"
           },
           {
-            "id": "blocking 1.7.0",
-            "target": "blocking"
-          },
-          {
             "id": "brotli 9.1.5",
             "target": "brotli"
           },
@@ -8528,7 +8391,11 @@
             "target": "davey"
           },
           {
-            "id": "drm 0.15.0",
+            "id": "der 0.8.3",
+            "target": "der"
+          },
+          {
+            "id": "drm 0.14.1",
             "target": "drm"
           },
           {
@@ -9062,12 +8929,12 @@
             "target": "zip"
           },
           {
-            "id": "zstd 0.13.6",
-            "target": "zstd"
+            "id": "zruntime 0.2.5",
+            "target": "zruntime"
           },
           {
-            "id": "zvariant 5.15.1",
-            "target": "zvariant"
+            "id": "zstd 0.13.6",
+            "target": "zstd"
           }
         ],
         "edition": "2018",
@@ -9302,72 +9169,6 @@
         }
       ],
       "version": "0.14.1"
-    },
-    "drm 0.15.0": {
-      "common_attrs": {
-        "deps": {
-          "common": [
-            {
-              "id": "bitflags 2.13.2",
-              "target": "bitflags"
-            },
-            {
-              "id": "bytemuck 1.25.2",
-              "target": "bytemuck"
-            },
-            {
-              "id": "drm-ffi 0.9.1",
-              "target": "drm_ffi"
-            },
-            {
-              "id": "drm-fourcc 2.2.0",
-              "target": "drm_fourcc"
-            },
-            {
-              "id": "rustix 1.1.6",
-              "target": "rustix"
-            }
-          ],
-          "selects": {
-            "cfg(any(target_os = \"freebsd\", target_os = \"dragonfly\"))": [
-              {
-                "id": "libc 0.2.191",
-                "target": "libc"
-              }
-            ]
-          }
-        },
-        "edition": "2021",
-        "proc_macro_deps": [
-          {
-            "id": "bytemuck_derive 1.12.1",
-            "target": "bytemuck_derive"
-          }
-        ]
-      },
-      "library_target_name": "drm",
-      "license": "MIT",
-      "license_file": "LICENSE",
-      "license_ids": [
-        "MIT"
-      ],
-      "name": "drm",
-      "package_url": "https://github.com/Smithay/drm-rs",
-      "repository": {
-        "Http": {
-          "sha256": "7a41816e58f47f49acfd956651055ddcf137c4882c2098c30c448817af21183a",
-          "url": "https://static.crates.io/crates/drm/0.15.0/download"
-        }
-      },
-      "targets": [
-        {
-          "Library": {
-            "crate_name": "drm",
-            "crate_root": "src/lib.rs"
-          }
-        }
-      ],
-      "version": "0.15.0"
     },
     "drm-ffi 0.9.1": {
       "common_attrs": {
@@ -10448,91 +10249,6 @@
       ],
       "version": "0.22.14"
     },
-    "event-listener 5.4.2": {
-      "common_attrs": {
-        "crate_features": [
-          "parking",
-          "std"
-        ],
-        "deps": [
-          {
-            "id": "parking 2.2.1",
-            "target": "parking"
-          },
-          {
-            "id": "pin-project-lite 0.2.19",
-            "target": "pin_project_lite"
-          }
-        ],
-        "edition": "2021"
-      },
-      "library_target_name": "event_listener",
-      "license": "Apache-2.0 OR MIT",
-      "license_file": "LICENSE-APACHE",
-      "license_ids": [
-        "Apache-2.0",
-        "MIT"
-      ],
-      "name": "event-listener",
-      "package_url": "https://github.com/smol-rs/event-listener",
-      "repository": {
-        "Http": {
-          "sha256": "5a23add41df1562121a9393cb065eab5146a1242410f23a644851e90cfd669d2",
-          "url": "https://static.crates.io/crates/event-listener/5.4.2/download"
-        }
-      },
-      "targets": [
-        {
-          "Library": {
-            "crate_name": "event_listener",
-            "crate_root": "src/lib.rs"
-          }
-        }
-      ],
-      "version": "5.4.2"
-    },
-    "event-listener-strategy 0.5.4": {
-      "common_attrs": {
-        "crate_features": [
-          "std"
-        ],
-        "deps": [
-          {
-            "id": "event-listener 5.4.2",
-            "target": "event_listener"
-          },
-          {
-            "id": "pin-project-lite 0.2.19",
-            "target": "pin_project_lite"
-          }
-        ],
-        "edition": "2021"
-      },
-      "library_target_name": "event_listener_strategy",
-      "license": "Apache-2.0 OR MIT",
-      "license_file": "LICENSE-APACHE",
-      "license_ids": [
-        "Apache-2.0",
-        "MIT"
-      ],
-      "name": "event-listener-strategy",
-      "package_url": "https://github.com/smol-rs/event-listener-strategy",
-      "repository": {
-        "Http": {
-          "sha256": "8be9f3dfaaffdae2972880079a491a1a8bb7cbed0b8dd7a347f668b4150a3b93",
-          "url": "https://static.crates.io/crates/event-listener-strategy/0.5.4/download"
-        }
-      },
-      "targets": [
-        {
-          "Library": {
-            "crate_name": "event_listener_strategy",
-            "crate_root": "src/lib.rs"
-          }
-        }
-      ],
-      "version": "0.5.4"
-    },
     "fallible-iterator 0.3.0": {
       "common_attrs": {
         "crate_features": [
@@ -11596,6 +11312,48 @@
         }
       ],
       "version": "0.12.7"
+    },
+    "fontdb 0.24.0": {
+      "common_attrs": {
+        "deps": [
+          {
+            "id": "log 0.4.35",
+            "target": "log"
+          },
+          {
+            "id": "slotmap 1.1.1",
+            "target": "slotmap"
+          },
+          {
+            "id": "tinyvec 1.13.3",
+            "target": "tinyvec"
+          }
+        ],
+        "edition": "2018"
+      },
+      "library_target_name": "fontdb",
+      "license": "MIT",
+      "license_file": "LICENSE",
+      "license_ids": [
+        "MIT"
+      ],
+      "name": "fontdb",
+      "package_url": "https://github.com/RazrFalcon/fontdb",
+      "repository": {
+        "Http": {
+          "sha256": "2660c5e9157bf76d2db1294e4a9feba604ef610819a3b591088d0d8392a3290f",
+          "url": "https://static.crates.io/crates/fontdb/0.24.0/download"
+        }
+      },
+      "targets": [
+        {
+          "Library": {
+            "crate_name": "fontdb",
+            "crate_root": "src/lib.rs"
+          }
+        }
+      ],
+      "version": "0.24.0"
     },
     "form_urlencoded 1.2.3": {
       "common_attrs": {
@@ -19404,7 +19162,19 @@
       "common_attrs": {
         "crate_features": [
           "alloc",
+          "indexmap",
+          "quantize",
           "std"
+        ],
+        "deps": [
+          {
+            "id": "ahash 0.8.17",
+            "target": "ahash"
+          },
+          {
+            "id": "indexmap 2.15.0",
+            "target": "indexmap"
+          }
         ],
         "edition": "2024"
       },
@@ -25034,41 +24804,6 @@
       ],
       "version": "0.14.0"
     },
-    "proc-macro-crate 3.5.0": {
-      "common_attrs": {
-        "deps": [
-          {
-            "id": "toml_edit 0.25.21+spec-1.1.0",
-            "target": "toml_edit"
-          }
-        ],
-        "edition": "2021"
-      },
-      "library_target_name": "proc_macro_crate",
-      "license": "MIT OR Apache-2.0",
-      "license_file": "LICENSE-APACHE",
-      "license_ids": [
-        "Apache-2.0",
-        "MIT"
-      ],
-      "name": "proc-macro-crate",
-      "package_url": "https://github.com/bkchr/proc-macro-crate",
-      "repository": {
-        "Http": {
-          "sha256": "e67ba7e9b2b56446f1d419b1d807906278ffa1a658a8a5d8a39dcb1f5a78614f",
-          "url": "https://static.crates.io/crates/proc-macro-crate/3.5.0/download"
-        }
-      },
-      "targets": [
-        {
-          "Library": {
-            "crate_name": "proc_macro_crate",
-            "crate_root": "src/lib.rs"
-          }
-        }
-      ],
-      "version": "3.5.0"
-    },
     "proc-macro-error-attr2 2.0.0": {
       "common_attrs": {
         "deps": [
@@ -27730,6 +27465,7 @@
     "resvg 0.51.0": {
       "common_attrs": {
         "crate_features": [
+          "fontdb",
           "gif",
           "image-webp",
           "raster-images",
@@ -30134,11 +29870,21 @@
         "crate_features": [
           "alloc",
           "default",
+          "indexmap",
+          "preserve_order",
           "raw_value",
           "std"
         ],
         "deps": {
           "common": [
+            {
+              "id": "foldhash 0.2.0",
+              "target": "foldhash"
+            },
+            {
+              "id": "indexmap 2.15.0",
+              "target": "indexmap"
+            },
             {
               "id": "itoa 1.0.19",
               "target": "itoa"
@@ -32568,7 +32314,6 @@
             "clone-impls",
             "default",
             "derive",
-            "extra-traits",
             "full",
             "parsing",
             "printing",
@@ -32576,6 +32321,7 @@
           ],
           "selects": {
             "x86_64-unknown-linux-gnu": [
+              "extra-traits",
               "fold",
               "visit",
               "visit-mut"
@@ -34523,18 +34269,11 @@
     },
     "toml_datetime 1.1.3+spec-1.1.0": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "alloc",
-            "serde",
-            "std"
-          ],
-          "selects": {
-            "x86_64-unknown-linux-gnu": [
-              "default"
-            ]
-          }
-        },
+        "crate_features": [
+          "alloc",
+          "serde",
+          "std"
+        ],
         "deps": [
           {
             "id": "serde_core 1.0.230",
@@ -34568,69 +34307,12 @@
       ],
       "version": "1.1.3+spec-1.1.0"
     },
-    "toml_edit 0.25.21+spec-1.1.0": {
-      "common_attrs": {
-        "crate_features": [
-          "parse"
-        ],
-        "deps": [
-          {
-            "id": "indexmap 2.15.0",
-            "target": "indexmap"
-          },
-          {
-            "id": "toml_datetime 1.1.3+spec-1.1.0",
-            "target": "toml_datetime"
-          },
-          {
-            "id": "toml_parser 1.1.7+spec-1.1.0",
-            "target": "toml_parser"
-          },
-          {
-            "id": "winnow 1.0.5",
-            "target": "winnow"
-          }
-        ],
-        "edition": "2024"
-      },
-      "library_target_name": "toml_edit",
-      "license": "MIT OR Apache-2.0",
-      "license_file": "LICENSE-APACHE",
-      "license_ids": [
-        "Apache-2.0",
-        "MIT"
-      ],
-      "name": "toml_edit",
-      "package_url": "https://github.com/toml-rs/toml",
-      "repository": {
-        "Http": {
-          "sha256": "88497dab46de5bf343ec66b05c251e48c6213f3e9170c70a70a823f7abe886a4",
-          "url": "https://static.crates.io/crates/toml_edit/0.25.21+spec-1.1.0/download"
-        }
-      },
-      "targets": [
-        {
-          "Library": {
-            "crate_name": "toml_edit",
-            "crate_root": "src/lib.rs"
-          }
-        }
-      ],
-      "version": "0.25.21+spec-1.1.0"
-    },
     "toml_parser 1.1.7+spec-1.1.0": {
       "common_attrs": {
-        "crate_features": {
-          "common": [
-            "alloc",
-            "std"
-          ],
-          "selects": {
-            "x86_64-unknown-linux-gnu": [
-              "default"
-            ]
-          }
-        },
+        "crate_features": [
+          "alloc",
+          "std"
+        ],
         "deps": [
           {
             "id": "winnow 1.0.5",
@@ -37573,6 +37255,7 @@
         "crate_features": [
           "base64",
           "flate2",
+          "fontdb",
           "harfrust",
           "skrifa",
           "svgz",
@@ -37599,6 +37282,10 @@
           {
             "id": "flate2 1.1.11",
             "target": "flate2"
+          },
+          {
+            "id": "fontdb 0.24.0",
+            "target": "fontdb"
           },
           {
             "id": "harfrust 0.16.2",
@@ -43396,171 +43083,6 @@
         }
       ],
       "version": "0.5.15"
-    },
-    "zvariant 5.15.1": {
-      "common_attrs": {
-        "crate_features": [
-          "default"
-        ],
-        "deps": [
-          {
-            "id": "endi 1.1.1",
-            "target": "endi"
-          },
-          {
-            "id": "serde 1.0.230",
-            "target": "serde"
-          },
-          {
-            "id": "winnow 1.0.5",
-            "target": "winnow"
-          },
-          {
-            "id": "zcheapstr 1.4.0",
-            "target": "zcheapstr"
-          },
-          {
-            "id": "zvariant_utils 4.2.0",
-            "target": "zvariant_utils"
-          }
-        ],
-        "edition": "2024",
-        "proc_macro_deps": [
-          {
-            "id": "zvariant_derive 5.15.1",
-            "target": "zvariant_derive"
-          }
-        ]
-      },
-      "library_target_name": "zvariant",
-      "license": "MIT",
-      "license_file": "LICENSE",
-      "license_ids": [
-        "MIT"
-      ],
-      "name": "zvariant",
-      "package_url": "https://github.com/z-galaxy/zbus/",
-      "repository": {
-        "Http": {
-          "sha256": "80bf6d6cd6a4b601acb64cfb8284cdc643fcfa75ef26ae3c46ec8aa4e8a1fbb7",
-          "url": "https://static.crates.io/crates/zvariant/5.15.1/download"
-        }
-      },
-      "targets": [
-        {
-          "Library": {
-            "crate_name": "zvariant",
-            "crate_root": "src/lib.rs"
-          }
-        }
-      ],
-      "version": "5.15.1"
-    },
-    "zvariant_derive 5.15.1": {
-      "common_attrs": {
-        "crate_features": [
-          "default"
-        ],
-        "deps": [
-          {
-            "id": "proc-macro-crate 3.5.0",
-            "target": "proc_macro_crate"
-          },
-          {
-            "id": "proc-macro2 1.0.107",
-            "target": "proc_macro2"
-          },
-          {
-            "id": "quote 1.0.47",
-            "target": "quote"
-          },
-          {
-            "id": "syn 3.0.10",
-            "target": "syn"
-          },
-          {
-            "id": "zvariant_utils 4.2.0",
-            "target": "zvariant_utils"
-          }
-        ],
-        "edition": "2024"
-      },
-      "library_target_name": "zvariant_derive",
-      "license": "MIT",
-      "license_file": "LICENSE",
-      "license_ids": [
-        "MIT"
-      ],
-      "name": "zvariant_derive",
-      "package_url": "https://github.com/z-galaxy/zbus/",
-      "repository": {
-        "Http": {
-          "sha256": "ef2672456ba1cb54b5eaec136e63135b3c7495fb938e53b28a62e633496d486d",
-          "url": "https://static.crates.io/crates/zvariant_derive/5.15.1/download"
-        }
-      },
-      "targets": [
-        {
-          "ProcMacro": {
-            "crate_name": "zvariant_derive",
-            "crate_root": "src/lib.rs"
-          }
-        }
-      ],
-      "version": "5.15.1"
-    },
-    "zvariant_utils 4.2.0": {
-      "common_attrs": {
-        "crate_features": [
-          "default"
-        ],
-        "deps": [
-          {
-            "id": "proc-macro2 1.0.107",
-            "target": "proc_macro2"
-          },
-          {
-            "id": "quote 1.0.47",
-            "target": "quote"
-          },
-          {
-            "id": "serde 1.0.230",
-            "target": "serde"
-          },
-          {
-            "id": "syn 3.0.10",
-            "target": "syn"
-          },
-          {
-            "id": "winnow 1.0.5",
-            "target": "winnow"
-          }
-        ],
-        "edition": "2024"
-      },
-      "library_target_name": "zvariant_utils",
-      "license": "MIT",
-      "license_file": "LICENSE",
-      "license_ids": [
-        "MIT"
-      ],
-      "name": "zvariant_utils",
-      "package_url": "https://github.com/z-galaxy/zbus/",
-      "repository": {
-        "Http": {
-          "sha256": "bad0294361a320b694a328460dc73add56c306150f5cb6bfafc44446120008a3",
-          "url": "https://static.crates.io/crates/zvariant_utils/4.2.0/download"
-        }
-      },
-      "targets": [
-        {
-          "Library": {
-            "crate_name": "zvariant_utils",
-            "crate_root": "src/lib.rs"
-          }
-        }
-      ],
-      "version": "4.2.0"
     }
   },
   "direct_deps": [
@@ -43578,7 +43100,6 @@
     "base64 0.23.1",
     "bitflags 2.13.2",
     "blake2 0.11.0",
-    "blocking 1.7.0",
     "brotli 9.1.5",
     "brotli-decompressor 6.4.2",
     "bytemuck 1.25.2",
@@ -43597,7 +43118,8 @@
     "ctr 0.10.1",
     "curve25519-dalek 5.1.0",
     "davey 0.2.1",
-    "drm 0.15.0",
+    "der 0.8.3",
+    "drm 0.14.1",
     "drm-ffi 0.9.1",
     "drm-fourcc 2.2.0",
     "encoding_rs 0.8.44",
@@ -43730,8 +43252,8 @@
     "zbus 6.6.0",
     "zeroize 1.9.2",
     "zip 9.9.0",
-    "zstd 0.13.6",
-    "zvariant 5.15.1"
+    "zruntime 0.2.5",
+    "zstd 0.13.6"
   ],
   "direct_dev_deps": [],
   "workspace_members": {

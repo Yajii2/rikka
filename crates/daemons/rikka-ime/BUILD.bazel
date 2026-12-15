@@ -18,6 +18,7 @@ rikka_library(
         "@crates//:thiserror",
         "@crates//:tracing",
         "@crates//:zbus",
+        "@crates//:zruntime",
     ],
 )
 

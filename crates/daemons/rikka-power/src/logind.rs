@@ -1,4 +1,4 @@
-use zbus::blocking::Connection;
+use zbus::Connection;
 
 use crate::action::{Action, PowerCapabilities, permits};
 use crate::error::{Error, Result};
@@ -53,9 +53,9 @@ impl Logind {
         let mut capabilities = PowerCapabilities::default();
         for action in Action::ALL {
             let answer = match action {
-                Action::PowerOff => self.manager.can_power_off(),
-                Action::Reboot => self.manager.can_reboot(),
-                Action::Suspend => self.manager.can_suspend(),
+                Action::PowerOff => zbus::block_on(self.manager.can_power_off()),
+                Action::Reboot => zbus::block_on(self.manager.can_reboot()),
+                Action::Suspend => zbus::block_on(self.manager.can_suspend()),
             };
             match answer {
                 Ok(answer) => capabilities.allow(action, permits(&answer)),
@@ -64,7 +64,7 @@ impl Logind {
                 }
             }
         }
-        match self.manager.can_hibernate() {
+        match zbus::block_on(self.manager.can_hibernate()) {
             Ok(answer) => capabilities.allow_hibernate(permits(&answer)),
             Err(error) => tracing::debug!("failed to query logind for hibernation: {error}"),
         }
@@ -73,17 +73,17 @@ impl Logind {
 
     fn ask(&self, action: Action) -> Result<()> {
         match action {
-            Action::PowerOff => self.manager.power_off(true),
-            Action::Reboot => self.manager.reboot(true),
-            Action::Suspend => self.manager.suspend(true),
+            Action::PowerOff => zbus::block_on(self.manager.power_off(true)),
+            Action::Reboot => zbus::block_on(self.manager.reboot(true)),
+            Action::Suspend => zbus::block_on(self.manager.suspend(true)),
         }?;
         Ok(())
     }
 }
 
 fn open() -> Result<Logind> {
-    let connection = Connection::system().map_err(Error::unreachable)?;
-    let manager = ManagerProxy::new(&connection).map_err(Error::unreachable)?;
+    let connection = zbus::block_on(Connection::system()).map_err(Error::unreachable)?;
+    let manager = zbus::block_on(ManagerProxy::new(&connection)).map_err(Error::unreachable)?;
     Ok(Logind { manager })
 }
 

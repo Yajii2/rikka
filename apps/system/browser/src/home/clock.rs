@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use jiff::Zoned;
+use jiff::ZonedDateTime;
 use jiff::civil::Date;
 use rikka_app::prelude::*;
 use rikka_widgets::column;
@@ -21,7 +21,7 @@ pub(crate) struct Minute {
 
 impl Minute {
     pub(crate) fn now() -> (Minute, Duration) {
-        let now = Zoned::now();
+        let now = ZonedDateTime::now();
         let minute = Minute {
             date: now.date(),
             hour: now.hour(),

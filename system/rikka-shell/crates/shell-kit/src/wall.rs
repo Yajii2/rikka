@@ -3,7 +3,7 @@ use std::rc::Rc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use jiff::civil::Date;
-use jiff::{Timestamp, Zoned};
+use jiff::{Timestamp, ZonedDateTime};
 use rikka_ui::Observers;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -64,7 +64,7 @@ impl WallClock {
     pub(super) fn new() -> WallClock {
         WallClock(Rc::new(Face {
             last_tick: Cell::new(unix().as_secs()),
-            today: RefCell::new(Zoned::now().date()),
+            today: RefCell::new(ZonedDateTime::now().date()),
             periods: Default::default(),
             day: Observers::new(),
             needs: Cell::new([0; Period::ALL.len()]),
@@ -104,7 +104,7 @@ impl WallClock {
     #[must_use]
     pub fn today(&self) -> Date {
         self.0.day.read();
-        Zoned::now().date()
+        ZonedDateTime::now().date()
     }
 
     pub fn advance(&self) {
@@ -115,7 +115,7 @@ impl WallClock {
                 observers.changed();
             }
         }
-        let date = Zoned::now().date();
+        let date = ZonedDateTime::now().date();
         if self.0.today.replace(date) != date {
             self.0.day.changed();
         }
@@ -135,10 +135,10 @@ impl WallClock {
             .map(|(period, _)| period.secs())?;
         let now = unix().as_secs();
         let boundary = UNIX_EPOCH + Duration::from_secs((now / finest + 1) * finest);
-        let midnight = Zoned::now()
+        let midnight = ZonedDateTime::now()
             .tomorrow()
             .and_then(|tomorrow| tomorrow.start_of_day())
-            .map(|start| SystemTime::from(start.timestamp()))
+            .and_then(|start| SystemTime::try_from(start.timestamp()))
             .ok();
         Some(midnight.map_or(boundary, |midnight| boundary.min(midnight)))
     }

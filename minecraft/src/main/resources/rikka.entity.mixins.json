@@ -11,6 +11,7 @@
 		"ModelPartCubeMixin",
 		"ModelPartMixin",
 		"PoseAccessor",
+		"RenderTypeAccessor",
 		"RenderTypeFeatureRendererMixin",
 		"RenderTypeGroupMixin",
 		"ShadowFeatureRendererMixin",

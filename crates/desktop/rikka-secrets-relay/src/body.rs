@@ -1,8 +1,8 @@
 use std::str::FromStr as _;
 
 use zbus::Message;
+use zbus::Signature;
 use zbus::message::{Builder, NATIVE_ENDIAN_SIG};
-use zbus::zvariant::Signature;
 
 const FIELDS_LENGTH_AT: usize = 12;
 const FIELDS_AT: usize = 16;
@@ -25,7 +25,7 @@ pub(crate) fn carry(builder: Builder<'_>, from: &Message) -> zbus::Result<Messag
 fn declared(message: &Message) -> zbus::Result<Signature> {
     let written = written_signature(message.data())
         .ok_or_else(|| zbus::Error::Failure("unreadable message header".to_owned()))?;
-    let parsed = Signature::from_str(written).map_err(zbus::zvariant::Error::from)?;
+    let parsed = Signature::from_str(written).map_err(zbus::Error::from)?;
     Ok(match is_one_structure(written) {
         true => Signature::structure([parsed]),
         false => parsed,

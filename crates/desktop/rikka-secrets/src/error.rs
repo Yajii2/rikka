@@ -1,12 +1,6 @@
 #[cfg(unix)]
 use rikka_secrets_protocol::names::{IS_LOCKED, NO_SESSION};
 
-#[cfg(unix)]
-const NO_OWNER: [&str; 2] = [
-    "org.freedesktop.DBus.Error.ServiceUnknown",
-    "org.freedesktop.DBus.Error.NameHasNoOwner",
-];
-
 pub type Result<T, E = Error> = std::result::Result<T, E>;
 
 #[derive(Debug, thiserror::Error)]
@@ -38,7 +32,12 @@ pub enum Error {
 impl Error {
     pub(crate) fn from_call(error: zbus::Error) -> Error {
         match &error {
-            zbus::Error::MethodError(name, _, _) if NO_OWNER.contains(&name.as_str()) => {
+            zbus::Error::FDO(fdo)
+                if matches!(
+                    **fdo,
+                    zbus::fdo::Error::ServiceUnknown(_) | zbus::fdo::Error::NameHasNoOwner(_)
+                ) =>
+            {
                 Error::NoService
             }
             zbus::Error::MethodError(name, _, _) if name.as_str() == IS_LOCKED => Error::Locked,

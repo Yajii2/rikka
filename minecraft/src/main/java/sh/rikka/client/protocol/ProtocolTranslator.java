@@ -27,7 +27,7 @@ import sh.rikka.client.protocol.via.RikkaViaLegacyPlatform;
 import sh.rikka.client.protocol.via.RikkaViaPlatform;
 
 public final class ProtocolTranslator {
-	public static final ProtocolVersion NATIVE = ProtocolVersion.v26_3;
+	public static final ProtocolVersion NATIVE = ProtocolVersion.v26_4;
 	public static final ProtocolVersion OLDEST = ProtocolVersion.v1_7_6;
 
 	private static final String LOADER_THREAD = "Rikka Protocol Loader";

@@ -1,8 +1,9 @@
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use zbus::blocking::Connection;
-use zbus::zvariant::{OwnedObjectPath, OwnedValue};
+use futures_util::StreamExt;
+use zbus::Connection;
+use zbus::{OwnedObjectPath, OwnedVariant};
 
 use crate::error::{Error, Result};
 
@@ -11,7 +12,7 @@ const CANCELLED: u32 = 1;
 
 static ASKED: AtomicU64 = AtomicU64::new(0);
 
-pub type Results = HashMap<String, OwnedValue>;
+pub type Results = HashMap<String, OwnedVariant>;
 
 #[derive(Debug)]
 pub enum Answer {
@@ -47,10 +48,10 @@ pub fn ask(
     let mut answers = responses(connection, handle.clone())?;
     let answering = call(&token)?;
     let answer = match answering.as_str() == handle {
-        true => answers.next(),
+        true => zbus::block_on(answers.next()),
         false => {
             tracing::debug!(%answering, %handle, "portal returned a different request handle");
-            responses(connection, answering.as_str().to_owned())?.next()
+            zbus::block_on(responses(connection, answering.as_str().to_owned())?.next())
         }
     };
     let answer = answer.ok_or(Error::Silent)?;
@@ -64,11 +65,15 @@ pub fn ask(
     })
 }
 
-fn responses(connection: &Connection, path: String) -> Result<ResponseIterator> {
-    Ok(RequestProxyBlocking::builder(connection)
-        .path(path)?
-        .build()?
-        .receive_response()?)
+fn responses(connection: &Connection, path: String) -> Result<ResponseStream> {
+    Ok(zbus::block_on(async {
+        RequestProxy::builder(connection)
+            .path(path)
+            .build()
+            .await?
+            .receive_response()
+            .await
+    })?)
 }
 
 fn handle(connection: &Connection, token: &str) -> Result<String> {

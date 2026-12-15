@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use zbus::blocking::Connection;
-use zbus::blocking::fdo::DBusProxy;
+use zbus::Connection;
+use zbus::fdo::DBusProxy;
 use zbus::names::BusName;
 
 #[derive(Debug, Default)]
@@ -25,8 +25,14 @@ impl Programs {
 
 fn read(connection: &Connection, service: &str) -> Option<String> {
     let name = BusName::try_from(service.to_owned()).ok()?;
-    let bus = DBusProxy::new(connection).ok()?;
-    program(bus.get_connection_unix_process_id(name).ok()?)
+    let pid = zbus::block_on(async {
+        let bus = DBusProxy::new(connection).await?;
+        bus.get_connection_unix_process_id(name)
+            .await
+            .map_err(zbus::Error::from)
+    })
+    .ok()?;
+    program(pid)
 }
 
 fn program(pid: u32) -> Option<String> {

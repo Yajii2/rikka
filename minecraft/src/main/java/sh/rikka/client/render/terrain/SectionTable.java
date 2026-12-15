@@ -1,16 +1,21 @@
 package sh.rikka.client.render.terrain;
 
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.backend.vulkan.VulkanDevice;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
 import java.util.Arrays;
+import java.util.Objects;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.chunk.SectionMesh;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.Mth;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.vulkan.VK10;
@@ -23,16 +28,20 @@ final class SectionTable implements AutoCloseable {
 	static final int LAYERS = ChunkSectionLayer.values().length;
 	static final int BUCKETS = 7;
 	static final int UNASSIGNED_BUCKET = 3;
-	static final int INSTANCE_BYTES = 16;
 	static final int INDICES_PER_QUAD = 6;
-	static final int LAYER_WORDS = 2 + BUCKETS;
+	static final int LAYER_WORDS = 1 + BUCKETS;
+	static final int RECORD_WORDS = LAYERS * LAYER_WORDS;
 
-	private static final int RECORD_ALIGNMENT_WORDS = 4;
-	static final int RECORD_WORDS = Mth.roundToward(LAYERS * LAYER_WORDS, RECORD_ALIGNMENT_WORDS);
+	private static final VertexFormat INSTANCE_FORMAT = DefaultVertexFormat.CHUNK_DATA_INSTANCED;
+	static final int INSTANCE_WORDS = INSTANCE_FORMAT.getVertexSize() / Integer.BYTES;
+	static final int ORIGIN_WORD = word("ChunkPosition");
+	private static final int VISIBILITY_WORD = word("ChunkVisibility");
+	private static final int OFFSETS_WORD = word("BufferStartOffsets");
 
-	private static final int INSTANCE_WORDS = INSTANCE_BYTES / Integer.BYTES;
+	private static final int INSTANCE_BYTES = INSTANCE_WORDS * Integer.BYTES;
+	private static final int SLOT_INSTANCE_WORDS = LAYERS * INSTANCE_WORDS;
 	private static final int RECORD_BYTES = RECORD_WORDS * Integer.BYTES;
-	private static final int VISIBILITY_WORD = 3;
+	private static final int TEXEL_BYTES = BindGroupLayouts.TERRAIN_VERTEX_TEXEL_FORMAT.blockSize();
 	private static final int INITIAL_SLOTS = 1 << 12;
 	private static final int STACK_REGIONS = 256;
 	private static final int OPAQUE = Float.floatToRawIntBits(1.0F);
@@ -46,12 +55,11 @@ final class SectionTable implements AutoCloseable {
 	private SectionRenderDispatcher.@Nullable RenderSection[] sections = new SectionRenderDispatcher.RenderSection[INITIAL_SLOTS];
 	private boolean[] isMarked = new boolean[INITIAL_SLOTS];
 	private boolean[] isFading = new boolean[INITIAL_SLOTS];
-	private int[] instances = new int[INITIAL_SLOTS * INSTANCE_WORDS];
+	private int[] instances = new int[INITIAL_SLOTS * SLOT_INSTANCE_WORDS];
 	private int[] records = new int[INITIAL_SLOTS * RECORD_WORDS];
-	private long[] vertexBuffers = new long[INITIAL_SLOTS * LAYERS];
+	private @Nullable GpuBuffer[] vertexBuffers = new GpuBuffer[INITIAL_SLOTS * LAYERS];
 	private long[] indexBuffers = new long[INITIAL_SLOTS * LAYERS];
 	private boolean[] wideIndices = new boolean[INITIAL_SLOTS * LAYERS];
-	private boolean[] compactVertices = new boolean[INITIAL_SLOTS * LAYERS];
 	private @Nullable DeviceBuffer instanceBuffer;
 	private @Nullable DeviceBuffer recordBuffer;
 	private int uploadedSlots;
@@ -69,7 +77,7 @@ final class SectionTable implements AutoCloseable {
 			this.marked.clear();
 		}
 		Arrays.fill(this.isFading, false);
-		Arrays.fill(this.vertexBuffers, 0L);
+		Arrays.fill(this.vertexBuffers, null);
 		Arrays.fill(this.records, 0);
 		this.fading.clear();
 		this.uploadedSlots = 0;
@@ -120,7 +128,7 @@ final class SectionTable implements AutoCloseable {
 			int slot = this.fading.getInt(index);
 			SectionRenderDispatcher.RenderSection section = this.section(slot);
 			float visibility = section == null ? 1.0F : section.getVisibility(now, fadeMillis);
-			this.instances[slot * INSTANCE_WORDS + VISIBILITY_WORD] = Float.floatToRawIntBits(visibility);
+			this.setVisibility(slot, Float.floatToRawIntBits(visibility));
 			this.flushing.add(slot);
 			if (visibility >= 1.0F) {
 				this.isFading[slot] = false;
@@ -139,7 +147,7 @@ final class SectionTable implements AutoCloseable {
 		return this.largestSequentialIndexCount;
 	}
 
-	long vertexBuffer(int slot, int layer) {
+	@Nullable GpuBuffer vertexBuffer(int slot, int layer) {
 		return this.vertexBuffers[slot * LAYERS + layer];
 	}
 
@@ -149,10 +157,6 @@ final class SectionTable implements AutoCloseable {
 
 	boolean wideIndices(int slot, int layer) {
 		return this.wideIndices[slot * LAYERS + layer];
-	}
-
-	boolean compactVertices(int slot, int layer) {
-		return this.compactVertices[slot * LAYERS + layer];
 	}
 
 	DeviceBuffer instanceBuffer() {
@@ -181,6 +185,12 @@ final class SectionTable implements AutoCloseable {
 		}
 	}
 
+	private void setVisibility(int slot, int visibility) {
+		for (int layer = 0; layer < LAYERS; layer++) {
+			this.instances[slot * SLOT_INSTANCE_WORDS + layer * INSTANCE_WORDS + VISIBILITY_WORD] = visibility;
+		}
+	}
+
 	private void refresh(SectionRenderDispatcher dispatcher, int slot, long now, long fadeMillis) {
 		SectionRenderDispatcher.RenderSection section = this.section(slot);
 		if (section == null) {
@@ -188,14 +198,14 @@ final class SectionTable implements AutoCloseable {
 		}
 		SectionMesh mesh = section.getSectionMesh();
 		BlockPos origin = section.getRenderOrigin();
-		int instance = slot * INSTANCE_WORDS;
-		this.instances[instance] = origin.getX();
-		this.instances[instance + 1] = origin.getY();
-		this.instances[instance + 2] = origin.getZ();
-		this.instances[instance + VISIBILITY_WORD] = OPAQUE;
 		boolean drawn = false;
 		for (ChunkSectionLayer layer : LAYER_VALUES) {
-			drawn |= this.refreshLayer(dispatcher, slot, mesh, layer);
+			int instance = slot * SLOT_INSTANCE_WORDS + layer.ordinal() * INSTANCE_WORDS;
+			this.instances[instance + ORIGIN_WORD] = origin.getX();
+			this.instances[instance + ORIGIN_WORD + 1] = origin.getY();
+			this.instances[instance + ORIGIN_WORD + 2] = origin.getZ();
+			this.instances[instance + VISIBILITY_WORD] = OPAQUE;
+			drawn |= this.refreshLayer(dispatcher, slot, mesh, layer, instance);
 		}
 		if (drawn && !this.isFading[slot] && section.getVisibility(now, fadeMillis) < 1.0F) {
 			this.isFading[slot] = true;
@@ -203,52 +213,52 @@ final class SectionTable implements AutoCloseable {
 		}
 	}
 
-	private boolean refreshLayer(SectionRenderDispatcher dispatcher, int slot, SectionMesh mesh, ChunkSectionLayer layer) {
+	private boolean refreshLayer(SectionRenderDispatcher dispatcher, int slot, SectionMesh mesh, ChunkSectionLayer layer, int instance) {
 		int key = slot * LAYERS + layer.ordinal();
 		int record = slot * RECORD_WORDS + layer.ordinal() * LAYER_WORDS;
 		SectionMesh.SectionDraw draw = mesh.getSectionDraw(layer);
 		SectionRenderDispatcher.RenderSectionBufferSlice slice = draw == null ? null : dispatcher.getRenderSectionSlice(mesh, layer);
-		long vertexBuffer = 0L;
+		GpuBuffer vertexBuffer = null;
 		long indexBuffer = 0L;
 		boolean wide = false;
-		boolean compact = mesh instanceof CompactMesh compactMesh && compactMesh.rikka$compact();
-		int vertexSize = compact ? CompactVertices.STRIDE : layer.vertexFormat().getVertexSize();
 		Arrays.fill(this.records, record, record + LAYER_WORDS, 0);
-		if (draw != null && slice != null && (!draw.hasCustomIndexBuffer() || slice.indexBuffer() != null) && slice.vertexBufferOffset() % vertexSize == 0) {
-			vertexBuffer = VulkanCommands.handle(slice.vertexBuffer());
-			this.records[record] = (int) (slice.vertexBufferOffset() / vertexSize);
+		this.instances[instance + OFFSETS_WORD] = 0;
+		this.instances[instance + OFFSETS_WORD + 1] = 0;
+		if (draw != null && slice != null && (!draw.hasCustomIndexBuffer() || slice.indexBuffer() != null) && slice.vertexBufferOffset() % TEXEL_BYTES == 0) {
+			int faces = draw.indexCount() / INDICES_PER_QUAD;
+			vertexBuffer = slice.vertexBuffer();
+			this.instances[instance + OFFSETS_WORD] = Math.toIntExact(slice.vertexBufferOffset() / TEXEL_BYTES);
+			this.instances[instance + OFFSETS_WORD + 1] = Math.toIntExact((slice.vertexBufferOffset() + (long) faces * layer.vertexBufferFaceSize()) / TEXEL_BYTES);
 			if (slice.indexBuffer() != null) {
 				indexBuffer = VulkanCommands.handle(slice.indexBuffer());
 				wide = draw.indexType().bytes == Integer.BYTES;
-				this.records[record + 1] = (int) (slice.indexBufferOffset() / draw.indexType().bytes);
+				this.records[record] = (int) (slice.indexBufferOffset() / draw.indexType().bytes);
 			} else {
 				this.largestSequentialIndexCount = Math.max(this.largestSequentialIndexCount, draw.indexCount());
 			}
-			int quads = draw.indexCount() / INDICES_PER_QUAD;
 			int[] ends = mesh instanceof BucketedMesh bucketed ? bucketed.rikka$bucketEnds(layer) : null;
 			for (int bucket = 0; bucket < BUCKETS; bucket++) {
-				this.records[record + 2 + bucket] = ends != null ? ends[bucket] : bucket >= UNASSIGNED_BUCKET ? quads : 0;
+				this.records[record + 1 + bucket] = ends != null ? ends[bucket] : bucket >= UNASSIGNED_BUCKET ? faces : 0;
 			}
 		}
-		if (this.vertexBuffers[key] != vertexBuffer || this.indexBuffers[key] != indexBuffer || this.wideIndices[key] != wide || this.compactVertices[key] != compact) {
+		if (this.vertexBuffers[key] != vertexBuffer || this.indexBuffers[key] != indexBuffer || this.wideIndices[key] != wide) {
 			this.vertexBuffers[key] = vertexBuffer;
 			this.indexBuffers[key] = indexBuffer;
 			this.wideIndices[key] = wide;
-			this.compactVertices[key] = compact;
 			this.geometryVersion++;
 		}
-		return vertexBuffer != 0L;
+		return vertexBuffer != null;
 	}
 
 	private void upload(int slots, int steady) {
 		if (this.uploadedSlots < slots) {
 			this.close();
 			int usage = VK10.VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK10.VK_BUFFER_USAGE_TRANSFER_DST_BIT;
-			this.instanceBuffer = new DeviceBuffer(this.device, (long) slots * INSTANCE_BYTES, usage | VK10.VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
+			this.instanceBuffer = new DeviceBuffer(this.device, (long) slots * LAYERS * INSTANCE_BYTES, usage | VK10.VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
 			this.recordBuffer = new DeviceBuffer(this.device, (long) slots * RECORD_BYTES, usage);
 			this.uploadedSlots = slots;
 			VkCommandBuffer commands = VulkanCommands.outsidePass();
-			copyAll(commands, this.instances, slots * INSTANCE_WORDS, this.instanceBuffer());
+			copyAll(commands, this.instances, slots * SLOT_INSTANCE_WORDS, this.instanceBuffer());
 			copyAll(commands, this.records, slots * RECORD_WORDS, this.recordBuffer());
 			return;
 		}
@@ -257,7 +267,7 @@ final class SectionTable implements AutoCloseable {
 			return;
 		}
 		VkCommandBuffer commands = VulkanCommands.outsidePass();
-		this.copySlots(commands, this.instances, INSTANCE_WORDS, changed, this.instanceBuffer());
+		this.copySlots(commands, this.instances, SLOT_INSTANCE_WORDS, changed, this.instanceBuffer());
 		if (steady > 0) {
 			this.copySlots(commands, this.records, RECORD_WORDS, steady, this.recordBuffer());
 		}
@@ -297,12 +307,16 @@ final class SectionTable implements AutoCloseable {
 		this.sections = Arrays.copyOf(this.sections, slots);
 		this.isMarked = Arrays.copyOf(this.isMarked, slots);
 		this.isFading = Arrays.copyOf(this.isFading, slots);
-		this.instances = Arrays.copyOf(this.instances, slots * INSTANCE_WORDS);
+		this.instances = Arrays.copyOf(this.instances, slots * SLOT_INSTANCE_WORDS);
 		this.records = Arrays.copyOf(this.records, slots * RECORD_WORDS);
 		this.vertexBuffers = Arrays.copyOf(this.vertexBuffers, slots * LAYERS);
 		this.indexBuffers = Arrays.copyOf(this.indexBuffers, slots * LAYERS);
 		this.wideIndices = Arrays.copyOf(this.wideIndices, slots * LAYERS);
-		this.compactVertices = Arrays.copyOf(this.compactVertices, slots * LAYERS);
+	}
+
+	private static int word(String attribute) {
+		VertexFormatElement element = Objects.requireNonNull(INSTANCE_FORMAT.getElement(attribute), attribute);
+		return element.offset() / Integer.BYTES;
 	}
 
 	private static DeviceBuffer require(@Nullable DeviceBuffer buffer) {

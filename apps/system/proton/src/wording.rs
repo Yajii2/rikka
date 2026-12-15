@@ -1,4 +1,4 @@
-use jiff::{Timestamp, Zoned};
+use jiff::{Timestamp, ZonedDateTime};
 use rikka_app::prelude::*;
 
 const WEEK: i32 = 7;
@@ -6,7 +6,7 @@ const WEEK: i32 = 7;
 #[must_use]
 pub(crate) fn moment(at: Timestamp) -> String {
     let at = zoned(at);
-    let now = Zoned::now();
+    let now = ZonedDateTime::now();
 
     if at.date() == now.date() {
         return format!("{:02}:{:02}", at.hour(), at.minute());
@@ -66,12 +66,12 @@ fn named(kind: &str, at: i64) -> String {
     tr!(&format!("proton.{kind}.{at}")).as_str().to_owned()
 }
 
-fn is_within_week(now: &Zoned, at: &Zoned) -> bool {
+fn is_within_week(now: &ZonedDateTime, at: &ZonedDateTime) -> bool {
     now.date()
         .since(at.date())
         .is_ok_and(|span| (0..WEEK).contains(&span.get_days()))
 }
 
-fn zoned(at: Timestamp) -> Zoned {
-    at.to_zoned(jiff::tz::TimeZone::system())
+fn zoned(at: Timestamp) -> ZonedDateTime {
+    at.to_zoned_datetime(jiff::tz::TimeZone::system())
 }

@@ -64,7 +64,7 @@ final class ChatSenders {
 	}
 
 	private static @Nullable UUID hoveredPlayer(Component content) {
-		return content.visit((Style style, String text) -> {
+		return content.visitUnbounded((Style style, String text) -> {
 			if (style.getHoverEvent() instanceof HoverEvent.ShowEntity show && show.entity().type == EntityTypes.PLAYER) {
 				return Optional.of(show.entity().uuid);
 			}

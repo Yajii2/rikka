@@ -140,7 +140,7 @@ final class TerrainScanner {
 		int north = z > 0 ? this.heights[index - CHUNK] : this.northHeights[x];
 		int west = x > 0 ? this.heights[index - 1] : this.westHeights[z];
 		int difference = (north == NO_HEIGHT ? 0 : height - north) + (west == NO_HEIGHT ? 0 : height - west);
-		return Mth.clamp(difference, -MAX_SLOPE, MAX_SLOPE);
+		return Math.clamp(difference, -MAX_SLOPE, MAX_SLOPE);
 	}
 
 	private static int shade(int argb, int slope) {

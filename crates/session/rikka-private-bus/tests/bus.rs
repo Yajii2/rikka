@@ -46,7 +46,7 @@ fn skip_without_daemon(bus: rikka_private_bus::Result<PrivateBus>) -> Option<Pri
 
 fn bus_id(address: &str) -> String {
     zbus::block_on(async {
-        let connection = zbus::connection::Builder::address(address)?.build().await?;
+        let connection = zbus::connection::Builder::address(address).build().await?;
         zbus::fdo::DBusProxy::new(&connection)
             .await?
             .get_id()

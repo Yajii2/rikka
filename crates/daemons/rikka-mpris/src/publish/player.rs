@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use futures_channel::mpsc::UnboundedSender;
 use zbus::interface;
 use zbus::object_server::SignalEmitter;
-use zbus::zvariant::{ObjectPath, OwnedValue};
+use zbus::{ObjectPath, OwnedVariant};
 
 use crate::metadata;
 use crate::publish::playback::{Command, PlayerState};
@@ -14,10 +14,10 @@ use crate::track::Repeat;
 
 pub(crate) type Shared = Arc<Mutex<PlayerState>>;
 
-pub(crate) fn owned_metadata(state: &PlayerState) -> HashMap<String, OwnedValue> {
+pub(crate) fn owned_metadata(state: &PlayerState) -> HashMap<String, OwnedVariant> {
     metadata::encode(state.playback.track.as_ref())
         .into_iter()
-        .filter_map(|(key, value)| Some((key, OwnedValue::try_from(value).ok()?)))
+        .filter_map(|(key, value)| Some((key, OwnedVariant::try_from(value).ok()?)))
         .collect()
 }
 
@@ -168,7 +168,7 @@ impl Player {
     }
 
     #[zbus(property)]
-    fn metadata(&self) -> HashMap<String, OwnedValue> {
+    fn metadata(&self) -> HashMap<String, OwnedVariant> {
         owned_metadata(&self.shared.lock())
     }
 

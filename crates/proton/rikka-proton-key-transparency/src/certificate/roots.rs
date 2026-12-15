@@ -55,8 +55,8 @@ fn parse_root(certificate: &CertificateDer<'_>) -> Option<Root> {
         .to_owned();
     let public_key_info = Certificate::from_der(certificate)
         .ok()?
-        .tbs_certificate
-        .subject_public_key_info
+        .tbs_certificate()
+        .subject_public_key_info()
         .to_der()
         .ok()?;
     Some(Root {

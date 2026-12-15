@@ -2,7 +2,7 @@ package sh.rikka.client.render.entity;
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 final class EntityVertexLayout {
 	private static final VertexFormat PACKED = VertexFormat.builder(0)

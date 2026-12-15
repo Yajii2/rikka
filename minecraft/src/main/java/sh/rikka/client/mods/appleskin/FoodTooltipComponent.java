@@ -2,8 +2,8 @@ package sh.rikka.client.mods.appleskin;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 final class FoodTooltipComponent implements ClientTooltipComponent {
@@ -35,12 +35,12 @@ final class FoodTooltipComponent implements ClientTooltipComponent {
 		int shown = overflow ? 1 : hungerIcons;
 		for (int index = 0; index < shown; index++) {
 			int left = x + index * FoodSprites.PITCH;
-			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, FoodSprites.empty(this.food.rotten()), left, y, FoodSprites.SIZE, FoodSprites.SIZE);
+			graphics.blitSprite(GuiPipeline.TEXTURED, FoodSprites.empty(this.food.rotten()), left, y, FoodSprites.SIZE, FoodSprites.SIZE);
 			int mark = index * 2 + 1;
 			if (overflow || mark < this.food.hunger()) {
-				graphics.blitSprite(RenderPipelines.GUI_TEXTURED, FoodSprites.full(this.food.rotten()), left, y, FoodSprites.SIZE, FoodSprites.SIZE);
+				graphics.blitSprite(GuiPipeline.TEXTURED, FoodSprites.full(this.food.rotten()), left, y, FoodSprites.SIZE, FoodSprites.SIZE);
 			} else if (mark == this.food.hunger()) {
-				graphics.blitSprite(RenderPipelines.GUI_TEXTURED, FoodSprites.half(this.food.rotten()), left, y, FoodSprites.SIZE, FoodSprites.SIZE);
+				graphics.blitSprite(GuiPipeline.TEXTURED, FoodSprites.half(this.food.rotten()), left, y, FoodSprites.SIZE, FoodSprites.SIZE);
 			}
 		}
 		if (overflow) {
@@ -52,7 +52,7 @@ final class FoodTooltipComponent implements ClientTooltipComponent {
 	private void saturationRow(Font font, int x, int y, GuiGraphicsExtractor graphics) {
 		int icons = saturationIcons();
 		if (icons > FoodSprites.BAR_ICONS) {
-			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, FoodSprites.SATURATION_FULL, x, y, FoodSprites.SIZE, FoodSprites.SIZE);
+			graphics.blitSprite(GuiPipeline.TEXTURED, FoodSprites.SATURATION_FULL, x, y, FoodSprites.SIZE, FoodSprites.SIZE);
 			graphics.text(font, "\u00d7" + icons, x + FoodSprites.SIZE + TEXT_GAP, y + 1, TEXT_COLOR);
 			return;
 		}
@@ -60,7 +60,7 @@ final class FoodTooltipComponent implements ClientTooltipComponent {
 			int tier = FoodSprites.saturationTier(this.food.saturation() / 2.0F - index);
 			if (tier > 0) {
 				Identifier sprite = FoodSprites.saturation(tier);
-				graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x + index * FoodSprites.PITCH, y, FoodSprites.SIZE, FoodSprites.SIZE);
+				graphics.blitSprite(GuiPipeline.TEXTURED, sprite, x + index * FoodSprites.PITCH, y, FoodSprites.SIZE, FoodSprites.SIZE);
 			}
 		}
 	}

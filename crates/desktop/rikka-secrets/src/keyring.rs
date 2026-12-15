@@ -2,8 +2,8 @@ use std::future::Future;
 
 use rikka_secrets_protocol::WireSecret;
 use rikka_secrets_protocol::names::{KEYRING_INTERFACE, PROMPT_INTERFACE, TEXT_CONTENT};
+use zbus::OwnedObjectPath;
 use zbus::Proxy;
-use zbus::zvariant::OwnedObjectPath;
 
 use crate::error::{Error, Result};
 use crate::secrets::{Secrets, service_path};

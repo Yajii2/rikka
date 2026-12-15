@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 use std::time::Duration;
 
-use zbus::blocking::Connection;
+use zbus::Connection;
 use zbus::message::Message;
 
 use crate::id::ItemId;

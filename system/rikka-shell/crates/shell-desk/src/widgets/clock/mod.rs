@@ -4,7 +4,7 @@ mod digital;
 mod zone;
 
 use desk_layout::{Clock, Face, Size};
-use jiff::{Timestamp, Zoned};
+use jiff::{Timestamp, ZonedDateTime};
 use rikka_ui::{Align, Counting, Element, Inset, Label, Styled, Text, TextStyled, View, palette};
 use rikka_widgets::row;
 use shell_feeds::{NameLength, dates, weekday};
@@ -21,7 +21,7 @@ pub(crate) struct Reading {
     wall: WallClock,
     resolved: Resolved,
     at: Timestamp,
-    zoned: Zoned,
+    zoned: ZonedDateTime,
     seconds: bool,
 }
 
@@ -39,7 +39,7 @@ pub(crate) fn view(clock: &Clock, size: Size, sources: &Sources) -> Element {
     let at = wall.now(ticking);
     let reading = Reading {
         wall,
-        zoned: at.to_zoned(resolved.time_zone()),
+        zoned: at.to_zoned_datetime(resolved.time_zone()),
         resolved,
         at,
         seconds: clock.seconds,

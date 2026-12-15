@@ -7,7 +7,7 @@ pub fn format_timestamp(seconds: i64) -> String {
         return String::new();
     };
     timestamp
-        .to_zoned(TimeZone::system())
+        .to_zoned_datetime(TimeZone::system())
         .strftime("%Y/%m/%d %H:%M")
         .to_string()
 }

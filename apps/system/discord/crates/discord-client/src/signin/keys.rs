@@ -1,16 +1,16 @@
 use base64::Engine;
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
+use rand::rngs::SysRng;
 use rsa::pkcs8::EncodePublicKey;
-use rsa::rand_core::OsRng;
 use rsa::sha2::{Digest, Sha256};
-use rsa::{Oaep, RsaPrivateKey, RsaPublicKey};
+use rsa::{Oaep, PrivateKey, PublicKey};
 
 use crate::error::{Error, Result};
 
 const BITS: usize = 2048;
 
 pub(crate) struct Keys {
-    private: RsaPrivateKey,
+    private: PrivateKey,
     public: Vec<u8>,
 }
 
@@ -26,8 +26,8 @@ impl Keys {
     }
 
     fn with_bits(bits: usize) -> Result<Keys> {
-        let private = RsaPrivateKey::new(&mut OsRng, bits).map_err(handshake)?;
-        let public = RsaPublicKey::from(&private)
+        let private = PrivateKey::new(&mut SysRng, bits).map_err(handshake)?;
+        let public = PublicKey::from(&private)
             .to_public_key_der()
             .map_err(handshake)?
             .as_bytes()
@@ -46,7 +46,7 @@ impl Keys {
     pub(crate) fn decrypt(&self, encoded: &str) -> Result<Vec<u8>> {
         let sealed = STANDARD.decode(encoded.trim()).map_err(handshake)?;
         self.private
-            .decrypt(Oaep::new::<Sha256>(), &sealed)
+            .decrypt(Oaep::<Sha256>::new(), &sealed)
             .map_err(handshake)
     }
 

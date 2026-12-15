@@ -116,7 +116,7 @@ public final class AppleSkinMod extends Mod {
 		double phase = Util.getMillis() % (long) FLASH_PERIOD_MILLIS / FLASH_PERIOD_MILLIS;
 		double triangle = phase < 0.5 ? phase * 2.0 : (1.0 - phase) * 2.0;
 		float wave = (float) (FLASH_LOW + (FLASH_HIGH - FLASH_LOW) * triangle);
-		return Mth.clamp(wave, 0.0F, 1.0F) * peak;
+		return Math.clamp(wave, 0.0F, 1.0F) * peak;
 	}
 
 	void blockBroken() {

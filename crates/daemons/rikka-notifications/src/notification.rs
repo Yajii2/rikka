@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::time::SystemTime;
 
-use zbus::zvariant::OwnedValue;
+use zbus::OwnedVariant;
 
 use crate::action::{self, Action};
 use crate::body::{self, Body};
@@ -41,7 +41,7 @@ pub(crate) struct Posting {
     pub(crate) summary: String,
     pub(crate) body: String,
     pub(crate) actions: Vec<String>,
-    pub(crate) hints: HashMap<String, OwnedValue>,
+    pub(crate) hints: HashMap<String, OwnedVariant>,
     pub(crate) expire_timeout: i32,
 }
 

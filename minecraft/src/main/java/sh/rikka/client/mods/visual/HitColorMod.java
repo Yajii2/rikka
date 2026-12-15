@@ -1,13 +1,12 @@
 package sh.rikka.client.mods.visual;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.util.ARGB;
 import sh.rikka.client.core.event.EventHandler;
 import sh.rikka.client.game.event.TickEvent;
-import sh.rikka.client.mixin.render.OverlayTextureAccessor;
 import sh.rikka.client.core.mod.Category;
 import sh.rikka.client.core.mod.Mod;
 import sh.rikka.client.core.setting.ColorSetting;
@@ -51,17 +50,10 @@ public final class HitColorMod extends Mod {
 		if (renderer == null) {
 			return false;
 		}
-		DynamicTexture texture = ((OverlayTextureAccessor) renderer.overlayTexture()).rikka$texture();
-		NativeImage pixels = texture.getPixels();
-		if (pixels == null) {
-			return false;
+		try (NativeImage pixels = new NativeImage(TEXTURE_SIZE, HURT_ROWS, false)) {
+			pixels.fillRect(0, 0, TEXTURE_SIZE, HURT_ROWS, overlay);
+			pixels.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), renderer.overlayTexture().getTextureView().texture(), 0, 0, 0, 0);
 		}
-		for (int y = 0; y < HURT_ROWS; y++) {
-			for (int x = 0; x < TEXTURE_SIZE; x++) {
-				pixels.setPixel(x, y, overlay);
-			}
-		}
-		texture.upload();
 		return true;
 	}
 }

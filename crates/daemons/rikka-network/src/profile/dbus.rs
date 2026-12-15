@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use zbus::zvariant::Value;
+use zbus::Variant;
 
 use crate::access_point::ApMode;
 use crate::metered::Metered;
@@ -316,32 +316,32 @@ pub(crate) fn write_ip(draft: &mut Draft, setting: &str, ip: &IpProfile, six: bo
     values::put(draft, setting, "dns-search", ip.searches.clone());
     values::put(draft, setting, "gateway", ip.gateway.clone());
 
-    let addresses: Vec<std::collections::HashMap<String, Value<'static>>> = ip
+    let addresses: Vec<std::collections::HashMap<String, Variant<'static>>> = ip
         .addresses
         .iter()
         .map(|address| {
             std::collections::HashMap::from([
-                ("address".to_owned(), Value::from(address.address.clone())),
-                ("prefix".to_owned(), Value::from(address.prefix)),
+                ("address".to_owned(), Variant::from(address.address.clone())),
+                ("prefix".to_owned(), Variant::from(address.prefix)),
             ])
         })
         .collect();
     values::erase(draft, setting, "addresses");
     values::put(draft, setting, "address-data", addresses);
 
-    let routes: Vec<std::collections::HashMap<String, Value<'static>>> = ip
+    let routes: Vec<std::collections::HashMap<String, Variant<'static>>> = ip
         .routes
         .iter()
         .map(|route| {
             let mut settings = std::collections::HashMap::from([
-                ("dest".to_owned(), Value::from(route.destination.clone())),
-                ("prefix".to_owned(), Value::from(route.prefix)),
+                ("dest".to_owned(), Variant::from(route.destination.clone())),
+                ("prefix".to_owned(), Variant::from(route.prefix)),
             ]);
             if !route.next_hop.is_empty() {
-                settings.insert("next-hop".to_owned(), Value::from(route.next_hop.clone()));
+                settings.insert("next-hop".to_owned(), Variant::from(route.next_hop.clone()));
             }
             if let Some(metric) = route.metric {
-                settings.insert("metric".to_owned(), Value::from(metric));
+                settings.insert("metric".to_owned(), Variant::from(metric));
             }
             settings
         })

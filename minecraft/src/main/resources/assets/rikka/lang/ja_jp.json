@@ -1259,8 +1259,6 @@
 	"rikka.mod.boost.setting.fog_culling.description": "遠景の霧に完全に隠れた地形を描かない",
 	"rikka.mod.boost.setting.fast_filtering": "高速フィルタリング",
 	"rikka.mod.boost.setting.fast_filtering.description": "遠くの地形のテクスチャ処理を軽量化",
-	"rikka.mod.boost.setting.compact_vertices": "コンパクトな頂点",
-	"rikka.mod.boost.setting.compact_vertices.description": "地形メッシュのデータを小さく",
 	"rikka.mod.boost.setting.render_scale": "描画解像度",
 	"rikka.mod.boost.setting.render_scale.description": "ワールドを低解像度で描画してアップスケール",
 	"rikka.mod.boost.setting.render_scale_value": "解像度",

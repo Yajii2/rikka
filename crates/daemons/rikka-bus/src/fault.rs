@@ -1,3 +1,6 @@
+use zbus::DBusError;
+use zbus::names::ErrorName;
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Daemon {
     Accounts,
@@ -37,17 +40,43 @@ pub enum Fault {
     Refused { daemon: Daemon, detail: String },
 }
 
+pub struct RemoteError<'a> {
+    pub name: ErrorName<'a>,
+    pub detail: Option<&'a str>,
+}
+
+impl RemoteError<'_> {
+    fn detail_or_name(&self) -> String {
+        self.detail
+            .map_or_else(|| self.name.to_string(), str::to_owned)
+    }
+}
+
+#[must_use]
+pub fn remote_error(error: &zbus::Error) -> Option<RemoteError<'_>> {
+    match error {
+        zbus::Error::MethodError(name, detail, _) => Some(RemoteError {
+            name: ErrorName::as_ref(name),
+            detail: detail.as_deref(),
+        }),
+        zbus::Error::FDO(error) => Some(RemoteError {
+            name: error.name(),
+            detail: error.description(),
+        }),
+        _ => None,
+    }
+}
+
 impl Fault {
     #[must_use]
     pub fn from_zbus(daemon: Daemon, error: &zbus::Error) -> Fault {
-        let zbus::Error::MethodError(name, detail, _) = error else {
+        let Some(remote) = remote_error(error) else {
             return Fault::Unreachable {
                 daemon,
                 detail: error.to_string(),
             };
         };
-        let detail = detail.clone().unwrap_or_else(|| name.to_string());
-        Fault::named(daemon, name.as_str(), detail)
+        Fault::named(daemon, remote.name.as_str(), remote.detail_or_name())
     }
 
     fn named(daemon: Daemon, name: &str, detail: String) -> Fault {
@@ -107,11 +136,10 @@ pub trait DaemonError: From<Fault> + Sized {
     }
 
     fn from_zbus(error: &zbus::Error) -> Self {
-        let zbus::Error::MethodError(name, detail, _) = error else {
+        let Some(remote) = remote_error(error) else {
             return Self::unreachable(error);
         };
-        let detail = detail.clone().unwrap_or_else(|| name.to_string());
-        Self::from_error_name(name.as_str(), detail)
+        Self::from_error_name(remote.name.as_str(), remote.detail_or_name())
     }
 }
 
@@ -136,12 +164,6 @@ macro_rules! daemon_error {
         impl From<zbus::fdo::Error> for $error {
             fn from(error: zbus::fdo::Error) -> $error {
                 <$error as $crate::DaemonError>::from_zbus(&zbus::Error::from(error))
-            }
-        }
-
-        impl From<zbus::zvariant::Error> for $error {
-            fn from(error: zbus::zvariant::Error) -> $error {
-                <$error as $crate::DaemonError>::refused(error)
             }
         }
     };

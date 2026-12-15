@@ -47,7 +47,7 @@ pub(crate) fn view(page: &DateTimePage, pending: &Pending) -> impl View {
 
 fn now(page: &DateTimePage, zone: &Option<String>) -> impl View {
     let at = page.ticking().now();
-    let local = at.to_zoned(TimeZone::system());
+    let local = at.to_zoned_datetime(TimeZone::system());
     let zone = zone
         .as_deref()
         .and_then(|name| page.zone(name))

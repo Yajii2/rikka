@@ -15,7 +15,7 @@ import sh.rikka.client.mods.chat.ChatHooks;
 
 @Mixin(ChatScreen.class)
 abstract class ChatScreenTweaksMixin {
-	private static final String CHAT_RENDER = "Lnet/minecraft/client/gui/components/ChatComponent;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V";
+	private static final String CHAT_RENDER = "Lnet/minecraft/client/gui/components/ChatComponent;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;ILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V";
 
 	@Unique
 	private float rikka$focus = 1.0F;
@@ -28,25 +28,25 @@ abstract class ChatScreenTweaksMixin {
 	}
 
 	@Inject(method = "extractRenderState", at = @At("HEAD"))
-	private void rikka$slideIn(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, CallbackInfo callback) {
+	private void rikka$slideIn(GuiGraphicsExtractor graphics, CallbackInfo callback) {
 		this.rikka$focus = ChatHooks.inputFocus();
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(0.0F, ChatHooks.inputSlide(this.rikka$focus));
 	}
 
 	@Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = CHAT_RENDER))
-	private void rikka$leaveSlide(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, CallbackInfo callback) {
+	private void rikka$leaveSlide(GuiGraphicsExtractor graphics, CallbackInfo callback) {
 		graphics.pose().popMatrix();
 	}
 
 	@Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = CHAT_RENDER, shift = At.Shift.AFTER))
-	private void rikka$resumeSlide(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, CallbackInfo callback) {
+	private void rikka$resumeSlide(GuiGraphicsExtractor graphics, CallbackInfo callback) {
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(0.0F, ChatHooks.inputSlide(this.rikka$focus));
 	}
 
 	@Inject(method = "extractRenderState", at = @At("TAIL"))
-	private void rikka$endSlide(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, CallbackInfo callback) {
+	private void rikka$endSlide(GuiGraphicsExtractor graphics, CallbackInfo callback) {
 		graphics.pose().popMatrix();
 	}
 

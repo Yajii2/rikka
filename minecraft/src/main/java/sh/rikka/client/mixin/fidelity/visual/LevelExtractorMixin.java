@@ -22,7 +22,7 @@ abstract class LevelExtractorMixin {
 
 	@ModifyExpressionValue(
 		method = "extractVisibleEntities",
-		at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;clamp(DDD)D", ordinal = 0)
+		at = @At(value = "INVOKE", target = "Ljava/lang/Math;clamp(DDD)D", ordinal = 0)
 	)
 	private double rikka$viewDistanceScaling(double scale) {
 		return ServerVersion.atMost(ProtocolVersion.v1_8) ? UNSCALED_VIEW_DISTANCE : scale;

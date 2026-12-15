@@ -1,15 +1,5 @@
 use std::io::ErrorKind;
 
-const NO_OWNER: [&str; 2] = [
-    "org.freedesktop.DBus.Error.ServiceUnknown",
-    "org.freedesktop.DBus.Error.NameHasNoOwner",
-];
-
-const NO_REPLY: [&str; 2] = [
-    "org.freedesktop.DBus.Error.NoReply",
-    "org.freedesktop.DBus.Error.Timeout",
-];
-
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("failed to connect to session bus: {0}")]
@@ -33,12 +23,13 @@ pub enum Error {
 impl Error {
     pub(crate) fn from_call(error: zbus::Error) -> Error {
         match &error {
-            zbus::Error::MethodError(name, _, _) if NO_OWNER.contains(&name.as_str()) => {
-                Error::NoServer
-            }
-            zbus::Error::MethodError(name, _, _) if NO_REPLY.contains(&name.as_str()) => {
-                Error::Timeout
-            }
+            zbus::Error::FDO(fdo) => match **fdo {
+                zbus::fdo::Error::ServiceUnknown(_) | zbus::fdo::Error::NameHasNoOwner(_) => {
+                    Error::NoServer
+                }
+                zbus::fdo::Error::NoReply(_) | zbus::fdo::Error::Timeout(_) => Error::Timeout,
+                _ => Error::Server(error.to_string()),
+            },
             zbus::Error::InputOutput(io) if io.kind() == ErrorKind::TimedOut => Error::Timeout,
             zbus::Error::InputOutput(_) => Error::NoSession(error),
             _ => Error::Server(error.to_string()),

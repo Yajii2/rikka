@@ -1,6 +1,6 @@
 use discord_core::TimeStyle;
 use jiff::tz::TimeZone;
-use jiff::{Timestamp, Zoned};
+use jiff::{Timestamp, ZonedDateTime};
 use rikka_app::prelude::*;
 
 const MINUTE: i64 = 60;
@@ -9,16 +9,16 @@ const DAY: i64 = 24 * HOUR;
 const MONTH: i64 = 30 * DAY;
 const YEAR: i64 = 365 * DAY;
 
-pub(crate) fn zoned(millis: i64) -> Option<Zoned> {
+pub(crate) fn zoned(millis: i64) -> Option<ZonedDateTime> {
     let stamp = Timestamp::from_millisecond(millis).ok()?;
-    Some(stamp.to_zoned(TimeZone::system()))
+    Some(stamp.to_zoned_datetime(TimeZone::system()))
 }
 
-pub(crate) fn clock(at: &Zoned) -> String {
+pub(crate) fn clock(at: &ZonedDateTime) -> String {
     at.strftime("%H:%M").to_string()
 }
 
-pub(crate) fn date(at: &Zoned) -> String {
+pub(crate) fn date(at: &ZonedDateTime) -> String {
     tr!(
         "discord.conversation.date",
         year = i64::from(at.year()),
@@ -32,7 +32,7 @@ pub(crate) fn sent_at(millis: i64) -> String {
     let Some(at) = zoned(millis) else {
         return String::new();
     };
-    let today = Zoned::now().date();
+    let today = ZonedDateTime::now().date();
     let time = clock(&at);
     if at.date() == today {
         return tr!("discord.conversation.today-at", time = time.as_str()).to_string();

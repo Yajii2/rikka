@@ -1,8 +1,13 @@
+use der::Sequence;
 use jiff::Timestamp;
 use sha2::{Digest as _, Sha256};
-use x509_cert::Certificate;
-use x509_cert::der::asn1::{ObjectIdentifier, OctetString};
+use x509_cert::der::asn1::{BitString, ObjectIdentifier, OctetString};
 use x509_cert::der::{Decode as _, Encode as _};
+use x509_cert::ext::Extensions;
+use x509_cert::name::Name;
+use x509_cert::serial_number::SerialNumber;
+use x509_cert::time::Validity;
+use x509_cert::{AlgorithmIdentifier, Certificate, SubjectPublicKeyInfo, Version};
 
 use crate::error::{Error, Result};
 use crate::list::LogList;
@@ -57,9 +62,9 @@ impl LogList {
         let leaf = Certificate::from_der(leaf)
             .map_err(|error| Error::MalformedCertificate(error.to_string()))?;
         let Some(extension) = leaf
-            .tbs_certificate
-            .extensions
-            .iter()
+            .tbs_certificate()
+            .extensions()
+            .into_iter()
             .flatten()
             .find(|extension| extension.extn_id == SCT_LIST)
         else {
@@ -103,14 +108,45 @@ impl LogList {
     }
 }
 
+#[derive(Sequence)]
+struct PrecertificateTbs {
+    #[asn1(context_specific = "0", default = "Default::default")]
+    version: Version,
+    serial_number: SerialNumber,
+    signature: AlgorithmIdentifier,
+    issuer: Name,
+    validity: Validity,
+    subject: Name,
+    subject_public_key_info: SubjectPublicKeyInfo,
+    #[asn1(context_specific = "1", tag_mode = "IMPLICIT", optional = "true")]
+    issuer_unique_id: Option<BitString>,
+    #[asn1(context_specific = "2", tag_mode = "IMPLICIT", optional = "true")]
+    subject_unique_id: Option<BitString>,
+    #[asn1(context_specific = "3", tag_mode = "EXPLICIT", optional = "true")]
+    extensions: Option<Extensions>,
+}
+
 fn precertificate_tbs(leaf: &Certificate) -> Result<Vec<u8>> {
-    let mut tbs = leaf.tbs_certificate.clone();
-    let extensions = tbs.extensions.take().unwrap_or_default();
-    let retained: Vec<_> = extensions
+    let leaf = leaf.tbs_certificate();
+    let retained: Extensions = leaf
+        .extensions()
         .into_iter()
+        .flatten()
         .filter(|extension| extension.extn_id != SCT_LIST)
+        .cloned()
         .collect();
-    tbs.extensions = (!retained.is_empty()).then_some(retained);
+    let tbs = PrecertificateTbs {
+        version: leaf.version(),
+        serial_number: leaf.serial_number().clone(),
+        signature: leaf.signature().clone(),
+        issuer: leaf.issuer().clone(),
+        validity: *leaf.validity(),
+        subject: leaf.subject().clone(),
+        subject_public_key_info: leaf.subject_public_key_info().clone(),
+        issuer_unique_id: leaf.issuer_unique_id().clone(),
+        subject_unique_id: leaf.subject_unique_id().clone(),
+        extensions: (!retained.is_empty()).then_some(retained),
+    };
     let tbs = tbs
         .to_der()
         .map_err(|error| Error::MalformedCertificate(error.to_string()))?;

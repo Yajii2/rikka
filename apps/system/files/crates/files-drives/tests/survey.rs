@@ -1,7 +1,7 @@
 use files_drives::{Content, DriveKind, Drives, Survey, Volume};
 use rikka_test_bus::PrivateBus;
 use rikka_test_objects::FakeService;
-use zbus::zvariant::{ObjectPath, Value};
+use zbus::{ObjectPath, Variant};
 
 const SERVICE: &str = "org.freedesktop.UDisks2";
 const ROOT: &str = "/org/freedesktop/UDisks2";
@@ -14,14 +14,14 @@ const LOOP: &str = "org.freedesktop.UDisks2.Loop";
 const GIB: u64 = 1 << 30;
 const EFI_SYSTEM: &str = "c12a7328-f81f-11d2-ba4b-00a0c93ec93b";
 
-fn object(path: &str) -> Value<'static> {
-    Value::from(ObjectPath::try_from(path.to_owned()).expect("a valid object path"))
+fn object(path: &str) -> Variant<'static> {
+    Variant::from(ObjectPath::try_from(path.to_owned()).expect("a valid object path"))
 }
 
-fn bytes(text: &str) -> Value<'static> {
+fn bytes(text: &str) -> Variant<'static> {
     let mut bytes = text.as_bytes().to_vec();
     bytes.push(0);
-    Value::from(bytes)
+    Variant::from(bytes)
 }
 
 fn path(name: &str) -> String {
@@ -34,16 +34,16 @@ fn drive(service: &FakeService, name: &str, removable: bool) -> String {
         &at,
         DRIVE,
         [
-            ("Vendor", Value::from("Vendor")),
-            ("Model", Value::from(name.to_owned())),
-            ("Removable", Value::from(removable)),
-            ("MediaRemovable", Value::from(removable)),
-            ("MediaAvailable", Value::from(true)),
-            ("Ejectable", Value::from(false)),
-            ("CanPowerOff", Value::from(removable)),
+            ("Vendor", Variant::from("Vendor")),
+            ("Model", Variant::from(name.to_owned())),
+            ("Removable", Variant::from(removable)),
+            ("MediaRemovable", Variant::from(removable)),
+            ("MediaAvailable", Variant::from(true)),
+            ("Ejectable", Variant::from(false)),
+            ("CanPowerOff", Variant::from(removable)),
             (
                 "ConnectionBus",
-                Value::from(if removable { "usb" } else { "" }),
+                Variant::from(if removable { "usb" } else { "" }),
             ),
         ],
     );
@@ -58,19 +58,19 @@ fn block(service: &FakeService, name: &str, drive: &str, usage: &str, kind: &str
         [
             ("Device", bytes(&format!("/dev/{name}"))),
             ("Drive", object(drive)),
-            ("Size", Value::from(32 * GIB)),
-            ("IdUsage", Value::from(usage.to_owned())),
-            ("IdType", Value::from(kind.to_owned())),
-            ("IdLabel", Value::from("")),
-            ("ReadOnly", Value::from(false)),
-            ("HintIgnore", Value::from(false)),
+            ("Size", Variant::from(32 * GIB)),
+            ("IdUsage", Variant::from(usage.to_owned())),
+            ("IdType", Variant::from(kind.to_owned())),
+            ("IdLabel", Variant::from("")),
+            ("ReadOnly", Variant::from(false)),
+            ("HintIgnore", Variant::from(false)),
         ],
     );
     at
 }
 
 fn table(service: &FakeService, disk: &str) {
-    service.add(disk, PARTITION_TABLE, [("Type", Value::from("gpt"))]);
+    service.add(disk, PARTITION_TABLE, [("Type", Variant::from("gpt"))]);
 }
 
 fn partition(service: &FakeService, at: &str, disk: &str, kind: &str) {
@@ -79,9 +79,9 @@ fn partition(service: &FakeService, at: &str, disk: &str, kind: &str) {
         PARTITION,
         [
             ("Table", object(disk)),
-            ("Type", Value::from(kind.to_owned())),
-            ("IsContainer", Value::from(false)),
-            ("Size", Value::from(16 * GIB)),
+            ("Type", Variant::from(kind.to_owned())),
+            ("IsContainer", Variant::from(false)),
+            ("Size", Variant::from(16 * GIB)),
         ],
     );
 }
@@ -94,7 +94,7 @@ fn filesystem(service: &FakeService, at: &str, mounted: Option<&str>) {
             vec![point]
         })
         .unwrap_or_default();
-    service.add(at, FILESYSTEM, [("MountPoints", Value::from(points))]);
+    service.add(at, FILESYSTEM, [("MountPoints", Variant::from(points))]);
 }
 
 fn surveyed(build: impl FnOnce(&FakeService)) -> Option<Survey> {
@@ -213,11 +213,11 @@ fn own_disc_images_are_ejectable_images() {
             [
                 ("Device", bytes("/dev/loop0")),
                 ("Drive", object("/")),
-                ("Size", Value::from(GIB)),
-                ("IdUsage", Value::from("filesystem")),
-                ("IdType", Value::from("udf")),
-                ("IdLabel", Value::from("CCCOMA_X64FRE_EN-US_DV9")),
-                ("HintIgnore", Value::from(false)),
+                ("Size", Variant::from(GIB)),
+                ("IdUsage", Variant::from("filesystem")),
+                ("IdType", Variant::from("udf")),
+                ("IdLabel", Variant::from("CCCOMA_X64FRE_EN-US_DV9")),
+                ("HintIgnore", Variant::from(false)),
             ],
         );
         service.add(
@@ -227,7 +227,7 @@ fn own_disc_images_are_ejectable_images() {
                 ("BackingFile", bytes("/home/user/windows.iso")),
                 (
                     "SetupByUID",
-                    Value::from(u64::from(rustix::process::getuid().as_raw())),
+                    Variant::from(u64::from(rustix::process::getuid().as_raw())),
                 ),
             ],
         );

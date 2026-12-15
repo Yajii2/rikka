@@ -18,7 +18,7 @@ final class LegacyText {
 	static String of(Component component) {
 		StringBuilder result = new StringBuilder();
 		String[] active = {""};
-		component.visit((Style style, String text) -> {
+		component.visitUnbounded((Style style, String text) -> {
 			if (text.isEmpty()) {
 				return Optional.empty();
 			}

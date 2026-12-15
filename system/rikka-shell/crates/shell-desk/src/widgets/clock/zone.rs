@@ -71,8 +71,8 @@ pub(crate) fn city(name: &str) -> String {
 }
 
 fn relative(at: Timestamp, zone: &TimeZone) -> Label {
-    let here = at.to_zoned(TimeZone::system());
-    let there = at.to_zoned(zone.clone());
+    let here = at.to_zoned_datetime(TimeZone::system());
+    let there = at.to_zoned_datetime(zone.clone());
     let shift = there.offset().seconds() - here.offset().seconds();
     if shift == 0 {
         return tr!("shell.desk.widget.clock.same-time");

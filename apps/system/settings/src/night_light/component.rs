@@ -237,7 +237,7 @@ fn warmth(page: &NightLight) -> impl View {
 fn local(seconds: i64) -> Option<String> {
     let at = Timestamp::from_second(seconds).ok()?;
     Some(
-        at.to_zoned(TimeZone::system())
+        at.to_zoned_datetime(TimeZone::system())
             .strftime(CLOCK_FORMAT)
             .to_string(),
     )

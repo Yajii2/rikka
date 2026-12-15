@@ -13,7 +13,7 @@ public final class ItemTumble {
 	private float lastAge = Float.NaN;
 
 	float advance(float age, boolean resting, boolean submerged, float speed, float restStep) {
-		float elapsed = Float.isNaN(this.lastAge) ? 0.0F : Mth.clamp(age - this.lastAge, 0.0F, MAX_STEP_TICKS);
+		float elapsed = Float.isNaN(this.lastAge) ? 0.0F : Math.clamp(age - this.lastAge, 0.0F, MAX_STEP_TICKS);
 		this.lastAge = age;
 		if (resting) {
 			float rest = Math.round(this.angle / restStep) * restStep;

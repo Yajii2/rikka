@@ -28,12 +28,10 @@ pub enum Error {
 
 impl From<zbus::Error> for Error {
     fn from(error: zbus::Error) -> Self {
-        match &error {
-            zbus::Error::MethodError(name, message, _) => {
-                refusal(name.as_str(), message.as_deref().unwrap_or_default())
-            }
-            other => Self::Refused {
-                message: other.to_string(),
+        match rikka_bus::remote_error(&error) {
+            Some(remote) => refusal(remote.name.as_str(), remote.detail.unwrap_or_default()),
+            None => Self::Refused {
+                message: error.to_string(),
             },
         }
     }

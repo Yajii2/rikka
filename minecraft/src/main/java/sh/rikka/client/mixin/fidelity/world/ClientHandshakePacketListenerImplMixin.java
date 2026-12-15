@@ -12,7 +12,10 @@ import sh.rikka.client.protocol.ServerVersion;
 
 @Mixin(ClientHandshakePacketListenerImpl.class)
 abstract class ClientHandshakePacketListenerImplMixin {
-	@WrapOperation(method = "handleCompression", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/Connection;setupCompression(IZ)V"))
+	@WrapOperation(
+		method = "applyInboundConnectionOptions",
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/network/Connection;setupInboundCompression(IZ)V")
+	)
 	private void rikka$validateDecompressedSizes(Connection connection, int threshold, boolean validateDecompressed, Operation<Void> original) {
 		original.call(connection, threshold, validateDecompressed || ServerVersion.atMost(ProtocolVersion.v1_17));
 	}

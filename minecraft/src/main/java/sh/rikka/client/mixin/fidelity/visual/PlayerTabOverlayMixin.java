@@ -39,7 +39,7 @@ abstract class PlayerTabOverlayMixin {
 	@Shadow
 	protected abstract void extractPingIcon(GuiGraphicsExtractor graphics, int slotWidth, int x, int y, PlayerInfo info);
 
-	@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+	@Inject(method = "extractContents", at = @At("HEAD"), cancellable = true)
 	private void rikka$legacyTabList(
 		GuiGraphicsExtractor graphics, int screenWidth, Scoreboard scoreboard, @Nullable Objective objective, CallbackInfo callback
 	) {

@@ -13,7 +13,6 @@ rikka_library(
         "@crates//:thiserror",
         "@crates//:tokio",
         "@crates//:zbus",
-        "@crates//:zvariant",
     ],
 )
 

@@ -1,4 +1,4 @@
-use rand::RngCore;
+use rand::Rng;
 
 pub fn uuid() -> String {
     rikka_types::uuid::v4(bytes())

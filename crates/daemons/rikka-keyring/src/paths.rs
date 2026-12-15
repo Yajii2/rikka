@@ -1,7 +1,7 @@
 use rikka_secrets_protocol::names::{
     ALIAS_PREFIX, COLLECTION_PREFIX, NO_OBJECT, PROMPT_PREFIX, SESSION_PREFIX,
 };
-use zbus::zvariant::{ObjectPath, OwnedObjectPath};
+use zbus::{ObjectPath, OwnedObjectPath};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) enum Target {

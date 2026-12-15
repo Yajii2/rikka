@@ -68,10 +68,6 @@ crate.spec(
     version = "0.11",
 )
 crate.spec(
-    package = "blocking",
-    version = "1",
-)
-crate.spec(
     package = "brotli",
     version = "9",
 )
@@ -150,8 +146,13 @@ crate.spec(
     version = "0.2.1",
 )
 crate.spec(
+    features = ["derive"],
+    package = "der",
+    version = "0.8",
+)
+crate.spec(
     package = "drm",
-    version = "0.15",
+    version = "0.14",
 )
 crate.spec(
     package = "drm-ffi",
@@ -307,7 +308,10 @@ crate.spec(
 )
 crate.spec(
     default_features = False,
-    features = ["std"],
+    features = [
+        "quantize",
+        "std",
+    ],
     package = "material-colors",
     version = "0.5.0",
 )
@@ -447,6 +451,7 @@ crate.spec(
 crate.spec(
     default_features = False,
     features = [
+        "fontdb",
         "raster-images",
         "svgz",
         "text",
@@ -548,7 +553,10 @@ crate.spec(
     version = "1",
 )
 crate.spec(
-    features = ["raw_value"],
+    features = [
+        "preserve_order",
+        "raw_value",
+    ],
     package = "serde_json",
     version = "1",
 )
@@ -890,12 +898,18 @@ crate.spec(
     version = "9",
 )
 crate.spec(
-    package = "zstd",
-    version = "0.13",
+    default_features = False,
+    features = [
+        "helper",
+        "runtime",
+        "unblock",
+    ],
+    package = "zruntime",
+    version = "0.2",
 )
 crate.spec(
-    package = "zvariant",
-    version = "5",
+    package = "zstd",
+    version = "0.13",
 )
 crate.annotation(
     build_script_env = {"NUM_JOBS": "16"},

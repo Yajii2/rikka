@@ -2,13 +2,13 @@ package sh.rikka.client.mixin.fidelity.world;
 
 import com.mojang.brigadier.suggestion.Suggestions;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.client.multiplayer.ClientSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientSuggestionContext;
 import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import sh.rikka.client.fidelity.world.PlainCompletions;
 
-@Mixin(ClientSuggestionProvider.class)
+@Mixin(ClientSuggestionContext.class)
 abstract class PlainCompletionMixin implements PlainCompletions {
 	@Shadow
 	private int pendingSuggestionsId;

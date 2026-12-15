@@ -4,7 +4,7 @@ pub(crate) use prompts::Prompts;
 
 use std::sync::Arc;
 
-use zbus::zvariant::OwnedObjectPath;
+use zbus::OwnedObjectPath;
 
 use crate::device::DeviceId;
 use crate::prompt::{Question, Reply};

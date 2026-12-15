@@ -1,4 +1,4 @@
-use zbus::blocking::Connection;
+use zbus::Connection;
 use zbus::fdo::RequestNameFlags;
 
 use crate::request::{Request, Reveal, Sink};
@@ -10,14 +10,18 @@ pub struct Service {
 }
 
 pub fn start(sink: Sink) -> zbus::Result<Service> {
-    let connection = Connection::session()?;
-    connection
-        .object_server()
-        .at(DESKTOP_PATH, FileManager1 { sink })?;
-    let _ = connection.request_name_with_flags(DESKTOP_NAME, RequestNameFlags::DoNotQueue.into());
-
-    Ok(Service {
-        _connection: connection,
+    zbus::block_on(async {
+        let connection = Connection::session().await?;
+        connection
+            .object_server()
+            .at(DESKTOP_PATH, FileManager1 { sink })
+            .await?;
+        let _ = connection
+            .request_name_with_flags(DESKTOP_NAME, RequestNameFlags::DO_NOT_QUEUE)
+            .await;
+        Ok(Service {
+            _connection: connection,
+        })
     })
 }
 

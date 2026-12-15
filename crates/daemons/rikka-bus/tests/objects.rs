@@ -3,8 +3,8 @@ use std::sync::mpsc::{self, Receiver};
 use rikka_bus::{ManagedObjects, ObjectChanges, Watch};
 use rikka_test_bus::{PrivateBus, TIMEOUT};
 use rikka_test_objects::FakeService;
-use zbus::blocking::Connection;
-use zbus::zvariant::Value;
+use zbus::Connection;
+use zbus::Variant;
 
 const SERVICE: &str = "org.rikka.Objects";
 const ROOT: &str = "/org/rikka";
@@ -22,7 +22,8 @@ struct Following {
 
 impl Following {
     fn start() -> Following {
-        let connection = Connection::session().expect("the private bus should accept a client");
+        let connection =
+            zbus::block_on(Connection::session()).expect("the private bus should accept a client");
         let (heard, changes) = mpsc::channel();
         let watch = ManagedObjects::watch(&connection, SERVICE, ROOT, move |changes| {
             heard.send(changes).is_ok()
@@ -60,7 +61,7 @@ impl Following {
 }
 
 fn thing(service: &FakeService, path: &str, level: u32) {
-    service.add(path, THING, [("Level", Value::from(level))]);
+    service.add(path, THING, [("Level", Variant::from(level))]);
 }
 
 #[test]
@@ -75,7 +76,7 @@ fn tree_follows_added_changed_and_removed_objects() {
     assert_eq!(following.level(FIRST), Some(1));
     assert_eq!(following.level(THIRD), Some(3));
 
-    service.set(FIRST, THING, "Level", Value::from(5_u32));
+    service.set(FIRST, THING, "Level", Variant::from(5_u32));
     thing(&service, SECOND, 2);
     service.remove(THIRD, THING);
     following.until(|objects| objects.get(THIRD, THING).is_none());

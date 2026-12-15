@@ -6,7 +6,9 @@ import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.client.gui.components.debug.DebugScreenEntry;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryStatus;
 import net.minecraft.client.gui.components.debug.DebugScreenProfile;
-import net.minecraft.resources.Identifier;
+import net.minecraft.core.Registry;
+import net.minecraft.core.WritableRegistry;
+import net.minecraft.resources.ResourceKey;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
@@ -21,21 +23,20 @@ abstract class DebugScreenEntriesMixin {
 	@Mutable
 	@Shadow
 	@Final
-	public static Map<DebugScreenProfile, Map<Identifier, DebugScreenEntryStatus>> PROFILES;
+	public static Map<DebugScreenProfile, Map<ResourceKey<DebugScreenEntry>, DebugScreenEntryStatus>> PROFILES;
 
-	@Shadow
-	private static Identifier register(Identifier id, DebugScreenEntry entry) {
-		throw new AssertionError();
+	@Inject(method = "bootstrap", at = @At("RETURN"))
+	private static void rikka$registerProtocolEntry(WritableRegistry<DebugScreenEntry> registry, CallbackInfo callback) {
+		Registry.register(registry, VersionDebugEntry.KEY, new VersionDebugEntry());
 	}
 
 	@Inject(method = "<clinit>", at = @At("RETURN"))
-	private static void rikka$registerProtocolEntry(CallbackInfo callback) {
-		Identifier id = register(VersionDebugEntry.ID, new VersionDebugEntry());
-		Map<DebugScreenProfile, Map<Identifier, DebugScreenEntryStatus>> profiles = new HashMap<>();
-		for (Map.Entry<DebugScreenProfile, Map<Identifier, DebugScreenEntryStatus>> profile : PROFILES.entrySet()) {
-			Map<Identifier, DebugScreenEntryStatus> entries = new HashMap<>(profile.getValue());
+	private static void rikka$showProtocolEntry(CallbackInfo callback) {
+		Map<DebugScreenProfile, Map<ResourceKey<DebugScreenEntry>, DebugScreenEntryStatus>> profiles = new HashMap<>();
+		for (Map.Entry<DebugScreenProfile, Map<ResourceKey<DebugScreenEntry>, DebugScreenEntryStatus>> profile : PROFILES.entrySet()) {
+			Map<ResourceKey<DebugScreenEntry>, DebugScreenEntryStatus> entries = new HashMap<>(profile.getValue());
 			if (profile.getKey() == DebugScreenProfile.DEFAULT) {
-				entries.put(id, DebugScreenEntryStatus.IN_OVERLAY);
+				entries.put(VersionDebugEntry.KEY, DebugScreenEntryStatus.IN_OVERLAY);
 			}
 
 			profiles.put(profile.getKey(), entries);

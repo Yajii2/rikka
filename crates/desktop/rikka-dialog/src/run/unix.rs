@@ -2,20 +2,20 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use rikka_portal_request::{Answer, Results};
-use zbus::blocking::Connection;
-use zbus::zvariant::Value;
+use zbus::Connection;
+use zbus::Variant;
 
 use crate::chooser::{Chooser, ChooserResponse, Purpose};
 use crate::error::{Error, Result};
 use crate::filter::Filter;
-use crate::portal::FileChooserProxyBlocking;
+use crate::portal::FileChooserProxy;
 
 const GLOB: u32 = 0;
 const MIME_TYPE: u32 = 1;
 
 pub(crate) fn run(chooser: &Chooser) -> Result<ChooserResponse> {
-    let connection = Connection::session().map_err(portal_unavailable)?;
-    let portal = FileChooserProxyBlocking::new(&connection).map_err(portal_unavailable)?;
+    let connection = zbus::block_on(Connection::session()).map_err(portal_unavailable)?;
+    let portal = zbus::block_on(FileChooserProxy::new(&connection)).map_err(portal_unavailable)?;
     let parent = chooser
         .parent
         .as_ref()
@@ -24,8 +24,8 @@ pub(crate) fn run(chooser: &Chooser) -> Result<ChooserResponse> {
     let answer = rikka_portal_request::ask(&connection, |token| {
         let options = options(chooser, token);
         match chooser.purpose {
-            Purpose::Open => portal.open_file(&parent, &chooser.title, options),
-            Purpose::Save => portal.save_file(&parent, &chooser.title, options),
+            Purpose::Open => zbus::block_on(portal.open_file(&parent, &chooser.title, options)),
+            Purpose::Save => zbus::block_on(portal.save_file(&parent, &chooser.title, options)),
         }
     })
     .map_err(|error| match error {
@@ -40,28 +40,28 @@ pub(crate) fn run(chooser: &Chooser) -> Result<ChooserResponse> {
     }
 }
 
-fn options<'a>(chooser: &'a Chooser, token: &str) -> HashMap<&'a str, Value<'a>> {
+fn options<'a>(chooser: &'a Chooser, token: &str) -> HashMap<&'a str, Variant<'a>> {
     let mut options = HashMap::from([
-        ("handle_token", Value::from(token.to_owned())),
-        ("modal", Value::from(true)),
+        ("handle_token", Variant::from(token.to_owned())),
+        ("modal", Variant::from(true)),
     ]);
     if chooser.purpose == Purpose::Open {
-        options.insert("multiple", Value::from(chooser.multiple));
-        options.insert("directory", Value::from(chooser.directory));
+        options.insert("multiple", Variant::from(chooser.multiple));
+        options.insert("directory", Variant::from(chooser.directory));
     }
     if let Some(name) = &chooser.name {
-        options.insert("current_name", Value::from(name.clone()));
+        options.insert("current_name", Variant::from(name.clone()));
     }
     if !chooser.accept_label.is_empty() {
-        options.insert("accept_label", Value::from(chooser.accept_label.clone()));
+        options.insert("accept_label", Variant::from(chooser.accept_label.clone()));
     }
     if let Some(folder) = &chooser.folder {
-        options.insert("current_folder", Value::from(nul_terminated(folder)));
+        options.insert("current_folder", Variant::from(nul_terminated(folder)));
     }
     if !chooser.filters.is_empty() && !chooser.directory {
         let filters: Vec<(String, Vec<(u32, String)>)> = chooser.filters.iter().map(wire).collect();
-        options.insert("filters", Value::from(filters));
-        options.insert("current_filter", Value::from(wire(&chooser.filters[0])));
+        options.insert("filters", Variant::from(filters));
+        options.insert("current_filter", Variant::from(wire(&chooser.filters[0])));
     }
     options
 }

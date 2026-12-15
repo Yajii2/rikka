@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value};
+use zbus::{ObjectPath, OwnedObjectPath, OwnedVariant, Variant};
 
 use crate::values::{Draft, RawSettings};
 
@@ -52,8 +52,7 @@ pub(crate) trait Manager {
 
 #[zbus::proxy(
     interface = "org.freedesktop.NetworkManager.Device",
-    default_service = "org.freedesktop.NetworkManager",
-    gen_async = false
+    default_service = "org.freedesktop.NetworkManager"
 )]
 pub(crate) trait Device {
     fn disconnect(&self) -> zbus::Result<()>;
@@ -64,17 +63,15 @@ pub(crate) trait Device {
 
 #[zbus::proxy(
     interface = "org.freedesktop.NetworkManager.Device.Wireless",
-    default_service = "org.freedesktop.NetworkManager",
-    gen_async = false
+    default_service = "org.freedesktop.NetworkManager"
 )]
 pub(crate) trait WirelessDevice {
-    fn request_scan(&self, options: HashMap<&str, Value<'_>>) -> zbus::Result<()>;
+    fn request_scan(&self, options: HashMap<&str, Variant<'_>>) -> zbus::Result<()>;
 }
 
 #[zbus::proxy(
     interface = "org.freedesktop.NetworkManager.AccessPoint",
-    default_service = "org.freedesktop.NetworkManager",
-    gen_async = false
+    default_service = "org.freedesktop.NetworkManager"
 )]
 pub(crate) trait AccessPointObject {
     #[zbus(property)]
@@ -93,8 +90,8 @@ pub(crate) trait SettingsStore {
         &self,
         settings: &Draft,
         flags: u32,
-        args: HashMap<&str, Value<'_>>,
-    ) -> zbus::Result<(OwnedObjectPath, HashMap<String, OwnedValue>)>;
+        args: HashMap<&str, Variant<'_>>,
+    ) -> zbus::Result<(OwnedObjectPath, HashMap<String, OwnedVariant>)>;
 
     fn get_connection_by_uuid(&self, uuid: &str) -> zbus::Result<OwnedObjectPath>;
 }
@@ -115,8 +112,7 @@ pub(crate) trait SavedConnection {
 
 #[zbus::proxy(
     interface = "org.freedesktop.NetworkManager.Connection.Active",
-    default_service = "org.freedesktop.NetworkManager",
-    gen_blocking = false
+    default_service = "org.freedesktop.NetworkManager"
 )]
 pub(crate) trait ActiveConnection {
     #[zbus(signal)]

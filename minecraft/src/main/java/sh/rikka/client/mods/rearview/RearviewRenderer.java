@@ -9,7 +9,6 @@ import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.CommandEncoder;
 import com.mojang.renderpearl.api.commands.RenderPass;
-import com.mojang.renderpearl.api.commands.RenderPassDescriptor;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -23,6 +22,7 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.GlobalSettingsUniform;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.SkyRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollection;
 import net.minecraft.client.renderer.SubmitNodeStorage;
@@ -36,9 +36,9 @@ import net.minecraft.client.renderer.state.GameRenderState;
 import net.minecraft.client.renderer.state.OptionsRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
-import net.minecraft.data.AtlasIds;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -252,7 +252,7 @@ final class RearviewRenderer implements AutoCloseable {
 	}
 
 	private void shadeFog(FogData main, float distance) {
-		float span = Mth.clamp(distance * FOG_SPAN_FRACTION, MIN_FOG_SPAN, MAX_FOG_SPAN);
+		float span = Math.clamp(distance * FOG_SPAN_FRACTION, MIN_FOG_SPAN, MAX_FOG_SPAN);
 		FogData fog = this.fogData;
 		fog.color.set(main.color);
 		fog.environmentalStart = main.environmentalStart;
@@ -308,14 +308,9 @@ final class RearviewRenderer implements AutoCloseable {
 		TextureTarget target = frame.target();
 		CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
 		Vector4f fogColor = this.fogData.color;
-		encoder.clearColorAndDepthTextures(
-			target.getColorTexture(),
-			new Vector4f(fogColor.x(), fogColor.y(), fogColor.z(), 1.0F),
-			target.getDepthTexture(),
-			0.0
-		);
-		if (frame.main().skyAllowed() && skyVisible(frame.main().camera(), mainLevel)) {
-			sky(target).render(fogBuffer, mainLevel.skyRenderState);
+		SkyRenderer sky = frame.main().skyAllowed() && skyVisible(frame.main().camera(), mainLevel) ? sky() : null;
+		if (sky != null) {
+			sky.prepare(mainLevel.skyRenderState);
 		}
 
 		LevelRenderer levelRenderer = minecraft.levelRenderer;
@@ -340,28 +335,30 @@ final class RearviewRenderer implements AutoCloseable {
 			RenderSystem.resizeAllAutoStorageIndexBuffers();
 			RenderSystem.setShaderFog(fogBuffer);
 			gameRenderer.lighting().setupFor(Lighting.Entry.LEVEL);
-			GpuTextureView atlas = minecraft.getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).getTextureView();
-			boolean wireframe = mainLevel.renderWireframeTerrain;
+			GpuTextureView atlas = minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).textureView();
+			GpuTextureView lightmap = gameRenderer.lightmap();
+			TerrainView.Shading shading = new TerrainView.Shading(null, mainLevel.renderWireframeTerrain, null, false);
 			try (RenderPass pass = encoder.createRenderPass(
 				() -> LABEL,
+				RenderPassLayouts.COLOR_DEPTH,
 				target.getColorTextureView(),
-				Optional.empty(),
+				Optional.of(new Vector4f(fogColor.x(), fogColor.y(), fogColor.z(), 1.0F)),
 				target.getDepthTextureView(),
-				OptionalDouble.empty()
+				OptionalDouble.of(0.0)
 			)) {
 				RenderSystem.bindDefaultUniforms(pass);
-				terrain.draw(ChunkSectionLayerGroup.OPAQUE, pass, frame.terrainSampler(), atlas, wireframe);
+				if (sky != null) {
+					sky.render(mainLevel.skyRenderState, pass, fogColor);
+				}
+				terrain.draw(ChunkSectionLayerGroup.OPAQUE.layers(), pass, frame.terrainSampler(), atlas, lightmap, shading);
 				features.executeSolid(pass);
 				features.executeTranslucent(pass);
-				terrain.draw(ChunkSectionLayerGroup.TRANSLUCENT, pass, frame.terrainSampler(), atlas, wireframe);
+				terrain.draw(ChunkSectionLayerGroup.TRANSLUCENT.layers(), pass, frame.terrainSampler(), atlas, lightmap, shading);
 				features.executeTranslucentAfterTerrain(pass);
 				drawSurroundings(minecraft.levelRenderer, pass, frame.main().camera(), mainLevel, options);
 			}
 			if (features.hasAnySeeThrough()) {
-				RenderPassDescriptor seeThrough = RenderPassDescriptor.builder(() -> SEE_THROUGH_LABEL)
-					.withColorAttachment(target.getColorTextureView())
-					.build();
-				try (RenderPass pass = encoder.createRenderPass(seeThrough)) {
+				try (RenderPass pass = encoder.createRenderPass(() -> SEE_THROUGH_LABEL, RenderPassLayouts.COLOR_ONLY, target.getColorTextureView())) {
 					RenderSystem.bindDefaultUniforms(pass);
 					features.executeSeeThrough(pass);
 				}
@@ -378,12 +375,12 @@ final class RearviewRenderer implements AutoCloseable {
 			if (options.cloudStatus != CloudStatus.OFF && ARGB.alpha(mainLevel.cloudColor) > 0) {
 				levelRenderer.cloudRenderer().render(options.cloudStatus, pass);
 			}
-			levelRenderer.weatherEffectRenderer().render(mainLevel.weatherRenderState, pass);
+			levelRenderer.weatherEffectRenderer().render(mainLevel.weatherRenderState, pass, null);
 		} finally {
 			modelView.popMatrix();
 		}
 		levelRenderer.worldBorderRenderer()
-			.render(mainLevel.worldBorderRenderState, pass, position, options.renderDistance * SectionPos.SECTION_SIZE);
+			.render(mainLevel.worldBorderRenderState, pass, position, (double) options.renderDistance * SectionPos.SECTION_SIZE, null);
 	}
 
 	private static boolean skyVisible(CameraRenderState camera, LevelRenderState level) {
@@ -394,11 +391,11 @@ final class RearviewRenderer implements AutoCloseable {
 			&& level.skyRenderState.skybox != DimensionType.Skybox.NONE;
 	}
 
-	private SkyRenderer sky(TextureTarget target) {
+	private SkyRenderer sky() {
 		SkyRenderer sky = this.sky;
 		if (sky == null) {
 			Minecraft minecraft = Minecraft.getInstance();
-			sky = new SkyRenderer(minecraft.getTextureManager(), minecraft.getAtlasManager(), target);
+			sky = new SkyRenderer(minecraft.getTextureManager(), minecraft.getAtlasManager());
 			this.sky = sky;
 		}
 		return sky;

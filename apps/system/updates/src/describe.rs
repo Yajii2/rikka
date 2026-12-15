@@ -120,7 +120,7 @@ pub(crate) fn failure(run: &Run) -> Option<(String, Label)> {
 }
 
 pub(crate) fn file_name(run: &Run) -> String {
-    let at = jiff::Zoned::try_from(run.started)
+    let at = jiff::ZonedDateTime::try_from(run.started)
         .map(|zoned| zoned.strftime("%Y%m%d-%H%M%S").to_string())
         .unwrap_or_else(|_| run.id.to_string());
     format!("rikka-{}-{at}.log", run.operation.name())
@@ -134,10 +134,10 @@ fn consequence(changes: ChangeState) -> Label {
 }
 
 fn stamp(time: SystemTime) -> String {
-    let Ok(zoned) = jiff::Zoned::try_from(time) else {
+    let Ok(zoned) = jiff::ZonedDateTime::try_from(time) else {
         return String::new();
     };
-    let today = jiff::Zoned::now().date();
+    let today = jiff::ZonedDateTime::now().date();
     match zoned.date() == today {
         true => zoned.strftime("%H:%M").to_string(),
         false => zoned.strftime("%Y-%m-%d %H:%M").to_string(),

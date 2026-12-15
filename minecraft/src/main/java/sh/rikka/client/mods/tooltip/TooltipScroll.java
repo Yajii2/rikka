@@ -118,7 +118,7 @@ final class TooltipScroll {
 				this.target = startAtStart ? this.high : this.low;
 				this.glide.snap(this.target);
 			}
-			this.target = Mth.clamp(this.target, this.low, this.high);
+			this.target = Math.clamp(this.target, this.low, this.high);
 			if (!smooth) {
 				this.glide.snap(this.target);
 				return this.target;
@@ -134,7 +134,7 @@ final class TooltipScroll {
 			if (!this.scrollable) {
 				return false;
 			}
-			this.target = Mth.clamp(this.target + delta, this.low, this.high);
+			this.target = Math.clamp(this.target + delta, this.low, this.high);
 			return true;
 		}
 	}

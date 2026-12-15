@@ -3,7 +3,7 @@ package sh.rikka.client.render.skin;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
 import com.mojang.renderpearl.api.pipeline.UniformType;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 public final class SkinLayout {
 	public static final String PALETTE_UNIFORM = "SkinPalette";

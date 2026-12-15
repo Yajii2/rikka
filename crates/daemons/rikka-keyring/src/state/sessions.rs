@@ -1,5 +1,5 @@
 use rikka_secrets_protocol::{Algorithm, KeyExchange, Transport, WireSecret};
-use zbus::zvariant::OwnedObjectPath;
+use zbus::OwnedObjectPath;
 use zeroize::Zeroizing;
 
 use crate::fault::{Answer, Fault};

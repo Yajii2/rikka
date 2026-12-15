@@ -54,7 +54,7 @@ public final class BakedQuadWriter {
 				transformedZ = Math.fma(matrix.m02(), x, Math.fma(matrix.m12(), y, Math.fma(matrix.m22(), z, matrix.m32())));
 			}
 			MemoryUtil.memPutLong(address, VertexWords.pair(transformedX, transformedY));
-			MemoryUtil.memPutLong(address + EntityVertexLayout.Z_COLOR_OFFSET, VertexWords.pair(transformedZ, ARGB.toABGR(instance.getColor(vertex))));
+			MemoryUtil.memPutLong(address + EntityVertexLayout.Z_COLOR_OFFSET, VertexWords.pair(transformedZ, ARGB.toABGR(ARGB.scaleRGB(instance.getColor(), instance.getBrightness(vertex)))));
 			MemoryUtil.memPutLong(address + EntityVertexLayout.UV_OFFSET, VertexWords.pair(UVPair.unpackU(packedUv), UVPair.unpackV(packedUv)));
 			MemoryUtil.memPutLong(
 				address + EntityVertexLayout.OVERLAY_LIGHT_OFFSET,

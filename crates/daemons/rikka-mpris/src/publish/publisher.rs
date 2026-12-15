@@ -7,11 +7,11 @@ use std::time::Instant;
 
 use futures_channel::mpsc::{UnboundedReceiver, unbounded};
 use futures_util::{Stream, StreamExt};
-use zbus::blocking::Connection;
-use zbus::blocking::connection::Builder;
+use zbus::Connection;
+use zbus::connection::Builder;
 use zbus::fdo::{RequestNameFlags, RequestNameReply};
 use zbus::object_server::SignalEmitter;
-use zbus::zvariant::{OwnedValue, Value};
+use zbus::{OwnedVariant, Variant};
 
 use crate::error::{Error, Result};
 use crate::names::{PATH, PLAYER, PROPERTIES, bus_name};
@@ -65,7 +65,7 @@ impl Publisher {
         let changed = changed(&state.playback, &playback);
         state.playback = playback;
         state.since = now;
-        let values: HashMap<&str, OwnedValue> = changed
+        let values: HashMap<&str, OwnedVariant> = changed
             .into_iter()
             .filter_map(|property| Some((property, value(&state, property)?)))
             .collect();
@@ -73,19 +73,19 @@ impl Publisher {
         drop(state);
 
         if !values.is_empty() {
-            let emitted = self.connection.emit_signal(
+            let emitted = zbus::block_on(self.connection.emit_signal(
                 None::<&str>,
                 PATH,
                 PROPERTIES,
                 "PropertiesChanged",
                 &(PLAYER, values, Vec::<&str>::new()),
-            );
+            ));
             if let Err(error) = emitted {
                 tracing::debug!("failed to emit playback change for {}: {error}", self.name);
             }
         }
         if jumped {
-            let emitted = SignalEmitter::new(self.connection.inner(), PATH)
+            let emitted = SignalEmitter::new(&self.connection, PATH)
                 .and_then(|emitter| zbus::block_on(Player::seeked(&emitter, position)));
             if let Err(error) = emitted {
                 tracing::debug!("failed to emit Seeked for {}: {error}", self.name);
@@ -137,11 +137,13 @@ impl PublisherBuilder {
             shared: Arc::clone(&shared),
             commands,
         };
-        let connection = Builder::session()
-            .and_then(|builder| builder.serve_at(PATH, root))
-            .and_then(|builder| builder.serve_at(PATH, player))
-            .and_then(Builder::build)
-            .map_err(|error| Error::Unreachable(error.to_string()))?;
+        let connection = zbus::block_on(
+            Builder::session()
+                .serve_at(PATH, root)
+                .serve_at(PATH, player)
+                .build(),
+        )
+        .map_err(|error| Error::Unreachable(error.to_string()))?;
         let name = claim(&connection, &self.program)?;
         Ok((
             Publisher {
@@ -166,9 +168,10 @@ fn claim(connection: &Connection, program: &str) -> Result<String> {
     let usual = bus_name(program);
     let instance = format!("{usual}.instance{}", std::process::id());
     for name in [usual, instance] {
-        let reply = connection
-            .request_name_with_flags(name.as_str(), RequestNameFlags::DoNotQueue.into())
-            .map_err(|error| Error::Refused(error.to_string()))?;
+        let reply = zbus::block_on(
+            connection.request_name_with_flags(name.as_str(), RequestNameFlags::DO_NOT_QUEUE),
+        )
+        .map_err(|error| Error::Refused(error.to_string()))?;
         if reply == RequestNameReply::PrimaryOwner {
             return Ok(name);
         }
@@ -199,22 +202,22 @@ fn changed(previous: &Playback, next: &Playback) -> Vec<&'static str> {
     changed
 }
 
-fn value(state: &PlayerState, property: &str) -> Option<OwnedValue> {
+fn value(state: &PlayerState, property: &str) -> Option<OwnedVariant> {
     let playback = &state.playback;
     let value = match property {
-        "PlaybackStatus" => Value::from(playback.status.name()),
-        "Metadata" => Value::from(player::owned_metadata(state)),
-        "Volume" => Value::from(playback.volume),
-        "Rate" => Value::from(playback.rate),
-        "Shuffle" => Value::from(playback.shuffle.unwrap_or(false)),
-        "LoopStatus" => Value::from(playback.repeat.unwrap_or_default().name()),
-        "CanGoNext" => Value::from(playback.abilities.next),
-        "CanGoPrevious" => Value::from(playback.abilities.previous),
-        "CanPlay" => Value::from(playback.abilities.play),
-        "CanPause" => Value::from(playback.abilities.pause),
-        "CanSeek" => Value::from(playback.abilities.seek),
-        "CanControl" => Value::from(playback.abilities.control),
+        "PlaybackStatus" => Variant::from(playback.status.name()),
+        "Metadata" => Variant::from(player::owned_metadata(state)),
+        "Volume" => Variant::from(playback.volume),
+        "Rate" => Variant::from(playback.rate),
+        "Shuffle" => Variant::from(playback.shuffle.unwrap_or(false)),
+        "LoopStatus" => Variant::from(playback.repeat.unwrap_or_default().name()),
+        "CanGoNext" => Variant::from(playback.abilities.next),
+        "CanGoPrevious" => Variant::from(playback.abilities.previous),
+        "CanPlay" => Variant::from(playback.abilities.play),
+        "CanPause" => Variant::from(playback.abilities.pause),
+        "CanSeek" => Variant::from(playback.abilities.seek),
+        "CanControl" => Variant::from(playback.abilities.control),
         _ => return None,
     };
-    OwnedValue::try_from(value).ok()
+    OwnedVariant::try_from(value).ok()
 }

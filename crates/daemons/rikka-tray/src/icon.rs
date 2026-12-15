@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use zbus::zvariant::{OwnedValue, Type, Value};
+use zbus::{OwnedVariant, Type, Variant};
 
 use rikka_bus::Picture;
 
@@ -15,7 +15,7 @@ pub enum Icon {
     Bytes(Arc<[u8]>),
 }
 
-#[derive(Clone, Debug, Type, Value, OwnedValue)]
+#[derive(Clone, Debug, Type, Variant, OwnedVariant)]
 pub(crate) struct RawPixmap {
     pub(crate) width: i32,
     pub(crate) height: i32,

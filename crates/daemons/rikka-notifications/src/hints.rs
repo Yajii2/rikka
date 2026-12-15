@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use zbus::zvariant::{OwnedValue, Value};
+use zbus::{OwnedVariant, Variant};
 
 use crate::image::{self, Image, RawPicture};
 use crate::progress::Progress;
@@ -22,7 +22,7 @@ const PATHS: [&str; 2] = ["image-path", "image_path"];
 
 impl Hints {
     #[must_use]
-    pub(crate) fn read(raw: &HashMap<String, OwnedValue>) -> Hints {
+    pub(crate) fn read(raw: &HashMap<String, OwnedVariant>) -> Hints {
         let named = |key: &str| raw.get(key).map(|value| inner(value));
         Hints {
             urgency: named("urgency")
@@ -38,7 +38,7 @@ impl Hints {
     }
 }
 
-fn picture(raw: &HashMap<String, OwnedValue>) -> Option<Image> {
+fn picture(raw: &HashMap<String, OwnedVariant>) -> Option<Image> {
     let found = PIXELS
         .iter()
         .find_map(|key| raw.get(*key).and_then(|value| pixels(inner(value))))?;
@@ -49,15 +49,15 @@ fn picture(raw: &HashMap<String, OwnedValue>) -> Option<Image> {
     decoded.map(Image::Pixels)
 }
 
-fn path(raw: &HashMap<String, OwnedValue>) -> Option<Image> {
+fn path(raw: &HashMap<String, OwnedVariant>) -> Option<Image> {
     PATHS
         .iter()
         .find_map(|key| raw.get(*key).and_then(|value| text(inner(value))))
         .and_then(|named| Image::named(&named))
 }
 
-fn pixels(value: &Value<'_>) -> Option<RawPicture> {
-    let Value::Structure(structure) = value else {
+fn pixels(value: &Variant<'_>) -> Option<RawPicture> {
+    let Variant::Structure(structure) = value else {
         return None;
     };
     let fields = structure.fields();
@@ -75,54 +75,54 @@ fn pixels(value: &Value<'_>) -> Option<RawPicture> {
     })
 }
 
-fn bytes(value: &Value<'_>) -> Option<Vec<u8>> {
-    let Value::Array(array) = value else {
+fn bytes(value: &Variant<'_>) -> Option<Vec<u8>> {
+    let Variant::Array(array) = value else {
         return None;
     };
     array
         .inner()
         .iter()
         .map(|element| match inner(element) {
-            Value::U8(byte) => Some(*byte),
+            Variant::U8(byte) => Some(*byte),
             _ => None,
         })
         .collect()
 }
 
-fn inner<'a>(value: &'a Value<'a>) -> &'a Value<'a> {
+fn inner<'a>(value: &'a Variant<'a>) -> &'a Variant<'a> {
     match value {
-        Value::Value(nested) => inner(nested),
+        Variant::Variant(nested) => inner(nested),
         plain => plain,
     }
 }
 
-fn text(value: &Value<'_>) -> Option<String> {
+fn text(value: &Variant<'_>) -> Option<String> {
     match value {
-        Value::Str(text) => Some(text.to_string()),
+        Variant::Str(text) => Some(text.to_string()),
         _ => None,
     }
 }
 
-fn flag(value: &Value<'_>) -> Option<bool> {
+fn flag(value: &Variant<'_>) -> Option<bool> {
     match value {
-        Value::Bool(flag) => Some(*flag),
+        Variant::Bool(flag) => Some(*flag),
         _ => number(value).map(|number| number != 0),
     }
 }
 
-fn level(value: &Value<'_>) -> Option<u8> {
+fn level(value: &Variant<'_>) -> Option<u8> {
     number(value).and_then(|number| u8::try_from(number).ok())
 }
 
-fn number(value: &Value<'_>) -> Option<i32> {
+fn number(value: &Variant<'_>) -> Option<i32> {
     match value {
-        Value::U8(number) => Some(i32::from(*number)),
-        Value::I16(number) => Some(i32::from(*number)),
-        Value::U16(number) => Some(i32::from(*number)),
-        Value::I32(number) => Some(*number),
-        Value::U32(number) => i32::try_from(*number).ok(),
-        Value::I64(number) => i32::try_from(*number).ok(),
-        Value::U64(number) => i32::try_from(*number).ok(),
+        Variant::U8(number) => Some(i32::from(*number)),
+        Variant::I16(number) => Some(i32::from(*number)),
+        Variant::U16(number) => Some(i32::from(*number)),
+        Variant::I32(number) => Some(*number),
+        Variant::U32(number) => i32::try_from(*number).ok(),
+        Variant::I64(number) => i32::try_from(*number).ok(),
+        Variant::U64(number) => i32::try_from(*number).ok(),
         _ => None,
     }
 }

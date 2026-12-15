@@ -13,7 +13,7 @@ pub mod login;
 pub mod polkit;
 
 pub use event_sink::EventSink;
-pub use fault::{Daemon, DaemonError, Fault};
+pub use fault::{Daemon, DaemonError, Fault, RemoteError, remote_error};
 pub use managed::{ManagedObjects, ObjectChanges};
 pub use monitor::{Apply, Backend, Monitor, Unavailable};
 pub use picture::Picture;

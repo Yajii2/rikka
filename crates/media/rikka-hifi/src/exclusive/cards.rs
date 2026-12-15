@@ -1,6 +1,6 @@
 use alsa::Direction;
 use alsa::card::Iter;
-use alsa::ctl::{Ctl, DeviceIter};
+use alsa::ctl::{Ctl, PcmDeviceIter};
 use rikka_hifi_core::DeviceId;
 
 use crate::device::Device;
@@ -25,8 +25,8 @@ pub(crate) fn list(probed: bool) -> Result<Vec<Device>, alsa::Error> {
         let mixer = probed
             .then(|| HardwareVolume::find(index).map(|volume| volume.name().to_owned()))
             .flatten();
-        for device in DeviceIter::new(&control) {
-            let Ok(device) = u32::try_from(device) else {
+        for device in PcmDeviceIter::new(&control) {
+            let Ok(device) = device else {
                 continue;
             };
             let Ok(pcm) = control.pcm_info(device, 0, Direction::Playback) else {

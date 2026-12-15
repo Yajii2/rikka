@@ -3,18 +3,20 @@ package sh.rikka.client.core.mod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.PlayerFaceExtractor;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.social.EntityPortraitWidget;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix3x2fStack;
 import org.joml.Vector2f;
 import org.jspecify.annotations.Nullable;
+import sh.rikka.client.mixin.render.EntityPortraitWidgetInvoker;
 
 public final class HudCanvas {
 	private static final float ITEM_SIZE = 16.0F;
 	private static final float FACE_SIZE = 8.0F;
 	private static final float ENTITY_FILL = 0.8F;
+	private static final float FACING_FORWARD = 0.0F;
 
 	private final HudFrame frame;
 	private final float pixel;
@@ -83,8 +85,8 @@ public final class HudCanvas {
 		}
 		float blocks = Math.max(entity.getBbHeight(), entity.getBbWidth());
 		int size = Math.max(1, Math.round(Math.min(x1 - x0, y1 - y0) * ENTITY_FILL / blocks));
-		float centerX = (x0 + x1) / 2.0F;
-		float centerY = (y0 + y1) / 2.0F;
-		InventoryScreen.extractEntityInInventoryFollowsMouse(graphics(), x0, y0, x1, y1, size, 0.0F, centerX, centerY, entity);
+		EntityPortraitWidget.extractEntityInInventoryFollowsMouse(
+			graphics(), x0, y0, x1, y1, size, 0.0F, FACING_FORWARD, EntityPortraitWidgetInvoker.rikka$extractRenderState(entity)
+		);
 	}
 }

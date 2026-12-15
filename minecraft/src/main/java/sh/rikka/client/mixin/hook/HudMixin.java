@@ -3,9 +3,8 @@ package sh.rikka.client.mixin.hook;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
@@ -24,15 +23,15 @@ abstract class HudMixin {
 		method = "extractRenderState",
 		at = @At(
 			value = "INVOKE",
-			target = "Lnet/minecraft/client/gui/Hud;extractChat(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V"
+			target = "Lnet/minecraft/client/gui/Hud;extractChat(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V"
 		)
 	)
-	private void rikka$extractHud(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo callback) {
-		ClientHooks.hudRender(graphics, deltaTracker);
+	private void rikka$extractHud(GuiGraphicsExtractor graphics, CallbackInfo callback) {
+		ClientHooks.hudRender(graphics, graphics.deltaTracker());
 	}
 
 	@Inject(method = "extractEffects", at = @At("HEAD"), cancellable = true)
-	private void rikka$effects(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo callback) {
+	private void rikka$effects(GuiGraphicsExtractor graphics, CallbackInfo callback) {
 		if (!PotionHooks.vanillaEffectsShown()) {
 			callback.cancel();
 		}
@@ -55,12 +54,12 @@ abstract class HudMixin {
 		method = "extractCrosshair",
 		at = @At(
 			value = "INVOKE",
-			target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V",
+			target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V",
 			ordinal = 0
 		)
 	)
 	private void rikka$crosshair(
-		GuiGraphicsExtractor graphics, RenderPipeline pipeline, Identifier sprite, int x, int y, int width, int height, Operation<Void> original
+		GuiGraphicsExtractor graphics, GuiPipeline pipeline, Identifier sprite, int x, int y, int width, int height, Operation<Void> original
 	) {
 		if (!VisualHooks.drawCrosshair(graphics)) {
 			original.call(graphics, pipeline, sprite, x, y, width, height);

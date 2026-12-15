@@ -5,7 +5,7 @@ use rikka_private_bus::{Error, PrivateBus};
 use rikka_secrets::{Entry, Secrets};
 use rikka_test_keyring::TestKeyring;
 use tempfile::TempDir;
-use zbus::zvariant::OwnedObjectPath;
+use zbus::OwnedObjectPath;
 
 const KEYRING: &str = env!("CARGO_BIN_EXE_rikka-keyring");
 
@@ -75,7 +75,6 @@ fn a_private_bus_reaches_the_persons_keyring_through_an_activated_relay() {
         assert_eq!(found.expose(), SECRET);
 
         let person = zbus::connection::Builder::address(keyring.address())
-            .expect("the keyring's bus address should parse")
             .build()
             .await
             .expect("the keyring's bus should be reachable");

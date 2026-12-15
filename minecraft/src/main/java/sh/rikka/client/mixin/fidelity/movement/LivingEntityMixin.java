@@ -4,6 +4,8 @@ import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -16,6 +18,7 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityFluidInteraction;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -25,7 +28,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.AbstractBedBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
@@ -135,12 +140,26 @@ abstract class LivingEntityMixin extends Entity {
 		}
 	}
 
-	@WrapOperation(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getFluidHeight(Lnet/minecraft/tags/TagKey;)D"))
-	private double rikka$legacyWaterJump(LivingEntity entity, TagKey<Fluid> fluid, Operation<Double> original) {
-		if (fluid == FluidTags.WATER && ServerVersion.atMost(ProtocolVersion.v1_12_2) && this.isInWater()) {
-			return 1.0;
+	@WrapOperation(
+		method = "aiStep",
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/EntityFluidInteraction;getFluidsToJumpIn(D)Ljava/util/List;")
+	)
+	private List<Holder<Fluid>> rikka$legacyFluidJump(EntityFluidInteraction fluids, double threshold, Operation<List<Holder<Fluid>>> original) {
+		List<Holder<Fluid>> jumpIn = new ArrayList<>(original.call(fluids, threshold));
+		if (ServerVersion.atMost(ProtocolVersion.v1_12_2) && this.isInWater()) {
+			rikka$include(jumpIn, Fluids.WATER.builtInRegistryHolder());
 		}
-		return original.call(entity, fluid);
+		if (ServerVersion.atMost(ProtocolVersion.v1_15_2) && this.isInLava()) {
+			rikka$include(jumpIn, Fluids.LAVA.builtInRegistryHolder());
+		}
+		return jumpIn;
+	}
+
+	@Unique
+	private static void rikka$include(List<Holder<Fluid>> fluids, Holder<Fluid> fluid) {
+		if (!fluids.contains(fluid)) {
+			fluids.add(fluid);
+		}
 	}
 
 	@Inject(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isFallFlying()Z"))
@@ -216,7 +235,7 @@ abstract class LivingEntityMixin extends Entity {
 		return ServerVersion.atMost(ProtocolVersion.v26_1) ? Double.MIN_VALUE : threshold;
 	}
 
-	@WrapOperation(method = "computeModifiedFriction", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;clamp(FFF)F"))
+	@WrapOperation(method = "computeModifiedFriction", at = @At(value = "INVOKE", target = "Ljava/lang/Math;clamp(FFF)F"))
 	private static float rikka$unclampedFriction(float value, float min, float max, Operation<Float> original) {
 		return ServerVersion.atMost(ProtocolVersion.v26_1) ? value : original.call(value, min, max);
 	}
@@ -248,7 +267,10 @@ abstract class LivingEntityMixin extends Entity {
 		return ServerVersion.newerThan(ProtocolVersion.v1_15_2) && original.call(entity, hand, animation, send);
 	}
 
-	@WrapOperation(method = "isInShallowFluid", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getFluidHeight(Lnet/minecraft/tags/TagKey;)D"))
+	@WrapOperation(
+		method = "isFluidDeepEnoughToSwim",
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getFluidHeight(Lnet/minecraft/tags/TagKey;)D")
+	)
 	private double rikka$noLegacyShallowLava(LivingEntity entity, TagKey<Fluid> fluid, Operation<Double> original) {
 		if (fluid == FluidTags.LAVA && ServerVersion.atMost(ProtocolVersion.v1_15_2)) {
 			return Double.MAX_VALUE;
@@ -305,13 +327,16 @@ abstract class LivingEntityMixin extends Entity {
 		return ServerVersion.atMost(ProtocolVersion.v1_21_4) ? 0.0 : epsilon;
 	}
 
-	@WrapOperation(method = "checkFallDamage", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;updateFluidInteraction()Z"))
-	private boolean rikka$legacyFallFluidUpdate(LivingEntity entity, Operation<Boolean> original) {
-		if (!ServerVersion.atMost(ProtocolVersion.v1_21_11)) {
-			return original.call(entity);
+	@Inject(method = "checkFallDamage", at = @At("HEAD"))
+	private void rikka$legacyFallFluidUpdate(boolean onGround, BlockState onState, BlockPos pos, CallbackInfo callback) {
+		if (!ServerVersion.atMost(ProtocolVersion.v26_3) || this.isInWater()) {
+			return;
 		}
-		((LegacyFluidCurrents) entity).rikka$withWaterCurrentOnly(() -> original.call(entity));
-		return false;
+		if (ServerVersion.atMost(ProtocolVersion.v1_21_11)) {
+			((LegacyFluidCurrents) this).rikka$withWaterCurrentOnly(this::updateFluidInteraction);
+		} else {
+			this.updateFluidInteraction();
+		}
 	}
 
 	@WrapOperation(method = "stopSleeping", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;setPos(DDD)V"))

@@ -10,6 +10,7 @@ import com.mojang.authlib.services.ProfileResult;
 import com.viaversion.viaversion.api.minecraft.GameProfile;
 import java.net.Proxy;
 import java.util.UUID;
+import net.minecraft.SharedConstants;
 import net.raphimc.vialegacy.protocol.release.r1_7_6_10tor1_8.provider.GameProfileFetcher;
 
 final class MojangProfileFetcher extends GameProfileFetcher {
@@ -17,7 +18,7 @@ final class MojangProfileFetcher extends GameProfileFetcher {
 	private final SessionService sessions;
 
 	MojangProfileFetcher() {
-		DiscoveryService discovery = MinecraftServicesDiscoveryService.create(Proxy.NO_PROXY);
+		DiscoveryService discovery = MinecraftServicesDiscoveryService.create(Proxy.NO_PROXY, SharedConstants.getCurrentVersion().id());
 		this.repository = discovery.createProfileRepository();
 		this.sessions = discovery.createMinecraftSessionService();
 	}

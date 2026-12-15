@@ -21,14 +21,18 @@ pub(crate) fn from_dos(value: zip::DateTime) -> Option<SystemTime> {
     let moment = first_of_month
         .checked_add(Span::new().days(i64::from(value.day()) - 1))
         .ok()?;
-    let seconds = moment.to_zoned(TimeZone::UTC).ok()?.timestamp().as_second();
+    let seconds = moment
+        .to_zoned_datetime(TimeZone::UTC)
+        .ok()?
+        .timestamp()
+        .as_second();
     Some(from_unix_seconds(seconds))
 }
 
 pub(crate) fn to_dos(time: SystemTime) -> Option<zip::DateTime> {
     let moment = Timestamp::from_second(to_unix_seconds(time))
         .ok()?
-        .to_zoned(TimeZone::UTC);
+        .to_zoned_datetime(TimeZone::UTC);
     zip::DateTime::from_date_and_time(
         u16::try_from(moment.year()).ok()?,
         u8::try_from(moment.month()).ok()?,

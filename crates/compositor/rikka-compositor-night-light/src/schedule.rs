@@ -100,7 +100,7 @@ impl Schedule {
         let Schedule::Sun(at) = self else {
             return Phase::Day;
         };
-        let today = now.to_zoned(TimeZone::UTC).date();
+        let today = now.to_zoned_datetime(TimeZone::UTC).date();
         match SunTimes::on(today, *at).map(|times| times.sun) {
             Some(Horizon::Below) => Phase::Night,
             Some(Horizon::Above | Horizon::Crossed { .. }) | None => Phase::Day,
@@ -152,9 +152,9 @@ fn night_around(ramps: &[Ramp], now: Timestamp) -> Option<Night> {
 }
 
 fn next_day(now: Timestamp) -> Option<Timestamp> {
-    let today = now.to_zoned(TimeZone::UTC).date();
+    let today = now.to_zoned_datetime(TimeZone::UTC).date();
     let tomorrow = today.checked_add(1.day()).ok()?;
-    Some(tomorrow.to_zoned(TimeZone::UTC).ok()?.timestamp())
+    Some(tomorrow.to_zoned_datetime(TimeZone::UTC).ok()?.timestamp())
 }
 
 fn dates_around(today: Date) -> impl Iterator<Item = Date> {
@@ -162,7 +162,7 @@ fn dates_around(today: Date) -> impl Iterator<Item = Date> {
 }
 
 fn sun_ramps(now: Timestamp, at: Coordinates) -> Vec<Ramp> {
-    let today = now.to_zoned(TimeZone::UTC).date();
+    let today = now.to_zoned_datetime(TimeZone::UTC).date();
     let mut ramps = Vec::new();
     for times in dates_around(today).filter_map(|date| SunTimes::on(date, at)) {
         if let Some(sunset) = times.sunset {
@@ -188,15 +188,15 @@ fn time_ramps(now: Timestamp, from: Time, to: Time, zone: &TimeZone) -> Vec<Ramp
     if from == to {
         return Vec::new();
     }
-    let today = now.to_zoned(zone.clone()).date();
+    let today = now.to_zoned_datetime(zone.clone()).date();
     let mut ramps = Vec::new();
     for date in dates_around(today) {
         let ends_on = match to > from {
             true => Some(date),
             false => date.checked_add(1.day()).ok(),
         };
-        let starts = date.to_datetime(from).to_zoned(zone.clone());
-        let ends = ends_on.map(|day| day.to_datetime(to).to_zoned(zone.clone()));
+        let starts = date.to_datetime(from).to_zoned_datetime(zone.clone());
+        let ends = ends_on.map(|day| day.to_datetime(to).to_zoned_datetime(zone.clone()));
         let (Ok(starts), Some(Ok(ends))) = (starts, ends) else {
             continue;
         };

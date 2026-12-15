@@ -1249,8 +1249,6 @@
 	"rikka.mod.boost.setting.fog_culling.description": "Skip terrain wholly hidden by distance fog",
 	"rikka.mod.boost.setting.fast_filtering": "Fast Filtering",
 	"rikka.mod.boost.setting.fast_filtering.description": "Cheaper texture filtering on distant terrain",
-	"rikka.mod.boost.setting.compact_vertices": "Compact Vertices",
-	"rikka.mod.boost.setting.compact_vertices.description": "Smaller terrain meshes",
 	"rikka.mod.boost.setting.render_scale": "Render Scale",
 	"rikka.mod.boost.setting.render_scale.description": "Render the world smaller and upscale it",
 	"rikka.mod.boost.setting.render_scale_value": "Resolution",

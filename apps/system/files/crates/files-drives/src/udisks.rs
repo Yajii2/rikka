@@ -8,8 +8,8 @@ use files_format::FileSystem;
 use rikka_bus::ManagedObjects;
 use rikka_sync::Mutex;
 use rustix::fs::OFlags;
-use zbus::blocking::Connection;
-use zbus::zvariant::{Fd, OwnedFd, OwnedObjectPath, Value};
+use zbus::Connection;
+use zbus::{Fd, OwnedFd, OwnedObjectPath, Variant};
 
 use crate::disk::{Access, Attachment, DiskId, Survey};
 use crate::error::Error;
@@ -24,15 +24,15 @@ const PROBE_TIMEOUT: Duration = Duration::from_secs(10);
 const PARTITION_START: u64 = 1024 * 1024;
 const WHOLE_FREE_SPACE: u64 = 0;
 
-type Options = HashMap<&'static str, Value<'static>>;
+type Options = HashMap<&'static str, Variant<'static>>;
 
 #[zbus::proxy(
     interface = "org.freedesktop.UDisks2.Filesystem",
     default_service = "org.freedesktop.UDisks2"
 )]
 trait Filesystem {
-    fn mount(&self, options: HashMap<&str, Value<'_>>) -> zbus::Result<String>;
-    fn unmount(&self, options: HashMap<&str, Value<'_>>) -> zbus::Result<()>;
+    fn mount(&self, options: HashMap<&str, Variant<'_>>) -> zbus::Result<String>;
+    fn unmount(&self, options: HashMap<&str, Variant<'_>>) -> zbus::Result<()>;
 }
 
 #[zbus::proxy(
@@ -40,8 +40,8 @@ trait Filesystem {
     default_service = "org.freedesktop.UDisks2"
 )]
 trait Drive {
-    fn eject(&self, options: HashMap<&str, Value<'_>>) -> zbus::Result<()>;
-    fn power_off(&self, options: HashMap<&str, Value<'_>>) -> zbus::Result<()>;
+    fn eject(&self, options: HashMap<&str, Variant<'_>>) -> zbus::Result<()>;
+    fn power_off(&self, options: HashMap<&str, Variant<'_>>) -> zbus::Result<()>;
 }
 
 #[zbus::proxy(
@@ -52,9 +52,9 @@ trait Encrypted {
     fn unlock(
         &self,
         passphrase: &str,
-        options: HashMap<&str, Value<'_>>,
+        options: HashMap<&str, Variant<'_>>,
     ) -> zbus::Result<OwnedObjectPath>;
-    fn lock(&self, options: HashMap<&str, Value<'_>>) -> zbus::Result<()>;
+    fn lock(&self, options: HashMap<&str, Variant<'_>>) -> zbus::Result<()>;
 }
 
 #[zbus::proxy(
@@ -62,9 +62,10 @@ trait Encrypted {
     default_service = "org.freedesktop.UDisks2"
 )]
 trait Block {
-    fn format(&self, kind: &str, options: HashMap<&str, Value<'_>>) -> zbus::Result<()>;
-    fn open_device(&self, mode: &str, options: HashMap<&str, Value<'_>>) -> zbus::Result<OwnedFd>;
-    fn rescan(&self, options: HashMap<&str, Value<'_>>) -> zbus::Result<()>;
+    fn format(&self, kind: &str, options: HashMap<&str, Variant<'_>>) -> zbus::Result<()>;
+    fn open_device(&self, mode: &str, options: HashMap<&str, Variant<'_>>)
+    -> zbus::Result<OwnedFd>;
+    fn rescan(&self, options: HashMap<&str, Variant<'_>>) -> zbus::Result<()>;
 }
 
 #[zbus::proxy(
@@ -79,9 +80,9 @@ trait PartitionTable {
         size: u64,
         kind: &str,
         name: &str,
-        options: HashMap<&str, Value<'_>>,
+        options: HashMap<&str, Variant<'_>>,
         format_type: &str,
-        format_options: HashMap<&str, Value<'_>>,
+        format_options: HashMap<&str, Variant<'_>>,
     ) -> zbus::Result<OwnedObjectPath>;
 }
 
@@ -94,7 +95,7 @@ trait Manager {
     fn loop_setup(
         &self,
         fd: Fd<'_>,
-        options: HashMap<&str, Value<'_>>,
+        options: HashMap<&str, Variant<'_>>,
     ) -> zbus::Result<OwnedObjectPath>;
     fn can_format(&self, kind: &str) -> zbus::Result<(bool, String)>;
 }
@@ -104,8 +105,8 @@ trait Manager {
     default_service = "org.freedesktop.UDisks2"
 )]
 trait Loop {
-    fn delete(&self, options: HashMap<&str, Value<'_>>) -> zbus::Result<()>;
-    fn set_autoclear(&self, value: bool, options: HashMap<&str, Value<'_>>) -> zbus::Result<()>;
+    fn delete(&self, options: HashMap<&str, Variant<'_>>) -> zbus::Result<()>;
+    fn set_autoclear(&self, value: bool, options: HashMap<&str, Variant<'_>>) -> zbus::Result<()>;
 }
 
 #[derive(Debug)]
@@ -119,7 +120,7 @@ pub struct Drives {
 impl Drives {
     #[must_use]
     pub fn open(changed: impl Fn() + Send + 'static) -> Self {
-        let connection = Connection::system()
+        let connection = zbus::block_on(Connection::system())
             .inspect_err(|error| tracing::warn!(%error, "cannot reach the system bus"))
             .ok();
         let cache = Arc::new(Cache::default());
@@ -143,10 +144,12 @@ impl Drives {
     }
 
     pub fn mount(&self, id: &VolumeId, interactive: bool) -> Result<PathBuf, Error> {
-        let filesystem = FilesystemProxyBlocking::builder(self.connection()?)
-            .path(id.as_str())?
-            .build()?;
-        match filesystem.mount(authorization(interactive)) {
+        let filesystem = zbus::block_on(
+            FilesystemProxy::builder(self.connection()?)
+                .path(id.as_str())
+                .build(),
+        )?;
+        match zbus::block_on(filesystem.mount(authorization(interactive))) {
             Ok(at) => Ok(PathBuf::from(at)),
             Err(refusal) => match Error::from(refusal) {
                 Error::AlreadyMounted => self
@@ -197,22 +200,26 @@ impl Drives {
         let Some((drive, ejectable)) = drive else {
             return Err(Error::NotSupported);
         };
-        let proxy = DriveProxyBlocking::builder(self.connection()?)
-            .path(drive.as_str())?
-            .build()?;
+        let proxy = zbus::block_on(
+            DriveProxy::builder(self.connection()?)
+                .path(drive.as_str())
+                .build(),
+        )?;
         if ejectable {
-            proxy.eject(authorization(true))?;
+            zbus::block_on(proxy.eject(authorization(true)))?;
             return Ok(());
         }
-        proxy.power_off(authorization(true))?;
+        zbus::block_on(proxy.power_off(authorization(true)))?;
         Ok(())
     }
 
     pub fn unlock(&self, id: &VolumeId, passphrase: &str) -> Result<VolumeId, Error> {
-        let encrypted = EncryptedProxyBlocking::builder(self.connection()?)
-            .path(id.as_str())?
-            .build()?;
-        let unlocked = encrypted.unlock(passphrase, authorization(true))?;
+        let encrypted = zbus::block_on(
+            EncryptedProxy::builder(self.connection()?)
+                .path(id.as_str())
+                .build(),
+        )?;
+        let unlocked = zbus::block_on(encrypted.unlock(passphrase, authorization(true)))?;
         Ok(VolumeId(unlocked.as_str().to_owned()))
     }
 
@@ -228,8 +235,8 @@ impl Drives {
         if let Some(known) = self.formats.lock().get(&filesystem) {
             return Ok(known.clone());
         }
-        let manager = ManagerProxyBlocking::new(self.connection()?)?;
-        let (ready, utility) = manager.can_format(filesystem.udisks_type())?;
+        let manager = zbus::block_on(ManagerProxy::new(self.connection()?))?;
+        let (ready, utility) = zbus::block_on(manager.can_format(filesystem.udisks_type()))?;
         let availability = if ready {
             Availability::Ready
         } else {
@@ -244,20 +251,24 @@ impl Drives {
             Target::Volume(id) => {
                 let raw = self.objects(|objects| objects::raw_block(objects, id.as_str()))?;
                 self.release_block(&raw)?;
-                self.block(&raw)?.format(
+                zbus::block_on(self.block(&raw)?.format(
                     request.filesystem.udisks_type(),
                     request.filesystem_options(request.erase),
-                )?;
+                ))?;
                 Ok(VolumeId(raw))
             }
             Target::Disk { id, scheme } => {
                 self.release(id)?;
-                self.block(id.as_str())?
-                    .format(scheme.udisks_type(), request.table_options())?;
-                let table = PartitionTableProxyBlocking::builder(self.connection()?)
-                    .path(id.as_str())?
-                    .build()?;
-                let created = table.create_partition_and_format(
+                zbus::block_on(
+                    self.block(id.as_str())?
+                        .format(scheme.udisks_type(), request.table_options()),
+                )?;
+                let table = zbus::block_on(
+                    PartitionTableProxy::builder(self.connection()?)
+                        .path(id.as_str())
+                        .build(),
+                )?;
+                let created = zbus::block_on(table.create_partition_and_format(
                     PARTITION_START,
                     WHOLE_FREE_SPACE,
                     request.filesystem.partition_type(*scheme),
@@ -265,7 +276,7 @@ impl Drives {
                     Options::new(),
                     request.filesystem.udisks_type(),
                     request.filesystem_options(false),
-                )?;
+                ))?;
                 Ok(VolumeId(created.as_str().to_owned()))
             }
         }
@@ -282,14 +293,15 @@ impl Drives {
         };
         let flags = OFlags::EXCL | OFlags::CLOEXEC | OFlags::DIRECT;
         let flags = i32::try_from(flags.bits()).map_err(|_| Error::NotSupported)?;
-        let fd = self
-            .block(disk.as_str())?
-            .open_device(mode, HashMap::from([("flags", Value::I32(flags))]))?;
+        let fd = zbus::block_on(
+            self.block(disk.as_str())?
+                .open_device(mode, HashMap::from([("flags", Variant::I32(flags))])),
+        )?;
         Ok(File::from(std::os::fd::OwnedFd::from(fd)))
     }
 
     pub fn rescan(&self, disk: &DiskId) -> Result<(), Error> {
-        self.block(disk.as_str())?.rescan(Options::new())?;
+        zbus::block_on(self.block(disk.as_str())?.rescan(Options::new()))?;
         Ok(())
     }
 
@@ -311,16 +323,16 @@ impl Drives {
                 created: false,
             });
         }
-        let manager = ManagerProxyBlocking::new(self.connection()?)?;
-        let created = manager.loop_setup(
+        let manager = zbus::block_on(ManagerProxy::new(self.connection()?))?;
+        let created = zbus::block_on(manager.loop_setup(
             Fd::from(&file),
             HashMap::from([
-                ("read-only", Value::Bool(true)),
-                ("no-part-scan", Value::Bool(true)),
+                ("read-only", Variant::Bool(true)),
+                ("no-part-scan", Variant::Bool(true)),
             ]),
-        )?;
+        ))?;
         let id = VolumeId(created.as_str().to_owned());
-        if let Err(error) = self.image(&id)?.set_autoclear(true, Options::new()) {
+        if let Err(error) = zbus::block_on(self.image(&id)?.set_autoclear(true, Options::new())) {
             tracing::warn!(%error, image = %path.display(), "failed to set loop autoclear");
         }
         match self.wait_until(PROBE_TIMEOUT, |objects| {
@@ -344,7 +356,7 @@ impl Drives {
         if mounted.is_some() {
             self.unmount(id)?;
         }
-        match self.image(id)?.delete(Options::new()) {
+        match zbus::block_on(self.image(id)?.delete(Options::new())) {
             Ok(()) => Ok(()),
             Err(refusal) => match Error::from(refusal) {
                 Error::Gone => Ok(()),
@@ -372,10 +384,12 @@ impl Drives {
     }
 
     fn unmount_block(&self, path: &str) -> Result<(), Error> {
-        let filesystem = FilesystemProxyBlocking::builder(self.connection()?)
-            .path(path)?
-            .build()?;
-        match filesystem.unmount(authorization(true)) {
+        let filesystem = zbus::block_on(
+            FilesystemProxy::builder(self.connection()?)
+                .path(path)
+                .build(),
+        )?;
+        match zbus::block_on(filesystem.unmount(authorization(true))) {
             Ok(()) => Ok(()),
             Err(refusal) => match Error::from(refusal) {
                 Error::NotMounted => Ok(()),
@@ -385,23 +399,29 @@ impl Drives {
     }
 
     fn lock_block(&self, backing: &str) -> Result<(), Error> {
-        let encrypted = EncryptedProxyBlocking::builder(self.connection()?)
-            .path(backing)?
-            .build()?;
-        encrypted.lock(authorization(true))?;
+        let encrypted = zbus::block_on(
+            EncryptedProxy::builder(self.connection()?)
+                .path(backing)
+                .build(),
+        )?;
+        zbus::block_on(encrypted.lock(authorization(true)))?;
         Ok(())
     }
 
-    fn block(&self, path: &str) -> Result<BlockProxyBlocking<'static>, Error> {
-        Ok(BlockProxyBlocking::builder(self.connection()?)
-            .path(path.to_owned())?
-            .build()?)
+    fn block(&self, path: &str) -> Result<BlockProxy<'static>, Error> {
+        Ok(zbus::block_on(
+            BlockProxy::builder(self.connection()?)
+                .path(path.to_owned())
+                .build(),
+        )?)
     }
 
-    fn image(&self, id: &VolumeId) -> Result<LoopProxyBlocking<'static>, Error> {
-        Ok(LoopProxyBlocking::builder(self.connection()?)
-            .path(id.as_str().to_owned())?
-            .build()?)
+    fn image(&self, id: &VolumeId) -> Result<LoopProxy<'static>, Error> {
+        Ok(zbus::block_on(
+            LoopProxy::builder(self.connection()?)
+                .path(id.as_str().to_owned())
+                .build(),
+        )?)
     }
 
     fn connection(&self) -> Result<&Connection, Error> {
@@ -441,9 +461,9 @@ impl Drives {
     }
 }
 
-fn authorization(interactive: bool) -> HashMap<&'static str, Value<'static>> {
+fn authorization(interactive: bool) -> HashMap<&'static str, Variant<'static>> {
     if interactive {
         return HashMap::new();
     }
-    HashMap::from([("auth.no_user_interaction", Value::Bool(true))])
+    HashMap::from([("auth.no_user_interaction", Variant::Bool(true))])
 }

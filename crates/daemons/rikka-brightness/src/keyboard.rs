@@ -1,6 +1,6 @@
 use std::collections::VecDeque;
 
-use zbus::blocking::Connection;
+use zbus::Connection;
 use zbus::proxy::CacheProperties;
 
 use rikka_bus::{Daemon, Fault, Rule, Signals, Watch};
@@ -16,8 +16,7 @@ const CHANGED: &str = "BrightnessChangedWithSource";
 #[zbus::proxy(
     interface = "org.freedesktop.UPower.KbdBacklight",
     default_service = "org.freedesktop.UPower",
-    default_path = "/org/freedesktop/UPower/KbdBacklight",
-    gen_async = false
+    default_path = "/org/freedesktop/UPower/KbdBacklight"
 )]
 trait KbdBacklight {
     fn get_max_brightness(&self) -> zbus::Result<i32>;
@@ -36,18 +35,18 @@ pub(crate) struct KeyboardLight {
 
 impl KeyboardLight {
     pub(crate) fn found(connection: &Connection) -> Option<KeyboardLight> {
-        let proxy = KbdBacklightProxy::builder(connection)
-            .cache_properties(CacheProperties::No)
-            .build()
-            .ok()?;
-        let maximum = proxy
-            .get_max_brightness()
+        let proxy = zbus::block_on(
+            KbdBacklightProxy::builder(connection)
+                .cache_properties(CacheProperties::No)
+                .build(),
+        )
+        .ok()?;
+        let maximum = zbus::block_on(proxy.get_max_brightness())
             .inspect_err(|error| tracing::debug!(%error, "no keyboard backlight"))
             .ok()
             .and_then(|maximum| u32::try_from(maximum).ok())
             .filter(|maximum| *maximum > 0)?;
-        let level = proxy
-            .get_brightness()
+        let level = zbus::block_on(proxy.get_brightness())
             .ok()
             .and_then(|level| u32::try_from(level).ok())
             .unwrap_or_default();
@@ -72,9 +71,11 @@ impl KeyboardLight {
 
     pub(crate) fn set(&mut self, level: u32) -> Result<()> {
         let level = level.min(self.shown.maximum);
-        self.proxy
-            .set_brightness(i32::try_from(level).unwrap_or(i32::MAX))
-            .map_err(|error| Fault::from_zbus(Daemon::UPower, &error))?;
+        zbus::block_on(
+            self.proxy
+                .set_brightness(i32::try_from(level).unwrap_or(i32::MAX)),
+        )
+        .map_err(|error| Fault::from_zbus(Daemon::UPower, &error))?;
         self.unechoed.push_back(level);
         self.shown = self.shown.at(level);
         Ok(())

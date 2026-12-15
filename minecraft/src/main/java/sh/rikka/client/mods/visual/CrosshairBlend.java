@@ -1,16 +1,15 @@
 package sh.rikka.client.mods.visual;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 
 public enum CrosshairBlend {
 	NORMAL,
 	INVERT;
 
-	RenderPipeline pipeline() {
+	GuiPipeline pipeline() {
 		return switch (this) {
-			case NORMAL -> RenderPipelines.GUI;
-			case INVERT -> RenderPipelines.GUI_INVERT;
+			case NORMAL -> GuiPipeline.DEFAULT;
+			case INVERT -> GuiPipeline.INVERT;
 		};
 	}
 }

@@ -2,16 +2,17 @@ package sh.rikka.client.mods.skinlayers;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import java.io.IOException;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.client.renderer.texture.ReloadableTexture;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.renderer.texture.TextureContents;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.jspecify.annotations.Nullable;
 
 final class SkinMask {
 	static final int SIZE = 64;
 	private static final int ALPHA_SHIFT = 24;
+	private static final Map<Identifier, SkinMask> DOWNLOADED = new ConcurrentHashMap<>();
 
 	private final byte[] alpha;
 
@@ -23,18 +24,25 @@ final class SkinMask {
 		return this.alpha[v * SIZE + u] & 0xFF;
 	}
 
-	static @Nullable SkinMask of(AbstractTexture texture, ResourceManager resources) {
-		if (texture instanceof DynamicTexture dynamic) {
-			return of(dynamic.getPixels());
+	static void downloaded(Identifier texture, NativeImage image) {
+		SkinMask mask = of(image);
+		if (mask != null) {
+			DOWNLOADED.put(texture, mask);
+		} else {
+			DOWNLOADED.remove(texture);
 		}
-		if (texture instanceof ReloadableTexture reloadable) {
-			try (TextureContents contents = reloadable.loadContents(resources)) {
-				return of(contents.image());
-			} catch (IOException | RuntimeException failure) {
-				return null;
-			}
+	}
+
+	static @Nullable SkinMask of(Identifier texture, ResourceManager resources) {
+		SkinMask downloaded = DOWNLOADED.get(texture);
+		if (downloaded != null) {
+			return downloaded;
 		}
-		return null;
+		try (TextureContents contents = TextureContents.load(resources, texture)) {
+			return of(contents.image());
+		} catch (IOException | RuntimeException failure) {
+			return null;
+		}
 	}
 
 	private static @Nullable SkinMask of(NativeImage image) {

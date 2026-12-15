@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use futures_util::{Stream, StreamExt, stream};
 use zbus::Connection;
-use zbus::zvariant::ObjectPath;
+use zbus::ObjectPath;
 
 use crate::active::{ActiveId, ActiveState};
 use crate::error::Result;
@@ -89,7 +89,7 @@ impl Tunnels {
 
     pub async fn remove(&self, tunnel: &SavedTunnel) -> Result<()> {
         let saved = SavedConnectionProxy::builder(&self.connection)
-            .path(tunnel.as_str().to_owned())?
+            .path(tunnel.as_str().to_owned())
             .build()
             .await?;
         match saved.delete().await {
@@ -113,7 +113,7 @@ impl Tunnels {
         active: &ActiveId,
     ) -> Result<impl Stream<Item = TunnelState> + Send + Unpin + 'static> {
         let proxy = ActiveConnectionProxy::builder(&self.connection)
-            .path(active.as_str().to_owned())?
+            .path(active.as_str().to_owned())
             .cache_properties(zbus::proxy::CacheProperties::No)
             .build()
             .await?;
@@ -145,18 +145,7 @@ impl Tunnels {
 }
 
 fn names(error: &zbus::Error, error_names: &[&str]) -> bool {
-    match error {
-        zbus::Error::MethodError(name, _, _) => error_names.contains(&name.as_str()),
-        zbus::Error::FDO(fdo) => {
-            let name = match fdo.as_ref() {
-                zbus::fdo::Error::UnknownObject(_) => UNKNOWN_OBJECT,
-                zbus::fdo::Error::UnknownMethod(_) => UNKNOWN_METHOD,
-                _ => return false,
-            };
-            error_names.contains(&name)
-        }
-        _ => false,
-    }
+    rikka_bus::remote_error(error).is_some_and(|remote| error_names.contains(&remote.name.as_str()))
 }
 
 fn forget(files: &[PathBuf]) {

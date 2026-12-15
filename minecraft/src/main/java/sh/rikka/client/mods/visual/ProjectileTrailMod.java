@@ -57,7 +57,7 @@ public final class ProjectileTrailMod extends Mod {
 		if (travelSqr < MIN_TRAVEL_SQR) {
 			return;
 		}
-		int count = Mth.clamp((int) Math.ceil(Math.sqrt(travelSqr) / SPACING), 1, MAX_PARTICLES_PER_TICK);
+		int count = Math.clamp((int) Math.ceil(Math.sqrt(travelSqr) / SPACING), 1, MAX_PARTICLES_PER_TICK);
 		for (int step = 1; step <= count; step++) {
 			double progress = (double) step / count;
 			level.addParticle(particle, projectile.xo + dx * progress, projectile.yo + dy * progress, projectile.zo + dz * progress, 0.0, 0.0, 0.0);

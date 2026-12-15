@@ -20,7 +20,7 @@ fn main() -> ExitCode {
     let dialog = Helper::program(DIALOG_ENV, DIALOG);
     match rikka_portal_backend::serve(BUS_NAME, FileChooser::new(dialog)) {
         Ok(connection) => {
-            connection.closed();
+            zbus::block_on(connection.closed());
             ExitCode::SUCCESS
         }
         Err(error) => {

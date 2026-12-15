@@ -1,6 +1,6 @@
 package sh.rikka.client.render.entity;
 
-import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 public interface QuadVertexSink {
 	long NO_RESERVATION = 0L;

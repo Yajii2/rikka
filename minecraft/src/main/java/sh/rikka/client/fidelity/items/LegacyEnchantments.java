@@ -93,7 +93,7 @@ public final class LegacyEnchantments {
 		if (ServerVersion.atMost(ProtocolVersion.v1_12_2)) {
 			return (short) level;
 		}
-		return ServerVersion.atMost(ProtocolVersion.v1_16_4) ? level : Mth.clamp(level, 0, MAX_NBT_LEVEL);
+		return ServerVersion.atMost(ProtocolVersion.v1_16_4) ? level : Math.clamp(level, 0, MAX_NBT_LEVEL);
 	}
 
 	public static @Nullable String tagName(DataComponentType<?> type) {

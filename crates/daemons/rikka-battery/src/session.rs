@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
-use zbus::blocking::Connection;
+use zbus::Connection;
 use zbus::message::Message;
 
 use crate::device::{Device, DeviceId, DeviceKind, Level};
@@ -64,10 +64,12 @@ impl Handler for Upower {
         notifier: Notifier<Upower>,
         report: &EventSink<Event>,
     ) -> Result<Upower, StartError> {
-        let connection = Connection::system()?;
-        let manager = ManagerProxy::builder(&connection)
-            .cache_properties(zbus::proxy::CacheProperties::No)
-            .build()?;
+        let connection = zbus::block_on(Connection::system())?;
+        let manager = zbus::block_on(
+            ManagerProxy::builder(&connection)
+                .cache_properties(zbus::proxy::CacheProperties::No)
+                .build(),
+        )?;
         let signals = watch(&connection, notifier)
             .inspect_err(|error| tracing::warn!("failed to watch UPower signals: {error}"))
             .ok();
@@ -118,7 +120,7 @@ impl Handler for Upower {
             self.relist();
         }
         if notice.supply {
-            self.on_battery = self.manager.on_battery().unwrap_or(false);
+            self.on_battery = zbus::block_on(self.manager.on_battery()).unwrap_or(false);
         }
         for path in notice.paths {
             self.reread(&path);
@@ -186,9 +188,7 @@ impl Upower {
     }
 
     fn relist(&mut self) {
-        let listed = self
-            .manager
-            .enumerate_devices()
+        let listed = zbus::block_on(self.manager.enumerate_devices())
             .inspect_err(|error| tracing::debug!("failed to enumerate UPower devices: {error}"))
             .unwrap_or_default();
         self.devices.clear();
@@ -199,11 +199,15 @@ impl Upower {
     }
 
     fn preserve(&self, pack: &DeviceId, on: bool) -> zbus::Result<()> {
-        DeviceProxy::builder(&self.connection)
-            .path(pack.as_str().to_owned())?
-            .cache_properties(zbus::proxy::CacheProperties::No)
-            .build()?
-            .enable_charge_threshold(on)
+        zbus::block_on(
+            zbus::block_on(
+                DeviceProxy::builder(&self.connection)
+                    .path(pack.as_str().to_owned())
+                    .cache_properties(zbus::proxy::CacheProperties::No)
+                    .build(),
+            )?
+            .enable_charge_threshold(on),
+        )
     }
 
     fn properties(&self, path: &str) -> Option<Properties> {

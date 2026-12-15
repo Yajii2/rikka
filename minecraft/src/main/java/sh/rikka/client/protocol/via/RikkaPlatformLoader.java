@@ -9,6 +9,7 @@ import com.viaversion.viaversion.protocols.v1_12_2to1_13.provider.PlayerLookTarg
 import com.viaversion.viaversion.protocols.v1_15_2to1_16.provider.PlayerAbilitiesProvider;
 import com.viaversion.viaversion.protocols.v1_8to1_9.provider.CompressionProvider;
 import com.viaversion.viaversion.protocols.v1_8to1_9.provider.HandItemProvider;
+import com.viaversion.viaversion.protocols.v26_3to26_4.provider.LegacyKeyExchangeProvider;
 import net.raphimc.vialegacy.protocol.release.r1_7_6_10tor1_8.provider.GameProfileFetcher;
 
 public final class RikkaPlatformLoader implements ViaPlatformLoader {
@@ -22,6 +23,7 @@ public final class RikkaPlatformLoader implements ViaPlatformLoader {
 		providers.use(SignableCommandArgumentsProvider.class, new CommandArgumentsProvider());
 		providers.use(CompressionProvider.class, new PlayCompressionProvider());
 		providers.use(GameProfileFetcher.class, new MojangProfileFetcher());
+		providers.use(LegacyKeyExchangeProvider.class, new LegacyLoginEncryption());
 	}
 
 	@Override

@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
 use rikka_secrets_protocol::WireSecret;
+use zbus::OwnedObjectPath;
 use zbus::message::Header;
-use zbus::zvariant::OwnedObjectPath;
 
 use crate::fault::Fault;
 use crate::objects::caller;

@@ -41,7 +41,9 @@ impl Logs {
     pub(crate) fn open(&self, named: &str) -> Option<Log> {
         unseen::make(&self.folder).ok()?;
 
-        let stamp = jiff::Zoned::now().strftime("%Y%m%d-%H%M%S").to_string();
+        let stamp = jiff::ZonedDateTime::now()
+            .strftime("%Y%m%d-%H%M%S")
+            .to_string();
 
         for nth in 0..TRIES {
             let name = match nth {

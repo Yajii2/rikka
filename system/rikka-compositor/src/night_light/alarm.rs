@@ -33,7 +33,9 @@ impl ClockWatch {
 
     pub(super) fn set(&self, at: Option<Timestamp>) {
         let set = match at {
-            Some(at) => self.alarm.arm(SystemTime::from(at)),
+            Some(at) => SystemTime::try_from(at)
+                .map_err(io::Error::other)
+                .and_then(|at| self.alarm.arm(at)),
             None => self.alarm.disarm(),
         };
         if let Err(error) = set {

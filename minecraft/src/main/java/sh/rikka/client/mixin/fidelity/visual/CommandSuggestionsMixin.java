@@ -77,8 +77,8 @@ abstract class CommandSuggestionsMixin {
 		}
 	}
 
-	@Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V", at = @At("HEAD"))
-	private void rikka$hideUsage(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo callback) {
+	@Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At("HEAD"))
+	private void rikka$hideUsage(GuiGraphicsExtractor graphics, CallbackInfo callback) {
 		if (this.rikka$completesOnRequestOnly()) {
 			this.commandUsage.clear();
 		}

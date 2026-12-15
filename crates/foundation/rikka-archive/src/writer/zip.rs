@@ -60,7 +60,7 @@ impl<W: Write + Seek> WriterBackend for ZipWriterBackend<W> {
     }
 }
 
-fn file_options<'a>(entry: &NewEntry, level: Level) -> FileOptions<'a, ()> {
+fn file_options<'a>(entry: &NewEntry, level: Level) -> FileOptions<'a, 'a, ()> {
     let mut options = FileOptions::default();
     options = if level.is_store() {
         options.compression_method(zip::CompressionMethod::Stored)

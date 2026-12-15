@@ -10,7 +10,7 @@ import sh.rikka.client.protocol.ServerVersion;
 
 @Mixin(PositionMoveRotation.class)
 abstract class PositionMoveRotationMixin {
-	@WrapOperation(method = "calculateAbsolute", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;clamp(FFF)F"))
+	@WrapOperation(method = "calculateAbsolute", at = @At(value = "INVOKE", target = "Ljava/lang/Math;clamp(FFF)F"))
 	private static float rikka$unclampedTeleportPitch(float pitch, float min, float max, Operation<Float> original) {
 		return ServerVersion.atMost(ProtocolVersion.v1_21_4) ? pitch : original.call(pitch, min, max);
 	}

@@ -2,9 +2,9 @@ use rikka_sync::Mutex;
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use zbus::OwnedObjectPath;
 use zbus::interface;
 use zbus::object_server::{ObjectServer, SignalEmitter};
-use zbus::zvariant::OwnedObjectPath;
 
 use crate::backend::cast::Cast;
 use crate::backend::options::SourceSelection;

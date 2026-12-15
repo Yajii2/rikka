@@ -1,10 +1,10 @@
 use std::collections::{BTreeMap, HashMap};
 use std::time::{Duration, Instant};
 
-use zbus::blocking::Connection;
-use zbus::blocking::connection::Builder;
-use zbus::blocking::fdo::DBusProxy;
-use zbus::zvariant::{ObjectPath, OwnedValue, Value};
+use zbus::Connection;
+use zbus::connection::Builder;
+use zbus::fdo::DBusProxy;
+use zbus::{ObjectPath, OwnedVariant, Variant};
 
 use crate::metadata;
 use crate::names::{PATH, PLAYER, PREFIX, PROXIES, ROOT};
@@ -50,7 +50,7 @@ impl Handler for Mpris {
         notifier: Notifier<Mpris>,
         report: &EventSink<State>,
     ) -> Result<Mpris, StartError> {
-        let connection = Builder::session()?.method_timeout(PATIENCE).build()?;
+        let connection = zbus::block_on(Builder::session().method_timeout(PATIENCE).build())?;
         let signals = listen::listen(&connection, notifier)
             .inspect_err(|error| tracing::warn!("failed to watch MPRIS players: {error}"))
             .ok();
@@ -60,13 +60,13 @@ impl Handler for Mpris {
             players: BTreeMap::new(),
             _signals: signals,
         };
-        let bus = DBusProxy::new(&mpris.connection)?;
-        for name in bus.list_names()? {
+        let bus = zbus::block_on(DBusProxy::new(&mpris.connection))?;
+        for name in zbus::block_on(bus.list_names())? {
             let name = name.to_string();
             if !watched(&name) {
                 continue;
             }
-            if let Ok(owner) = bus.get_name_owner(name.as_str().try_into()?) {
+            if let Ok(owner) = zbus::block_on(bus.get_name_owner(name.as_str().try_into()?)) {
                 mpris.owners.insert(name.clone(), owner.to_string());
                 mpris.reread(&name, EVERYTHING);
             }
@@ -175,7 +175,7 @@ impl Mpris {
             desktop_entry: identity.desktop_entry,
             status: Status::named(player.string_ref("PlaybackStatus").unwrap_or_default()),
             track: player
-                .value::<HashMap<String, OwnedValue>>("Metadata")
+                .value::<HashMap<String, OwnedVariant>>("Metadata")
                 .and_then(|metadata| metadata::decode(&metadata.into())),
             position: player.int64("Position").map_or(Duration::ZERO, micros),
             read_at: Instant::now(),
@@ -201,20 +201,24 @@ impl Mpris {
 
     fn control(&self, name: &str, control: &Control) -> zbus::Result<()> {
         let call = |interface: &str, method: &str| {
-            self.connection
-                .call_method(Some(name), PATH, Some(interface), method, &())
-                .map(drop)
+            zbus::block_on(self.connection.call_method(
+                Some(name),
+                PATH,
+                Some(interface),
+                method,
+                &(),
+            ))
+            .map(drop)
         };
-        let set = |property: &str, value: Value<'_>| {
-            self.connection
-                .call_method(
-                    Some(name),
-                    PATH,
-                    Some(crate::names::PROPERTIES),
-                    "Set",
-                    &(PLAYER, property, value),
-                )
-                .map(drop)
+        let set = |property: &str, value: Variant<'_>| {
+            zbus::block_on(self.connection.call_method(
+                Some(name),
+                PATH,
+                Some(crate::names::PROPERTIES),
+                "Set",
+                &(PLAYER, property, value),
+            ))
+            .map(drop)
         };
         match control {
             Control::Play => call(PLAYER, "Play"),
@@ -227,9 +231,14 @@ impl Mpris {
             Control::SeekBy { forward, by } => {
                 let micros = i64::try_from(by.as_micros()).unwrap_or(i64::MAX);
                 let offset = if *forward { micros } else { -micros };
-                self.connection
-                    .call_method(Some(name), PATH, Some(PLAYER), "Seek", &offset)
-                    .map(drop)
+                zbus::block_on(self.connection.call_method(
+                    Some(name),
+                    PATH,
+                    Some(PLAYER),
+                    "Seek",
+                    &offset,
+                ))
+                .map(drop)
             }
             Control::SeekTo(position) => {
                 let Some(track) = self
@@ -241,19 +250,18 @@ impl Mpris {
                 };
                 let track = ObjectPath::try_from(track.id.as_str())?;
                 let micros = i64::try_from(position.as_micros()).unwrap_or(i64::MAX);
-                self.connection
-                    .call_method(
-                        Some(name),
-                        PATH,
-                        Some(PLAYER),
-                        "SetPosition",
-                        &(track, micros),
-                    )
-                    .map(drop)
+                zbus::block_on(self.connection.call_method(
+                    Some(name),
+                    PATH,
+                    Some(PLAYER),
+                    "SetPosition",
+                    &(track, micros),
+                ))
+                .map(drop)
             }
-            Control::Volume(volume) => set("Volume", Value::from(volume.max(0.0))),
-            Control::Shuffle(shuffle) => set("Shuffle", Value::from(*shuffle)),
-            Control::Repeat(repeat) => set("LoopStatus", Value::from(repeat.name())),
+            Control::Volume(volume) => set("Volume", Variant::from(volume.max(0.0))),
+            Control::Shuffle(shuffle) => set("Shuffle", Variant::from(*shuffle)),
+            Control::Repeat(repeat) => set("LoopStatus", Variant::from(repeat.name())),
         }
     }
 }

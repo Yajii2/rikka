@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use zbus::object_server::SignalEmitter;
-use zbus::zvariant::{OwnedObjectPath, Value};
+use zbus::{OwnedObjectPath, Variant};
 
 use crate::fault::Fault;
 use crate::shared::Shared;
@@ -36,6 +36,6 @@ impl PromptObject {
     pub(crate) async fn completed(
         emitter: &SignalEmitter<'_>,
         dismissed: bool,
-        result: Value<'_>,
+        result: Variant<'_>,
     ) -> zbus::Result<()>;
 }

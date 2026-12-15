@@ -16,7 +16,7 @@ pub(crate) struct Clock {
 impl Clock {
     #[must_use]
     pub(crate) fn new(at: Timestamp) -> Clock {
-        let now = at.to_zoned(TimeZone::system());
+        let now = at.to_zoned_datetime(TimeZone::system());
         Clock {
             date: now.date(),
             hour: now.hour(),

@@ -317,11 +317,11 @@ public final class TargetInfoMod extends OverlayHudMod {
 		}
 
 		float healthFraction() {
-			return Mth.clamp(this.health / this.scale, 0.0F, 1.0F);
+			return Math.clamp(this.health / this.scale, 0.0F, 1.0F);
 		}
 
 		float shieldedFraction() {
-			return Mth.clamp((this.health + this.absorption) / this.scale, 0.0F, 1.0F);
+			return Math.clamp((this.health + this.absorption) / this.scale, 0.0F, 1.0F);
 		}
 
 		String label() {

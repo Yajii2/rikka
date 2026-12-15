@@ -21,6 +21,7 @@ import sh.rikka.client.render.skin.SkinFaces;
 import sh.rikka.client.render.skin.SkinFrame;
 import sh.rikka.client.render.skin.SkinFrameHolder;
 import sh.rikka.client.render.skin.SkinGroup;
+import sh.rikka.client.render.skin.SkinPipelines;
 
 @Mixin(targets = "net.minecraft.client.renderer.feature.RenderTypeFeatureRenderer$Group")
 abstract class RenderTypeGroupMixin implements SkinGroup {
@@ -108,16 +109,14 @@ abstract class RenderTypeGroupMixin implements SkinGroup {
 		this.draws.add(placeholder);
 		this.drawRenderTypes.add(new PreparedRenderType(
 			prepared.name() + SKIN_SUFFIX,
-			prepared.pipeline(),
-			prepared.oitPipelineSet(),
+			prepared.pipelineProvider(),
 			prepared.dynamicTransforms(),
-			prepared.scissorState(),
 			prepared.textures()
 		));
 		this.lastDraw = null;
 		this.lastRenderType = null;
 		boolean layered = renderType.sortOnUpload()
-			&& SkinFaces.isLayered(renderType.pipeline())
+			&& SkinFaces.isLayered(SkinPipelines.pipeline(renderType))
 			&& !Minecraft.getInstance().gameRenderer.useImprovedTransparency();
 		return frame.createBatch(prepared, placeholder, !this.canReorder, layered);
 	}

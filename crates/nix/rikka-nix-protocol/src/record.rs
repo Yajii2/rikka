@@ -1,6 +1,6 @@
 use rikka_nix_log::{Count, Tally};
 use serde::{Deserialize, Serialize};
-use zvariant::Type;
+use zbus::Type;
 
 use crate::error::Error;
 use crate::request::{Action, ChangeState};

@@ -23,7 +23,7 @@ pub(crate) fn ensure(folder: &Path) -> Result<()> {
 
 #[must_use]
 pub(crate) fn file(folder: &Path, what: &str, extension: &str) -> PathBuf {
-    let when = jiff::Zoned::now().strftime("%Y-%m-%d %H-%M-%S");
+    let when = jiff::ZonedDateTime::now().strftime("%Y-%m-%d %H-%M-%S");
     free(folder, &format!("{what} {when}"), extension)
 }
 

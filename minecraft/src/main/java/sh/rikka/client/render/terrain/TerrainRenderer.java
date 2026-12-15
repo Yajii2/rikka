@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.data.AtlasIds;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.util.Util;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -29,7 +29,6 @@ public final class TerrainRenderer implements AutoCloseable {
 
 	static {
 		BoostFeature.LEAF_CULLING.onChange(TerrainRenderer::rebuildSections);
-		BoostFeature.COMPACT_VERTICES.onChange(TerrainRenderer::rebuildSections);
 	}
 
 	private final VulkanDevice device;
@@ -130,7 +129,7 @@ public final class TerrainRenderer implements AutoCloseable {
 		SectionRenderDispatcher dispatcher = Objects.requireNonNull(level.sectionRenderDispatcher());
 		long fadeMillis = Util.toMillis(minecraft.gameRenderer.gameRenderState().optionsRenderState.chunkSectionFadeInTime);
 		this.table.flush(dispatcher, Util.getMillis(), fadeMillis);
-		GpuTextureView atlas = minecraft.getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).getTextureView();
+		GpuTextureView atlas = minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).textureView();
 		GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTerrainTransform(viewRotation, atlas.getWidth(0), atlas.getHeight(0));
 		int largest = this.table.largestSequentialIndexCount();
 		if (largest != 0) {

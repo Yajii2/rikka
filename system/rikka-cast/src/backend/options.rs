@@ -1,4 +1,4 @@
-use zbus::zvariant::{DeserializeDict, OwnedValue, Type};
+use zbus::{DeserializeDict, OwnedVariant, Type};
 
 use crate::backend::cast::CursorMode;
 use crate::backend::restore;
@@ -19,12 +19,12 @@ const PERSIST_WHILE_RUNNING: u32 = 1;
 const PERSIST_UNTIL_REVOKED: u32 = 2;
 
 #[derive(Debug, Default, DeserializeDict, Type)]
-#[zvariant(signature = "a{sv}")]
+#[zbus(signature = "a{sv}")]
 pub(crate) struct SelectOptions {
     types: Option<u32>,
     multiple: Option<bool>,
     cursor_mode: Option<u32>,
-    restore_data: Option<(String, u32, OwnedValue)>,
+    restore_data: Option<(String, u32, OwnedVariant)>,
     persist_mode: Option<u32>,
 }
 

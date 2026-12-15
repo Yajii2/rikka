@@ -4,12 +4,12 @@ use std::path::PathBuf;
 
 use files_dialog::{Ask, Filter, Kind};
 use rikka_types::WindowIdentifier;
-use zbus::zvariant::{DeserializeDict, Type};
+use zbus::{DeserializeDict, Type};
 
 use crate::wire::{WireChoice, WireFilter};
 
 #[derive(Debug, Default, DeserializeDict, Type)]
-#[zvariant(signature = "a{sv}")]
+#[zbus(signature = "a{sv}")]
 pub(crate) struct Options {
     accept_label: Option<String>,
     modal: Option<bool>,

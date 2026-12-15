@@ -2,7 +2,7 @@ package sh.rikka.client.mods.motionblur;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import sh.rikka.client.render.post.ScreenBuffer;
 import sh.rikka.client.render.post.ScreenPass;
 import sh.rikka.client.render.post.ScreenPipeline;

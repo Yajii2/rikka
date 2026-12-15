@@ -101,7 +101,10 @@ impl Dave {
                     return Ok(());
                 };
                 let applied = session.process_commit(&commit).map_err(Error::dave);
-                return self.transitioned(transition, applied, replies);
+                if let Ok(false) = applied {
+                    return Ok(());
+                }
+                return self.transitioned(transition, applied.map(drop), replies);
             }
             Input::Welcome {
                 transition,
@@ -110,7 +113,9 @@ impl Dave {
                 let Some(session) = self.session.as_mut() else {
                     return Ok(());
                 };
-                let joined = session.process_welcome(&welcome).map_err(Error::dave);
+                let joined = session
+                    .process_welcome(&welcome, Some(members))
+                    .map_err(Error::dave);
                 return self.transitioned(transition, joined, replies);
             }
         }

@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use resvg::tiny_skia::{Pixmap, Transform};
-use resvg::usvg::{Options, Tree, fontdb};
+use resvg::usvg::{FontdbResolver, Options, Resolvers, Tree, fontdb};
 use rikka_svg::{Bitmap, Svg};
 use rikka_text_catalog::{Family, Query, Weight, catalog};
 
@@ -181,9 +181,11 @@ fn deviation(ours: &[u8], native: &Rendering, supersampled: &Rendering) -> Devia
 #[test]
 fn renders_like_the_oracle() {
     let decoder = |data: &[u8], _room: usize| decoded(data);
-    let options = Options {
-        fontdb: oracle_fonts(),
-        ..Options::default()
+    let options = Options::default();
+    let fonts = FontdbResolver::new(oracle_fonts);
+    let resolvers = Resolvers {
+        font: &fonts,
+        ..Resolvers::default()
     };
     let mut failures = Vec::new();
     for path in fixtures() {
@@ -191,7 +193,7 @@ fn renders_like_the_oracle() {
         let svg = Svg::decoding(&decoder)
             .from_bytes(&data)
             .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
-        let tree = Tree::from_data(&data, &options)
+        let tree = Tree::from_data(&data, &options, &resolvers)
             .unwrap_or_else(|error| panic!("{}: oracle: {error}", path.display()));
         for scale in SCALES {
             let size = svg.size();

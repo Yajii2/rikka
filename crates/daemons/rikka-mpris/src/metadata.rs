@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use rikka_bus::Properties;
-use zbus::zvariant::{ObjectPath, Value};
+use zbus::{ObjectPath, Variant};
 
 use crate::track::{Art, Track};
 
@@ -37,42 +37,42 @@ pub(crate) fn decode(metadata: &Properties) -> Option<Track> {
     })
 }
 
-pub(crate) fn encode(track: Option<&Track>) -> HashMap<String, Value<'static>> {
+pub(crate) fn encode(track: Option<&Track>) -> HashMap<String, Variant<'static>> {
     let mut metadata = HashMap::new();
     let Some(track) = track else {
         metadata.insert("mpris:trackid".into(), path(NO_TRACK.to_owned()));
         return metadata;
     };
     metadata.insert("mpris:trackid".into(), path(track_path(&track.id)));
-    metadata.insert("xesam:title".into(), Value::from(track.title.clone()));
+    metadata.insert("xesam:title".into(), Variant::from(track.title.clone()));
     if !track.artists.is_empty() {
-        metadata.insert("xesam:artist".into(), Value::from(track.artists.clone()));
+        metadata.insert("xesam:artist".into(), Variant::from(track.artists.clone()));
     }
     if let Some(album) = &track.album {
-        metadata.insert("xesam:album".into(), Value::from(album.clone()));
+        metadata.insert("xesam:album".into(), Variant::from(album.clone()));
     }
     if !track.album_artists.is_empty() {
         metadata.insert(
             "xesam:albumArtist".into(),
-            Value::from(track.album_artists.clone()),
+            Variant::from(track.album_artists.clone()),
         );
     }
     if let Some(length) = track.length {
         metadata.insert(
             "mpris:length".into(),
-            Value::from(i64::try_from(length.as_micros()).unwrap_or(i64::MAX)),
+            Variant::from(i64::try_from(length.as_micros()).unwrap_or(i64::MAX)),
         );
     }
     if let Some(art) = &track.art {
-        metadata.insert("mpris:artUrl".into(), Value::from(art_url(art)));
+        metadata.insert("mpris:artUrl".into(), Variant::from(art_url(art)));
     }
     if let Some(url) = &track.url {
-        metadata.insert("xesam:url".into(), Value::from(url.clone()));
+        metadata.insert("xesam:url".into(), Variant::from(url.clone()));
     }
     if let Some(number) = track.number {
         metadata.insert(
             "xesam:trackNumber".into(),
-            Value::from(i32::try_from(number).unwrap_or(i32::MAX)),
+            Variant::from(i32::try_from(number).unwrap_or(i32::MAX)),
         );
     }
     metadata
@@ -85,10 +85,10 @@ pub(crate) fn track_path(id: &str) -> String {
     format!("{TRACKS}/t{hash:016x}")
 }
 
-fn path(path: String) -> Value<'static> {
+fn path(path: String) -> Variant<'static> {
     match ObjectPath::try_from(path) {
-        Ok(path) => Value::from(path),
-        Err(_) => Value::from(ObjectPath::from_static_str_unchecked(NO_TRACK)),
+        Ok(path) => Variant::from(path),
+        Err(_) => Variant::from(ObjectPath::from_static_str_unchecked(NO_TRACK)),
     }
 }
 

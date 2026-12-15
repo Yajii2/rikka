@@ -12,8 +12,8 @@ import sh.rikka.client.protocol.ServerVersion;
 
 @Mixin(targets = "net.minecraft.world.inventory.BrewingStandMenu$FuelSlot")
 abstract class BrewingStandMenuFuelSlotMixin extends Slot {
-	BrewingStandMenuFuelSlotMixin(Container container, int slot, int x, int y) {
-		super(container, slot, x, y);
+	BrewingStandMenuFuelSlotMixin(Container container, int slot, int x, int y, Slot.Section section) {
+		super(container, slot, x, y, section);
 	}
 
 	@Inject(method = "mayPlaceItem", at = @At("HEAD"), cancellable = true)

@@ -5,10 +5,11 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -34,7 +35,7 @@ public final class RearviewMod extends OverlayHudMod {
 	private static final float INSET = 2.0F;
 	private static final float CORNER_RADIUS = 12.0F;
 	private static final int CORNER_SEGMENTS = 8;
-	private static final RenderPipeline PIPELINE = RenderPipeline.builder()
+	private static final GuiPipeline PIPELINE = GuiPipeline.of(() -> RenderPipeline.builder()
 		.withLocation(Identifier.fromNamespaceAndPath(RikkaClient.MOD_ID, "pipeline/rearview"))
 		.withBindGroupLayout(BindGroupLayouts.GLOBALS)
 		.withBindGroupLayout(BindGroupLayouts.PROJECTION)
@@ -45,7 +46,7 @@ public final class RearviewMod extends OverlayHudMod {
 		.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
 		.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
 		.withPrimitiveTopology(PrimitiveTopology.QUADS)
-		.build();
+		.build());
 	private static volatile @Nullable RearviewMod active;
 
 	private final IntSetting fov = integer("fov", 70, 30, 110);
@@ -127,8 +128,8 @@ public final class RearviewMod extends OverlayHudMod {
 		int maxSize = RenderSystem.getDevice().getDeviceInfo().limits().maxTextureSize();
 		double samples = this.resolution.get() / pixel;
 		RearviewRenderer.Request request = new RearviewRenderer.Request(
-			Mth.clamp((int) Math.round(imageWidth * samples), 1, maxSize),
-			Mth.clamp((int) Math.round(imageHeight * samples), 1, maxSize),
+			Math.clamp((int) Math.round(imageWidth * samples), 1, maxSize),
+			Math.clamp((int) Math.round(imageHeight * samples), 1, maxSize),
 			this.fov.get(),
 			this.renderDistance.get(),
 			this.followPitch.get(),

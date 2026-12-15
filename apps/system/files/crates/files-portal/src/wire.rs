@@ -1,6 +1,6 @@
 use files_dialog::{Choice, ChoiceOption, Filter, Rule};
 use serde::{Deserialize, Serialize};
-use zbus::zvariant::Type;
+use zbus::Type;
 
 const GLOB: u32 = 0;
 const MIME: u32 = 1;

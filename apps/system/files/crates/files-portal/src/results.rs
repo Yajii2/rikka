@@ -1,11 +1,11 @@
 use files_core::Location;
 use files_dialog::{Answer, Ask, Kind};
-use zbus::zvariant::{SerializeDict, Type};
+use zbus::{SerializeDict, Type};
 
 use crate::wire::WireFilter;
 
 #[derive(Debug, Default, SerializeDict, Type)]
-#[zvariant(signature = "a{sv}")]
+#[zbus(signature = "a{sv}")]
 pub(crate) struct Results {
     uris: Vec<String>,
     choices: Option<Vec<(String, String)>>,

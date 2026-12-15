@@ -1,7 +1,7 @@
 use std::fmt;
 
 use rusqlite::ToSql;
-use rusqlite::types::{FromSql, FromSqlResult, ToSqlOutput, ValueRef};
+use rusqlite::types::{Assign, FromSql, FromSqlResult, ValueRef};
 
 macro_rules! ids {
     ($($name:ident),+ $(,)?) => {$(
@@ -27,8 +27,8 @@ macro_rules! ids {
         }
 
         impl ToSql for $name {
-            fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
-                Ok(ToSqlOutput::from(self.0))
+            fn to_sql(&self, assign: Assign<'_>) -> rusqlite::Result<()> {
+                self.0.to_sql(assign)
             }
         }
 

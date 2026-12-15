@@ -17,7 +17,7 @@ pub(crate) fn run() -> ExitCode {
     let picker = Helper::current_exe(crate::PICKER);
     match rikka_portal_backend::serve(BUS_NAME, ScreenCast::new(picker)) {
         Ok(connection) => {
-            connection.closed();
+            zbus::block_on(connection.closed());
             ExitCode::SUCCESS
         }
         Err(error) => {

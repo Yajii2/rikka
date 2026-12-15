@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
-use zbus::blocking::Connection;
+use zbus::Connection;
+use zbus::OwnedVariant;
 use zbus::proxy::CacheProperties;
-use zbus::zvariant::OwnedValue;
 
 use crate::profile::{Degraded, Hold, Profile};
 use crate::proxies::{ADDRESSES, Address, ProfilesProxy};
@@ -11,7 +11,7 @@ use rikka_bus::{
     EventSink, Fault, Handler, Notifier, Properties, Rule, Signals, StartError, Watch,
 };
 
-type Entry = HashMap<String, OwnedValue>;
+type Entry = HashMap<String, OwnedVariant>;
 
 pub(crate) struct Daemon {
     connection: Connection,
@@ -39,7 +39,7 @@ impl Handler for Daemon {
         notifier: Notifier<Daemon>,
         report: &EventSink<Event>,
     ) -> Result<Daemon, StartError> {
-        let connection = Connection::system()?;
+        let connection = zbus::block_on(Connection::system())?;
         let (profiles, address) = ADDRESSES
             .iter()
             .find_map(|address| Some((connect_proxy(&connection, address)?, address)))
@@ -60,9 +60,7 @@ impl Handler for Daemon {
     fn handle_request(&mut self, request: Request, report: &EventSink<Event>) {
         match request {
             Request::Set(profile) => {
-                let result = self
-                    .profiles
-                    .set_active_profile(profile.name())
+                let result = zbus::block_on(self.profiles.set_active_profile(profile.name()))
                     .map_err(|error| Fault::from_zbus(rikka_bus::Daemon::PowerProfiles, &error));
                 let error = result.err().map(|error| {
                     tracing::warn!("failed to set power profile: {error}");
@@ -122,18 +120,16 @@ impl Daemon {
 }
 
 fn connect_proxy(connection: &Connection, address: &Address) -> Option<ProfilesProxy<'static>> {
-    let profiles = ProfilesProxy::builder(connection)
-        .destination(address.service)
-        .ok()?
-        .path(address.path)
-        .ok()?
-        .interface(address.interface)
-        .ok()?
-        .cache_properties(CacheProperties::No)
-        .build()
-        .ok()?;
-    profiles
-        .active_profile()
+    let profiles = zbus::block_on(
+        ProfilesProxy::builder(connection)
+            .destination(address.service)
+            .path(address.path)
+            .interface(address.interface)
+            .cache_properties(CacheProperties::No)
+            .build(),
+    )
+    .ok()?;
+    zbus::block_on(profiles.active_profile())
         .inspect_err(|error| tracing::debug!("{} is not responding: {error}", address.service))
         .ok()?;
     Some(profiles)

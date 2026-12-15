@@ -10,8 +10,8 @@ import sh.rikka.client.protocol.ServerVersion;
 
 @Mixin(MobEffectInstance.class)
 abstract class MobEffectInstanceMixin {
-	@WrapOperation(method = "<init>(Lnet/minecraft/core/Holder;IIZZZLnet/minecraft/world/effect/MobEffectInstance;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;clamp(III)I"))
-	private int rikka$unclampedAmplifier(int value, int min, int max, Operation<Integer> original) {
-		return ServerVersion.atMost(ProtocolVersion.v1_20_3) ? value : original.call(value, min, max);
+	@WrapOperation(method = "<init>(Lnet/minecraft/core/Holder;IIZZZLnet/minecraft/world/effect/MobEffectInstance;)V", at = @At(value = "INVOKE", target = "Ljava/lang/Math;clamp(JII)I"))
+	private int rikka$unclampedAmplifier(long value, int min, int max, Operation<Integer> original) {
+		return ServerVersion.atMost(ProtocolVersion.v1_20_3) ? (int) value : original.call(value, min, max);
 	}
 }

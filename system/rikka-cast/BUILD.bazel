@@ -28,6 +28,5 @@ rikka_binary(
         "@crates//:serde_json",
         "@crates//:thiserror",
         "@crates//:zbus",
-        "@crates//:zvariant",
     ],
 )

@@ -1,6 +1,6 @@
 use std::time::{Duration, SystemTime};
 
-use zbus::blocking::Connection;
+use zbus::Connection;
 
 use crate::proxies::DeviceProxy;
 use crate::reading::Charge;
@@ -20,13 +20,14 @@ pub(crate) fn read(
     span: Duration,
     points: u32,
 ) -> zbus::Result<Vec<Sample>> {
-    let device = DeviceProxy::builder(connection)
-        .path(pack.to_owned())?
-        .cache_properties(zbus::proxy::CacheProperties::No)
-        .build()?;
+    let device = zbus::block_on(
+        DeviceProxy::builder(connection)
+            .path(pack.to_owned())
+            .cache_properties(zbus::proxy::CacheProperties::No)
+            .build(),
+    )?;
     let seconds = u32::try_from(span.as_secs()).unwrap_or(u32::MAX);
-    let mut samples: Vec<Sample> = device
-        .get_history(CHARGE, seconds, points)?
+    let mut samples: Vec<Sample> = zbus::block_on(device.get_history(CHARGE, seconds, points))?
         .into_iter()
         .filter(|(at, _, _)| *at > 0)
         .map(|(at, value, state)| Sample {

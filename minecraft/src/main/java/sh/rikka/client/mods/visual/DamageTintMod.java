@@ -3,8 +3,8 @@ package sh.rikka.client.mods.visual;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
@@ -65,12 +65,12 @@ public final class DamageTintMod extends Mod {
 		int height = graphics.guiHeight();
 		int shade = Math.round(level * 255.0F);
 		int tint = ARGB.scaleRGB(ARGB.opaque(this.colorSource.get().argb(this.color, 1.0)), level);
-		graphics.blit(RenderPipelines.VIGNETTE, VIGNETTE, 0, 0, 0.0F, 0.0F, width, height, width, height, ARGB.color(255, shade, shade, shade));
-		graphics.blit(RenderPipelines.GUI_NAUSEA_OVERLAY, VIGNETTE, 0, 0, 0.0F, 0.0F, width, height, width, height, tint);
+		graphics.blit(GuiPipeline.VIGNETTE, VIGNETTE, 0, 0, 0.0F, 0.0F, width, height, width, height, ARGB.color(255, shade, shade, shade));
+		graphics.blit(GuiPipeline.NAUSEA_OVERLAY, VIGNETTE, 0, 0, 0.0F, 0.0F, width, height, width, height, tint);
 	}
 
 	private float level(LocalPlayer player, float partialTick) {
-		float health = Mth.clamp(player.getHealth() / player.getMaxHealth(), 0.0F, 1.0F);
+		float health = Math.clamp(player.getHealth() / player.getMaxHealth(), 0.0F, 1.0F);
 		float limit = this.threshold.get() / 100.0F;
 		float low = health < limit ? 1.0F - health / limit : 0.0F;
 		float level = low;
@@ -81,7 +81,7 @@ public final class DamageTintMod extends Mod {
 			level *= 1.0F - PULSE_DEPTH * (1.0F - beat);
 		}
 		if (this.flash.get() && player.hurtTime > 0 && player.hurtDuration > 0) {
-			float struck = Mth.clamp((player.hurtTime - partialTick) / player.hurtDuration, 0.0F, 1.0F);
+			float struck = Math.clamp((player.hurtTime - partialTick) / player.hurtDuration, 0.0F, 1.0F);
 			level += struck * (1.0F - level);
 		}
 		return level;

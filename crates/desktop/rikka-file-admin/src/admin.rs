@@ -11,9 +11,9 @@ use rikka_file_admin_protocol::{
 };
 use rikka_file_operations::{Entry, Result};
 use rikka_text_file::{Stamp, TextFile};
-use zbus::blocking::fdo::DBusProxy;
-use zbus::blocking::{Connection, Proxy};
-use zbus::zvariant::{OwnedFd, OwnedObjectPath};
+use zbus::fdo::DBusProxy;
+use zbus::{Connection, Proxy};
+use zbus::{OwnedFd, OwnedObjectPath};
 
 use crate::draft::Draft;
 use crate::error::Error;
@@ -43,18 +43,23 @@ impl Admin {
 
     pub fn open() -> std::result::Result<Admin, Error> {
         let unavailable = |error: zbus::Error| Error::Unavailable(error.to_string());
-        let connection = Connection::system().map_err(unavailable)?;
-        let root = Proxy::new(&connection, SERVICE, OBJECT, INTERFACE).map_err(unavailable)?;
-        let path: OwnedObjectPath = root.call("Open", &()).map_err(Error::opening)?;
-        let session = Proxy::new_owned(connection, SERVICE, path, SESSION_INTERFACE)
-            .map_err(|error| Error::Failed(error.to_string()))?;
+        let connection = zbus::block_on(Connection::system()).map_err(unavailable)?;
+        let root = zbus::block_on(Proxy::new(&connection, SERVICE, OBJECT, INTERFACE))
+            .map_err(unavailable)?;
+        let path: OwnedObjectPath =
+            zbus::block_on(root.call("Open", &())).map_err(Error::opening)?;
+        let session = zbus::block_on(Proxy::new_owned(
+            connection,
+            SERVICE,
+            path,
+            SESSION_INTERFACE,
+        ))
+        .map_err(|error| Error::Failed(error.to_string()))?;
         Ok(Admin { session })
     }
 
     pub fn open_file(&self, path: &Path) -> io::Result<File> {
-        let fd: OwnedFd = self
-            .session
-            .call("Read", &(path_to_bytes(path),))
+        let fd: OwnedFd = zbus::block_on(self.session.call("Read", &(path_to_bytes(path),)))
             .map_err(|error| io::Error::from(Refusal::from(error)))?;
         Ok(File::from(std::os::fd::OwnedFd::from(fd)))
     }
@@ -79,10 +84,9 @@ impl Admin {
     }
 
     pub(crate) fn stage(&self, path: &Path, synced: bool) -> io::Result<Draft> {
-        let (fd, token): (OwnedFd, u64) = self
-            .session
-            .call("Stage", &(path_to_bytes(path), synced))
-            .map_err(|error| io::Error::from(Refusal::from(error)))?;
+        let (fd, token): (OwnedFd, u64) =
+            zbus::block_on(self.session.call("Stage", &(path_to_bytes(path), synced)))
+                .map_err(|error| io::Error::from(Refusal::from(error)))?;
         Ok(Draft::new(
             File::from(std::os::fd::OwnedFd::from(fd)),
             token,
@@ -96,7 +100,7 @@ impl Admin {
 
     pub fn rename(&self, at: &Path, name: &str) -> Result<PathBuf, PathBuf> {
         let renamed = at.parent().map(|parent| parent.join(name));
-        match self.session.call("Rename", &(path_to_bytes(at), name)) {
+        match zbus::block_on(self.session.call("Rename", &(path_to_bytes(at), name))) {
             Ok(bytes) => Ok(path_from_bytes(bytes)),
             Err(error) => Err(match (Refusal::from(error), renamed) {
                 (refusal @ Refusal::Exists(_), Some(renamed)) => refusal.located(renamed),
@@ -130,25 +134,25 @@ impl Admin {
 
     pub(crate) fn call<B, R>(&self, at: &Path, method: &str, body: &B) -> Result<R, PathBuf>
     where
-        B: serde::Serialize + zbus::zvariant::DynamicType,
-        R: for<'d> zbus::zvariant::DynamicDeserialize<'d>,
+        B: serde::Serialize + zbus::DynamicType,
+        R: for<'d> zbus::wire::DynamicDeserialize<'d>,
     {
-        self.session
-            .call(method, body)
+        zbus::block_on(self.session.call(method, body))
             .map_err(|error| Refusal::from(error).located(at.to_path_buf()))
     }
 }
 
 impl Drop for Admin {
     fn drop(&mut self) {
-        if let Err(error) = self.session.call_noreply("Close", &()) {
+        if let Err(error) = zbus::block_on(self.session.call_noreply("Close", &())) {
             tracing::warn!(%error, "failed to close the administrator session");
         }
     }
 }
 
 fn activatable() -> zbus::Result<bool> {
-    let connection = Connection::system()?;
-    let names = DBusProxy::new(&connection)?.list_activatable_names()?;
+    let connection = zbus::block_on(Connection::system())?;
+    let names =
+        zbus::block_on(zbus::block_on(DBusProxy::new(&connection))?.list_activatable_names())?;
     Ok(names.iter().any(|name| name.as_str() == SERVICE))
 }

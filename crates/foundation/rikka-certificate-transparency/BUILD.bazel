@@ -15,6 +15,7 @@ rikka_library(
         "//crates/foundation/rikka-net",
         "//crates/foundation/rikka-sync",
         "@crates//:base64",
+        "@crates//:der",
         "@crates//:futures-util",
         "@crates//:jiff",
         "@crates//:rustls-pki-types",

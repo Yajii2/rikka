@@ -90,7 +90,9 @@ impl WeatherBuilder {
                 .map_err(|error| error.to_string())?;
             let alarm = {
                 let _inside = runtime.enter();
-                WallAlarm::new().and_then(AsyncFd::new)
+                WallAlarm::new().and_then(|alarm| {
+                    unsafe { AsyncFd::register(alarm) }.map_err(std::io::Error::from)
+                })
             }
             .map_err(|error| format!("the wall clock cannot be followed: {error}"))?;
             let forecaster = Forecaster::new(app, publishing, alarm, online)

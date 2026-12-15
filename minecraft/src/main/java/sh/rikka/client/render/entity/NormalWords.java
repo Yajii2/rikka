@@ -29,7 +29,7 @@ final class NormalWords {
 	}
 
 	private static int component(float value) {
-		return (int) (Mth.clamp(value, -1.0F, 1.0F) * 127.0F);
+		return (int) (Math.clamp(value, -1.0F, 1.0F) * 127.0F);
 	}
 
 	private static int word(int x, int y, int z) {

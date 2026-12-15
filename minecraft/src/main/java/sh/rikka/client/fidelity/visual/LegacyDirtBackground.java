@@ -2,7 +2,7 @@ package sh.rikka.client.fidelity.visual;
 
 import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import sh.rikka.client.RikkaClient;
 import sh.rikka.client.protocol.ServerVersion;
@@ -29,6 +29,6 @@ public final class LegacyDirtBackground {
 	}
 
 	public static void extract(GuiGraphicsExtractor graphics, int width, int height) {
-		graphics.blit(RenderPipelines.GUI_TEXTURED, texture(), 0, 0, 0.0F, 0.0F, width, height, TILE, TILE, TINT);
+		graphics.blit(GuiPipeline.TEXTURED, texture(), 0, 0, 0.0F, 0.0F, width, height, TILE, TILE, TINT);
 	}
 }

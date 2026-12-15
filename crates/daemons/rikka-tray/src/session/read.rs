@@ -1,5 +1,5 @@
-use zbus::blocking::Connection;
-use zbus::zvariant::{OwnedValue, Type, Value};
+use zbus::Connection;
+use zbus::{OwnedVariant, Type, Variant};
 
 use crate::category::Category;
 use crate::icon::{Icon, RawPixmap};
@@ -11,7 +11,7 @@ use crate::status::Status;
 use crate::tooltip::Tooltip;
 use rikka_bus::Properties;
 
-#[derive(Clone, Debug, Type, Value, OwnedValue)]
+#[derive(Clone, Debug, Type, Variant, OwnedVariant)]
 struct RawTooltip {
     icon_name: String,
     icon_pixmap: Vec<RawPixmap>,

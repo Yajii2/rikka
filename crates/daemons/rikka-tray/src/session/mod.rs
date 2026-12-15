@@ -8,9 +8,9 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
 use std::time::Duration;
 
-use zbus::blocking::Connection;
-use zbus::blocking::connection::Builder;
-use zbus::blocking::fdo::DBusProxy;
+use zbus::Connection;
+use zbus::connection::Builder;
+use zbus::fdo::DBusProxy;
 use zbus::names::BusName;
 
 use crate::event::Event;
@@ -240,15 +240,18 @@ impl Trays {
 
     fn announce<B>(&self, signal: &str, body: &B)
     where
-        B: serde::Serialize + zbus::zvariant::DynamicType,
+        B: serde::Serialize + zbus::DynamicType,
     {
         let Some(serving) = &self.serving else {
             return;
         };
-        let sent =
-            serving
-                .connection
-                .emit_signal(None::<&str>, WATCHER_PATH, WATCHER, signal, body);
+        let sent = zbus::block_on(serving.connection.emit_signal(
+            None::<&str>,
+            WATCHER_PATH,
+            WATCHER,
+            signal,
+            body,
+        ));
         if let Err(error) = sent {
             tracing::warn!("failed to emit `{signal}`: {error}");
         }
@@ -256,24 +259,23 @@ impl Trays {
 }
 
 fn client() -> zbus::Result<Connection> {
-    Builder::session()?.method_timeout(PATIENCE).build()
+    zbus::block_on(Builder::session().method_timeout(PATIENCE).build())
 }
 
 fn serve(notifier: Notifier<Trays>) -> Option<Serving> {
     let registry = Arc::new(Registry::default());
-    let connection = Builder::session()
-        .ok()?
-        .replace_existing_names(false)
-        .allow_name_replacements(false)
-        .name(WATCHER)
-        .ok()?
-        .serve_at(WATCHER_PATH, Watcher::new(Arc::clone(&registry), notifier))
-        .ok()?
-        .build()
-        .inspect_err(|error| {
-            tracing::debug!("another StatusNotifierWatcher owns the bus name: {error}")
-        })
-        .ok()?;
+    let connection = zbus::block_on(
+        Builder::session()
+            .replace_existing_names(false)
+            .allow_name_replacements(false)
+            .name(WATCHER)
+            .serve_at(WATCHER_PATH, Watcher::new(Arc::clone(&registry), notifier))
+            .build(),
+    )
+    .inspect_err(|error| {
+        tracing::debug!("another StatusNotifierWatcher owns the bus name: {error}")
+    })
+    .ok()?;
     tracing::info!("serving {WATCHER}");
     Some(Serving {
         connection,
@@ -283,18 +285,27 @@ fn serve(notifier: Notifier<Trays>) -> Option<Serving> {
 
 fn host(connection: &Connection) -> zbus::Result<()> {
     let name = format!("{HOST_PREFIX}{}", std::process::id());
-    connection.request_name(name.as_str())?;
-    WatcherProxy::new(connection)?.register_status_notifier_host(&name)
+    zbus::block_on(async {
+        connection.request_name(name.as_str()).await?;
+        WatcherProxy::new(connection)
+            .await?
+            .register_status_notifier_host(&name)
+            .await
+    })
 }
 
 fn listed(connection: &Connection) -> Vec<ItemId> {
-    WatcherProxy::new(connection)
-        .and_then(|watcher| watcher.registered_status_notifier_items())
-        .inspect_err(|error| tracing::debug!("failed to list registered tray items: {error}"))
-        .unwrap_or_default()
-        .iter()
-        .filter_map(|entry| ItemId::listed(entry))
-        .collect()
+    zbus::block_on(async {
+        WatcherProxy::new(connection)
+            .await?
+            .registered_status_notifier_items()
+            .await
+    })
+    .inspect_err(|error| tracing::debug!("failed to list registered tray items: {error}"))
+    .unwrap_or_default()
+    .iter()
+    .filter_map(|entry| ItemId::listed(entry))
+    .collect()
 }
 
 fn find<'a>(items: &'a [Item], id: &ItemId) -> Option<&'a Item> {
@@ -306,6 +317,13 @@ fn owner(connection: &Connection, service: &str) -> Option<String> {
         return Some(service.to_owned());
     }
     let name = BusName::try_from(service).ok()?;
-    let owner = DBusProxy::new(connection).ok()?.get_name_owner(name).ok()?;
+    let owner = zbus::block_on(async {
+        DBusProxy::new(connection)
+            .await?
+            .get_name_owner(name)
+            .await
+            .map_err(zbus::Error::from)
+    })
+    .ok()?;
     Some(owner.to_string())
 }

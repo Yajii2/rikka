@@ -56,7 +56,7 @@ abstract class LevelLoadingScreenMixin extends Screen implements LoadingScreenRe
 	}
 
 	@Inject(method = "extractBackground", at = @At("HEAD"), cancellable = true)
-	private void rikka$dirtBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo callback) {
+	private void rikka$dirtBackground(GuiGraphicsExtractor graphics, CallbackInfo callback) {
 		if (LegacyDirtBackground.applies()) {
 			LegacyDirtBackground.extract(graphics, this.width, this.height);
 			callback.cancel();

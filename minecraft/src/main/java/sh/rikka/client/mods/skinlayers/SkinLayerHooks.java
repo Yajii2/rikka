@@ -1,5 +1,6 @@
 package sh.rikka.client.mods.skinlayers;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.object.skull.SkullModel;
@@ -17,6 +18,10 @@ import org.jspecify.annotations.Nullable;
 
 public final class SkinLayerHooks {
 	private SkinLayerHooks() {
+	}
+
+	public static void skinDownloaded(Identifier texture, NativeImage contents) {
+		SkinMask.downloaded(texture, contents);
 	}
 
 	@FunctionalInterface

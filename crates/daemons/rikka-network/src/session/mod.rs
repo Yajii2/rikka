@@ -5,7 +5,7 @@ pub(crate) mod user;
 
 use std::collections::BTreeSet;
 
-use zbus::blocking::Connection;
+use zbus::Connection;
 
 use crate::event::Event;
 use crate::request::Request;
@@ -50,7 +50,7 @@ impl Handler for Nm {
     const UNAVAILABLE: &'static str = "this desktop has no network to show";
 
     fn open((): (), notifier: Notifier<Nm>, report: &EventSink<Event>) -> Result<Nm, StartError> {
-        let connection = Connection::system()?;
+        let connection = zbus::block_on(Connection::system())?;
         let watches = watch(&connection, notifier)?;
         let objects = ManagedObjects::read(&connection, proxies::SERVICE, proxies::ROOT)?;
         let mut nm = Nm {

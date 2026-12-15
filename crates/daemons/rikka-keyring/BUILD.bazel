@@ -11,7 +11,6 @@ rikka_library(
         "//crates/desktop/rikka-secrets-protocol",
         "//crates/foundation/rikka-fs",
         "@crates//:base64",
-        "@crates//:blocking",
         "@crates//:futures-util",
         "@crates//:rustix",
         "@crates//:serde_json",
@@ -19,6 +18,7 @@ rikka_library(
         "@crates//:tracing",
         "@crates//:zbus",
         "@crates//:zeroize",
+        "@crates//:zruntime",
     ],
 )
 

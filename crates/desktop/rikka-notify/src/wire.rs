@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use zbus::message::Message;
-use zvariant::{Structure, StructureBuilder, Value};
+use zbus::{Structure, Variant};
 
 use crate::event::{CloseReason, Event, Id};
 use crate::notification::Notification;
@@ -21,7 +21,7 @@ pub(crate) type Notify<'a> = (
     &'a str,
     &'a str,
     Vec<&'a str>,
-    HashMap<&'static str, Value<'a>>,
+    HashMap<&'static str, Variant<'a>>,
     i32,
 );
 
@@ -47,30 +47,30 @@ pub(crate) fn notify(notification: &Notification) -> Notify<'_> {
     )
 }
 
-fn hints(notification: &Notification) -> HashMap<&'static str, Value<'_>> {
+fn hints(notification: &Notification) -> HashMap<&'static str, Variant<'_>> {
     let mut hints = HashMap::new();
-    hints.insert("urgency", Value::U8(notification.urgency.level()));
+    hints.insert("urgency", Variant::U8(notification.urgency.level()));
     if let Some(entry) = &notification.desktop_entry {
-        hints.insert("desktop-entry", Value::from(entry.as_str()));
+        hints.insert("desktop-entry", Variant::from(entry.as_str()));
     }
     if let Some(category) = &notification.category {
-        hints.insert("category", Value::from(category.as_str()));
+        hints.insert("category", Variant::from(category.as_str()));
     }
     if notification.transient {
-        hints.insert("transient", Value::Bool(true));
+        hints.insert("transient", Variant::Bool(true));
     }
     if notification.resident {
-        hints.insert("resident", Value::Bool(true));
+        hints.insert("resident", Variant::Bool(true));
     }
     if let Some(Icon::Picture(picture)) = &notification.icon {
-        hints.insert("image-data", Value::Structure(image_data(picture)));
+        hints.insert("image-data", Variant::Structure(image_data(picture)));
     }
     hints
 }
 
 fn image_data(picture: &Picture) -> Structure<'_> {
     let side = |length: u32| i32::try_from(length).unwrap_or(i32::MAX);
-    StructureBuilder::new()
+    Structure::builder()
         .add_field(side(picture.width()))
         .add_field(side(picture.height()))
         .add_field(side(picture.stride()))

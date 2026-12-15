@@ -88,6 +88,9 @@ abstract class EntityMixin implements LegacyFluidCurrents {
 	@Shadow
 	protected abstract boolean isAffectedByBlocks();
 
+	@Shadow
+	protected abstract void checkFallDamage(boolean onGround, BlockState onState, BlockPos pos);
+
 	@Unique
 	private FluidState rikka$fluidOnEyes = LegacyFluidOnEyes.NONE;
 
@@ -202,15 +205,16 @@ abstract class EntityMixin implements LegacyFluidCurrents {
 		return ServerVersion.atMost(ProtocolVersion.v1_21) ? OLD_INSIDE_BLOCK_MARGIN : margin;
 	}
 
-	@ModifyExpressionValue(method = "checkFallDamage", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;isInWater()Z"))
-	private boolean rikka$deferLegacyFallAccumulation(boolean inWater) {
-		return inWater || ServerVersion.atMost(ProtocolVersion.v1_21_4);
-	}
-
-	@Inject(method = "checkFallDamage", at = @At("TAIL"))
-	private void rikka$legacyFallAccumulation(double ya, boolean onGround, BlockState onState, BlockPos pos, CallbackInfo callback) {
-		if (!onGround && ya < 0.0 && ServerVersion.atMost(ProtocolVersion.v1_21_4)) {
-			this.fallDistance = (float) this.fallDistance - (float) ya;
+	@Inject(method = "updateFallDistanceAndCheckFallDamage", at = @At("HEAD"), cancellable = true)
+	private void rikka$legacyFallAccumulation(double movementY, boolean onGround, BlockState state, BlockPos pos, CallbackInfo callback) {
+		if (!ServerVersion.atMost(ProtocolVersion.v1_21_4)) {
+			return;
+		}
+		callback.cancel();
+		this.fallDistance = this.fallDistance * this.fluidInteraction.getFallDistanceMultiplier();
+		this.checkFallDamage(onGround, state, pos);
+		if (!onGround && movementY < 0.0) {
+			this.fallDistance = (float) this.fallDistance - (float) movementY;
 		}
 	}
 
@@ -294,7 +298,7 @@ abstract class EntityMixin implements LegacyFluidCurrents {
 	}
 
 	@WrapOperation(
-		method = "applyEffectsFromBlocks(Ljava/util/List;)V",
+		method = "applyEffectsFromBlocks(Ljava/util/List;Z)V",
 		at = @At(
 			value = "INVOKE",
 			target = "Lnet/minecraft/world/level/block/Block;stepOn(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/Entity;)V"
@@ -369,7 +373,7 @@ abstract class EntityMixin implements LegacyFluidCurrents {
 	}
 
 	@WrapOperation(
-		method = "applyEffectsFromBlocks(Ljava/util/List;)V",
+		method = "applyEffectsFromBlocks(Ljava/util/List;Z)V",
 		at = @At(
 			value = "INVOKE",
 			target = "Lnet/minecraft/world/entity/Entity;checkInsideBlocks(Ljava/util/List;Lnet/minecraft/world/entity/InsideBlockEffectApplier$StepBasedCollector;)V"

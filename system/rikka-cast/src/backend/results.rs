@@ -1,5 +1,5 @@
 use serde::Serialize;
-use zbus::zvariant::{OwnedValue, SerializeDict, Type};
+use zbus::{OwnedVariant, SerializeDict, Type};
 
 use crate::backend::cast::CastStream;
 use crate::backend::options;
@@ -7,7 +7,7 @@ use crate::backend::restore;
 use crate::protocol::{CastSource, Persist};
 
 #[derive(Debug, SerializeDict, Type)]
-#[zvariant(signature = "a{sv}")]
+#[zbus(signature = "a{sv}")]
 pub(crate) struct CreateSessionResults {
     session_id: String,
 }
@@ -21,28 +21,28 @@ impl CreateSessionResults {
 }
 
 #[derive(Debug, Default, SerializeDict, Type)]
-#[zvariant(signature = "a{sv}")]
+#[zbus(signature = "a{sv}")]
 pub(crate) struct EmptyResults {}
 
 #[derive(Debug, Serialize, Type)]
 pub(crate) struct Stream(u32, StreamProps);
 
 #[derive(Debug, Default, SerializeDict, Type)]
-#[zvariant(signature = "a{sv}")]
+#[zbus(signature = "a{sv}")]
 struct StreamProps {
     position: Option<(i32, i32)>,
     size: Option<(i32, i32)>,
     source_type: u32,
-    #[zvariant(rename = "pipewire-serial")]
+    #[zbus(rename = "pipewire-serial")]
     pipewire_serial: u64,
 }
 
 #[derive(Debug, Default, SerializeDict, Type)]
-#[zvariant(signature = "a{sv}")]
+#[zbus(signature = "a{sv}")]
 pub(crate) struct StartResults {
     streams: Option<Vec<Stream>>,
     persist_mode: Option<u32>,
-    restore_data: Option<(String, u32, OwnedValue)>,
+    restore_data: Option<(String, u32, OwnedVariant)>,
 }
 
 impl StartResults {

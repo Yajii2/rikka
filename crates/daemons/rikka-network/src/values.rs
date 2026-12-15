@@ -1,14 +1,14 @@
 use std::collections::HashMap;
 
-use zbus::zvariant::{OwnedValue, Value};
+use zbus::{OwnedVariant, Variant};
 
 use rikka_bus::Properties;
 
-pub(crate) type RawSettings = HashMap<String, HashMap<String, OwnedValue>>;
+pub(crate) type RawSettings = HashMap<String, HashMap<String, OwnedVariant>>;
 
 pub(crate) type Settings = HashMap<String, Properties>;
 
-pub(crate) type Draft = HashMap<String, HashMap<String, Value<'static>>>;
+pub(crate) type Draft = HashMap<String, HashMap<String, Variant<'static>>>;
 
 pub(crate) fn settings(raw: RawSettings) -> Settings {
     raw.into_iter()
@@ -29,7 +29,7 @@ pub(crate) fn draft(settings: &Settings) -> Draft {
         .collect()
 }
 
-pub(crate) fn put(draft: &mut Draft, setting: &str, key: &str, value: impl Into<Value<'static>>) {
+pub(crate) fn put(draft: &mut Draft, setting: &str, key: &str, value: impl Into<Variant<'static>>) {
     draft
         .entry(setting.to_owned())
         .or_default()

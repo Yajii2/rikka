@@ -1,11 +1,11 @@
 use std::time::Duration;
 
 use rikka_file_admin_protocol::{ACTION, Refusal};
+use zbus::OwnedObjectPath;
 use zbus::fdo::DBusProxy;
 use zbus::message::Header;
 use zbus::names::{BusName, OwnedUniqueName};
 use zbus::object_server::ObjectServer;
-use zbus::zvariant::OwnedObjectPath;
 use zbus::{Connection, interface};
 
 use crate::session::Session;

@@ -41,7 +41,7 @@ abstract class AvatarRendererMixin {
 		SkinLayerHooks.avatarExtracted(state, state.skin.model() == PlayerModelType.SLIM);
 	}
 
-	@WrapMethod(method = "renderHand")
+	@WrapMethod(method = "submitHand")
 	private void rikka$voxelSleeve(
 		PoseStack poseStack,
 		SubmitNodeCollector collector,

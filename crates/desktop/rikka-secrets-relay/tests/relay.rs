@@ -9,7 +9,7 @@ use rikka_secrets_relay::SecretsRelay;
 use rikka_test_bus::PrivateBus;
 use rikka_test_keyring::TestKeyring;
 use zbus::Connection;
-use zbus::zvariant::{OwnedObjectPath, OwnedValue, Value};
+use zbus::{OwnedObjectPath, OwnedVariant, Variant};
 
 const SCHEMA: &str = "sh.rikka.Test.Relay";
 const NAME: &str = "relayed";
@@ -24,10 +24,10 @@ fn relayed() -> Option<Relayed> {
     let keyring = TestKeyring::unlocked()?;
     let bus = PrivateBus::start()?;
     let relay = zbus::block_on(async {
-        let person = zbus::connection::Builder::address(keyring.address())?
+        let person = zbus::connection::Builder::address(keyring.address())
             .build()
             .await?;
-        let machine = zbus::connection::Builder::address(bus.address())?
+        let machine = zbus::connection::Builder::address(bus.address())
             .build()
             .await?;
         SecretsRelay::start(person, machine).await
@@ -37,9 +37,7 @@ fn relayed() -> Option<Relayed> {
 }
 
 async fn client() -> Connection {
-    zbus::connection::Builder::session()
-        .expect("the relayed bus should be the session bus")
-        .build()
+    Connection::session()
         .await
         .expect("a client should connect to the relayed bus")
 }
@@ -69,8 +67,8 @@ fn secrets_round_trip_through_the_relay() {
         let service = zbus::Proxy::new(&client, BUS_NAME, SERVICE_PATH, SERVICE_INTERFACE)
             .await
             .expect("the service should be reachable");
-        let (_, session): (OwnedValue, OwnedObjectPath) = service
-            .call("OpenSession", &("plain", Value::from("")))
+        let (_, session): (OwnedVariant, OwnedObjectPath) = service
+            .call("OpenSession", &("plain", Variant::from("")))
             .await
             .expect("a session should open through the relay");
         let (unlocked, _): (Vec<OwnedObjectPath>, Vec<OwnedObjectPath>) = service
@@ -101,8 +99,7 @@ fn only_the_secret_service_is_relayed() {
             .expect("the keyring path should be reachable");
         let properties = zbus::fdo::PropertiesProxy::builder(&client)
             .destination(BUS_NAME)
-            .and_then(|proxy| proxy.path(SERVICE_PATH))
-            .expect("the properties proxy should be described")
+            .path(SERVICE_PATH)
             .build()
             .await
             .expect("the properties proxy should be reachable");

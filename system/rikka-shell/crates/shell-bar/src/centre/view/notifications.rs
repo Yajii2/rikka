@@ -18,7 +18,7 @@ const INSET: f32 = 10.0;
 
 pub(crate) fn view(centre: &Centre) -> impl View {
     let list = centre.notifications();
-    let today = jiff::Zoned::now().date();
+    let today = jiff::ZonedDateTime::now().date();
     let rows: Vec<Element> = list.rows().iter().map(|row| row_for(row, today)).collect();
     let empty = rows.is_empty();
     let body = column! {

@@ -1,15 +1,13 @@
 package sh.rikka.client.render.skin;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.ScissorState;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import java.util.Arrays;
-import net.minecraft.client.renderer.oit.OitPipelineSet;
 import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 import org.jspecify.annotations.Nullable;
@@ -95,11 +93,7 @@ public final class SkinBatch {
 
 	private void draw(RenderPass renderPass, RenderPipeline pipeline, GpuBufferSlice vertices, GpuBuffer instances, GpuBuffer palette) {
 		RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS);
-		renderPass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));
-		ScissorState scissor = this.renderType.scissorState();
-		if (scissor.enabled()) {
-			renderPass.enableScissor(scissor.x(), scissor.y(), scissor.width(), scissor.height());
-		}
+		renderPass.setPipeline(RenderSystem.getCompiledPipeline(pipeline, renderPass.activeSubpass()));
 		RenderSystem.bindDefaultUniforms(renderPass);
 		renderPass.setUniform("DynamicTransforms", this.renderType.dynamicTransforms());
 		for (PreparedRenderType.Texture texture : this.renderType.textures()) {
@@ -123,13 +117,10 @@ public final class SkinBatch {
 	}
 
 	private RenderPipeline source(@Nullable OitStage stage) {
-		if (stage == null) {
-			return this.renderType.pipeline();
+		RenderPipeline pipeline = this.renderType.pipelineProvider().apply(stage);
+		if (pipeline == null) {
+			throw new IllegalStateException("render type " + this.renderType.name() + " has no pipeline for " + (stage == null ? "direct drawing" : stage));
 		}
-		OitPipelineSet set = this.renderType.oitPipelineSet();
-		if (set == null) {
-			throw new IllegalStateException("render type " + this.renderType.name() + " has no OIT pipelines");
-		}
-		return set.getPipeline(stage);
+		return pipeline;
 	}
 }

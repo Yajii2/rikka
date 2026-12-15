@@ -1,11 +1,9 @@
-use zbus::blocking::Connection;
-use zbus::zvariant::OwnedObjectPath;
+use zbus::{Connection, OwnedObjectPath};
 
 #[zbus::proxy(
     interface = "org.freedesktop.login1.Manager",
     default_service = "org.freedesktop.login1",
-    default_path = "/org/freedesktop/login1",
-    gen_async = false
+    default_path = "/org/freedesktop/login1"
 )]
 pub trait Manager {
     #[zbus(name = "GetSessionByPID")]
@@ -25,19 +23,12 @@ pub trait Manager {
 
     fn can_hibernate(&self) -> zbus::Result<String>;
 
-    fn inhibit(
-        &self,
-        what: &str,
-        who: &str,
-        why: &str,
-        mode: &str,
-    ) -> zbus::Result<zbus::zvariant::OwnedFd>;
+    fn inhibit(&self, what: &str, who: &str, why: &str, mode: &str) -> zbus::Result<zbus::OwnedFd>;
 }
 
 #[zbus::proxy(
     interface = "org.freedesktop.login1.Session",
-    default_service = "org.freedesktop.login1",
-    gen_async = false
+    default_service = "org.freedesktop.login1"
 )]
 pub trait Session {
     fn set_brightness(&self, subsystem: &str, name: &str, brightness: u32) -> zbus::Result<()>;
@@ -49,15 +40,17 @@ pub trait Session {
 }
 
 pub fn current_session(manager: &ManagerProxy<'_>) -> zbus::Result<OwnedObjectPath> {
-    manager.get_session_by_pid(std::process::id())
+    zbus::block_on(manager.get_session_by_pid(std::process::id()))
 }
 
 pub fn session_proxy(
     connection: &Connection,
     path: OwnedObjectPath,
 ) -> zbus::Result<SessionProxy<'static>> {
-    SessionProxy::builder(connection)
-        .path(path)?
-        .cache_properties(zbus::proxy::CacheProperties::No)
-        .build()
+    zbus::block_on(
+        SessionProxy::builder(connection)
+            .path(path)
+            .cache_properties(zbus::proxy::CacheProperties::No)
+            .build(),
+    )
 }

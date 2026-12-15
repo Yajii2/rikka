@@ -2,9 +2,10 @@ use std::collections::{BTreeMap, HashMap};
 use std::time::Duration;
 
 use zbus::Message;
-use zbus::blocking::Connection;
+
+use zbus::Connection;
 use zbus::message::Sequence;
-use zbus::zvariant::{OwnedObjectPath, OwnedValue};
+use zbus::{OwnedObjectPath, OwnedVariant};
 
 use crate::properties::Properties;
 use crate::signals::{Coalesce, Rule, Signals, Watch};
@@ -20,7 +21,7 @@ const NAME_OWNER_CHANGED: &str = "NameOwnerChanged";
 const SETTLE: Duration = Duration::from_millis(50);
 const SETTLE_AT_MOST: Duration = Duration::from_millis(250);
 
-type Interfaces = HashMap<String, HashMap<String, OwnedValue>>;
+type Interfaces = HashMap<String, HashMap<String, OwnedVariant>>;
 
 #[derive(Debug)]
 pub struct ManagedObjects {
@@ -58,7 +59,7 @@ enum ChangeKind {
     Changed {
         path: String,
         interface: String,
-        changed: HashMap<String, OwnedValue>,
+        changed: HashMap<String, OwnedVariant>,
         invalidated: Vec<String>,
     },
     Owner {
@@ -101,7 +102,7 @@ impl ObjectChanges {
             }
             PROPERTIES_CHANGED => {
                 let (interface, changed, invalidated) = body
-                    .deserialize::<(String, HashMap<String, OwnedValue>, Vec<String>)>()
+                    .deserialize::<(String, HashMap<String, OwnedVariant>, Vec<String>)>()
                     .ok()?;
                 ChangeKind::Changed {
                     path: header.path()?.as_str().to_owned(),
@@ -131,13 +132,13 @@ impl ManagedObjects {
         service: &str,
         root: &str,
     ) -> zbus::Result<ManagedObjects> {
-        let reply = connection.call_method(
+        let reply = zbus::block_on(connection.call_method(
             Some(service),
             root,
             Some(OBJECT_MANAGER),
             "GetManagedObjects",
             &(),
-        )?;
+        ))?;
         let read_at = reply.recv_position();
         let objects: HashMap<OwnedObjectPath, Interfaces> = reply.body().deserialize()?;
         Ok(ManagedObjects {
@@ -254,7 +255,7 @@ impl ManagedObjects {
         connection: &Connection,
         path: &str,
         interface: &str,
-        changed: HashMap<String, OwnedValue>,
+        changed: HashMap<String, OwnedVariant>,
         invalidated: &[String],
         at: Sequence,
     ) -> zbus::Result<bool> {

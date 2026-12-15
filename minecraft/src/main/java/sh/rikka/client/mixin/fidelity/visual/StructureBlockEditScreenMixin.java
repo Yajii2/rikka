@@ -41,7 +41,7 @@ abstract class StructureBlockEditScreenMixin {
 	@Inject(method = "updateMode", at = @At("RETURN"))
 	private void rikka$hideStrictButton(StructureMode mode, CallbackInfo callback) {
 		if (ServerVersion.atMost(ProtocolVersion.v1_21_4)) {
-			this.strictButton.visible = false;
+			this.strictButton.setVisible(false);
 		}
 	}
 

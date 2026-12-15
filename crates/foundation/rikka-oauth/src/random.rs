@@ -1,4 +1,4 @@
-use rand::RngCore;
+use rand::Rng;
 
 #[must_use]
 pub fn random_state() -> String {

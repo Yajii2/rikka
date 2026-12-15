@@ -10,8 +10,6 @@ use crate::error::{Error, Result};
 use crate::shared::Shared;
 use crate::state::State;
 
-const OWNER_WATCH: &str = "rikka-keyring-owners";
-
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Binding {
     #[default]
@@ -46,14 +44,14 @@ impl Daemon {
 
     pub async fn serve(self) -> Result<Served> {
         let Daemon { folder, binding } = self;
-        let state = blocking::unblock(move || State::load(folder, binding)).await?;
+        let state = zruntime::unblock(move || State::load(folder, binding)).await?;
         let shared = Shared::new(state);
-        let connection = zbus::connection::Builder::session()?.build().await?;
+        let connection = zbus::connection::Builder::session().build().await?;
         shared.attach(connection.clone());
         shared.publish_all().await?;
         watch_owners(&connection, &shared).await?;
         let reply = connection
-            .request_name_with_flags(BUS_NAME, RequestNameFlags::DoNotQueue.into())
+            .request_name_with_flags(BUS_NAME, RequestNameFlags::DO_NOT_QUEUE)
             .await?;
         if reply != RequestNameReply::PrimaryOwner {
             return Err(Error::Taken);
@@ -76,21 +74,16 @@ async fn watch_owners(connection: &Connection, shared: &Arc<Shared>) -> Result<(
         .receive_name_owner_changed()
         .await?;
     let shared = Arc::clone(shared);
-    connection
-        .executor()
-        .spawn(
-            async move {
-                while let Some(change) = changes.next().await {
-                    let Ok(args) = change.args() else {
-                        continue;
-                    };
-                    if args.new_owner().is_none() && args.name().starts_with(':') {
-                        shared.client_left(args.name().to_string()).await;
-                    }
-                }
-            },
-            OWNER_WATCH,
-        )
-        .detach();
+    zruntime::spawn(async move {
+        while let Some(change) = changes.next().await {
+            let Ok(args) = change.args() else {
+                continue;
+            };
+            if args.new_owner().is_none() && args.name().starts_with(':') {
+                shared.client_left(args.name().to_string()).await;
+            }
+        }
+    })
+    .detach();
     Ok(())
 }

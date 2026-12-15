@@ -75,7 +75,6 @@ impl Notifications {
 impl Link {
     async fn open(hub: Arc<Hub>) -> Result<Link> {
         let connection = zbus::connection::Builder::session()
-            .map_err(Error::NoSession)?
             .method_timeout(METHOD_TIMEOUT)
             .build()
             .await
@@ -99,9 +98,9 @@ impl Link {
 
 async fn proxy(connection: &Connection) -> zbus::Result<Proxy<'static>> {
     zbus::proxy::Builder::new(connection)
-        .destination(wire::NAME)?
-        .path(wire::PATH)?
-        .interface(wire::NAME)?
+        .destination(wire::NAME)
+        .path(wire::PATH)
+        .interface(wire::NAME)
         .cache_properties(CacheProperties::No)
         .build()
         .await

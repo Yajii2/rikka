@@ -2,8 +2,8 @@ use std::collections::HashMap;
 use std::os::fd::OwnedFd;
 
 use rikka_portal_request::{Answer, Results};
-use zbus::blocking::Connection;
-use zbus::zvariant::{ObjectPath, OwnedObjectPath, OwnedValue, Value};
+use zbus::Connection;
+use zbus::{ObjectPath, OwnedObjectPath, OwnedVariant, Variant};
 
 use crate::error::{Error, Result};
 use crate::source::{SourceKind, Sources};
@@ -18,26 +18,26 @@ const PERSIST_UNTIL_REVOKED: u32 = 2;
     default_path = "/org/freedesktop/portal/desktop"
 )]
 trait ScreenCast {
-    fn create_session(&self, options: HashMap<&str, Value<'_>>) -> zbus::Result<OwnedObjectPath>;
+    fn create_session(&self, options: HashMap<&str, Variant<'_>>) -> zbus::Result<OwnedObjectPath>;
 
     fn select_sources(
         &self,
         session_handle: &ObjectPath<'_>,
-        options: HashMap<&str, Value<'_>>,
+        options: HashMap<&str, Variant<'_>>,
     ) -> zbus::Result<OwnedObjectPath>;
 
     fn start(
         &self,
         session_handle: &ObjectPath<'_>,
         parent_window: &str,
-        options: HashMap<&str, Value<'_>>,
+        options: HashMap<&str, Variant<'_>>,
     ) -> zbus::Result<OwnedObjectPath>;
 
     fn open_pipe_wire_remote(
         &self,
         session_handle: &ObjectPath<'_>,
-        options: HashMap<&str, Value<'_>>,
-    ) -> zbus::Result<zbus::zvariant::OwnedFd>;
+        options: HashMap<&str, Variant<'_>>,
+    ) -> zbus::Result<zbus::OwnedFd>;
 
     #[zbus(property)]
     fn available_source_types(&self) -> zbus::Result<u32>;
@@ -77,10 +77,14 @@ pub(crate) struct Shared {
 
 impl Drop for Shared {
     fn drop(&mut self) {
-        let closed = SessionProxyBlocking::builder(&self.connection)
-            .path(self.path.clone())
-            .and_then(|builder| builder.build())
-            .and_then(|session| session.close());
+        let closed = zbus::block_on(async {
+            SessionProxy::builder(&self.connection)
+                .path(self.path.clone())
+                .build()
+                .await?
+                .close()
+                .await
+        });
         if let Err(error) = closed {
             tracing::debug!(%error, "failed to close screen cast session");
         }
@@ -88,25 +92,23 @@ impl Drop for Shared {
 }
 
 pub(crate) fn ask(request_options: &CastRequest) -> Result<CastSession> {
-    let connection = Connection::session().map_err(Error::unavailable)?;
-    let portal = ScreenCastProxyBlocking::new(&connection).map_err(Error::unavailable)?;
-    let offered = portal
-        .available_source_types()
-        .map_err(Error::unavailable)?;
+    let connection = zbus::block_on(Connection::session()).map_err(Error::unavailable)?;
+    let portal = zbus::block_on(ScreenCastProxy::new(&connection)).map_err(Error::unavailable)?;
+    let offered = zbus::block_on(portal.available_source_types()).map_err(Error::unavailable)?;
     let sources = request_options.sources.bits() & offered;
     if sources == 0 {
         return Err(Error::Unavailable(
             "portal offers none of the requested source types".into(),
         ));
     }
-    let cursors = portal.available_cursor_modes().unwrap_or(0);
+    let cursors = zbus::block_on(portal.available_cursor_modes()).unwrap_or(0);
 
     let session_token = rikka_portal_request::token();
     let created = request(&connection, |token| {
-        portal.create_session(HashMap::from([
-            ("handle_token", Value::from(token.to_owned())),
-            ("session_handle_token", Value::from(session_token.clone())),
-        ]))
+        zbus::block_on(portal.create_session(HashMap::from([
+            ("handle_token", Variant::from(token.to_owned())),
+            ("session_handle_token", Variant::from(session_token.clone())),
+        ])))
     })?;
     let path = session_path(&created)?;
     let session = Shared {
@@ -115,11 +117,11 @@ pub(crate) fn ask(request_options: &CastRequest) -> Result<CastSession> {
     };
 
     let mut options = HashMap::from([
-        ("types", Value::from(sources)),
-        ("multiple", Value::from(false)),
+        ("types", Variant::from(sources)),
+        ("multiple", Variant::from(false)),
     ]);
     if request_options.persist || request_options.restore.is_some() {
-        options.insert("persist_mode", Value::from(PERSIST_UNTIL_REVOKED));
+        options.insert("persist_mode", Variant::from(PERSIST_UNTIL_REVOKED));
     }
     let cursor = match (request_options.cursor, cursors & EMBEDDED_CURSOR != 0) {
         (true, true) => Some(EMBEDDED_CURSOR),
@@ -127,31 +129,30 @@ pub(crate) fn ask(request_options: &CastRequest) -> Result<CastSession> {
         _ => None,
     };
     if let Some(cursor) = cursor {
-        options.insert("cursor_mode", Value::from(cursor));
+        options.insert("cursor_mode", Variant::from(cursor));
     }
     if let Some(restore) = &request_options.restore {
-        options.insert("restore_token", Value::from(restore.clone()));
+        options.insert("restore_token", Variant::from(restore.clone()));
     }
     request(&connection, |token| {
         let mut options = options.clone();
-        options.insert("handle_token", Value::from(token.to_owned()));
-        portal.select_sources(&path.as_ref(), options)
+        options.insert("handle_token", Variant::from(token.to_owned()));
+        zbus::block_on(portal.select_sources(&path.as_ref(), options))
     })?;
 
     let started = request(&connection, |token| {
-        portal.start(
+        zbus::block_on(portal.start(
             &path.as_ref(),
             "",
-            HashMap::from([("handle_token", Value::from(token.to_owned()))]),
-        )
+            HashMap::from([("handle_token", Variant::from(token.to_owned()))]),
+        ))
     })?;
     let (node, kind, size) = first_stream(&started)
         .ok_or_else(|| Error::Malformed("portal response has no streams".into()))?;
     let restore = started
         .get("restore_token")
         .and_then(|token| String::try_from(token.clone()).ok());
-    let remote = portal
-        .open_pipe_wire_remote(&path.as_ref(), HashMap::new())
+    let remote = zbus::block_on(portal.open_pipe_wire_remote(&path.as_ref(), HashMap::new()))
         .map(OwnedFd::from)
         .map_err(Error::unavailable)?;
     Ok(CastSession {
@@ -194,7 +195,7 @@ fn session_path(results: &Results) -> Result<OwnedObjectPath> {
     OwnedObjectPath::try_from(spelled).map_err(|error| Error::Malformed(error.to_string()))
 }
 
-type Stream = (u32, HashMap<String, OwnedValue>);
+type Stream = (u32, HashMap<String, OwnedVariant>);
 
 type StreamInfo = (u32, SourceKind, Option<(u32, u32)>);
 

@@ -3,8 +3,8 @@ use std::os::fd::OwnedFd;
 
 use rikka_bus::login::ManagerProxy;
 use rikka_bus::{EventSink, Handler, Notifier, Rule, Service, Signals, StartError, Watch};
+use zbus::Connection;
 use zbus::Message;
-use zbus::blocking::Connection;
 
 const LOGIND: &str = "org.freedesktop.login1";
 const MANAGER: &str = "org.freedesktop.login1.Manager";
@@ -79,8 +79,8 @@ impl Handler for Sleeping {
         notifier: Notifier<Sleeping>,
         _events: &EventSink<()>,
     ) -> Result<Sleeping, StartError> {
-        let connection = Connection::system()?;
-        let manager = ManagerProxy::new(&connection)?;
+        let connection = zbus::block_on(Connection::system())?;
+        let manager = zbus::block_on(ManagerProxy::new(&connection))?;
         let watch = Signals::new()
             .rule(
                 Rule::new()
@@ -126,8 +126,7 @@ fn going(message: &Message) -> Option<bool> {
 }
 
 fn inhibit(manager: &ManagerProxy<'_>, inhibitor: &Inhibitor) -> Option<OwnedFd> {
-    manager
-        .inhibit(WHAT, &inhibitor.who, &inhibitor.why, MODE)
+    zbus::block_on(manager.inhibit(WHAT, &inhibitor.who, &inhibitor.why, MODE))
         .map(OwnedFd::from)
         .inspect_err(|error| tracing::warn!("failed to take sleep inhibitor: {error}"))
         .ok()

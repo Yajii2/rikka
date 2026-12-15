@@ -76,7 +76,7 @@ final class ChatMotion {
 		}
 		for (Arrival arrival : this.arrivals) {
 			if (arrival.message == message) {
-				float progress = Mth.clamp(elapsed(arrival, now) / duration, 0.0F, 1.0F);
+				float progress = Math.clamp(elapsed(arrival, now) / duration, 0.0F, 1.0F);
 				return progress * progress * (3.0F - 2.0F * progress);
 			}
 		}

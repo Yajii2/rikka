@@ -168,7 +168,7 @@ abstract class AbstractBoatMixin extends VehicleEntity implements LegacyBoat {
 	}
 
 	@Inject(method = "checkFallDamage", at = @At("HEAD"))
-	private void rikka$legacyFall(double ya, boolean onGround, BlockState onState, BlockPos pos, CallbackInfo callback) {
+	private void rikka$legacyFall(boolean onGround, BlockState onState, BlockPos pos, CallbackInfo callback) {
 		if (ServerVersion.atMost(ProtocolVersion.v1_8)) {
 			this.status = AbstractBoat.Status.ON_LAND;
 		}
@@ -268,7 +268,7 @@ abstract class AbstractBoatMixin extends VehicleEntity implements LegacyBoat {
 		double deltaX = this.xo - this.getX();
 		double deltaZ = this.zo - this.getZ();
 		if (deltaX * deltaX + deltaZ * deltaZ > TURN_THRESHOLD_SQUARED) {
-			double turn = Mth.clamp(Mth.wrapDegrees(Mth.atan2(deltaZ, deltaX) * 180.0 / Math.PI - this.getYRot()), -MAX_TURN, MAX_TURN);
+			double turn = Math.clamp(Mth.wrapDegrees(Mth.atan2(deltaZ, deltaX) * 180.0 / Math.PI - this.getYRot()), -MAX_TURN, MAX_TURN);
 			this.setYRot((float) (this.getYRot() + turn));
 		}
 	}

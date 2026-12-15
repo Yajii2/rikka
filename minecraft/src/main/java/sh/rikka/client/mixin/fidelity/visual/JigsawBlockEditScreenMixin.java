@@ -57,7 +57,7 @@ abstract class JigsawBlockEditScreenMixin extends Screen {
 	}
 
 	@Inject(method = "extractRenderState", at = @At("HEAD"))
-	private void rikka$mirrorTarget(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, CallbackInfo callback) {
+	private void rikka$mirrorTarget(GuiGraphicsExtractor graphics, CallbackInfo callback) {
 		if (ServerVersion.atMost(ProtocolVersion.v1_15_2)) {
 			this.nameEdit.setValue(this.targetEdit.getValue());
 		}

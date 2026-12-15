@@ -2,7 +2,7 @@ package sh.rikka.client.mods.appleskin;
 
 import java.util.Arrays;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
@@ -63,7 +63,7 @@ final class HealthOverlay {
 				continue;
 			}
 			Identifier sprite = sprite(player, hardcore, low + 2 > after);
-			graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, this.heartX[order], this.heartY[order], HEART_SIZE, HEART_SIZE, alpha);
+			graphics.blitSprite(GuiPipeline.TEXTURED, sprite, this.heartX[order], this.heartY[order], HEART_SIZE, HEART_SIZE, alpha);
 		}
 	}
 

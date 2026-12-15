@@ -3,7 +3,7 @@ use std::sync::Arc;
 use rikka_portal_backend::{CANCELLED, ENDED, Helper, HelperOutcome, SUCCESS};
 use zbus::interface;
 use zbus::object_server::ObjectServer;
-use zbus::zvariant::{OwnedObjectPath, OwnedValue};
+use zbus::{OwnedObjectPath, OwnedVariant};
 
 use crate::backend::cast::Cast;
 use crate::backend::options::{self, SelectOptions, SourceSelection};
@@ -59,7 +59,7 @@ impl ScreenCast {
         handle: OwnedObjectPath,
         session_handle: OwnedObjectPath,
         app_id: String,
-        options: std::collections::HashMap<String, OwnedValue>,
+        options: std::collections::HashMap<String, OwnedVariant>,
         #[zbus(object_server)] server: &ObjectServer,
     ) -> (u32, CreateSessionResults) {
         drop((handle, app_id, options));
@@ -102,7 +102,7 @@ impl ScreenCast {
         session_handle: OwnedObjectPath,
         app_id: String,
         parent_window: String,
-        options: std::collections::HashMap<String, OwnedValue>,
+        options: std::collections::HashMap<String, OwnedVariant>,
         #[zbus(object_server)] server: &ObjectServer,
     ) -> (u32, StartResults) {
         drop((parent_window, options));

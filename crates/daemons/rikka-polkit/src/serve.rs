@@ -1,11 +1,11 @@
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender};
 
+use zbus::Connection;
 use zbus::Message;
-use zbus::blocking::Connection;
-use zbus::blocking::connection::Builder;
+use zbus::connection::Builder;
 
-use rikka_bus::polkit::{AUTHORITY, AuthorityProxyBlocking, Subject};
+use rikka_bus::polkit::{AUTHORITY, AuthorityProxy, Subject};
 use rikka_bus::{DaemonError, Rule, Signals, Watch};
 
 use crate::error::{Error, Result};
@@ -47,7 +47,7 @@ pub(crate) fn run(
     }
 
     unregistering(&connection, &session);
-    connection.close().ok();
+    zbus::block_on(connection.close()).ok();
 }
 
 fn watch(connection: &Connection, wakes: Sender<Wake>) -> Option<Watch> {
@@ -87,20 +87,28 @@ fn registering(connection: &Connection, session: &str, locale: &str) -> Option<S
 
 fn register(connection: &Connection, session: &str, locale: &str) -> Result<Option<String>> {
     let subject = Subject::session(session)?;
-    let result = AuthorityProxyBlocking::new(connection)?
-        .inner()
-        .call_method(
-            "RegisterAuthenticationAgent",
-            &(&subject, locale, listener::PATH),
-        )?;
+    let result = zbus::block_on(async {
+        AuthorityProxy::new(connection)
+            .await?
+            .inner()
+            .call_method(
+                "RegisterAuthenticationAgent",
+                &(&subject, locale, listener::PATH),
+            )
+            .await
+    })?;
     Ok(result.header().sender().map(ToString::to_string))
 }
 
 fn unregistering(connection: &Connection, session: &str) {
     let unregister = || -> Result<()> {
         let subject = Subject::session(session)?;
-        AuthorityProxyBlocking::new(connection)?
-            .unregister_authentication_agent(&subject, listener::PATH)?;
+        zbus::block_on(async {
+            AuthorityProxy::new(connection)
+                .await?
+                .unregister_authentication_agent(&subject, listener::PATH)
+                .await
+        })?;
         Ok(())
     };
     if let Err(error) = unregister() {
@@ -109,12 +117,12 @@ fn unregistering(connection: &Connection, session: &str) {
 }
 
 fn serve(pending: Arc<Pending>) -> Result<(Connection, String)> {
-    let connection = Builder::system()
-        .map_err(Error::unreachable)?
-        .serve_at(listener::PATH, Listener::new(pending))
-        .map_err(Error::unreachable)?
-        .build()
-        .map_err(Error::unreachable)?;
+    let connection = zbus::block_on(
+        Builder::system()
+            .serve_at(listener::PATH, Listener::new(pending))
+            .build(),
+    )
+    .map_err(Error::unreachable)?;
     let session = session::id(&connection)?;
     Ok((connection, session))
 }

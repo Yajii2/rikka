@@ -10,6 +10,7 @@ import net.minecraft.sounds.SoundEvents;
 
 final class ChatCopy {
 	private static final float CLICK_PITCH = 1.2F;
+	private static final float CLICK_VOLUME = 0.25F;
 
 	private final ChatMod mod;
 
@@ -29,7 +30,7 @@ final class ChatCopy {
 		Component content = details == null ? message.content() : details.source();
 		Minecraft minecraft = Minecraft.getInstance();
 		minecraft.keyboardHandler.setClipboard(event.hasShiftDown() ? LegacyText.of(content) : content.getString());
-		minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, CLICK_PITCH));
+		minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, CLICK_PITCH, CLICK_VOLUME));
 		this.mod.renderer.flash(message);
 		return true;
 	}

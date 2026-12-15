@@ -3,7 +3,7 @@ use std::sync::mpsc::{Receiver, channel};
 use rikka_bus::Heard;
 use rikka_nix_protocol::{ChangeState, Error as Malformed, Request, RunId, RunState};
 use zbus::Message;
-use zbus::blocking::Proxy;
+use zbus::Proxy;
 
 use crate::bus::{self, Follower};
 use crate::error::{Error, Result};
@@ -74,10 +74,14 @@ fn call(proxy: &Proxy<'_>, request: &Request) -> Result<(RunId, String), Refusal
                     )
                 })
                 .collect();
-            proxy.call_method("Apply", &(files, action.name()))
+            zbus::block_on(proxy.call_method("Apply", &(files, action.name())))
         }
-        Request::Rollback { generation } => proxy.call_method("Rollback", &(*generation,)),
-        Request::Update { action } => proxy.call_method("Update", &(action.name(),)),
+        Request::Rollback { generation } => {
+            zbus::block_on(proxy.call_method("Rollback", &(*generation,)))
+        }
+        Request::Update { action } => {
+            zbus::block_on(proxy.call_method("Update", &(action.name(),)))
+        }
     }
     .map_err(|error| bus::refusal(&error))?;
     let malformed =

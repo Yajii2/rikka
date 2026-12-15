@@ -2,7 +2,7 @@ use rikka_secrets_protocol::names::{
     COLLECTION_INTERFACE, ITEM_INTERFACE, PROMPT_INTERFACE, SERVICE_INTERFACE, SESSION_INTERFACE,
 };
 use zbus::Message;
-use zbus::zvariant::{Signature, Structure, Value};
+use zbus::{Signature, Structure, Variant};
 
 const SECRET_INTERFACES: [&str; 5] = [
     SERVICE_INTERFACE,
@@ -49,7 +49,7 @@ fn named_interface(message: &Message) -> Option<String> {
         Signature::Str => body.deserialize::<String>().ok(),
         Signature::Structure(_) => {
             match body.deserialize::<Structure<'_>>().ok()?.fields().first()? {
-                Value::Str(named) => Some(named.to_string()),
+                Variant::Str(named) => Some(named.to_string()),
                 _ => None,
             }
         }

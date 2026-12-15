@@ -15,7 +15,6 @@ rikka_library(
         "//crates/media/rikka-hifi-core",
         "//crates/media/rikka-ring",
         "@crates//:alsa",
-        "@crates//:async-io",
         "@crates//:futures-channel",
         "@crates//:futures-util",
         "@crates//:libc",
@@ -25,5 +24,6 @@ rikka_library(
         "@crates//:thiserror",
         "@crates//:tracing",
         "@crates//:zbus",
+        "@crates//:zruntime",
     ],
 )

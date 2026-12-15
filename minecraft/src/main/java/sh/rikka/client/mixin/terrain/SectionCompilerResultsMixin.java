@@ -6,15 +6,11 @@ import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import sh.rikka.client.render.terrain.BucketedResults;
-import sh.rikka.client.render.terrain.CompactResults;
 
 @Mixin(SectionCompiler.Results.class)
-abstract class SectionCompilerResultsMixin implements BucketedResults, CompactResults {
+abstract class SectionCompilerResultsMixin implements BucketedResults {
 	@Unique
 	private final int[][] rikka$bucketEnds = new int[ChunkSectionLayer.values().length][];
-
-	@Unique
-	private boolean rikka$compact;
 
 	@Override
 	public void rikka$bucketEnds(ChunkSectionLayer layer, int[] ends) {
@@ -24,15 +20,5 @@ abstract class SectionCompilerResultsMixin implements BucketedResults, CompactRe
 	@Override
 	public int @Nullable [] rikka$bucketEnds(ChunkSectionLayer layer) {
 		return this.rikka$bucketEnds[layer.ordinal()];
-	}
-
-	@Override
-	public void rikka$compact(boolean compact) {
-		this.rikka$compact = compact;
-	}
-
-	@Override
-	public boolean rikka$compact() {
-		return this.rikka$compact;
 	}
 }

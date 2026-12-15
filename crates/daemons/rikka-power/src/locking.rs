@@ -1,8 +1,8 @@
 use rikka_bus::login::{self, ManagerProxy, SessionProxy};
 use rikka_bus::{EventSink, Handler, Notifier, Rule, Service, Signals, StartError, Watch};
 use std::convert::Infallible;
+use zbus::Connection;
 use zbus::Message;
-use zbus::blocking::Connection;
 
 const LOGIND: &str = "org.freedesktop.login1";
 const SESSION: &str = "org.freedesktop.login1.Session";
@@ -52,8 +52,8 @@ impl Handler for Locking {
         _notifier: Notifier<Locking>,
         _events: &EventSink<()>,
     ) -> Result<Locking, StartError> {
-        let connection = Connection::system()?;
-        let path = login::current_session(&ManagerProxy::new(&connection)?)?;
+        let connection = zbus::block_on(Connection::system())?;
+        let path = login::current_session(&zbus::block_on(ManagerProxy::new(&connection))?)?;
         let watch = Signals::new()
             .rule(
                 Rule::new()
@@ -72,7 +72,7 @@ impl Handler for Locking {
     }
 
     fn handle_request(&mut self, locked: bool, _events: &EventSink<()>) {
-        if let Err(error) = self.session.set_locked_hint(locked) {
+        if let Err(error) = zbus::block_on(self.session.set_locked_hint(locked)) {
             tracing::warn!("failed to set LockedHint: {error}");
         }
     }

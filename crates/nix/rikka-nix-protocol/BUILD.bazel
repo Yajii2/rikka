@@ -11,7 +11,7 @@ rikka_library(
         "//crates/nix/rikka-nixos-layout",
         "@crates//:serde",
         "@crates//:thiserror",
-        "@crates//:zvariant",
+        "@crates//:zbus",
     ],
 )
 

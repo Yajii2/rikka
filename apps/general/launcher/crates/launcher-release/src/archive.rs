@@ -14,7 +14,7 @@ pub(crate) fn extract(archive: &Path, folder: &Path) -> Result<()> {
         let mut entry = entries.by_index(index).map_err(damaged)?;
         let unsafe_entry = || Error::UnsafeEntry {
             path: archive.to_owned(),
-            entry: entry.name().to_owned(),
+            entry: String::from_utf8_lossy(entry.name_raw()).into_owned(),
         };
         if entry.is_symlink() {
             return Err(unsafe_entry());

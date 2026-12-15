@@ -81,6 +81,18 @@ impl From<proton_rpgp::Error> for Error {
             proton_rpgp::Error::KeyModification(modification) => {
                 Error::KeyUnusable(Box::new(modification))
             }
+            proton_rpgp::Error::KeyCertification(certification) => {
+                Error::KeyUnusable(Box::new(certification))
+            }
+            proton_rpgp::Error::ForwardingKeyGeneration(generation) => {
+                Error::KeyGeneration(Box::new(generation))
+            }
+            proton_rpgp::Error::ForwardingTransform(transform) => {
+                Error::Malformed(Box::new(transform))
+            }
+            proton_rpgp::Error::ForwardingInstance(instance) => {
+                Error::Malformed(Box::new(instance))
+            }
             proton_rpgp::Error::Signing(signing) => Error::SigningFailed(Box::new(signing)),
             proton_rpgp::Error::Decryption(DecryptionError::LockedKey) => Error::KeyLocked,
             proton_rpgp::Error::Decryption(decryption) => {

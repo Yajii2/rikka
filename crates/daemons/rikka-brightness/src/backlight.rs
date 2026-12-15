@@ -86,8 +86,7 @@ impl Backlight {
 
     pub(crate) fn set(&mut self, session: &SessionProxy<'_>, level: f32) -> Result<()> {
         let raw = steps(level, self.max);
-        session
-            .set_brightness(SUBSYSTEM, &self.name, raw)
+        zbus::block_on(session.set_brightness(SUBSYSTEM, &self.name, raw))
             .map_err(|error| Fault::from_zbus(Daemon::Logind, &error))?;
         self.written = Some(raw);
         Ok(())

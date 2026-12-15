@@ -10,7 +10,6 @@ rikka_library(
         "//crates/desktop/rikka-file-operations",
         "@crates//:serde",
         "@crates//:zbus",
-        "@crates//:zvariant",
     ],
 )
 

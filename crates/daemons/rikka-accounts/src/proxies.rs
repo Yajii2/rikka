@@ -1,10 +1,9 @@
-use zbus::zvariant::OwnedObjectPath;
+use zbus::OwnedObjectPath;
 
 #[zbus::proxy(
     interface = "org.freedesktop.Accounts",
     default_service = "org.freedesktop.Accounts",
-    default_path = "/org/freedesktop/Accounts",
-    gen_blocking = false
+    default_path = "/org/freedesktop/Accounts"
 )]
 pub(crate) trait Manager {
     fn find_user_by_id(&self, id: i64) -> zbus::Result<OwnedObjectPath>;
@@ -12,8 +11,7 @@ pub(crate) trait Manager {
 
 #[zbus::proxy(
     interface = "org.freedesktop.Accounts.User",
-    default_service = "org.freedesktop.Accounts",
-    gen_blocking = false
+    default_service = "org.freedesktop.Accounts"
 )]
 pub(crate) trait User {
     fn set_icon_file(&self, filename: &str) -> zbus::Result<()>;

@@ -32,6 +32,7 @@
 		"ServerStatusPingerListenerMixin",
 		"ServerStatusPingerMixin",
 		"StringUtilMixin",
+		"SuggestionBoxMixin",
 		"TagLimiterMixin",
 		"TeleportEntityMixin",
 		"WolfHealthDataMixin",

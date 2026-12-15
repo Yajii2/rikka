@@ -1,8 +1,8 @@
-use jiff::Zoned;
+use jiff::ZonedDateTime;
 use jiff::civil::Weekday;
 use rikka_app::prelude::*;
 
-pub(crate) fn long_date(now: &Zoned) -> Label {
+pub(crate) fn long_date(now: &ZonedDateTime) -> Label {
     tr!(
         "settings.date-time.date",
         weekday = weekday(now.weekday()).to_string().as_str(),
@@ -12,7 +12,7 @@ pub(crate) fn long_date(now: &Zoned) -> Label {
     )
 }
 
-pub(crate) fn clock(now: &Zoned) -> String {
+pub(crate) fn clock(now: &ZonedDateTime) -> String {
     format!("{:02}:{:02}:{:02}", now.hour(), now.minute(), now.second())
 }
 

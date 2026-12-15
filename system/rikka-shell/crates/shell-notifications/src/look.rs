@@ -22,14 +22,14 @@ pub(crate) struct Button {
 impl Look {
     #[must_use]
     pub(super) fn for_notification(notification: &Notification, apps: &Apps) -> Look {
-        let shown_text = jiff::Zoned::try_from(notification.arrived).ok();
+        let shown_text = jiff::ZonedDateTime::try_from(notification.arrived).ok();
         Look {
             icon: icon(notification, apps),
             at: shown_text
                 .as_ref()
                 .map(|zoned| zoned.strftime("%H:%M").to_string())
                 .unwrap_or_default(),
-            on: shown_text.as_ref().map(jiff::Zoned::date),
+            on: shown_text.as_ref().map(jiff::ZonedDateTime::date),
             buttons: notification
                 .buttons()
                 .map(|action| Button {

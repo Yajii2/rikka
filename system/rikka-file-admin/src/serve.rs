@@ -18,13 +18,11 @@ const IDLE_CHECK: Duration = Duration::from_secs(30);
 pub(crate) async fn run() -> Result<()> {
     let sessions = Sessions::default();
     let connection = Builder::system()
-        .map_err(Error::Bus)?
         .name(SERVICE)
-        .and_then(|builder| builder.serve_at(OBJECT, Root::new(sessions.clone())))
-        .map_err(Error::NameRequest)?
+        .serve_at(OBJECT, Root::new(sessions.clone()))
         .build()
         .await
-        .map_err(Error::NameRequest)?;
+        .map_err(Error::Serve)?;
 
     let bus = DBusProxy::new(&connection)
         .await

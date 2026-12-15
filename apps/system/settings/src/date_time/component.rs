@@ -106,7 +106,9 @@ impl DateTimePage {
 
     pub(crate) fn manual(&self) -> Manual {
         self.manual.unwrap_or_else(|| Manual {
-            at: Timestamp::now().to_zoned(TimeZone::system()).datetime(),
+            at: Timestamp::now()
+                .to_zoned_datetime(TimeZone::system())
+                .datetime(),
         })
     }
 
@@ -175,10 +177,14 @@ impl DateTimePage {
         let (Some(clock), Some(manual)) = (&self.clock, self.manual) else {
             return;
         };
-        let Ok(zoned) = manual.at.to_zoned(TimeZone::system()) else {
+        let Ok(time) = manual
+            .at
+            .to_zoned_datetime(TimeZone::system())
+            .and_then(|zoned| SystemTime::try_from(zoned.timestamp()))
+        else {
             return;
         };
-        clock.set_time(SystemTime::from(zoned.timestamp()));
+        clock.set_time(time);
         self.manual = None;
     }
 

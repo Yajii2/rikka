@@ -10,7 +10,6 @@ public enum BoostFeature {
 	LEAF_CULLING("leaf_culling", true),
 	FOG_CULLING("fog_culling", true),
 	FAST_FILTERING("fast_filtering", true),
-	COMPACT_VERTICES("compact_vertices", true),
 	RENDER_SCALE("render_scale", false);
 
 	private final String id;

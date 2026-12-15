@@ -20,8 +20,7 @@ pub(crate) static ADDRESSES: [Address; 2] = [
 #[zbus::proxy(
     interface = "org.freedesktop.UPower.PowerProfiles",
     default_service = "org.freedesktop.UPower.PowerProfiles",
-    default_path = "/org/freedesktop/UPower/PowerProfiles",
-    gen_async = false
+    default_path = "/org/freedesktop/UPower/PowerProfiles"
 )]
 pub(crate) trait Profiles {
     #[zbus(property)]

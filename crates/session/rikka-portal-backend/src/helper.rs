@@ -8,8 +8,8 @@ use futures_channel::oneshot;
 use futures_util::future::{self, Either};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
+use zbus::OwnedObjectPath;
 use zbus::object_server::ObjectServer;
-use zbus::zvariant::OwnedObjectPath;
 
 use rikka_portal::Outcome;
 

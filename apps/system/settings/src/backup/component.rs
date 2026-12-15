@@ -432,6 +432,6 @@ fn backups() -> Filter {
 
 fn default_name() -> String {
     let host = work::host_name().unwrap_or_else(|_| "rikka".to_owned());
-    let date = jiff::Zoned::now().date();
+    let date = jiff::ZonedDateTime::now().date();
     format!("{host}-{date}.{EXTENSION}")
 }

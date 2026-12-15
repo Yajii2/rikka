@@ -50,15 +50,15 @@ public final class LegacyTurn {
 			float oldYRot = entity.getYRot();
 			float oldXRot = entity.getXRot();
 			entity.setYRot((float) (oldYRot + yaw * DEGREES_PER_UNIT));
-			entity.setXRot(Mth.clamp((float) (oldXRot + pitch * DEGREES_PER_UNIT), -MAX_PITCH, MAX_PITCH));
+			entity.setXRot(Math.clamp((float) (oldXRot + pitch * DEGREES_PER_UNIT), -MAX_PITCH, MAX_PITCH));
 			entity.xRotO += entity.getXRot() - oldXRot;
 			entity.yRotO += entity.getYRot() - oldYRot;
 		} else {
 			double yaw = xo * DEGREES_PER_UNIT;
 			double pitch = yo * DEGREES_PER_UNIT;
-			entity.setXRot(Mth.clamp((float) (entity.getXRot() + pitch), -MAX_PITCH, MAX_PITCH));
+			entity.setXRot(Math.clamp((float) (entity.getXRot() + pitch), -MAX_PITCH, MAX_PITCH));
 			entity.setYRot((float) (entity.getYRot() + yaw));
-			entity.xRotO = Mth.clamp((float) (entity.xRotO + pitch), -MAX_PITCH, MAX_PITCH);
+			entity.xRotO = Math.clamp((float) (entity.xRotO + pitch), -MAX_PITCH, MAX_PITCH);
 			entity.yRotO = (float) (entity.yRotO + yaw);
 		}
 		if (ServerVersion.newerThan(ProtocolVersion.v1_8) && entity.getVehicle() != null) {

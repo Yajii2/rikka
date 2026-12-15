@@ -1,15 +1,15 @@
 package sh.rikka.client.render.gui;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+
 import com.mojang.renderpearl.api.textures.GpuSampler;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.util.Mth;
 import org.joml.Matrix3x2f;
@@ -27,7 +27,7 @@ public final class GuiMesh implements GuiElementRenderState {
 	private static final float[] CORNER_SIGN_X = {1.0F, -1.0F, -1.0F, 1.0F};
 	private static final float[] CORNER_SIGN_Y = {1.0F, 1.0F, -1.0F, -1.0F};
 
-	private final RenderPipeline pipeline;
+	private final GuiPipeline pipeline;
 	private final TextureSetup textureSetup;
 	private final boolean textured;
 	private final Matrix3x2f pose;
@@ -43,7 +43,7 @@ public final class GuiMesh implements GuiElementRenderState {
 	private int pendingCorners;
 	private @Nullable ScreenRectangle bounds;
 
-	private GuiMesh(RenderPipeline pipeline, TextureSetup textureSetup, boolean textured, Matrix3x2f pose) {
+	private GuiMesh(GuiPipeline pipeline, TextureSetup textureSetup, boolean textured, Matrix3x2f pose) {
 		this.pipeline = pipeline;
 		this.textureSetup = textureSetup;
 		this.textured = textured;
@@ -52,18 +52,18 @@ public final class GuiMesh implements GuiElementRenderState {
 	}
 
 	public static GuiMesh colored(GuiGraphicsExtractor graphics) {
-		return colored(graphics, RenderPipelines.GUI);
+		return colored(graphics, GuiPipeline.DEFAULT);
 	}
 
-	public static GuiMesh colored(GuiGraphicsExtractor graphics, RenderPipeline pipeline) {
+	public static GuiMesh colored(GuiGraphicsExtractor graphics, GuiPipeline pipeline) {
 		return new GuiMesh(pipeline, TextureSetup.noTexture(), false, new Matrix3x2f(graphics.pose()));
 	}
 
 	public static GuiMesh textured(GuiGraphicsExtractor graphics, GpuTextureView texture, GpuSampler sampler) {
-		return textured(graphics, RenderPipelines.GUI_TEXTURED, texture, sampler);
+		return textured(graphics, GuiPipeline.TEXTURED, texture, sampler);
 	}
 
-	public static GuiMesh textured(GuiGraphicsExtractor graphics, RenderPipeline pipeline, GpuTextureView texture, GpuSampler sampler) {
+	public static GuiMesh textured(GuiGraphicsExtractor graphics, GuiPipeline pipeline, GpuTextureView texture, GpuSampler sampler) {
 		return new GuiMesh(pipeline, TextureSetup.singleTexture(texture, sampler), true, new Matrix3x2f(graphics.pose()));
 	}
 
@@ -230,7 +230,7 @@ public final class GuiMesh implements GuiElementRenderState {
 
 	public static int segments(float radius, float feather) {
 		float step = Math.max(feather * SEGMENT_LENGTH_IN_FEATHERS, 1.0E-3F);
-		return Mth.clamp(Mth.ceil(Mth.TWO_PI * radius / step), MIN_SEGMENTS, MAX_SEGMENTS);
+		return Math.clamp(Mth.ceil(Mth.TWO_PI * radius / step), MIN_SEGMENTS, MAX_SEGMENTS);
 	}
 
 	@Override
@@ -245,7 +245,7 @@ public final class GuiMesh implements GuiElementRenderState {
 	}
 
 	@Override
-	public RenderPipeline pipeline() {
+	public GuiPipeline pipeline() {
 		return this.pipeline;
 	}
 

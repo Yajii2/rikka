@@ -1,9 +1,9 @@
 use std::os::unix::net::UnixStream;
 use std::sync::mpsc;
 
+use zbus::Connection;
 use zbus::Guid;
-use zbus::blocking::Connection;
-use zbus::blocking::connection::Builder;
+use zbus::connection::Builder;
 
 use crate::listening::Listening;
 use crate::transport::Transport;

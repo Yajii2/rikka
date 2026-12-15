@@ -186,10 +186,10 @@ public final class CrosshairMod extends Mod {
 			return 1.0F - BowItem.getPowerForTime(player.getTicksUsingItem());
 		}
 		if (player.isUsingItem() && using.getItem() instanceof CrossbowItem) {
-			return 1.0F - Mth.clamp((float) player.getTicksUsingItem() / CrossbowItem.getChargeDuration(using, player), 0.0F, 1.0F);
+			return 1.0F - Math.clamp((float) player.getTicksUsingItem() / CrossbowItem.getChargeDuration(using, player), 0.0F, 1.0F);
 		}
 		Vec3 motion = player.getDeltaMovement();
-		float movement = (float) Mth.clamp(Math.sqrt(motion.x * motion.x + motion.z * motion.z) / SPRINT_SPEED, 0.0, 1.0) * MOVEMENT_SPREAD;
+		float movement = (float) Math.clamp(Math.sqrt(motion.x * motion.x + motion.z * motion.z) / SPRINT_SPEED, 0.0, 1.0) * MOVEMENT_SPREAD;
 		float airborne = player.onGround() ? 0.0F : AIRBORNE_SPREAD;
 		float cooldown = (1.0F - player.getAttackStrengthScale(0.0F)) * COOLDOWN_SPREAD;
 		return movement + airborne + cooldown;

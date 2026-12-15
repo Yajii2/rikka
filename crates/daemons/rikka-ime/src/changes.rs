@@ -3,7 +3,7 @@ use rikka_sync::Mutex;
 use futures_channel::mpsc;
 use futures_util::{Stream, StreamExt, stream};
 use rikka_bus::{Rule, Signals};
-use zbus::blocking::Connection;
+use zbus::Connection;
 
 use crate::controller::{INTERFACE, PATH};
 use crate::error::{Error, Result};
@@ -19,7 +19,7 @@ pub(crate) fn signals() -> Signals {
 }
 
 pub(crate) fn start() -> Result<impl Stream<Item = ()> + Send + 'static> {
-    let connection = Connection::session().map_err(Error::bus)?;
+    let connection = zbus::block_on(Connection::session()).map_err(Error::bus)?;
     let (notify, changes) = mpsc::channel::<()>(1);
     let notify = Mutex::new(notify);
     let watch = signals()

@@ -195,8 +195,8 @@ public final class ModMenuScreen extends RikkaScreen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractRenderState(graphics, mouseX, mouseY, a);
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
+		super.extractRenderState(graphics);
 		if (this.shown instanceof Page.Hud && HudPage.isAnimated()) {
 			refresh();
 		}

@@ -36,7 +36,7 @@ final class Mentions {
 			return content;
 		}
 		List<Piece> pieces = new ArrayList<>();
-		content.visit((Style style, String text) -> {
+		content.visitUnbounded((Style style, String text) -> {
 			pieces.add(new Piece(text, style));
 			return Optional.empty();
 		}, Style.EMPTY);

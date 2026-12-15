@@ -3,9 +3,9 @@ use std::ffi::OsString;
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::path::PathBuf;
 
-use zbus::blocking::Connection;
+use zbus::Connection;
 use zbus::fdo::{RequestNameFlags, RequestNameReply};
-use zbus::zvariant::{OwnedValue, Value};
+use zbus::{OwnedVariant, Variant};
 
 use super::Startup;
 use crate::error::{Error, Result};
@@ -42,26 +42,36 @@ pub struct Peer {
 
 impl Peer {
     pub fn forward(&self, request: &LaunchRequest) -> Result<()> {
-        let proxy = zbus::blocking::Proxy::new(
-            &self.connection,
-            self.name.bus(),
-            self.name.path(),
-            INTERFACE,
-        )
-        .map_err(call_error)?;
         let platform = platform_data(request);
-        match (request.action(), request.arguments(), request.uris()) {
-            (Some(action), _, _) => proxy.call::<_, _, ()>(
-                "ActivateAction",
-                &(action, Vec::<Value<'_>>::new(), platform),
-            ),
-            (None, [], []) => proxy.call::<_, _, ()>("Activate", &(platform,)),
-            (None, [], uris) => proxy.call::<_, _, ()>("Open", &(uris, platform)),
-            (None, arguments, _) => proxy.call::<_, _, ()>(
-                "ActivateAction",
-                &(COMMAND_LINE, vec![command_line(arguments)], platform),
-            ),
-        }
+        zbus::block_on(async {
+            let proxy = zbus::Proxy::new(
+                &self.connection,
+                self.name.bus(),
+                self.name.path(),
+                INTERFACE,
+            )
+            .await?;
+            match (request.action(), request.arguments(), request.uris()) {
+                (Some(action), _, _) => {
+                    proxy
+                        .call::<_, _, ()>(
+                            "ActivateAction",
+                            &(action, Vec::<Variant<'_>>::new(), platform),
+                        )
+                        .await
+                }
+                (None, [], []) => proxy.call::<_, _, ()>("Activate", &(platform,)).await,
+                (None, [], uris) => proxy.call::<_, _, ()>("Open", &(uris, platform)).await,
+                (None, arguments, _) => {
+                    proxy
+                        .call::<_, _, ()>(
+                            "ActivateAction",
+                            &(COMMAND_LINE, vec![command_line(arguments)], platform),
+                        )
+                        .await
+                }
+            }
+        })
         .map_err(call_error)
     }
 }
@@ -77,7 +87,7 @@ pub fn claim(id: &str, sink: Sink) -> Startup {
         return Startup::Standalone;
     };
 
-    let connection = match Connection::session() {
+    let connection = match zbus::block_on(Connection::session()) {
         Ok(connection) => connection,
         Err(error) => {
             tracing::debug!("no session bus to claim `{}` on: {error}", name.bus());
@@ -85,24 +95,30 @@ pub fn claim(id: &str, sink: Sink) -> Startup {
         }
     };
 
-    let claimed = connection
-        .request_name_with_flags(name.bus(), RequestNameFlags::DoNotQueue.into())
-        .map(|reply| reply == RequestNameReply::PrimaryOwner)
-        .unwrap_or(false);
+    let claimed = zbus::block_on(
+        connection.request_name_with_flags(name.bus(), RequestNameFlags::DO_NOT_QUEUE),
+    )
+    .is_ok_and(|reply| reply == RequestNameReply::PrimaryOwner);
     if !claimed {
         return Startup::Running(Peer { connection, name });
     }
 
-    let served = connection
-        .object_server()
-        .at(name.path(), Application { sink });
+    let served = zbus::block_on(
+        connection
+            .object_server()
+            .at(name.path(), Application { sink }),
+    );
     match served {
-        Ok(true) => Startup::Primary(Service {
+        Ok(None) => Startup::Primary(Service {
             _connection: connection,
             name,
         }),
-        outcome => {
-            tracing::warn!("`{}` is owned but not served: {outcome:?}", name.bus());
+        Ok(Some(_)) => {
+            tracing::warn!("`{}` is owned but already served", name.bus());
+            Startup::Standalone
+        }
+        Err(error) => {
+            tracing::warn!("`{}` is owned but not served: {error}", name.bus());
             Startup::Standalone
         }
     }
@@ -114,14 +130,14 @@ struct Application {
 
 #[zbus::interface(name = "org.freedesktop.Application")]
 impl Application {
-    fn activate(&self, platform_data: HashMap<String, OwnedValue>) {
+    fn activate(&self, platform_data: HashMap<String, OwnedVariant>) {
         (self.sink)(apply_platform_data(
             LaunchRequest::default(),
             &platform_data,
         ));
     }
 
-    fn open(&self, uris: Vec<String>, platform_data: HashMap<String, OwnedValue>) {
+    fn open(&self, uris: Vec<String>, platform_data: HashMap<String, OwnedVariant>) {
         (self.sink)(apply_platform_data(
             LaunchRequest::from_uris(uris),
             &platform_data,
@@ -131,8 +147,8 @@ impl Application {
     fn activate_action(
         &self,
         action_name: String,
-        parameter: Vec<OwnedValue>,
-        platform_data: HashMap<String, OwnedValue>,
+        parameter: Vec<OwnedVariant>,
+        platform_data: HashMap<String, OwnedVariant>,
     ) {
         let request = match action_name.as_str() {
             COMMAND_LINE => LaunchRequest::from_command_line(
@@ -145,15 +161,15 @@ impl Application {
     }
 }
 
-fn command_line(arguments: &[OsString]) -> Value<'static> {
+fn command_line(arguments: &[OsString]) -> Variant<'static> {
     let bytes: Vec<Vec<u8>> = arguments
         .iter()
         .map(|argument| argument.as_bytes().to_vec())
         .collect();
-    Value::from(bytes)
+    Variant::from(bytes)
 }
 
-fn command_line_arguments(parameter: &[OwnedValue]) -> Vec<OsString> {
+fn command_line_arguments(parameter: &[OwnedVariant]) -> Vec<OsString> {
     let Some(first) = parameter.first().and_then(|value| value.try_clone().ok()) else {
         return Vec::new();
     };
@@ -162,21 +178,21 @@ fn command_line_arguments(parameter: &[OwnedValue]) -> Vec<OsString> {
         .unwrap_or_default()
 }
 
-fn platform_data(request: &LaunchRequest) -> HashMap<&'static str, Value<'_>> {
+fn platform_data(request: &LaunchRequest) -> HashMap<&'static str, Variant<'_>> {
     let mut platform = HashMap::new();
     if let Some(token) = request.token() {
-        platform.insert(TOKEN, Value::from(token));
-        platform.insert(STARTUP_ID, Value::from(token));
+        platform.insert(TOKEN, Variant::from(token));
+        platform.insert(STARTUP_ID, Variant::from(token));
     }
     if let Some(cwd) = request.cwd() {
-        platform.insert(CWD, Value::from(cwd.as_os_str().as_bytes().to_vec()));
+        platform.insert(CWD, Variant::from(cwd.as_os_str().as_bytes().to_vec()));
     }
     platform
 }
 
 fn apply_platform_data(
     request: LaunchRequest,
-    platform: &HashMap<String, OwnedValue>,
+    platform: &HashMap<String, OwnedVariant>,
 ) -> LaunchRequest {
     let request = match token(platform) {
         Some(token) => request.with_token(token),
@@ -188,14 +204,14 @@ fn apply_platform_data(
     }
 }
 
-fn token(platform: &HashMap<String, OwnedValue>) -> Option<String> {
+fn token(platform: &HashMap<String, OwnedVariant>) -> Option<String> {
     let value = platform.get(TOKEN).or_else(|| platform.get(STARTUP_ID))?;
     String::try_from(value.try_clone().ok()?)
         .ok()
         .filter(|token| !token.is_empty())
 }
 
-fn cwd(platform: &HashMap<String, OwnedValue>) -> Option<PathBuf> {
+fn cwd(platform: &HashMap<String, OwnedVariant>) -> Option<PathBuf> {
     let bytes = Vec::<u8>::try_from(platform.get(CWD)?.try_clone().ok()?).ok()?;
     let path = PathBuf::from(OsString::from_vec(bytes));
     path.is_absolute().then_some(path)

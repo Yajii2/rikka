@@ -9,8 +9,9 @@ use rikka_sync::Mutex;
 use zbus::fdo::{DBusProxy, NameOwnerChanged, RequestNameFlags, RequestNameReply};
 use zbus::message::{Flags, Type};
 use zbus::names::{BusName, OwnedUniqueName, WellKnownName};
-use zbus::zvariant::{OwnedObjectPath, OwnedValue};
-use zbus::{Connection, MatchRule, Message, MessageStream, Task};
+use zbus::{Connection, MatchRule, Message, MessageStream};
+use zbus::{OwnedObjectPath, OwnedVariant};
+use zruntime::{Shared, SharedRuntime, Task};
 
 use crate::error::{Error, Result};
 use crate::{body, policy};
@@ -26,8 +27,8 @@ const CLOSE: &str = "Close";
 pub struct SecretsRelay {
     relay: Arc<Relay>,
     ended: oneshot::Receiver<()>,
-    _calls: Task<()>,
-    _answers: Task<()>,
+    _calls: Task<(), Shared>,
+    _answers: Task<(), Shared>,
 }
 
 type Pending = HashMap<NonZeroU32, oneshot::Sender<Message>>;
@@ -50,7 +51,7 @@ impl SecretsRelay {
         keyring_bus.add_match_rule(keyring_signals()?).await?;
         keyring_bus.add_match_rule(owner_changes()?).await?;
         let owner = keyring_bus
-            .get_name_owner(BusName::from_static_str(BUS_NAME).map_err(zbus::Error::from)?)
+            .get_name_owner(BusName::from_static_str(BUS_NAME)?)
             .await
             .ok();
 
@@ -58,8 +59,8 @@ impl SecretsRelay {
         relayed_bus.add_match_rule(departures()?).await?;
         let claimed = relayed_bus
             .request_name(
-                WellKnownName::from_static_str(BUS_NAME).map_err(zbus::Error::from)?,
-                RequestNameFlags::DoNotQueue.into(),
+                WellKnownName::from_static_str(BUS_NAME)?,
+                RequestNameFlags::DO_NOT_QUEUE,
             )
             .await?;
         if claimed != RequestNameReply::PrimaryOwner {
@@ -75,17 +76,17 @@ impl SecretsRelay {
             sessions: Mutex::default(),
             ended: Mutex::new(Some(end)),
         });
-        let executor = relay.relayed.executor();
+        let runtime = runtime()?;
         Ok(SecretsRelay {
             relay: Arc::clone(&relay),
             ended,
-            _calls: executor.spawn(
-                Arc::clone(&relay).serve_calls(calls),
+            _calls: runtime.spawn(
                 "rikka-secrets-relay-calls",
+                Arc::clone(&relay).serve_calls(calls),
             ),
-            _answers: executor.spawn(
-                Arc::clone(&relay).serve_answers(answers),
+            _answers: runtime.spawn(
                 "rikka-secrets-relay-answers",
+                Arc::clone(&relay).serve_answers(answers),
             ),
         })
     }
@@ -134,13 +135,7 @@ impl Relay {
             match message.header().message_type() {
                 Type::MethodCall => {
                     let relay = Arc::clone(&self);
-                    self.relayed
-                        .executor()
-                        .spawn(
-                            async move { relay.answer(message).await },
-                            "rikka-secrets-relay-call",
-                        )
-                        .detach();
+                    zruntime::spawn(async move { relay.answer(message).await }).detach();
                 }
                 Type::Signal => self.departed(&message),
                 Type::MethodReturn | Type::Error => {}
@@ -181,24 +176,20 @@ impl Relay {
         let reply = match policy::admits_call(&call) {
             true => self.forward(&call).await,
             false => Message::error(&header, DENIED)
-                .and_then(|reply| reply.build(&("only the Secret Service is relayed".to_owned(),))),
+                .build(&("only the Secret Service is relayed".to_owned(),)),
         };
         let reply = match reply {
             Ok(reply) => reply,
-            Err(error) => {
-                match Message::error(&header, FAILED)
-                    .and_then(|reply| reply.build(&(error.to_string(),)))
-                {
-                    Ok(reply) => reply,
-                    Err(error) => {
-                        tracing::warn!(%error, "failed to build a relayed error");
-                        return;
-                    }
+            Err(error) => match Message::error(&header, FAILED).build(&(error.to_string(),)) {
+                Ok(reply) => reply,
+                Err(error) => {
+                    tracing::warn!(%error, "failed to build a relayed error");
+                    return;
                 }
-            }
+            },
         };
         self.track_session(&call, &reply);
-        if header.primary().flags().contains(Flags::NoReplyExpected) {
+        if header.primary().flags().contains(Flags::NO_REPLY_EXPECTED) {
             return;
         }
         if let Err(error) = self.relayed.send(&reply).await {
@@ -214,9 +205,9 @@ impl Relay {
             return Err(zbus::Error::MissingField);
         };
         let request = body::carry(
-            Message::method_call(path.clone(), member.clone())?
-                .interface(interface.clone())?
-                .destination(BUS_NAME)?,
+            Message::method_call(path.clone(), member.clone())
+                .interface(interface.clone())
+                .destination(BUS_NAME),
             call,
         )?;
 
@@ -237,8 +228,8 @@ impl Relay {
 
         let answered_header = answer.header();
         let reply = match answered_header.error_name() {
-            Some(name) => Message::error(&header, name.clone())?,
-            None => Message::method_return(&header)?,
+            Some(name) => Message::error(&header, name.clone()),
+            None => Message::method_return(&header),
         };
         body::carry(reply, &answer)
     }
@@ -272,8 +263,10 @@ impl Relay {
         else {
             return;
         };
-        let carried = Message::signal(path.clone(), interface.clone(), member.clone())
-            .and_then(|built| body::carry(built, signal));
+        let carried = body::carry(
+            Message::signal(path.clone(), interface.clone(), member.clone()),
+            signal,
+        );
         match carried {
             Ok(carried) => {
                 if let Err(error) = self.relayed.send(&carried).await {
@@ -299,7 +292,10 @@ impl Relay {
         let member = header.member().map(|name| name.as_str());
         match (interface, member) {
             (Some(SERVICE_INTERFACE), Some(OPEN_SESSION)) => {
-                match reply.body().deserialize::<(OwnedValue, OwnedObjectPath)>() {
+                match reply
+                    .body()
+                    .deserialize::<(OwnedVariant, OwnedObjectPath)>()
+                {
                     Ok((_, session)) => {
                         self.sessions
                             .lock()
@@ -347,29 +343,24 @@ impl Relay {
             return;
         };
         let relay = Arc::clone(self);
-        self.relayed
-            .executor()
-            .spawn(
-                async move {
-                    for session in sessions {
-                        let closed = relay
-                            .keyring
-                            .call_method(
-                                Some(BUS_NAME),
-                                session.as_str(),
-                                Some(SESSION_INTERFACE),
-                                CLOSE,
-                                &(),
-                            )
-                            .await;
-                        if let Err(error) = closed {
-                            tracing::debug!(%error, "failed to close a relayed session");
-                        }
-                    }
-                },
-                "rikka-secrets-relay-close",
-            )
-            .detach();
+        zruntime::spawn(async move {
+            for session in sessions {
+                let closed = relay
+                    .keyring
+                    .call_method(
+                        Some(BUS_NAME),
+                        session.as_str(),
+                        Some(SESSION_INTERFACE),
+                        CLOSE,
+                        &(),
+                    )
+                    .await;
+                if let Err(error) = closed {
+                    tracing::debug!(%error, "failed to close a relayed session");
+                }
+            }
+        })
+        .detach();
     }
 }
 
@@ -378,25 +369,29 @@ fn closed() -> zbus::Error {
 }
 
 fn keyring_signals() -> zbus::Result<MatchRule<'static>> {
-    Ok(MatchRule::builder()
+    MatchRule::builder()
         .msg_type(Type::Signal)
-        .sender(BUS_NAME)?
-        .path_namespace(SERVICE_PATH)?
-        .build())
+        .sender(BUS_NAME)
+        .path_namespace(SERVICE_PATH)
+        .build()
 }
 
 fn owner_changes() -> zbus::Result<MatchRule<'static>> {
-    Ok(name_owner_changes()?.arg(0, BUS_NAME)?.build())
+    name_owner_changes().arg(0, BUS_NAME).build()
 }
 
 fn departures() -> zbus::Result<MatchRule<'static>> {
-    Ok(name_owner_changes()?.build())
+    name_owner_changes().build()
 }
 
-fn name_owner_changes() -> zbus::Result<zbus::match_rule::Builder<'static>> {
+fn name_owner_changes() -> zbus::match_rule::Builder<'static> {
     MatchRule::builder()
         .msg_type(Type::Signal)
-        .sender(DAEMON)?
-        .interface(DAEMON)?
+        .sender(DAEMON)
+        .interface(DAEMON)
         .member(NAME_OWNER_CHANGED)
+}
+
+fn runtime() -> zbus::Result<SharedRuntime> {
+    SharedRuntime::current().map_err(|error| zbus::Error::InputOutput(Arc::new(error)))
 }

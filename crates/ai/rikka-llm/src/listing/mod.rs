@@ -173,5 +173,5 @@ fn efforts<'a>(names: impl IntoIterator<Item = &'a str>) -> Vec<Effort> {
 fn day_of_rfc3339(text: &str) -> Option<Date> {
     text.parse::<Timestamp>()
         .ok()
-        .map(|moment| moment.to_zoned(TimeZone::UTC).date())
+        .map(|moment| moment.to_zoned_datetime(TimeZone::UTC).date())
 }

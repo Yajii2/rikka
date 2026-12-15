@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use music_core::{Error, Result};
 use music_library::{AlbumId, AlbumSort, Albums, Library, TrackId};
-use rand::Rng;
+use rand::RngExt;
 use rand::seq::SliceRandom;
 
 use crate::off_thread::failed;

@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::fmt;
 
-use zbus::zvariant::Value;
+use zbus::Variant;
 
 use crate::error::Result;
 use crate::tunnel::addressing::{self, Addressing};
@@ -135,7 +135,7 @@ impl WireGuardTunnel {
         if let Some(mtu) = self.mtu {
             values::put(&mut draft, WIREGUARD, "mtu", mtu);
         }
-        let peers: Vec<HashMap<String, Value<'static>>> =
+        let peers: Vec<HashMap<String, Variant<'static>>> =
             self.peers.iter().map(WireGuardPeer::settings).collect();
         values::put(&mut draft, WIREGUARD, "peers", peers);
 
@@ -196,26 +196,26 @@ impl WireGuardPeer {
         self.endpoint.as_deref()
     }
 
-    fn settings(&self) -> HashMap<String, Value<'static>> {
+    fn settings(&self) -> HashMap<String, Variant<'static>> {
         let mut peer = HashMap::from([(
             "public-key".to_owned(),
-            Value::from(self.public_key.clone()),
+            Variant::from(self.public_key.clone()),
         )]);
         if let Some(endpoint) = &self.endpoint {
-            peer.insert("endpoint".to_owned(), Value::from(endpoint.clone()));
+            peer.insert("endpoint".to_owned(), Variant::from(endpoint.clone()));
         }
         if !self.allowed_ips.is_empty() {
             peer.insert(
                 "allowed-ips".to_owned(),
-                Value::from(self.allowed_ips.clone()),
+                Variant::from(self.allowed_ips.clone()),
             );
         }
         if let Some(keepalive) = self.keepalive {
-            peer.insert("persistent-keepalive".to_owned(), Value::from(keepalive));
+            peer.insert("persistent-keepalive".to_owned(), Variant::from(keepalive));
         }
         if let Some(preshared) = &self.preshared_key {
-            peer.insert("preshared-key".to_owned(), Value::from(preshared.clone()));
-            peer.insert("preshared-key-flags".to_owned(), Value::from(0_u32));
+            peer.insert("preshared-key".to_owned(), Variant::from(preshared.clone()));
+            peer.insert("preshared-key-flags".to_owned(), Variant::from(0_u32));
         }
         peer
     }

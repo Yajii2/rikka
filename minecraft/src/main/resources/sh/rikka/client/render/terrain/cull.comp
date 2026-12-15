@@ -6,7 +6,7 @@ const float SECTION_SIZE = 16.0;
 const float GEOMETRY_MARGIN = 2.0;
 
 layout(std430, binding = 0) readonly buffer Instances {
-    ivec4 instances[];
+    int instances[];
 };
 
 layout(std430, binding = 1) readonly buffer Records {
@@ -62,21 +62,23 @@ void main() {
     uint slot = items[item] & ((1u << LAYER_SHIFT) - 1u);
     uint layer = items[item] >> LAYER_SHIFT;
     uint record = slot * RECORD_WORDS + layer * LAYER_WORDS;
+    uint instance = slot * LAYERS + layer;
     uint firstDraw = item * DRAWS_PER_ITEM * DRAW_WORDS;
     uint written = 0u;
-    vec3 origin = vec3(instances[slot].xyz - cameraBlock);
+    uint originWord = instance * INSTANCE_WORDS + ORIGIN_WORD;
+    ivec3 section = ivec3(instances[originWord], instances[originWord + 1u], instances[originWord + 2u]);
+    vec3 origin = vec3(section - cameraBlock);
     vec3 low = origin + cameraOffset - GEOMETRY_MARGIN;
     float extent = SECTION_SIZE + 2.0 * GEOMETRY_MARGIN;
     if (!hiddenByFog(low, extent) && insideFrustum(low, extent)) {
         vec3 camera = -origin - cameraOffset;
-        uint vertexBase = records[record];
-        uint firstIndex = records[record + 1u];
+        uint firstIndex = records[record];
         bool open = false;
         uint first = 0u;
         uint last = 0u;
         uint previous = 0u;
         for (uint bucket = 0u; bucket <= BUCKETS; bucket++) {
-            uint end = bucket < BUCKETS ? records[record + 2u + bucket] : previous;
+            uint end = bucket < BUCKETS ? records[record + 1u + bucket] : previous;
             bool closes = bucket == BUCKETS;
             if (end > previous) {
                 if (facesCamera(bucket, camera)) {
@@ -95,8 +97,8 @@ void main() {
                 draws[draw] = (last - first) * INDICES_PER_QUAD;
                 draws[draw + 1u] = 1u;
                 draws[draw + 2u] = firstIndex;
-                draws[draw + 3u] = vertexBase + first * 4u;
-                draws[draw + 4u] = slot;
+                draws[draw + 3u] = first * VERTICES_PER_QUAD;
+                draws[draw + 4u] = instance;
                 written++;
             }
             previous = end;

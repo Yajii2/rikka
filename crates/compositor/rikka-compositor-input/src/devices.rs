@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use input::event::{Event, EventTrait};
 use input::{AsRaw, Device, DeviceCapability, ffi};
 use rikka_compositor_geometry::Size;
@@ -75,7 +77,7 @@ pub(crate) fn describe(tracked: &mut TrackedDevice) -> DeviceInfo {
     let device = &mut tracked.device;
     DeviceInfo {
         id: tracked.id,
-        name: device.name().to_owned(),
+        name: device.name().into_owned(),
         sysname: device.sysname().to_owned(),
         vendor: device.id_vendor(),
         product: device.id_product(),
@@ -84,7 +86,7 @@ pub(crate) fn describe(tracked: &mut TrackedDevice) -> DeviceInfo {
         size: device
             .size()
             .map(|(width, height)| Size::new(width, height)),
-        output: device.output_name().map(str::to_owned),
+        output: device.output_name().map(Cow::into_owned),
         touch_slots: device
             .has_capability(DeviceCapability::Touch)
             .then(|| device.touch_count())

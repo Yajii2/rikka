@@ -75,7 +75,7 @@ fn default_providers() -> Vec<&'static str> {
     let mut selected = providers::PRIMARY.to_vec();
     selected.extend(
         providers::SECONDARY
-            .choose_multiple(&mut rand::rng(), providers::SECONDARY_SAMPLE_SIZE)
+            .sample(&mut rand::rng(), providers::SECONDARY_SAMPLE_SIZE)
             .copied(),
     );
     selected

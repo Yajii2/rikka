@@ -4,13 +4,13 @@ use std::pin::pin;
 use std::sync::Arc;
 use std::time::Duration;
 
-use async_io::Timer;
 use futures_channel::oneshot;
 use futures_util::StreamExt as _;
 use futures_util::future::{Either, select};
-use zbus::blocking::{Connection, Proxy, connection, proxy};
 use zbus::fdo::{NameOwnerChangedStream, RequestNameFlags, RequestNameReply};
 use zbus::proxy::CacheProperties;
+use zbus::{Connection, Proxy, connection, proxy};
+use zruntime::SharedRuntime;
 
 use crate::event::Refusal;
 use crate::notice::{Notice, Notifier};
@@ -46,8 +46,11 @@ struct ReserveObject {
 
 impl Bus {
     pub(crate) fn session() -> Option<Bus> {
-        let connected = connection::Builder::session()
-            .and_then(|builder| builder.method_timeout(CALL_TIMEOUT).build());
+        let connected = zbus::block_on(
+            connection::Builder::session()
+                .method_timeout(CALL_TIMEOUT)
+                .build(),
+        );
         match connected {
             Ok(connection) => Some(Bus {
                 connection,
@@ -89,15 +92,13 @@ impl Bus {
             return Ok(Arc::clone(owner_slot));
         }
         let owner_slot: OwnerSlot = Arc::new(Mutex::new(None));
-        self.connection
-            .object_server()
-            .at(
-                path,
-                ReserveObject {
-                    owner_slot: Arc::clone(&owner_slot),
-                },
-            )
-            .map_err(bus_error)?;
+        zbus::block_on(self.connection.object_server().at(
+            path,
+            ReserveObject {
+                owner_slot: Arc::clone(&owner_slot),
+            },
+        ))
+        .map_err(bus_error)?;
         self.exported.insert(card, Arc::clone(&owner_slot));
         Ok(owner_slot)
     }
@@ -108,21 +109,25 @@ impl Reservation {
         if self.request(false)? {
             return Ok(());
         }
-        let owner: Proxy<'_> = proxy::Builder::new(&self.connection)
-            .destination(self.name.as_str())
-            .and_then(|builder| builder.path(path))
-            .and_then(|builder| builder.interface(INTERFACE))
-            .and_then(|builder| builder.cache_properties(CacheProperties::No).build())
-            .map_err(bus_error)?;
-        let holder = owner.get_property::<String>("ApplicationName").ok();
+        let owner: Proxy<'_> = zbus::block_on(
+            proxy::Builder::new(&self.connection)
+                .destination(self.name.as_str())
+                .path(path)
+                .interface(INTERFACE)
+                .cache_properties(CacheProperties::No)
+                .build(),
+        )
+        .map_err(bus_error)?;
+        let holder = zbus::block_on(owner.get_property::<String>("ApplicationName")).ok();
         let changes = self.owner_changes()?;
-        let released = match owner.call::<_, _, bool>("RequestRelease", &(PRIORITY,)) {
-            Ok(released) => released,
-            Err(error) => {
-                tracing::debug!(%error, name = %self.name, "RequestRelease failed");
-                false
-            }
-        };
+        let released =
+            match zbus::block_on(owner.call::<_, _, bool>("RequestRelease", &(PRIORITY,))) {
+                Ok(released) => released,
+                Err(error) => {
+                    tracing::debug!(%error, name = %self.name, "RequestRelease failed");
+                    false
+                }
+            };
         if !released {
             return Err(Refusal::Busy { holder });
         }
@@ -133,8 +138,8 @@ impl Reservation {
     }
 
     fn owner_changes(&self) -> Result<NameOwnerChangedStream, Refusal> {
-        async_io::block_on(async {
-            zbus::fdo::DBusProxy::new(self.connection.inner())
+        zbus::block_on(async {
+            zbus::fdo::DBusProxy::new(&self.connection)
                 .await?
                 .receive_name_owner_changed_with_args(&[(0, self.name.as_str())])
                 .await
@@ -144,14 +149,14 @@ impl Reservation {
 
     fn request(&self, replacing: bool) -> Result<bool, Refusal> {
         let flags = if replacing {
-            RequestNameFlags::DoNotQueue | RequestNameFlags::ReplaceExisting
+            RequestNameFlags::DO_NOT_QUEUE | RequestNameFlags::REPLACE_EXISTING
         } else {
-            RequestNameFlags::DoNotQueue.into()
+            RequestNameFlags::DO_NOT_QUEUE
         };
-        match self
-            .connection
-            .request_name_with_flags(self.name.as_str(), flags)
-        {
+        match zbus::block_on(
+            self.connection
+                .request_name_with_flags(self.name.as_str(), flags),
+        ) {
             Ok(RequestNameReply::PrimaryOwner | RequestNameReply::AlreadyOwner) => Ok(true),
             Ok(RequestNameReply::Exists | RequestNameReply::InQueue)
             | Err(zbus::Error::NameTaken) => Ok(false),
@@ -163,7 +168,7 @@ impl Reservation {
 impl Drop for Reservation {
     fn drop(&mut self) {
         *self.owner_slot.lock() = None;
-        if let Err(error) = self.connection.release_name(self.name.as_str()) {
+        if let Err(error) = zbus::block_on(self.connection.release_name(self.name.as_str())) {
             tracing::debug!(%error, name = %self.name, "failed to release device reservation");
         }
     }
@@ -178,7 +183,10 @@ impl ReserveObject {
         };
         let (released, waited) = oneshot::channel();
         notifier.send(Notice::ReleaseRequested(released));
-        match select(waited, Timer::after(RELEASE_TIMEOUT)).await {
+        let Ok(runtime) = SharedRuntime::current() else {
+            return false;
+        };
+        match select(waited, runtime.sleep(RELEASE_TIMEOUT)).await {
             Either::Left(_) => true,
             Either::Right(_) => {
                 tracing::warn!("device release timed out, keeping the reservation");
@@ -216,7 +224,10 @@ fn bus_error(error: zbus::Error) -> Refusal {
 }
 
 fn vacated(changes: NameOwnerChangedStream) -> bool {
-    async_io::block_on(async {
+    zbus::block_on(async {
+        let Ok(runtime) = SharedRuntime::current() else {
+            return false;
+        };
         let mut changes = changes;
         let vacated = pin!(async {
             while let Some(change) = changes.next().await {
@@ -226,7 +237,7 @@ fn vacated(changes: NameOwnerChangedStream) -> bool {
             }
             false
         });
-        match select(vacated, Timer::after(VACATE_TIMEOUT)).await {
+        match select(vacated, runtime.sleep(VACATE_TIMEOUT)).await {
             Either::Left((vacated, _)) => vacated,
             Either::Right(_) => false,
         }

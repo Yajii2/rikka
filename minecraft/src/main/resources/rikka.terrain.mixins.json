@@ -3,7 +3,6 @@
 	"package": "sh.rikka.client.mixin.terrain",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
-		"ByteBufferBuilderResultAccessor",
 		"CompiledSectionMeshMixin",
 		"FogRendererAccessor",
 		"LevelExtractorLeafMixin",
@@ -15,8 +14,7 @@
 		"SectionCompilerResultsMixin",
 		"SectionOcclusionGraphMixin",
 		"SectionRenderDispatcherMixin",
-		"SectionUpdateTrackerMixin",
-		"UberGpuBufferMixin"
+		"SectionUpdateTrackerMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -25,7 +25,7 @@ impl Accounts {
             .find_user_by_id(i64::from(rikka_dirs::passwd::current_uid()))
             .await?;
         let user = UserProxy::builder(&connection)
-            .path(path)?
+            .path(path)
             .cache_properties(CacheProperties::No)
             .build()
             .await?;

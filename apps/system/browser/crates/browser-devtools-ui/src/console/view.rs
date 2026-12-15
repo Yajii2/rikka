@@ -167,7 +167,7 @@ fn timestamp(milliseconds: f64) -> String {
         .ok()
         .map(|stamp| {
             stamp
-                .to_zoned(jiff::tz::TimeZone::system())
+                .to_zoned_datetime(jiff::tz::TimeZone::system())
                 .strftime("%H:%M:%S%.3f")
                 .to_string()
         })

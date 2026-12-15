@@ -23,7 +23,7 @@ import sh.rikka.client.mods.chat.ChatHooks;
 
 @Mixin(ChatComponent.class)
 abstract class ChatComponentTweaksMixin {
-	private static final String PUBLIC_RENDER = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V";
+	private static final String PUBLIC_RENDER = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;ILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V";
 	private static final String PRIVATE_RENDER = "extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V";
 	private static final int VANILLA_LIMIT = 100;
 
@@ -87,16 +87,16 @@ abstract class ChatComponentTweaksMixin {
 
 	@Inject(method = PUBLIC_RENDER, at = @At("HEAD"))
 	private void rikka$frameBegin(
-		GuiGraphicsExtractor graphics, Font font, int ticks, int mouseX, int mouseY, ChatComponent.DisplayMode displayMode,
-		boolean changeCursorOnInsertions, CallbackInfo callback
+		GuiGraphicsExtractor graphics, Font font, int ticks, ChatComponent.DisplayMode displayMode, boolean changeCursorOnInsertions,
+		CallbackInfo callback
 	) {
-		ChatHooks.frameBegin(graphics, mouseX, mouseY);
+		ChatHooks.frameBegin(graphics, graphics.mouseX(), graphics.mouseY());
 	}
 
 	@Inject(method = PUBLIC_RENDER, at = @At("RETURN"))
 	private void rikka$frameEnd(
-		GuiGraphicsExtractor graphics, Font font, int ticks, int mouseX, int mouseY, ChatComponent.DisplayMode displayMode,
-		boolean changeCursorOnInsertions, CallbackInfo callback
+		GuiGraphicsExtractor graphics, Font font, int ticks, ChatComponent.DisplayMode displayMode, boolean changeCursorOnInsertions,
+		CallbackInfo callback
 	) {
 		ChatHooks.frameEnd();
 	}

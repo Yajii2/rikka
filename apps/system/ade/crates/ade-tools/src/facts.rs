@@ -5,6 +5,9 @@ pub fn facts_for(language: &str) -> rikka_prompt::Result<Facts> {
     facts.set("model", "{{model}}");
     facts.set("language", language);
     facts.set("platform", std::env::consts::OS);
-    facts.set("date", jiff::Zoned::now().strftime("%Y-%m-%d").to_string());
+    facts.set(
+        "date",
+        jiff::ZonedDateTime::now().strftime("%Y-%m-%d").to_string(),
+    );
     Ok(facts)
 }

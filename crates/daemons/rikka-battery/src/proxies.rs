@@ -11,11 +11,10 @@ pub(crate) const BATTERY: u32 = 2;
 #[zbus::proxy(
     interface = "org.freedesktop.UPower",
     default_service = "org.freedesktop.UPower",
-    default_path = "/org/freedesktop/UPower",
-    gen_async = false
+    default_path = "/org/freedesktop/UPower"
 )]
 pub(crate) trait Manager {
-    fn enumerate_devices(&self) -> zbus::Result<Vec<zbus::zvariant::OwnedObjectPath>>;
+    fn enumerate_devices(&self) -> zbus::Result<Vec<zbus::OwnedObjectPath>>;
 
     #[zbus(property)]
     fn on_battery(&self) -> zbus::Result<bool>;
@@ -23,8 +22,7 @@ pub(crate) trait Manager {
 
 #[zbus::proxy(
     interface = "org.freedesktop.UPower.Device",
-    default_service = "org.freedesktop.UPower",
-    gen_async = false
+    default_service = "org.freedesktop.UPower"
 )]
 pub(crate) trait Device {
     fn get_history(

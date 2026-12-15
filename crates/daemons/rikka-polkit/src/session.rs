@@ -1,5 +1,5 @@
 use rikka_bus::login::{self, ManagerProxy};
-use zbus::blocking::Connection;
+use zbus::Connection;
 
 use crate::error::{Error, Result};
 
@@ -14,7 +14,7 @@ pub(crate) fn id(connection: &Connection) -> Result<String> {
 }
 
 fn ask(connection: &Connection) -> zbus::Result<String> {
-    let manager = ManagerProxy::new(connection)?;
+    let manager = zbus::block_on(ManagerProxy::new(connection))?;
     let path = login::current_session(&manager)?;
-    login::session_proxy(connection, path)?.id()
+    zbus::block_on(login::session_proxy(connection, path)?.id())
 }

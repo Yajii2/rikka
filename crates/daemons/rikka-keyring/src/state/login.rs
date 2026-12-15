@@ -1,6 +1,6 @@
 use rikka_keyring_vault::{Keyring as Vault, Opener};
 use rikka_secrets_protocol::names::{LOGIN_COLLECTION, SESSION_COLLECTION};
-use zbus::zvariant::OwnedObjectPath;
+use zbus::OwnedObjectPath;
 use zeroize::Zeroizing;
 
 use crate::fault::{Answer, Fault};

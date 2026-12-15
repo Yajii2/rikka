@@ -1,5 +1,5 @@
-use zbus::blocking::Connection;
-use zbus::zvariant::{OwnedValue, Value};
+use zbus::Connection;
+use zbus::{OwnedVariant, Variant};
 
 use crate::icon::Icon;
 use crate::item::Item;
@@ -12,11 +12,10 @@ const DEEPEST: u8 = 8;
 #[must_use]
 pub(crate) fn read(connection: &Connection, item: &Item) -> Option<Menu> {
     let proxy = proxy(connection, item)?;
-    if let Err(error) = proxy.about_to_show(ROOT) {
+    if let Err(error) = zbus::block_on(proxy.about_to_show(ROOT)) {
         tracing::debug!(%error, item = %item.id, "AboutToShow failed");
     }
-    let (_, root) = proxy
-        .get_layout(ROOT, WHOLE_TREE, &[])
+    let (_, root) = zbus::block_on(proxy.get_layout(ROOT, WHOLE_TREE, &[]))
         .inspect_err(|error| tracing::debug!("failed to open menu of {}: {error}", item.id))
         .ok()?;
 
@@ -31,7 +30,7 @@ pub(crate) fn send_event(connection: &Connection, item: &Item, row: i32, event_i
     let Some(proxy) = proxy(connection, item) else {
         return;
     };
-    if let Err(error) = proxy.event(row, event_id, &Value::from(""), stamp()) {
+    if let Err(error) = zbus::block_on(proxy.event(row, event_id, &Variant::from(""), stamp())) {
         tracing::debug!(
             "failed to send menu event `{event_id}` to {}: {error}",
             item.id
@@ -44,23 +43,24 @@ const WHOLE_TREE: i32 = -1;
 const ROOT: i32 = 0;
 
 fn proxy<'a>(connection: &'a Connection, item: &Item) -> Option<MenuProxy<'a>> {
-    MenuProxy::builder(connection)
-        .destination(item.id.service.clone())
-        .ok()?
-        .path(item.menu.clone()?)
-        .ok()?
-        .build()
-        .ok()
+    let path = item.menu.clone()?;
+    zbus::block_on(
+        MenuProxy::builder(connection)
+            .destination(item.id.service.clone())
+            .path(path)
+            .build(),
+    )
+    .ok()
 }
 
-fn rows(proxy: &MenuProxy<'_>, children: &[OwnedValue], left: u8) -> Vec<Entry> {
+fn rows(proxy: &MenuProxy<'_>, children: &[OwnedVariant], left: u8) -> Vec<Entry> {
     children
         .iter()
         .filter_map(|child| entry(proxy, child, left))
         .collect()
 }
 
-fn entry(proxy: &MenuProxy<'_>, child: &OwnedValue, left: u8) -> Option<Entry> {
+fn entry(proxy: &MenuProxy<'_>, child: &OwnedVariant, left: u8) -> Option<Entry> {
     let RawLayout {
         id,
         properties,
@@ -92,7 +92,7 @@ fn submenu(
     proxy: &MenuProxy<'_>,
     id: i32,
     properties: &Properties,
-    children: &[OwnedValue],
+    children: &[OwnedVariant],
     left: u8,
 ) -> Vec<Entry> {
     if left == 0 {
@@ -105,10 +105,10 @@ fn submenu(
         return Vec::new();
     }
 
-    if let Err(error) = proxy.about_to_show(id) {
+    if let Err(error) = zbus::block_on(proxy.about_to_show(id)) {
         tracing::debug!(%error, id, "AboutToShow failed");
     }
-    let Ok((_, layout)) = proxy.get_layout(id, WHOLE_TREE, &[]) else {
+    let Ok((_, layout)) = zbus::block_on(proxy.get_layout(id, WHOLE_TREE, &[])) else {
         return Vec::new();
     };
     rows(proxy, &layout.children, left - 1)

@@ -53,7 +53,7 @@ impl Zone {
     }
 
     pub(crate) fn clock(&self, at: Timestamp) -> String {
-        let local = at.to_zoned(self.zone.clone());
+        let local = at.to_zoned_datetime(self.zone.clone());
         format!("{:02}:{:02}", local.hour(), local.minute())
     }
 

@@ -12,14 +12,12 @@ import sh.rikka.client.mods.vanillahud.VanillaHudHooks;
 @Mixin(ChatComponent.class)
 abstract class ChatPlacementMixin {
 	@WrapMethod(
-		method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;IIILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V"
+		method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;ILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V"
 	)
 	private void rikka$place(
 		GuiGraphicsExtractor graphics,
 		Font font,
 		int ticks,
-		int mouseX,
-		int mouseY,
 		ChatComponent.DisplayMode displayMode,
 		boolean changeCursorOnInsertions,
 		Operation<Void> original
@@ -28,7 +26,7 @@ abstract class ChatPlacementMixin {
 			graphics,
 			(ChatComponent) (Object) this,
 			displayMode,
-			mode -> original.call(graphics, font, ticks, mouseX, mouseY, mode, changeCursorOnInsertions)
+			mode -> original.call(graphics, font, ticks, mode, changeCursorOnInsertions)
 		);
 	}
 

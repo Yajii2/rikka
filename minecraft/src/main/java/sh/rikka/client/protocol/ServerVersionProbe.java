@@ -11,12 +11,12 @@ import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
-import net.minecraft.network.protocol.handshake.ClientIntent;
 
 final class ServerVersionProbe {
 	private static final int TIMEOUT_MILLIS = 3_000;
 	private static final int MAX_STATUS_LENGTH = Short.MAX_VALUE * 4;
 	private static final int HANDSHAKE = 0x00;
+	private static final int STATUS_INTENT = 1;
 	private static final int STATUS_REQUEST = 0x00;
 	private static final int STATUS_RESPONSE = 0x00;
 
@@ -35,7 +35,7 @@ final class ServerVersionProbe {
 			writeVarInt(body, ProtocolTranslator.NATIVE.getOriginalVersion());
 			writeString(body, address.getHostString());
 			body.writeShort(address.getPort());
-			writeVarInt(body, ClientIntent.STATUS.id());
+			writeVarInt(body, STATUS_INTENT);
 			writeVarInt(output, handshake.size());
 			output.write(handshake.toByteArray());
 			writeVarInt(output, 1);

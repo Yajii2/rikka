@@ -3,7 +3,7 @@ use std::path::Path;
 use aes_gcm::aead::{Aead, Payload};
 use aes_gcm::{Aes256Gcm, Key, KeyInit, Nonce};
 use music_core::{Result, keep_secret, kept_secret};
-use rand::RngCore;
+use rand::Rng;
 
 use crate::content::{ContentKey, unreadable};
 

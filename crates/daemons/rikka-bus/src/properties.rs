@@ -1,15 +1,15 @@
 use std::collections::HashMap;
 
-use zbus::blocking::Connection;
+use zbus::Connection;
 use zbus::message::Sequence;
-use zbus::zvariant::{OwnedObjectPath, OwnedValue};
+use zbus::{OwnedObjectPath, OwnedVariant};
 
 use crate::reading::{self, NULL_OBJECT_PATH};
 
 const PROPERTIES: &str = "org.freedesktop.DBus.Properties";
 
 #[derive(Debug, Default)]
-pub struct Properties(HashMap<String, OwnedValue>);
+pub struct Properties(HashMap<String, OwnedVariant>);
 
 impl Properties {
     pub fn read(
@@ -27,14 +27,14 @@ impl Properties {
         path: &str,
         interface: &str,
     ) -> zbus::Result<(Properties, Sequence)> {
-        let reply = connection.call_method(
+        let reply = zbus::block_on(connection.call_method(
             Some(service),
             path,
             Some(PROPERTIES),
             "GetAll",
             &(interface,),
-        )?;
-        let properties: HashMap<String, OwnedValue> = reply.body().deserialize()?;
+        ))?;
+        let properties: HashMap<String, OwnedVariant> = reply.body().deserialize()?;
         Ok((Properties(properties), reply.recv_position()))
     }
 
@@ -43,26 +43,26 @@ impl Properties {
         self.0.is_empty()
     }
 
-    pub fn iter(&self) -> impl Iterator<Item = (&str, &OwnedValue)> {
+    pub fn iter(&self) -> impl Iterator<Item = (&str, &OwnedVariant)> {
         self.0.iter().map(|(key, value)| (key.as_str(), value))
     }
 
     #[must_use]
-    pub fn value<T: TryFrom<OwnedValue>>(&self, key: &str) -> Option<T> {
+    pub fn value<T: TryFrom<OwnedVariant>>(&self, key: &str) -> Option<T> {
         T::try_from(self.0.get(key)?.try_clone().ok()?).ok()
     }
 
     #[must_use]
     pub fn list<T>(&self, key: &str) -> Option<Vec<T>>
     where
-        Vec<T>: TryFrom<OwnedValue>,
+        Vec<T>: TryFrom<OwnedVariant>,
     {
         self.value::<Vec<T>>(key)
     }
 
     #[must_use]
     pub fn maps(&self, key: &str) -> Option<Vec<Properties>> {
-        self.list::<HashMap<String, OwnedValue>>(key)
+        self.list::<HashMap<String, OwnedVariant>>(key)
             .map(|maps| maps.into_iter().map(Properties).collect())
     }
 
@@ -127,8 +127,8 @@ impl Properties {
     }
 }
 
-impl From<HashMap<String, OwnedValue>> for Properties {
-    fn from(properties: HashMap<String, OwnedValue>) -> Properties {
+impl From<HashMap<String, OwnedVariant>> for Properties {
+    fn from(properties: HashMap<String, OwnedVariant>) -> Properties {
         Properties(properties)
     }
 }

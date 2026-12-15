@@ -12,7 +12,7 @@ pub(crate) struct LocalTime {
 pub(crate) fn local_time(at: Timestamp) -> Option<LocalTime> {
     let zoned = jiff::Timestamp::from_millisecond(at.unix_millis())
         .ok()?
-        .to_zoned(TimeZone::system());
+        .to_zoned_datetime(TimeZone::system());
     Some(LocalTime {
         date: zoned.date(),
         time: format!("{:02}:{:02}", zoned.hour(), zoned.minute()),
@@ -20,7 +20,7 @@ pub(crate) fn local_time(at: Timestamp) -> Option<LocalTime> {
 }
 
 pub(crate) fn today() -> Date {
-    jiff::Zoned::now().date()
+    jiff::ZonedDateTime::now().date()
 }
 
 pub(crate) fn day(date: Date, today: Date) -> String {

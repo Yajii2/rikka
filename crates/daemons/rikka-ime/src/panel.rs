@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use zbus::blocking::Connection;
-use zbus::blocking::connection::Builder;
+use zbus::Connection;
+use zbus::connection::Builder;
 
 use crate::composing::Composing;
 use crate::error::{Error, Result};
@@ -28,16 +28,15 @@ struct Inner {
 impl Panel {
     pub fn start(wake: impl Fn() + Send + Sync + 'static) -> Result<Panel> {
         let inbox = Arc::new(Inbox::new(Box::new(wake)));
-        let connection = Builder::session()
-            .map_err(Error::bus)?
-            .replace_existing_names(false)
-            .allow_name_replacements(false)
-            .name(names::PANEL)
-            .map_err(Error::bus)?
-            .serve_at(names::PANEL_PATH, Impanel::new(Arc::clone(&inbox)))
-            .map_err(Error::bus)?
-            .build()
-            .map_err(name_taken_error)?;
+        let connection = zbus::block_on(
+            Builder::session()
+                .replace_existing_names(false)
+                .allow_name_replacements(false)
+                .name(names::PANEL)
+                .serve_at(names::PANEL_PATH, Impanel::new(Arc::clone(&inbox)))
+                .build(),
+        )
+        .map_err(name_taken_error)?;
 
         let listening = listen::start(&connection, &inbox)?;
         listen::announce_panel(&connection);
@@ -66,19 +65,17 @@ impl Panel {
 
     pub fn trigger(&self, key: &str) -> Result<()> {
         self.inner.inbox.update(|state| state.ask(key));
-        self.inner
-            .connection
-            .emit_signal(
-                None::<&str>,
-                names::PANEL_PATH,
-                names::PANEL_V1,
-                names::TRIGGER_PROPERTY,
-                &key,
-            )
-            .map_err(|error| Error::Refused {
-                call: names::TRIGGER_PROPERTY,
-                reason: error.to_string(),
-            })
+        zbus::block_on(self.inner.connection.emit_signal(
+            None::<&str>,
+            names::PANEL_PATH,
+            names::PANEL_V1,
+            names::TRIGGER_PROPERTY,
+            &key,
+        ))
+        .map_err(|error| Error::Refused {
+            call: names::TRIGGER_PROPERTY,
+            reason: error.to_string(),
+        })
     }
 }
 

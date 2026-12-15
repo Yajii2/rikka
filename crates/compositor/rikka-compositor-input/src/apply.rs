@@ -1,6 +1,6 @@
 use input::{
     AccelProfile, ClickMethod as LibinputClick, Device, DeviceConfigError, DeviceConfigResult,
-    ScrollButtonLockState, ScrollMethod, SendEventsMode, TapButtonMap,
+    DragLockState, ScrollButtonLockState, ScrollMethod, SendEventsMode, TapButtonMap,
 };
 
 use crate::device::{DeviceId, PointerKind};
@@ -80,7 +80,11 @@ fn adjust(device: &mut Device, adjustment: Adjustment) -> DeviceConfigResult {
         Adjustment::Rotation(angle) => device.config_rotation_set_angle(angle),
         Adjustment::Tap(on) => device.config_tap_set_enabled(on),
         Adjustment::TapDrag(on) => device.config_tap_set_drag_enabled(on),
-        Adjustment::TapDragLock(on) => device.config_tap_set_drag_lock_enabled(on),
+        Adjustment::TapDragLock(on) => device.config_tap_set_drag_lock_enabled(if on {
+            DragLockState::EnabledTimeout
+        } else {
+            DragLockState::Disabled
+        }),
         Adjustment::TapButtons(map) => device.config_tap_set_button_map(match map {
             TapButtons::LeftRightMiddle => TapButtonMap::LeftRightMiddle,
             TapButtons::LeftMiddleRight => TapButtonMap::LeftMiddleRight,

@@ -5,7 +5,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use rikka_bus::{ManagedObjects, ObjectChanges, Watch};
 use rikka_sync::{Condvar, Mutex};
 use rikka_worker::{Stop, Worker};
-use zbus::blocking::Connection;
+use zbus::Connection;
 
 use crate::udisks::{ROOT, SERVICE};
 

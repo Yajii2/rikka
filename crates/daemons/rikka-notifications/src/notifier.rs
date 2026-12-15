@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use zbus::blocking::Connection;
-use zbus::blocking::connection::Builder;
+use zbus::Connection;
+use zbus::connection::Builder;
 
 use crate::error::Result;
 use crate::inbox::Inbox;
@@ -24,12 +24,14 @@ struct Inner {
 impl Notifier {
     pub fn start(wake: impl Fn() + Send + Sync + 'static) -> Result<Notifier> {
         let inbox = Arc::new(Inbox::new(Box::new(wake)));
-        let connection = Builder::session()?
-            .replace_existing_names(false)
-            .allow_name_replacements(false)
-            .name(server::NAME)?
-            .serve_at(server::PATH, Server::new(Arc::clone(&inbox)))?
-            .build()?;
+        let connection = zbus::block_on(
+            Builder::session()
+                .replace_existing_names(false)
+                .allow_name_replacements(false)
+                .name(server::NAME)
+                .serve_at(server::PATH, Server::new(Arc::clone(&inbox)))
+                .build(),
+        )?;
         Ok(Notifier {
             inner: Arc::new(Inner { inbox, connection }),
         })
@@ -68,15 +70,15 @@ impl Notifier {
 
     fn emit<B>(&self, signal: &str, body: &B)
     where
-        B: serde::Serialize + zbus::zvariant::DynamicType,
+        B: serde::Serialize + zbus::DynamicType,
     {
-        let sent = self.inner.connection.emit_signal(
+        let sent = zbus::block_on(self.inner.connection.emit_signal(
             None::<&str>,
             server::PATH,
             server::NAME,
             signal,
             body,
-        );
+        ));
         if let Err(error) = sent {
             tracing::warn!(%error, signal, "failed to emit signal");
         }

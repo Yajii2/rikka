@@ -1,4 +1,4 @@
-use zbus::blocking::{Connection, Proxy};
+use zbus::{Connection, Proxy};
 
 const SERVICE: &str = "org.freedesktop.RealtimeKit1";
 const PATH: &str = "/org/freedesktop/RealtimeKit1";
@@ -9,39 +9,46 @@ pub(crate) struct Kit {
 
 impl Kit {
     pub(crate) fn connect() -> zbus::Result<Self> {
-        let connection = Connection::system()?;
-        let proxy = zbus::blocking::proxy::Builder::new(&connection)
-            .destination(SERVICE)?
-            .path(PATH)?
-            .interface(SERVICE)?
-            .cache_properties(zbus::proxy::CacheProperties::No)
-            .build()?;
-        Ok(Self { proxy })
+        zbus::block_on(async {
+            let connection = Connection::system().await?;
+            let proxy = zbus::proxy::Builder::new(&connection)
+                .destination(SERVICE)
+                .path(PATH)
+                .interface(SERVICE)
+                .cache_properties(zbus::proxy::CacheProperties::No)
+                .build()
+                .await?;
+            Ok(Self { proxy })
+        })
     }
 
     pub(crate) fn max_realtime_priority(&self) -> zbus::Result<i32> {
-        self.proxy.get_property("MaxRealtimePriority")
+        zbus::block_on(self.proxy.get_property("MaxRealtimePriority"))
     }
 
     pub(crate) fn rttime_usec_max(&self) -> zbus::Result<i64> {
-        self.proxy.get_property("RTTimeUSecMax")
+        zbus::block_on(self.proxy.get_property("RTTimeUSecMax"))
     }
 
     pub(crate) fn min_nice_level(&self) -> zbus::Result<i32> {
-        self.proxy.get_property("MinNiceLevel")
+        zbus::block_on(self.proxy.get_property("MinNiceLevel"))
     }
 
     pub(crate) fn make_thread_realtime(&self, priority: u32) -> zbus::Result<()> {
         let (process, thread) = caller();
-        self.proxy
-            .call_method("MakeThreadRealtimeWithPID", &(process, thread, priority))?;
+        zbus::block_on(
+            self.proxy
+                .call_method("MakeThreadRealtimeWithPID", &(process, thread, priority)),
+        )?;
         Ok(())
     }
 
     pub(crate) fn make_thread_high_priority(&self, nice: i32) -> zbus::Result<()> {
         let (process, thread) = caller();
-        self.proxy
-            .call_method("MakeThreadHighPriorityWithPID", &(process, thread, nice))?;
+        zbus::block_on(
+            self.proxy
+                .call_method("MakeThreadHighPriorityWithPID", &(process, thread, nice)),
+        )?;
         Ok(())
     }
 }

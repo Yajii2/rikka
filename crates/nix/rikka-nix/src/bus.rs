@@ -4,10 +4,10 @@ use rikka_nix_protocol::{
     StatusRecord,
 };
 use zbus::Error as Bus;
-use zbus::blocking::fdo::DBusProxy;
-use zbus::blocking::{Connection, Proxy};
+use zbus::fdo::DBusProxy;
 use zbus::message::{Message, Type};
 use zbus::names::BusName;
+use zbus::{Connection, Proxy};
 
 use crate::error::{Error, Result};
 use crate::event::{Event, Lines};
@@ -30,7 +30,7 @@ pub(crate) const STATUS: &str = "Status";
 pub(crate) const FINISHED: &str = "Finished";
 
 pub(crate) fn connect() -> Result<Connection> {
-    Connection::system()
+    zbus::block_on(Connection::system())
         .map_err(|error| Error::Unavailable(format!("the system bus is not there: {error}")))
 }
 
@@ -61,13 +61,14 @@ pub(crate) fn unsubscribed(error: &Bus) -> Error {
 }
 
 pub(crate) fn proxy(connection: &Connection) -> Result<Proxy<'static>> {
-    Proxy::new(connection, SERVICE, OBJECT, INTERFACE).map_err(|error| unavailable(&error))
+    zbus::block_on(Proxy::new(connection, SERVICE, OBJECT, INTERFACE))
+        .map_err(|error| unavailable(&error))
 }
 
 pub(crate) fn owner(connection: &Connection) -> Result<Option<String>> {
-    let bus = DBusProxy::new(connection).map_err(|error| unavailable(&error))?;
-    let name = BusName::try_from(SERVICE).map_err(|error| unavailable(&error.into()))?;
-    match bus.get_name_owner(name) {
+    let bus = zbus::block_on(DBusProxy::new(connection)).map_err(|error| unavailable(&error))?;
+    let name = BusName::try_from(SERVICE).map_err(|error| unavailable(&error))?;
+    match zbus::block_on(bus.get_name_owner(name)) {
         Ok(owner) => Ok(Some(owner.to_string())),
         Err(zbus::fdo::Error::NameHasNoOwner(_)) => Ok(None),
         Err(error) => Err(unavailable(&error.into())),
@@ -143,10 +144,10 @@ impl Follower {
 }
 
 pub(crate) fn refusal(error: &Bus) -> Refusal {
-    match error {
-        Bus::MethodError(name, detail, _) => {
-            let detail = detail.clone();
-            match name.as_str() {
+    match rikka_bus::remote_error(error) {
+        Some(remote) => {
+            let detail = remote.detail.map(str::to_owned);
+            match remote.name.as_str() {
                 DENIED => Refusal::Denied,
                 BUSY => Refusal::Busy,
                 STALE => Refusal::Stale,
@@ -158,7 +159,7 @@ pub(crate) fn refusal(error: &Bus) -> Refusal {
                 other => Refusal::Unavailable(detail.unwrap_or_else(|| other.to_owned())),
             }
         }
-        other => Refusal::Unavailable(other.to_string()),
+        None => Refusal::Unavailable(error.to_string()),
     }
 }
 

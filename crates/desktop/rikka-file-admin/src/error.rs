@@ -2,8 +2,6 @@ use std::io;
 
 use rikka_file_admin_protocol::Refusal;
 
-const UNKNOWN_SERVICE: &str = "org.freedesktop.DBus.Error.ServiceUnknown";
-
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("administrator access was not granted")]
@@ -18,10 +16,10 @@ impl Error {
     pub(crate) fn opening(error: zbus::Error) -> Self {
         match Refusal::from(error) {
             Refusal::Unauthorized(_) => Self::Dismissed,
-            Refusal::ZBus(zbus::Error::MethodError(name, _, _))
-                if name.as_str() == UNKNOWN_SERVICE =>
+            Refusal::ZBus(zbus::Error::FDO(fdo))
+                if matches!(*fdo, zbus::fdo::Error::ServiceUnknown(_)) =>
             {
-                Self::Unavailable(name.to_string())
+                Self::Unavailable(fdo.to_string())
             }
             other => Self::Failed(other.to_string()),
         }

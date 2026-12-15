@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use zbus::zvariant::{OwnedObjectPath, Value};
+use zbus::{OwnedObjectPath, Variant};
 
 #[zbus::proxy(
     interface = "org.freedesktop.portal.FileChooser",
@@ -12,13 +12,13 @@ pub(crate) trait FileChooser {
         &self,
         parent_window: &str,
         title: &str,
-        options: HashMap<&str, Value<'_>>,
+        options: HashMap<&str, Variant<'_>>,
     ) -> zbus::Result<OwnedObjectPath>;
 
     fn save_file(
         &self,
         parent_window: &str,
         title: &str,
-        options: HashMap<&str, Value<'_>>,
+        options: HashMap<&str, Variant<'_>>,
     ) -> zbus::Result<OwnedObjectPath>;
 }

@@ -2,7 +2,6 @@ package sh.rikka.client.mods.chat;
 
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.Font;
@@ -15,7 +14,6 @@ import net.minecraft.client.multiplayer.chat.GuiMessage;
 import net.minecraft.client.multiplayer.chat.GuiMessageTag;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.ARGB;
@@ -84,7 +82,8 @@ final class ChatRenderer {
 		List<GuiMessage.Line> lines = view.rikka$trimmedMessages();
 		int total = lines.size();
 		boolean foreground = mode.foreground;
-		boolean restricted = mode.showRestrictedPrompt;
+		ChatComponent.@Nullable RestrictedPrompt prompt = mode.restrictedPrompt;
+		boolean restricted = prompt != null;
 		if (this.graphics != null) {
 			this.hovered = null;
 		}
@@ -120,7 +119,7 @@ final class ChatRenderer {
 		int count = 0;
 		for (int index = first; index < last; index++) {
 			float rowOffset = index - visual;
-			float edge = Math.min(Mth.clamp(rowOffset + 1.0F, 0.0F, 1.0F), Mth.clamp(rows - rowOffset, 0.0F, 1.0F));
+			float edge = Math.min(Math.clamp(rowOffset + 1.0F, 0.0F, 1.0F), Math.clamp(rows - rowOffset, 0.0F, 1.0F));
 			GuiMessage.Line line = lines.get(index);
 			float alpha = Math.max(timeAlpha(line.addedTime(), time), focus) * edge * motion.arrival(line.parent());
 			this.alphas[index - first] = alpha;
@@ -225,10 +224,10 @@ final class ChatRenderer {
 			Component queueMessage = Component.translatable("chat.queue", queueSize).setStyle(Prompts.QUEUE_STYLE);
 			access.handleMessage(chatBottom + LINE_HEIGHT - 8, 0.5F * textOpacity, queueMessage.getVisualOrderText());
 		}
-		if (restricted) {
-			FormattedCharSequence message = font.width(Prompts.RESTRICTED) > maxWidth
-				? ComponentRenderUtils.clipText(Prompts.RESTRICTED_HOVER, font, maxWidth)
-				: Prompts.RESTRICTED.getVisualOrderText();
+		if (prompt != null) {
+			FormattedCharSequence message = font.width(prompt.message()) > maxWidth
+				? ComponentRenderUtils.clipText(prompt.messageWithHover(), font, maxWidth)
+				: prompt.message().getVisualOrderText();
 			access.handleMessage(lineAboveMessagesY + entryHeight - entryBottomToMessageY - 1, textOpacity, message);
 		}
 		if (total > 0 && foreground) {
@@ -281,7 +280,7 @@ final class ChatRenderer {
 	}
 
 	private static float timeAlpha(int addedTime, float time) {
-		double fade = Mth.clamp((1.0 - (time - addedTime) / 200.0) * 10.0, 0.0, 1.0);
+		double fade = Math.clamp((1.0 - (time - addedTime) / 200.0) * 10.0, 0.0, 1.0);
 		return (float) (fade * fade);
 	}
 
@@ -289,14 +288,6 @@ final class ChatRenderer {
 		private static final Style QUEUE_STYLE = Style.EMPTY
 			.withClickEvent(new ClickEvent.Custom(ChatComponent.QUEUE_EXPAND_ID, Optional.empty()))
 			.withHoverEvent(new HoverEvent.ShowText(Component.translatable("chat.queue.tooltip")));
-		private static final Component RESTRICTED = Component.translatable("chat_screen.restricted")
-			.withStyle(Style.EMPTY
-				.withColor(ChatFormatting.RED)
-				.withUnderlined(true)
-				.withClickEvent(new ClickEvent.Custom(ChatComponent.GO_TO_RESTRICTIONS_SCREEN, Optional.empty())));
-		private static final Component RESTRICTED_HOVER = ComponentUtils.mergeStyles(
-			RESTRICTED, Style.EMPTY.withHoverEvent(new HoverEvent.ShowText(Component.translatable("chat_screen.restricted")))
-		);
 
 		private Prompts() {
 		}

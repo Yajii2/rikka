@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 
 use rikka_sync::Mutex;
-use zbus::blocking::Connection;
-use zbus::blocking::fdo::DBusProxy;
+use zbus::Connection;
+use zbus::fdo::DBusProxy;
 use zbus::names::BusName;
 
 use crate::error::{Error, Result};
@@ -35,7 +35,7 @@ pub enum Startup {
 impl Composer {
     pub fn connect() -> Result<Composer> {
         Ok(Composer {
-            connection: Connection::session().map_err(Error::bus)?,
+            connection: zbus::block_on(Connection::session()).map_err(Error::bus)?,
             started: Mutex::new(None),
         })
     }
@@ -92,8 +92,8 @@ impl Composer {
     fn is_name_owned(&self) -> bool {
         let owned = BusName::try_from(names::FCITX)
             .ok()
-            .zip(DBusProxy::new(&self.connection).ok())
-            .and_then(|(name, bus)| bus.name_has_owner(name).ok());
+            .zip(zbus::block_on(DBusProxy::new(&self.connection)).ok())
+            .and_then(|(name, bus)| zbus::block_on(bus.name_has_owner(name)).ok());
         owned.unwrap_or(false)
     }
 

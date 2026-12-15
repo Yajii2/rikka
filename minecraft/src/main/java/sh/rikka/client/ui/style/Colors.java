@@ -17,7 +17,7 @@ public final class Colors {
 	}
 
 	public static Color fade(Color color, float share) {
-		return withAlpha(color, color.a() * Mth.clamp(share, 0.0F, 1.0F));
+		return withAlpha(color, color.a() * Math.clamp(share, 0.0F, 1.0F));
 	}
 
 	public static Color turned(Color color, float turns) {

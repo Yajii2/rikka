@@ -1,4 +1,4 @@
-use zbus::blocking::Connection;
+use zbus::Connection;
 use zbus::proxy::CacheProperties;
 
 use crate::proxies::{
@@ -35,10 +35,12 @@ impl Handler for Timedated {
         notifier: Notifier<Timedated>,
         report: &EventSink<Event>,
     ) -> Result<Timedated, StartError> {
-        let connection = Connection::system()?;
-        let timedate = TimedateProxy::builder(&connection)
-            .cache_properties(CacheProperties::No)
-            .build()?;
+        let connection = zbus::block_on(Connection::system())?;
+        let timedate = zbus::block_on(
+            TimedateProxy::builder(&connection)
+                .cache_properties(CacheProperties::No)
+                .build(),
+        )?;
         let signals = watch(&connection, notifier)
             .inspect_err(|error| tracing::warn!("failed to watch clock signals: {error}"))
             .ok();
@@ -54,9 +56,7 @@ impl Handler for Timedated {
     fn handle_request(&mut self, request: Request, report: &EventSink<Event>) {
         match request {
             Request::SetTime(micros) => {
-                let answered = self
-                    .timedate
-                    .set_time(micros, false, true)
+                let answered = zbus::block_on(self.timedate.set_time(micros, false, true))
                     .map_err(|error| Fault::from_zbus(Daemon::Timedated, &error))
                     .err()
                     .map(|error| {

@@ -1,24 +1,24 @@
 use futures_util::Stream;
-use zbus::blocking::Connection;
+use zbus::Connection;
 
 use crate::changes;
-use crate::controller::{ControllerProxyBlocking, Entry};
+use crate::controller::{ControllerProxy, Entry};
 use crate::engine::Engine;
 use crate::error::{Error, Result};
 use crate::group::Group;
 use crate::member::Member;
 
 pub struct Fcitx {
-    controller: ControllerProxyBlocking<'static>,
+    controller: ControllerProxy<'static>,
 }
 
 impl Fcitx {
     pub fn connect() -> Result<Fcitx> {
-        Fcitx::on(&Connection::session().map_err(Error::bus)?)
+        Fcitx::on(&zbus::block_on(Connection::session()).map_err(Error::bus)?)
     }
 
     pub(crate) fn on(connection: &Connection) -> Result<Fcitx> {
-        let controller = ControllerProxyBlocking::new(connection).map_err(Error::bus)?;
+        let controller = zbus::block_on(ControllerProxy::new(connection)).map_err(Error::bus)?;
         Ok(Fcitx { controller })
     }
 
@@ -27,9 +27,7 @@ impl Fcitx {
     }
 
     pub fn engines(&self) -> Result<Vec<Engine>> {
-        let available = self
-            .controller
-            .available_input_methods()
+        let available = zbus::block_on(self.controller.available_input_methods())
             .map_err(|error| call_error("AvailableInputMethods", error))?;
         Ok(available
             .into_iter()
@@ -48,14 +46,11 @@ impl Fcitx {
     }
 
     pub fn group(&self) -> Result<Group> {
-        let name = self
-            .controller
-            .current_input_method_group()
+        let name = zbus::block_on(self.controller.current_input_method_group())
             .map_err(|error| call_error("CurrentInputMethodGroup", error))?;
-        let (default_layout, entries) = self
-            .controller
-            .input_method_group_info(&name)
-            .map_err(|error| call_error("InputMethodGroupInfo", error))?;
+        let (default_layout, entries) =
+            zbus::block_on(self.controller.input_method_group_info(&name))
+                .map_err(|error| call_error("InputMethodGroupInfo", error))?;
         Ok(Group {
             name,
             default_layout,
@@ -72,14 +67,16 @@ impl Fcitx {
             .iter()
             .map(|member| (member.engine.clone(), member.layout.clone()))
             .collect();
-        self.controller
-            .set_input_method_group_info(&group.name, &group.default_layout, &entries)
-            .map_err(|error| call_error("SetInputMethodGroupInfo", error))
+        zbus::block_on(self.controller.set_input_method_group_info(
+            &group.name,
+            &group.default_layout,
+            &entries,
+        ))
+        .map_err(|error| call_error("SetInputMethodGroupInfo", error))
     }
 
     pub fn configure(&self, engine: &str) -> Result<()> {
-        self.controller
-            .configure_input_method(engine)
+        zbus::block_on(self.controller.configure_input_method(engine))
             .map_err(|error| call_error("ConfigureIM", error))
     }
 }
@@ -92,12 +89,16 @@ impl std::fmt::Debug for Fcitx {
 
 fn call_error(call: &'static str, error: zbus::Error) -> Error {
     match &error {
-        zbus::Error::MethodError(name, _, _) if name.as_str() == UNKNOWN_SERVICE => {
+        zbus::Error::FDO(fdo) if matches!(**fdo, zbus::fdo::Error::ServiceUnknown(_)) => {
             Error::NotRunning
         }
-        zbus::Error::Variant(reason) => Error::Unintelligible {
+        zbus::Error::Failure(_)
+        | zbus::Error::IncorrectType
+        | zbus::Error::Utf8(_)
+        | zbus::Error::SignatureMismatch(..)
+        | zbus::Error::OutOfBounds => Error::Unintelligible {
             call,
-            reason: reason.to_string(),
+            reason: error.to_string(),
         },
         _ => Error::Refused {
             call,
@@ -106,4 +107,3 @@ fn call_error(call: &'static str, error: zbus::Error) -> Error {
     }
 }
 
-const UNKNOWN_SERVICE: &str = "org.freedesktop.DBus.Error.ServiceUnknown";

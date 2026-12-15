@@ -2,12 +2,12 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
-use async_io::Timer;
 use futures_util::future::{Either, select};
 use serde::Serialize;
 use zbus::Connection;
 use zbus::names::UniqueName;
-use zbus::zvariant::{self, OwnedValue, Type, Value};
+use zbus::{self, OwnedVariant, Type, Variant};
+use zruntime::SharedRuntime;
 
 pub const AUTHORITY: &str = "org.freedesktop.PolicyKit1";
 
@@ -20,7 +20,7 @@ pub enum AuthorizationError {
     #[error("the caller has no unique bus name")]
     Anonymous,
     #[error("cannot encode the polkit subject: {0}")]
-    Subject(#[source] zvariant::Error),
+    Subject(#[source] zbus::Error),
     #[error("polkit is unavailable: {0}")]
     Unavailable(#[source] Box<zbus::Error>),
     #[error("polkit authorization check for {action} failed: {source}")]
@@ -31,6 +31,8 @@ pub enum AuthorizationError {
     },
     #[error("authorization timed out after {minutes} minutes")]
     TimedOut { minutes: u64 },
+    #[error("cannot time the authorization check: {0}")]
+    Timer(#[source] std::io::Error),
 }
 
 pub async fn authorize(
@@ -57,7 +59,10 @@ pub async fn authorize(
         ALLOW_USER_INTERACTION,
         &cancellation_id,
     );
-    match select(std::pin::pin!(check), Timer::after(timeout)).await {
+    let deadline = SharedRuntime::current()
+        .map_err(AuthorizationError::Timer)?
+        .sleep(timeout);
+    match select(std::pin::pin!(check), deadline).await {
         Either::Left((result, _)) => {
             let (authorized, _, _) = result.map_err(|source| AuthorizationError::Check {
                 action: action.to_owned(),
@@ -79,22 +84,25 @@ pub async fn authorize(
 #[derive(Debug, Serialize, Type)]
 pub struct Subject {
     kind: String,
-    details: HashMap<String, OwnedValue>,
+    details: HashMap<String, OwnedVariant>,
 }
 
 impl Subject {
-    pub fn session(id: &str) -> zvariant::Result<Subject> {
+    pub fn session(id: &str) -> zbus::Result<Subject> {
         Subject::new("unix-session", "session-id", id)
     }
 
-    pub fn bus_name(name: &str) -> zvariant::Result<Subject> {
+    pub fn bus_name(name: &str) -> zbus::Result<Subject> {
         Subject::new("system-bus-name", "name", name)
     }
 
-    fn new(kind: &str, key: &str, value: &str) -> zvariant::Result<Subject> {
+    fn new(kind: &str, key: &str, value: &str) -> zbus::Result<Subject> {
         Ok(Subject {
             kind: kind.to_owned(),
-            details: HashMap::from([(key.to_owned(), OwnedValue::try_from(Value::from(value))?)]),
+            details: HashMap::from([(
+                key.to_owned(),
+                OwnedVariant::try_from(Variant::from(value))?,
+            )]),
         })
     }
 }

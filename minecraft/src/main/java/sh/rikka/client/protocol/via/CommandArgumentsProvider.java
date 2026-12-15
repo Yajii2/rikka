@@ -5,7 +5,6 @@ import com.viaversion.viaversion.util.Pair;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.network.chat.SignableCommand;
 
 final class CommandArgumentsProvider extends SignableCommandArgumentsProvider {
 	@Override
@@ -14,7 +13,9 @@ final class CommandArgumentsProvider extends SignableCommandArgumentsProvider {
 		if (listener == null) {
 			return List.of();
 		}
-		return SignableCommand.of(listener.getCommands().parse(command, listener.getSuggestionsProvider()))
+		return listener.commandSuggestions()
+			.parse(command, listener.getSuggestionsProvider())
+			.signables()
 			.arguments()
 			.stream()
 			.map(argument -> new Pair<>(argument.name(), argument.value()))

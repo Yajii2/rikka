@@ -40,7 +40,7 @@ pub(crate) fn write_new_file<T>(
 }
 
 fn create_unique_file(folder: &Path) -> Result<PathBuf> {
-    let when = jiff::Zoned::now().strftime("%Y-%m-%d %H-%M-%S");
+    let when = jiff::ZonedDateTime::now().strftime("%Y-%m-%d %H-%M-%S");
     let stem = format!("{STEM} {when}");
     let names = std::iter::once(format!("{stem}.{EXTENSION}"))
         .chain((2..MAX_NAME_SUFFIX).map(|count| format!("{stem} ({count}).{EXTENSION}")));

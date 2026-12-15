@@ -230,7 +230,7 @@ fn date(seconds: Option<i64>) -> String {
     seconds
         .and_then(|seconds| jiff::Timestamp::from_second(seconds).ok())
         .map(|at| {
-            let date = at.to_zoned(jiff::tz::TimeZone::system()).date();
+            let date = at.to_zoned_datetime(jiff::tz::TimeZone::system()).date();
             crate::internal::days::day(date, crate::internal::days::today())
         })
         .unwrap_or_default()

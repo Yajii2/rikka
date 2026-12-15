@@ -23,7 +23,7 @@ final class SubtitleLog implements SoundEventListener {
 	}
 
 	@Override
-	public void onPlaySound(SoundInstance sound, WeighedSoundEvents soundEvent, float range) {
+	public void onPlaySound(SoundInstance sound, WeighedSoundEvents soundEvent, float range, boolean soundEngineLoaded) {
 		Component subtitle = soundEvent.getSubtitle();
 		if (subtitle == null) {
 			return;

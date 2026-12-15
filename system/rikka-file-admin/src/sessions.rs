@@ -4,7 +4,7 @@ use std::sync::Arc;
 use rikka_file_admin_protocol::{Refusal, session_path};
 use rikka_sync::Mutex;
 use zbus::names::OwnedUniqueName;
-use zbus::zvariant::{ObjectPath, OwnedObjectPath};
+use zbus::{ObjectPath, OwnedObjectPath};
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Sessions(Arc<Mutex<Inner>>);

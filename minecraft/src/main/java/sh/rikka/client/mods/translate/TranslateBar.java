@@ -50,8 +50,10 @@ public final class TranslateBar extends AbstractWidget {
 	}
 
 	@Override
-	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+	protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
 		layout();
+		int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
 		int background = Minecraft.getInstance().options.getBackgroundColor(Integer.MIN_VALUE);
 		Region hovered = this.isHovered ? region(mouseX) : null;
 		int languageLeft = getX() + this.toggleWidth + GAP;

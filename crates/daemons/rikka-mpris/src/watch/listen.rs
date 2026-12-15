@@ -1,13 +1,13 @@
 use std::collections::{BTreeMap, HashMap};
 use std::time::Duration;
 
+use zbus::OwnedVariant;
 use zbus::message::Message;
-use zbus::zvariant::OwnedValue;
 
 use crate::names::{PATH, PLAYER, PREFIX, PROPERTIES, ROOT};
 use crate::watch::session::Mpris;
 use rikka_bus::{Coalesce, Notifier, Rule, Signals, Watch};
-use zbus::blocking::Connection;
+use zbus::Connection;
 
 const SOON: Duration = Duration::from_millis(30);
 const LATEST: Duration = Duration::from_millis(200);
@@ -71,7 +71,7 @@ fn sort(message: &Message) -> Option<Changes> {
             notice.owners.insert(name, owner);
         }
         (PROPERTIES, "PropertiesChanged") => {
-            type Body = (String, HashMap<String, OwnedValue>, Vec<String>);
+            type Body = (String, HashMap<String, OwnedVariant>, Vec<String>);
             let (interface, _, _): Body = message.body().deserialize().ok()?;
             let changed = Changed {
                 root: interface == ROOT,

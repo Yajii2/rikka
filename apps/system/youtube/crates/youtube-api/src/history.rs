@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use rand::Rng;
+use rand::RngExt;
 use rikka_innertube::{Client, Error, Identity, Innertube, Result, Walk, answered};
 use rikka_net::Url;
 use serde_json::json;

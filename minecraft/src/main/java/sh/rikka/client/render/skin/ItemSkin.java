@@ -57,7 +57,7 @@ public record ItemSkin(List<Part> parts, int tintCount) {
 	}
 
 	private static boolean isSkinnable(RenderType renderType, SkinPipelines pipelines) {
-		return !renderType.sortOnUpload() && pipelines.supports(renderType.pipeline());
+		return !renderType.sortOnUpload() && pipelines.supports(renderType);
 	}
 
 	private static boolean sharesRenderTypes(BakedQuad.MaterialInfo first, BakedQuad.MaterialInfo second) {

@@ -137,10 +137,9 @@ impl Pushes<'_> {
         let scrutinee = &matching.expr;
         let arms = matching.arms.iter().enumerate().map(|(index, arm)| {
             let pattern = &arm.pat;
-            let guard = arm.guard.as_ref().map(|(_, guard)| quote!(if #guard));
             let body = &arm.body;
             let id = salt_of(salt, index as u64);
-            quote!(#pattern #guard => #krate::Children::branded(#body, #id),)
+            quote!(#pattern => #krate::Children::branded(#body, #id),)
         });
         quote!(__children.push(match #scrutinee { #(#arms)* });)
     }

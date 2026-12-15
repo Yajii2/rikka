@@ -48,7 +48,7 @@ abstract class ModelFeatureRendererMixin {
 		Skins skins = RikkaClient.skins();
 		RenderType renderType = submit.renderType();
 		Model<? super S> model = submit.model();
-		if (submit.sheetedDecalPose() != null || !SkinWriter.isAffine(submit.pose()) || !skins.pipelines().supports(renderType.pipeline())) {
+		if (submit.sheetedDecalPose() != null || !SkinWriter.isAffine(submit.pose()) || !skins.pipelines().supports(renderType)) {
 			return false;
 		}
 		ModelSkin skin = skins.model(model.root());
