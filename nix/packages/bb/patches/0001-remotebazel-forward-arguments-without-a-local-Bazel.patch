@@ -1,4 +1,4 @@
-From bfde8d9e1323b7475a86bbf03e3c89eb3f896e6f Mon Sep 17 00:00:00 2001
+From 58ebd9cd5273ea841fd3137b51a00d48afa4ba98 Mon Sep 17 00:00:00 2001
 From: Rikka <rikka@localhost>
 Date: Fri, 11 Dec 2026 17:17:08 +0900
 Subject: [PATCH 1/5] remotebazel: forward arguments without a local Bazel
@@ -9,7 +9,7 @@ Subject: [PATCH 1/5] remotebazel: forward arguments without a local Bazel
  2 files changed, 58 insertions(+), 42 deletions(-)
 
 diff --git a/cli/remotebazel/remotebazel.go b/cli/remotebazel/remotebazel.go
-index 1359ba0..b3a8718 100644
+index 1359ba0f88..b3a8718356 100644
 --- a/cli/remotebazel/remotebazel.go
 +++ b/cli/remotebazel/remotebazel.go
 @@ -1630,31 +1630,24 @@ func HandleRemoteBazel(commandLineArgs []string) (int, error) {
@@ -121,7 +121,7 @@ index 1359ba0..b3a8718 100644
  
  // quoteRemoteBazelArgs quotes Bazel args for the remote shell so that the command will be correctly parsed by the shell
 diff --git a/cli/remotebazel/remotebazel_test.go b/cli/remotebazel/remotebazel_test.go
-index 944e1ca..d40a21b 100644
+index 944e1cac3c..d40a21b826 100644
 --- a/cli/remotebazel/remotebazel_test.go
 +++ b/cli/remotebazel/remotebazel_test.go
 @@ -933,17 +933,21 @@ func TestParseArgs(t *testing.T) {

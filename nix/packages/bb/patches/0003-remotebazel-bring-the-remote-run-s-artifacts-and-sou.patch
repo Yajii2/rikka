@@ -1,4 +1,4 @@
-From 893eb88a174c0000de6560b707bdc5d24da3e345 Mon Sep 17 00:00:00 2001
+From 37aaedb7119457811b6b758fe06c777a6f8d853a Mon Sep 17 00:00:00 2001
 From: Rikka <rikka@localhost>
 Date: Fri, 11 Dec 2026 17:20:31 +0900
 Subject: [PATCH 3/5] remotebazel: bring the remote run's artifacts and source
@@ -9,7 +9,7 @@ Subject: [PATCH 3/5] remotebazel: bring the remote run's artifacts and source
  1 file changed, 176 insertions(+), 8 deletions(-)
 
 diff --git a/cli/remotebazel/remotebazel.go b/cli/remotebazel/remotebazel.go
-index c5855ff..2ab8254 100644
+index c5855ff1db..2ab8254233 100644
 --- a/cli/remotebazel/remotebazel.go
 +++ b/cli/remotebazel/remotebazel.go
 @@ -47,6 +47,7 @@ import (

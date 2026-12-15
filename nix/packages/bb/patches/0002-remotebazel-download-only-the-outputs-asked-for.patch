@@ -1,4 +1,4 @@
-From 697b5e98ab139931cd23e624af95fcc643975a3c Mon Sep 17 00:00:00 2001
+From d6e3380f093056395d1f433492274260fca2bcb9 Mon Sep 17 00:00:00 2001
 From: Rikka <rikka@localhost>
 Date: Fri, 11 Dec 2026 17:18:22 +0900
 Subject: [PATCH 2/5] remotebazel: download only the outputs asked for
@@ -9,7 +9,7 @@ Subject: [PATCH 2/5] remotebazel: download only the outputs asked for
  2 files changed, 193 insertions(+), 21 deletions(-)
 
 diff --git a/cli/remotebazel/remotebazel.go b/cli/remotebazel/remotebazel.go
-index b3a8718..c5855ff 100644
+index b3a8718356..c5855ff1db 100644
 --- a/cli/remotebazel/remotebazel.go
 +++ b/cli/remotebazel/remotebazel.go
 @@ -4,9 +4,11 @@ import (
@@ -319,7 +319,7 @@ index b3a8718..c5855ff 100644
  	}
  	// To support building the target on the remote runner and running it locally,
 diff --git a/cli/remotebazel/remotebazel_test.go b/cli/remotebazel/remotebazel_test.go
-index d40a21b..7530d8c 100644
+index d40a21b826..7530d8c190 100644
 --- a/cli/remotebazel/remotebazel_test.go
 +++ b/cli/remotebazel/remotebazel_test.go
 @@ -987,7 +987,7 @@ func TestParseArgs_RunAddsRemoteArgsBeforeExecutableArgs(t *testing.T) {

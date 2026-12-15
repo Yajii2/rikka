@@ -1,4 +1,4 @@
-From 7fb0bc919fa279aba64b5c2c1e82819e0df90ced Mon Sep 17 00:00:00 2001
+From 9057525420fb205424b2aa49ce1af57e8b6b66f3 Mon Sep 17 00:00:00 2001
 From: Rikka <rikka@localhost>
 Date: Fri, 11 Dec 2026 17:25:07 +0900
 Subject: [PATCH 4/5] remotebazel: run fetched executables under a wrapper
@@ -8,7 +8,7 @@ Subject: [PATCH 4/5] remotebazel: run fetched executables under a wrapper
  1 file changed, 6 insertions(+), 1 deletion(-)
 
 diff --git a/cli/remotebazel/remotebazel.go b/cli/remotebazel/remotebazel.go
-index 2ab8254..0a76055 100644
+index 2ab8254233..0a76055680 100644
 --- a/cli/remotebazel/remotebazel.go
 +++ b/cli/remotebazel/remotebazel.go
 @@ -114,6 +114,7 @@ var (

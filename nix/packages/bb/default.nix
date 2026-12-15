@@ -15,13 +15,13 @@
 # back and runs fetched programs under a wrapper. `main.go` replaces upstream's `cli/cmd/bb`, whose
 # other commands need code only BuildBuddy's own Bazel build can link.
 let
-  revision = "3a7ef7e1f8ccaa95d816f209894d5fdb776ac92e";
+  revision = "5f31560c609528fc2821c46b7ca3bd0caaf695b1";
 
   buildbuddy = fetchFromGitHub {
     owner = "buildbuddy-io";
     repo = "buildbuddy";
     rev = revision;
-    hash = "sha256-N8U/KI4G7pZTwQ1xeLtVr2D2JNbxXc7xiqaGUO900Qg=";
+    hash = "sha256-Eo5PSpnAohUJwwFrktzO8ao6sYY7Id5hN2AdaNCJPQA=";
   };
 
   googleapis = fetchFromGitHub {
@@ -67,7 +67,7 @@ let
     kythe
   ];
 
-  version = "0-unstable-2026-12-10";
+  version = "0-unstable-2026-12-15";
 
   protos = "python3 protos.py --source buildbuddy ${
     lib.concatMapStringsSep " " (include: "--include ${include}") includes
@@ -116,7 +116,7 @@ buildGoModule {
   # code, which `./buildbuddy` keeps, leaves the hash alone.
   proxyVendor = true;
 
-  vendorHash = "sha256-oJa8Uevok387mrsDzL9ucYqE2LLxBCh1LkMQieZwb5Q=";
+  vendorHash = "sha256-c57IUBaPjTaSQF1rb4pk4JF8YowGcefgYhcftgE0o4g=";
 
   overrideModAttrs = _: _: { preBuild = ""; };
 

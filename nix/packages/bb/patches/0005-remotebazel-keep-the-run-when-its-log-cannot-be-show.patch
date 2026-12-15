@@ -1,4 +1,4 @@
-From d6e0196150bcfea6689fd05afbd336f5db255787 Mon Sep 17 00:00:00 2001
+From fdceec7ecc8f3df61551b2f9fb096e7cb46e374f Mon Sep 17 00:00:00 2001
 From: EldoDebug <75922660+EldoDebug@users.noreply.github.com>
 Date: Fri, 11 Dec 2026 18:47:51 +0900
 Subject: [PATCH 5/5] remotebazel: keep the run when its log cannot be shown
@@ -13,7 +13,7 @@ when the log cannot be shown at all, still wait for the run's result.
  2 files changed, 66 insertions(+), 5 deletions(-)
 
 diff --git a/cli/remotebazel/remotebazel.go b/cli/remotebazel/remotebazel.go
-index 0a76055..f25a7d7 100644
+index 0a76055680..f25a7d76c2 100644
 --- a/cli/remotebazel/remotebazel.go
 +++ b/cli/remotebazel/remotebazel.go
 @@ -9,6 +9,7 @@ import (
@@ -111,7 +111,7 @@ index 0a76055..f25a7d7 100644
  	isInvocationRunning = false
  
 diff --git a/cli/remotebazel/remotebazel_test.go b/cli/remotebazel/remotebazel_test.go
-index 7530d8c..9220e74 100644
+index 7530d8c190..9220e745b6 100644
 --- a/cli/remotebazel/remotebazel_test.go
 +++ b/cli/remotebazel/remotebazel_test.go
 @@ -605,6 +605,29 @@ func TestPrintLogs_ReturnsStreamError(t *testing.T) {
