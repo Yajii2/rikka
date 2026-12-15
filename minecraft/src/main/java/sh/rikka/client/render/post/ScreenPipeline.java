@@ -10,7 +10,7 @@ import sh.rikka.client.RikkaClient;
 public final class ScreenPipeline {
 	public static final String MAIN_SAMPLER = "MainSampler";
 
-	private static final String SCREEN_QUAD = "core/screenquad";
+	private static final String SCREEN_TRIANGLE = "core/screentriangle";
 	private static final String PIPELINE_FOLDER = "pipeline/";
 	private static final String SHADER_FOLDER = "post/";
 
@@ -20,7 +20,7 @@ public final class ScreenPipeline {
 	public static RenderPipeline.Builder builder(String location, String fragment, BindGroupLayout layout) {
 		return RenderPipeline.builder()
 			.withLocation(id(PIPELINE_FOLDER + location))
-			.withVertexShader(SCREEN_QUAD)
+			.withVertexShader(SCREEN_TRIANGLE)
 			.withFragmentShader(id(SHADER_FOLDER + fragment))
 			.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
 			.withBindGroupLayout(layout)
