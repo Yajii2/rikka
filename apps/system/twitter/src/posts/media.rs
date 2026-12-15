@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
 use rikka_app::prelude::*;
+use rikka_format::format_duration;
 use rikka_widgets::{column, row};
 use twitter_core::{Media, MediaKind, Tweet};
 
 use crate::app::Twitter;
-use crate::format;
 use crate::gallery::video_frame;
 use crate::pictures;
 
@@ -24,14 +24,7 @@ pub(crate) fn grid(twitter: &Twitter, tweet: &Arc<Tweet>, width: f32) -> Option<
         let shown = if gallery.is_playing(item) {
             video_frame(gallery, item, width, height)
         } else {
-            still(
-                tweet,
-                index,
-                item,
-                width,
-                height,
-                gallery.is_preparing(item),
-            )
+            still(tweet, index, item, width, height)
         };
         container(shown)
             .size(Length::px(width), Length::px(height))
@@ -87,14 +80,7 @@ pub(crate) fn grid(twitter: &Twitter, tweet: &Arc<Tweet>, width: f32) -> Option<
     )
 }
 
-fn still(
-    tweet: &Arc<Tweet>,
-    index: usize,
-    media: &Media,
-    width: f32,
-    height: f32,
-    preparing: bool,
-) -> Element {
+fn still(tweet: &Arc<Tweet>, index: usize, media: &Media, width: f32, height: f32) -> Element {
     let picture = pictures::picture(&media.picture, width.max(height));
     let image_view = match picture {
         Some(picture) => picture
@@ -109,13 +95,10 @@ fn still(
     };
     let overlay = match &media.kind {
         MediaKind::Photo => None,
-        MediaKind::Video { duration, .. } => Some(play_badge(
-            duration.map(format::duration),
-            preparing,
-            width,
-            height,
-        )),
-        MediaKind::Gif { .. } => Some(play_badge(Some("GIF".to_owned()), preparing, width, height)),
+        MediaKind::Video { duration, .. } => {
+            Some(play_badge(duration.map(format_duration), width, height))
+        }
+        MediaKind::Gif { .. } => Some(play_badge(Some("GIF".to_owned()), width, height)),
     };
     let alt = media.alt.clone();
     let mut layers = vec![image_view];
@@ -141,19 +124,15 @@ const CAPTION_HEIGHT: f32 = 22.0;
 const PLAY_BUTTON: f32 = 28.0;
 const CAPTION_MARGIN: f32 = 8.0;
 
-fn play_badge(caption: Option<String>, preparing: bool, width: f32, height: f32) -> Vec<Element> {
-    let center = match preparing {
-        true => spinner().any(),
-        false => container(
-            icon(MaterialSymbol::PLAY_ARROW)
-                .extent(Length::px(32.0))
-                .color(Color::WHITE),
-        )
-        .padding(Inset::all(Space::SNUG))
-        .background(crate::brand::accent())
-        .radius(PLAY_BUTTON)
-        .any(),
-    };
+fn play_badge(caption: Option<String>, width: f32, height: f32) -> Vec<Element> {
+    let center = container(
+        icon(MaterialSymbol::PLAY_ARROW)
+            .extent(Length::px(32.0))
+            .color(Color::WHITE),
+    )
+    .padding(Inset::all(Space::SNUG))
+    .background(crate::brand::accent())
+    .radius(PLAY_BUTTON);
     let mut layers = vec![
         container(center)
             .center()

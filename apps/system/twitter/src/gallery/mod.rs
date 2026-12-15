@@ -7,15 +7,14 @@ use futures_channel::mpsc;
 use rikka_app::prelude::*;
 use rikka_dialog::{Chooser, ChooserResponse};
 use rikka_movie::{Movie, MovieEvent};
+use rikka_types::Locator;
 use twitter_core::{Media, MediaKind, Tweet};
 
 use crate::app::Twitter;
-use crate::pictures;
 
 pub(crate) use view::{lightbox, video_frame};
 
 const LISTENING: &str = "twitter-video-events";
-const PREPARING: &str = "twitter-video-download";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Viewing {
@@ -33,7 +32,6 @@ enum Heard {
 pub(crate) struct Gallery {
     viewing: Tracked<Option<Viewing>>,
     playing: Tracked<Option<String>>,
-    preparing: Tracked<Option<String>>,
     paused: Tracked<bool>,
     #[untracked]
     movie: Option<Movie>,
@@ -45,7 +43,6 @@ impl Gallery {
         Gallery {
             viewing: Tracked::new(None),
             playing: Tracked::new(None),
-            preparing: Tracked::new(None),
             paused: Tracked::new(false),
             movie: None,
             clock: Revision::new(),
@@ -60,8 +57,11 @@ impl Gallery {
         self.playing.as_deref() == Some(media.key.as_str())
     }
 
-    pub(crate) fn is_preparing(&self, media: &Media) -> bool {
-        self.preparing.as_deref() == Some(media.key.as_str())
+    pub(crate) fn is_opening(&self) -> bool {
+        self.clock.read();
+        self.movie
+            .as_ref()
+            .is_some_and(|movie| movie.picture() == VideoState::Opening)
     }
 
     pub(crate) fn is_paused(&self) -> bool {
@@ -113,7 +113,6 @@ impl Gallery {
     }
 
     pub(crate) fn stop(&mut self) {
-        cancel(PREPARING);
         cancel(LISTENING);
         if let Some(movie) = self.movie.take() {
             movie.pause();
@@ -121,15 +120,12 @@ impl Gallery {
         if self.playing.is_some() {
             self.playing.set(None);
         }
-        if self.preparing.is_some() {
-            self.preparing.set(None);
-        }
         self.paused.set(false);
     }
 
-    fn start(&mut self, media: &Media, path: PathBuf) {
+    fn start(&mut self, media: &Media, url: String) {
         self.stop();
-        let movie = Movie::open(path);
+        let movie = Movie::open(Locator::remote(url));
         let looping = matches!(media.kind, MediaKind::Gif { .. });
         movie.set_looping(looping);
         if looping {
@@ -179,13 +175,6 @@ impl std::fmt::Debug for Gallery {
     }
 }
 
-fn video_cache() -> Option<&'static rikka_net::DiskCache> {
-    static CACHE: std::sync::OnceLock<Option<rikka_net::DiskCache>> = std::sync::OnceLock::new();
-    CACHE
-        .get_or_init(|| pictures::disk_cache_in("videos"))
-        .as_ref()
-}
-
 impl Twitter {
     pub(crate) fn view_media(&mut self, tweet: Arc<Tweet>, index: usize) {
         self.gallery.stop();
@@ -197,40 +186,12 @@ impl Twitter {
             self.gallery.toggle_pause();
             return;
         }
-        let Some(variant) = media.best_mp4().cloned() else {
+        let Some(variant) = media.best_mp4() else {
             self.show_toast(tr!("twitter.media.unplayable").to_string());
             return;
         };
-        let Some(cache) = video_cache() else {
-            self.show_toast(tr!("twitter.media.unplayable").to_string());
-            return;
-        };
-        let path = cache.path_for(&variant.url, "mp4");
-        self.gallery.stop();
-        if path.exists() {
-            self.gallery.start(&media, path);
-            return;
-        }
-        self.gallery.preparing.set(Some(media.key.clone()));
         let url = variant.url.clone();
-        let target = path.clone();
-        spawn_keyed(
-            PREPARING,
-            async move {
-                rikka_net::Client::new()
-                    .download(url, &target)
-                    .start()
-                    .await
-                    .map(drop)
-            },
-            move |twitter: &mut Twitter, fetched: rikka_net::Result<()>| {
-                twitter.gallery.preparing.set(None);
-                match fetched {
-                    Ok(()) => twitter.gallery.start(&media, path.clone()),
-                    Err(error) => twitter.show_toast(error.to_string()),
-                }
-            },
-        );
+        self.gallery.start(&media, url);
     }
 
     pub(crate) fn save_media(&mut self, media: Media) {

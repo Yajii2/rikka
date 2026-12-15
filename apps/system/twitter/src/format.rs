@@ -113,17 +113,3 @@ pub(crate) fn remaining(until: Timestamp) -> String {
         _ => tr!("twitter.poll.days-left", count = left / DAY).to_string(),
     }
 }
-
-pub(crate) fn duration(length: std::time::Duration) -> String {
-    let seconds = length.as_secs();
-    if seconds >= 3600 {
-        format!(
-            "{}:{:02}:{:02}",
-            seconds / 3600,
-            seconds / 60 % 60,
-            seconds % 60
-        )
-    } else {
-        format!("{}:{:02}", seconds / 60, seconds % 60)
-    }
-}

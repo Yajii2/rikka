@@ -88,13 +88,13 @@ fn bytes_of(url: &str) -> Result<Arc<[u8]>, rikka_net::Error> {
     }
 }
 
-pub(crate) fn cache_root() -> PathBuf {
+fn cache_root() -> PathBuf {
     Paths::resolve()
         .map(|paths| paths.cache_dir().join("twitter"))
         .unwrap_or_else(|_| std::env::temp_dir().join("rikka-twitter"))
 }
 
-pub(crate) fn disk_cache_in(name: &str) -> Option<DiskCache> {
+fn disk_cache_in(name: &str) -> Option<DiskCache> {
     DiskCache::open(cache_root().join(name), KEPT_FOR)
         .inspect_err(|error| tracing::warn!("{name} cache unavailable: {error}"))
         .ok()

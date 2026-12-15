@@ -1,9 +1,9 @@
 use rikka_app::prelude::*;
+use rikka_format::format_duration;
 use rikka_widgets::{column, row};
 use twitter_core::{Media, MediaKind, PictureSize};
 
 use crate::app::Twitter;
-use crate::format;
 use crate::gallery::Gallery;
 use crate::pictures;
 
@@ -116,15 +116,24 @@ pub(crate) fn video_frame(gallery: &Gallery, media: &Media, width: f32, height: 
             .size(Length::px(width), Length::px(height))
             .any(),
     ];
+    if gallery.is_opening() {
+        layers.push(
+            container(spinner())
+                .center()
+                .size(Length::px(width), Length::px(height))
+                .position(0.0, 0.0)
+                .any(),
+        );
+    }
     if !looping {
         let (position, duration) = gallery.position();
         let clock = match duration {
             Some(duration) => format!(
                 "{} / {}",
-                format::duration(position),
-                format::duration(duration)
+                format_duration(position),
+                format_duration(duration)
             ),
-            None => format::duration(position),
+            None => format_duration(position),
         };
         layers.push(
             row! {
