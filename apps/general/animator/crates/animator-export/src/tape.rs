@@ -5,6 +5,7 @@ use std::time::Instant;
 
 use animator_sound::Poses;
 use animator_stage::Replica;
+use animator_transport::MixLayout;
 use rikka_audio_decode::WavWriter;
 use rikka_types::PixelSize;
 use rikka_video::{AudioConfig, AudioEncoder};
@@ -82,7 +83,7 @@ pub(crate) fn tape(
         },
         false => None,
     };
-    let mut mixdown = Mixdown::open(&sound);
+    let mut mixdown = Mixdown::open(&sound, MixLayout::Stereo);
     if cancel.load(Ordering::Relaxed) {
         return Ok(None);
     }

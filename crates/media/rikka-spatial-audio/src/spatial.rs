@@ -50,7 +50,7 @@ impl SpatialVoice {
     }
 
     pub fn mix(&mut self, input: Input<'_>, output: &mut [f32], placement: &SpatialPlacement) {
-        let frames = input.check_output(output);
+        let frames = input.check_output(output, 2);
         let targets = self.targets(placement);
         let mut phase = self.phase;
         split(&mut phase, frames, |segment| {

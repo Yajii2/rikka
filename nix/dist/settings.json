@@ -204,6 +204,41 @@
           }
         },
         {
+          "name": "export-projection",
+          "default": "standard",
+          "summary": "Whether exported videos are standard or 360°, 360° 3D or VR180",
+          "constraint": {
+            "choices": [
+              "standard",
+              "360",
+              "360-3d",
+              "vr180"
+            ]
+          }
+        },
+        {
+          "name": "export-panorama-width",
+          "default": 3840,
+          "summary": "Width in pixels of exported VR videos",
+          "constraint": {
+            "range": {
+              "min": 16,
+              "max": 8192
+            }
+          }
+        },
+        {
+          "name": "export-eye-distance",
+          "default": 64,
+          "summary": "Distance between the eyes of stereoscopic VR videos in millimetres",
+          "constraint": {
+            "range": {
+              "min": 50,
+              "max": 80
+            }
+          }
+        },
+        {
           "name": "liquid-particle-size",
           "default": 0.004000000189989805,
           "summary": "Diameter of one liquid particle in metres",

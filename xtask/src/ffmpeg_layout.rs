@@ -37,6 +37,8 @@ const HEADERS: &[&str] = &[
     "libavutil/log.h",
     "libavutil/mathematics.h",
     "libavutil/opt.h",
+    "libavutil/spherical.h",
+    "libavutil/stereo3d.h",
     "libavutil/pixdesc.h",
     "libavutil/hwcontext.h",
     "libavutil/hwcontext_vulkan.h",

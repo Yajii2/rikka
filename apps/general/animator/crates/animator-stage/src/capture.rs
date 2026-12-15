@@ -7,7 +7,7 @@ use rikka_types::PixelSize;
 use tokio::sync::oneshot;
 
 use crate::StageError;
-use crate::render::Render;
+use crate::render::{Framing, Render, Viewpoint};
 use crate::scene::Scene;
 
 pub(super) const WARMUP_RENDERS: usize = 4;
@@ -124,18 +124,44 @@ impl Render {
     ) -> Result<f32, StageError> {
         let shown = self.pose_at(renderer.gpu(), scene, time);
         self.place_props(scene, time);
-        let camera = match self.still_camera(scene, time, view) {
-            Some(camera) => camera.camera(offscreen.aspect()),
-            None => self.shot_camera(scene, time, view, offscreen.aspect()),
+        let viewpoint = Viewpoint {
+            camera: self.frame_camera(scene, time, view, offscreen.aspect()),
+            framing: Framing::Picture,
         };
+        self.render_view(renderer, scene, offscreen, viewpoint, time, renders)?;
+        Ok(shown)
+    }
+
+    pub(super) fn render_view(
+        &mut self,
+        renderer: &mut Renderer,
+        scene: &Scene,
+        offscreen: &mut OffscreenViewport,
+        viewpoint: Viewpoint,
+        time: f32,
+        renders: usize,
+    ) -> Result<(), StageError> {
         let size = offscreen.size();
         for _ in 0..renders {
-            let composed = self.compose(renderer, scene, camera, time, false, size);
+            let composed = self.compose_still(renderer, scene, viewpoint, time, size);
             renderer
                 .three()
                 .render(offscreen.viewport_mut(), &composed)?;
         }
-        Ok(shown)
+        Ok(())
+    }
+
+    pub(super) fn frame_camera(
+        &self,
+        scene: &Scene,
+        time: f32,
+        view: CaptureView,
+        aspect: f32,
+    ) -> Camera {
+        match self.still_camera(scene, time, view) {
+            Some(camera) => camera.camera(aspect),
+            None => self.shot_camera(scene, time, view, aspect),
+        }
     }
 
     pub(super) fn still_camera(

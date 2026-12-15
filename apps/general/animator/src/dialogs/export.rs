@@ -1,9 +1,12 @@
 use animator_export::{
-    AUDIO_CODECS, AudioCodec, CODECS, CONTAINERS, ENCODERS, Encoding, FRAME_RATES, Plan, QUALITIES,
-    RATES, Rate, SOUND_BITRATES, SPEEDS, TARGETS, Target, WAV_DEPTHS, position,
+    AUDIO_CODECS, AudioCodec, CODECS, CONTAINERS, Container, ENCODERS, EYE_DISTANCES, Encoding,
+    FRAME_RATES, PROJECTIONS, Plan, Projection, QUALITIES, RATES, Rate, SOUND_BITRATES, SPEEDS,
+    TARGETS, Target, WAV_DEPTHS, mix_layout, position,
 };
+use animator_panorama::Panorama;
+use animator_transport::MixLayout;
 use rikka_app::prelude::*;
-use rikka_widgets::{column, row};
+use rikka_widgets::{column, column_of, row};
 
 use super::size::{self, Purpose};
 use super::{STAGE, labelled};
@@ -45,6 +48,12 @@ fn tune(animator: &mut Animator, change: impl FnOnce(&mut Encoding)) {
     }
 }
 
+fn project(animator: &mut Animator, change: impl FnOnce(&mut Projection)) {
+    if let Some(exporting) = animator.output_mut().exporting_mut() {
+        change(exporting.projection_mut());
+    }
+}
+
 fn heading(caption: Label) -> impl View {
     text(caption).caption().semibold()
 }
@@ -55,9 +64,27 @@ fn picture(exporting: &Exporting, last_frame: u32) -> impl View {
         .iter()
         .map(|(_, name)| Label::from(format!("{name} fps")))
         .collect();
+    let projection = exporting.projection();
+    let framing = match projection.panorama {
+        None => motion::swap("standard", size::rows(exporting.sizing(), Purpose::Export)),
+        Some(panorama) => motion::swap("panorama", panorama_rows(projection, panorama)),
+    };
     column! {
         heading(tr!("animator.export.picture"));
-        size::rows(exporting.sizing(), Purpose::Export);
+        labelled(
+            tr!("animator.export.projection"),
+            segmented(position(&PROJECTIONS, projection.panorama).unwrap_or(0))
+                .segments(PROJECTIONS.iter().map(|(panorama, _)| animator_export::projection_label(*panorama)))
+                .control_size(ControlSize::Small)
+                .on_select(|animator: &mut Animator, chosen: usize| {
+                    motion::reshape();
+                    if let Some(exporting) = animator.output_mut().exporting_mut() {
+                        exporting.choose_projection(PROJECTIONS[chosen].0);
+                    }
+                })
+                .grow(1.0),
+        );
+        framing;
         labelled(
             tr!("animator.export.frame_rate"),
             combo(position(&FRAME_RATES, encoding.frame_rate))
@@ -72,6 +99,65 @@ fn picture(exporting: &Exporting, last_frame: u32) -> impl View {
     }
     .gap(Space::ROOMY)
     .fill_width()
+}
+
+fn panorama_rows(projection: Projection, panorama: Panorama) -> impl View {
+    let sizes: Vec<Label> = panorama
+        .widths()
+        .iter()
+        .map(|width| {
+            let frame = panorama.frame(*width);
+            Label::from(format!("{} × {}", frame.width, frame.height))
+        })
+        .collect();
+    let mut rows: Vec<Element> = vec![
+        labelled(
+            tr!("animator.output.size"),
+            combo(
+                panorama
+                    .widths()
+                    .iter()
+                    .position(|width| *width == projection.width),
+            )
+            .options(sizes)
+            .on_select(move |animator: &mut Animator, chosen: usize| {
+                project(animator, |projection| {
+                    projection.width = panorama.widths()[chosen];
+                });
+            })
+            .grow(1.0),
+        )
+        .build(),
+    ];
+    if panorama.is_stereo() {
+        rows.push(motion::unfold(
+            "eye-distance",
+            labelled(
+                tr!("animator.export.eye_distance"),
+                eye_distance(projection.eye_distance_mm),
+            ),
+        ));
+    }
+    column_of(rows).gap(Space::ROOMY).fill_width()
+}
+
+fn eye_distance(millimetres: u8) -> impl View {
+    row! {
+        slider(f32::from(millimetres))
+            .range(f32::from(*EYE_DISTANCES.start())..=f32::from(*EYE_DISTANCES.end()))
+            .step(1.0)
+            .control_size(ControlSize::Small)
+            .on_change(|animator: &mut Animator, millimetres: f32| {
+                project(animator, |projection| {
+                    projection.eye_distance_mm = millimetres.round() as u8;
+                });
+            })
+            .grow(1.0);
+        text(format!("{millimetres} mm")).caption().width(READOUT_WIDTH);
+    }
+    .gap(Space::SNUG)
+    .align_items(Align::Center)
+    .grow(1.0)
 }
 
 fn range(exporting: &Exporting, last_frame: u32) -> impl View {
@@ -169,7 +255,7 @@ fn audio(encoding: &Encoding) -> impl View {
             "bitrate",
             labelled(
                 tr!("animator.export.bitrate"),
-                sound_bitrate(encoding, true),
+                sound_bitrate(encoding, MixLayout::Stereo, true),
             ),
         ),
     };
@@ -190,8 +276,16 @@ fn audio(encoding: &Encoding) -> impl View {
     .fill_width()
 }
 
+fn containers(spherical: bool) -> Vec<(Container, &'static str)> {
+    CONTAINERS
+        .into_iter()
+        .filter(|(container, _)| !spherical || container.holds_panoramas())
+        .collect()
+}
+
 fn video(exporting: &Exporting) -> impl View {
     let encoding = exporting.encoding();
+    let spherical = exporting.projection().panorama.is_some();
     let amount = match encoding.rate {
         Rate::Quality => motion::swap(
             "quality",
@@ -205,9 +299,9 @@ fn video(exporting: &Exporting) -> impl View {
     column! {
         labelled(
             tr!("animator.export.format"),
-            choices(&CONTAINERS, encoding.container, |container| animator_export::container_label(*container))
-                .on_select(|animator: &mut Animator, chosen: usize| {
-                    tune(animator, |encoding| encoding.container = CONTAINERS[chosen].0);
+            choices(&containers(spherical), encoding.container, |container| animator_export::container_label(*container))
+                .on_select(move |animator: &mut Animator, chosen: usize| {
+                    tune(animator, |encoding| encoding.container = containers(spherical)[chosen].0);
                 })
                 .grow(1.0),
         );
@@ -301,20 +395,24 @@ fn sound(exporting: &Exporting) -> impl View {
             .control_size(ControlSize::Small)
             .enabled(has_sound)
             .on_toggle(|animator: &mut Animator, on: bool| tune(animator, |encoding| encoding.sound = on));
-        sound_bitrate(encoding, has_sound && encoding.sound);
+        sound_bitrate(
+            encoding,
+            mix_layout(exporting.projection().panorama.is_some()),
+            has_sound && encoding.sound,
+        );
     }
     .gap(Space::SNUG)
     .align_items(Align::Center)
     .grow(1.0)
 }
 
-fn sound_bitrate(encoding: &Encoding, enabled: bool) -> Combo {
+fn sound_bitrate(encoding: &Encoding, layout: MixLayout, enabled: bool) -> Combo {
     combo(
         SOUND_BITRATES
             .iter()
             .position(|bitrate| *bitrate == encoding.sound_bitrate),
     )
-    .options(SOUND_BITRATES.map(|bitrate| format!("AAC {bitrate} kbit/s")))
+    .options(SOUND_BITRATES.map(|bitrate| animator_export::sound_bitrate_label(layout, bitrate)))
     .enabled(enabled)
     .on_select(|animator: &mut Animator, chosen: usize| {
         tune(animator, |encoding| {

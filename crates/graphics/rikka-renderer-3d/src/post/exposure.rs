@@ -36,7 +36,7 @@ struct MeterPush {
     low_percentile: f32,
     high_percentile: f32,
     center_weight: f32,
-    pad: u32,
+    hold: u32,
 }
 
 #[repr(C)]
@@ -143,7 +143,7 @@ fn meter<'f>(
                     .high_percentile
                     .clamp(exposure.low_percentile.clamp(0.0, 1.0), 1.0),
                 center_weight: exposure.center_weight.clamp(0.0, 1.0),
-                pad: 0,
+                hold: u32::from(frame.hold_exposure),
             };
             record.dispatch_kernel(ctx, shaders_3d::POST_EXPOSURE_COMP, &push, (1, 1))
         });

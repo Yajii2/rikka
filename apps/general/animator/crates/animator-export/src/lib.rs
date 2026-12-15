@@ -27,10 +27,10 @@ pub use encoding::{
     WAV_DEPTHS, name_of, named, position,
 };
 pub use error::ExportError;
-pub use export::Export;
+pub use export::{EYE_DISTANCES, Export, PROJECTIONS, Projection, Sphere, mix_layout};
 pub use labels::{
     audio_codec_label, backend_label, codec_label, container_label, depth_label, encoder_label,
-    rate_label, speed_label, target_label,
+    projection_label, rate_label, sound_bitrate_label, speed_label, target_label,
 };
 pub use mixdown::Soundtrack;
 pub use plan::Plan;

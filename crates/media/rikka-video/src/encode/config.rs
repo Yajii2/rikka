@@ -26,6 +26,25 @@ impl VideoCodec {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SphericalProjection {
+    Equirectangular,
+    HalfEquirectangular,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum StereoPacking {
+    Mono,
+    TopBottom,
+    SideBySide,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Spherical {
+    pub projection: SphericalProjection,
+    pub stereo: StereoPacking,
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum RateControl {
     #[default]
@@ -141,6 +160,7 @@ pub struct EncoderConfig {
     pub(crate) speed: EncodeSpeed,
     pub(crate) feed: Feed,
     pub(crate) audio: Option<AudioConfig>,
+    pub(crate) spherical: Option<Spherical>,
     pub(crate) fast_start: bool,
 }
 
@@ -156,6 +176,7 @@ impl EncoderConfig {
             speed: EncodeSpeed::default(),
             feed: Feed::Memory,
             audio: None,
+            spherical: None,
             fast_start: false,
         }
     }
@@ -205,6 +226,11 @@ impl EncoderConfig {
 
     pub fn audio(mut self, audio: AudioConfig) -> Self {
         self.audio = Some(audio);
+        self
+    }
+
+    pub fn spherical(mut self, spherical: Spherical) -> Self {
+        self.spherical = Some(spherical);
         self
     }
 

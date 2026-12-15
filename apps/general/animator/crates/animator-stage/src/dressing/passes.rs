@@ -145,6 +145,12 @@ impl Passes {
         })
     }
 
+    pub(super) fn is_framed(&self, id: EffectId) -> bool {
+        self.builtins
+            .iter()
+            .any(|(builtin, made)| *made == Some(id) && builtin.is_framed())
+    }
+
     pub(super) fn sweep(&mut self, renderer: &mut Renderer) {
         let frame = self.frame;
         let unused: Vec<PassKey> = self

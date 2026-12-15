@@ -55,6 +55,7 @@ rikka_application(
         "//apps/general/animator/crates/animator-mmd-layout",
         "//apps/general/animator/crates/animator-motion",
         "//apps/general/animator/crates/animator-motion-export",
+        "//apps/general/animator/crates/animator-panorama",
         "//apps/general/animator/crates/animator-preferences",
         "//apps/general/animator/crates/animator-prop",
         "//apps/general/animator/crates/animator-screen",

@@ -6,7 +6,7 @@ use crate::light::{Light, LightKind, Placed};
 use crate::look::Figure;
 use crate::look::gpu::TRACED_LIGHTS;
 use crate::shadow::cache::{self, Reuse};
-use crate::shadow::frusta::{self, Projected};
+use crate::shadow::frusta::{self, CascadeFit, Projected};
 use crate::shadow::{
     Atlas, AtlasAllocator, Bounds, CASCADES, LARGEST_ATLAS, LARGEST_FIGURE_ATLAS, ShadowCache,
     ShadowView,
@@ -32,6 +32,7 @@ pub(crate) struct Key {
 
 pub(crate) struct PlanInput<'a> {
     pub camera: &'a Camera,
+    pub fit: CascadeFit,
     pub distance: f32,
     pub lights: &'a [Light],
     pub leading: Option<usize>,
@@ -488,6 +489,7 @@ impl Plan {
                                     start,
                                     end,
                                     request.tile,
+                                    input.fit,
                                 ),
                                 end,
                                 false,

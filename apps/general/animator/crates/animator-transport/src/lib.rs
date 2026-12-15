@@ -10,7 +10,9 @@ mod transport;
 pub use error::{Error, Result};
 pub use media::{Decoded, Media, MediaCache};
 pub use meter::Meter;
-pub use mixer::{MIX_CHANNELS, MIX_RATE, Mixer, sample_of, shipped_hrtf, time_of_sample};
+pub use mixer::{
+    MIX_CHANNELS, MIX_RATE, MixLayout, Mixer, sample_of, shipped_hrtf, time_of_sample,
+};
 pub use notice::{Notice, NoticeCallback};
 pub use probe::{Probe, probe};
 pub use rikka_waveform::{Peaks, Scale, Summary, Waveform};

@@ -7,6 +7,7 @@ rikka_library(
     ],
     deps = [
         "//apps/general/animator/crates/animator-cast",
+        "//apps/general/animator/crates/animator-panorama",
         "//apps/general/animator/crates/animator-sound",
         "//apps/general/animator/crates/animator-stage",
         "//apps/general/animator/crates/animator-transport",

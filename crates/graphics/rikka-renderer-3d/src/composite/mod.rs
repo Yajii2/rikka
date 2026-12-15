@@ -12,7 +12,7 @@ pub(crate) use declare::{NodeOutput, declare};
 pub(crate) use layers::{LayerImages, keep_output};
 pub(crate) use plan::CompositePlan;
 
-use crate::effect::EffectInstance;
+use crate::effect::{EffectId, EffectInstance};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum RenderLayer {
@@ -159,5 +159,29 @@ impl Composite {
     pub fn output(&mut self, output: CompositeInput) -> &mut Self {
         self.output = output;
         self
+    }
+
+    pub fn unframed(&self, framed: impl Fn(EffectId) -> bool) -> Composite {
+        let mut composite = self.clone();
+        for node in &mut composite.nodes {
+            match &mut node.operation {
+                Operation::MotionBlur(blur) => blur.amount = 0.0,
+                Operation::DepthOfField(focus) => focus.aperture = f32::INFINITY,
+                Operation::Glow(glow) => {
+                    glow.flare = 0.0;
+                    glow.leaks = 0.0;
+                }
+                Operation::Lens(lens) => {
+                    lens.chromatic_aberration = 0.0;
+                    lens.vignette = 0.0;
+                }
+                Operation::Effect(instance) if framed(instance.effect) => instance.enabled = false,
+                Operation::Exposure(_)
+                | Operation::Grade(_)
+                | Operation::Tonemap(_)
+                | Operation::Effect(_) => {}
+            }
+        }
+        composite
     }
 }

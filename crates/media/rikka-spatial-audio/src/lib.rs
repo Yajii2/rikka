@@ -1,3 +1,4 @@
+mod ambisonic;
 mod attenuation;
 mod binaural;
 mod convolve;
@@ -11,6 +12,7 @@ mod spatial;
 mod stereo;
 mod voice;
 
+pub use ambisonic::{AMBISONIC_CHANNELS, AmbisonicVoice};
 pub use attenuation::{Attenuation, DistanceModel};
 pub use direction::Direction;
 pub use error::Error;

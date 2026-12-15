@@ -25,7 +25,7 @@ impl StereoVoice {
     }
 
     pub fn mix(&mut self, input: Input<'_>, output: &mut [f32], placement: &StereoPlacement) {
-        let frames = input.check_output(output);
+        let frames = input.check_output(output, 2);
         let gain = placement.gain * placement.attenuation.gain(placement.distance);
         let target = StereoMatrix::balance(placement.pan, input.channels()).scaled(gain);
         let target = [

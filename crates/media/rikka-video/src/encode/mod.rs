@@ -4,6 +4,7 @@ mod ffmpeg;
 mod frames;
 mod quality;
 mod sound;
+mod spherical;
 mod tuning;
 #[cfg(unix)]
 mod vulkan;
@@ -28,7 +29,10 @@ use rikka_coded::Coded;
 pub(crate) use backend::find_encoder;
 pub use backend::{EncoderBackend, EncoderChoice};
 pub(crate) use config::{Delivery, Latency, Spec};
-pub use config::{EncoderConfig, Feed, KeyframeSpacing, ParameterSets, RateControl, VideoCodec};
+pub use config::{
+    EncoderConfig, Feed, KeyframeSpacing, ParameterSets, RateControl, Spherical,
+    SphericalProjection, StereoPacking, VideoCodec,
+};
 pub(crate) use ffmpeg::{FfmpegCoder, attach_vaapi};
 pub use quality::EncodeSpeed;
 pub(crate) use quality::{
@@ -69,6 +73,9 @@ impl VideoEncoder {
         };
         let video = VideoPackets::with_spec(gpu, config.spec(parameter_sets))?;
         add_stream(&output, &video.stream()?)?;
+        if let Some(spherical) = config.spherical {
+            spherical::describe(&output, VIDEO_STREAM, spherical)?;
+        }
         let audio = config
             .audio
             .map(|audio| AudioTrack::open(&output, audio))

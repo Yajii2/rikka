@@ -44,6 +44,7 @@ fn sound_only_export_writes_the_mix() {
         },
         first: 0,
         last: 59,
+        sphere: None,
     };
     let path = folder.path().join("mix.wav");
     let (sender, reports) = mpsc::channel();

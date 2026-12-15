@@ -63,6 +63,8 @@ pub(super) type Holders<'a> = &'a dyn Fn(&Holder) -> Option<Mat4>;
 
 pub(super) struct Moment<'a, 'p> {
     pub(super) camera: &'a Camera,
+    pub(super) eye: Vec3,
+    pub(super) unframed: bool,
     pub(super) time: f32,
     pub(super) playing: bool,
     pub(super) players: &'a [Player<'p>],
@@ -230,6 +232,8 @@ impl Dressing {
     ) -> Staged {
         let Moment {
             camera,
+            eye,
+            unframed,
             time,
             playing,
             players,
@@ -265,7 +269,6 @@ impl Dressing {
                 };
             }
         };
-        let eye = camera.position();
         let focus = focus_point(players);
         if let Some(focus) = focus {
             evaluated.autofocus(focus.distance(eye).max(NEAREST_FOCUS));
@@ -327,6 +330,10 @@ impl Dressing {
                         Composite::new()
                     }
                 };
+            if unframed {
+                let passes = &*resolving.passes;
+                built.composite = built.composite.unframed(|id| passes.is_framed(id));
+            }
             frame
                 .look(built)
                 .ambient(world.ambient())

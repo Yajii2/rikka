@@ -81,6 +81,25 @@ macro_rules! builtins {
                 }
             }
 
+            pub fn is_framed(self) -> bool {
+                matches!(
+                    self,
+                    Self::Vignette
+                        | Self::ChromaticAberration
+                        | Self::LensDirt
+                        | Self::Letterbox
+                        | Self::FrameOverlay
+                        | Self::Panini
+                        | Self::LensDistortion
+                        | Self::Anamorphic
+                        | Self::RadialBlur
+                        | Self::SpeedLines
+                        | Self::Crt
+                        | Self::LensFlare
+                        | Self::GateWeave
+                )
+            }
+
             fn referred(self) -> Referred {
                 match self {
                     $(Self::$variant => Referred::$referred,)*

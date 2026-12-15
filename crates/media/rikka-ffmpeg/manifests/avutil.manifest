@@ -2,6 +2,9 @@
 # No transcribed struct has bitfields.
 # AVChannelCustom, AVBuffer, AVBufferPool, AVClass, AVDictionary are opaque
 # (only ever referenced through pointers).
+# AVSphericalMapping and AVStereo3D have no SIZEOF: their size is not part of the
+#   public ABI, so they are only ever made by av_spherical_alloc and
+#   av_stereo3d_alloc_size.
 
 SIZEOF avutil AVRational
 OFFSET avutil AVRational num
@@ -91,6 +94,24 @@ OFFSET avutil AVHWFramesContext format
 OFFSET avutil AVHWFramesContext sw_format
 OFFSET avutil AVHWFramesContext width
 OFFSET avutil AVHWFramesContext height
+
+OFFSET avutil AVSphericalMapping projection
+OFFSET avutil AVSphericalMapping yaw
+OFFSET avutil AVSphericalMapping pitch
+OFFSET avutil AVSphericalMapping roll
+OFFSET avutil AVSphericalMapping bound_left
+OFFSET avutil AVSphericalMapping bound_top
+OFFSET avutil AVSphericalMapping bound_right
+OFFSET avutil AVSphericalMapping bound_bottom
+OFFSET avutil AVSphericalMapping padding
+
+OFFSET avutil AVStereo3D type
+OFFSET avutil AVStereo3D flags
+OFFSET avutil AVStereo3D view
+OFFSET avutil AVStereo3D primary_eye
+OFFSET avutil AVStereo3D baseline
+OFFSET avutil AVStereo3D horizontal_disparity_adjustment
+OFFSET avutil AVStereo3D horizontal_field_of_view
 
 CONST avutil AV_NUM_DATA_POINTERS i32
 CONST avutil AVMEDIA_TYPE_UNKNOWN i32
@@ -194,3 +215,11 @@ CONST avutil AV_ROUND_DOWN i32
 CONST avutil AV_ROUND_UP i32
 CONST avutil AV_ROUND_NEAR_INF i32
 CONST avutil AV_ROUND_PASS_MINMAX i32
+CONST avutil AV_CHANNEL_ORDER_AMBISONIC i32
+CONST avutil AV_CH_LAYOUT_STEREO u64
+CONST avutil AV_SPHERICAL_EQUIRECTANGULAR i32
+CONST avutil AV_SPHERICAL_EQUIRECTANGULAR_TILE i32
+CONST avutil AV_STEREO3D_SIDEBYSIDE i32
+CONST avutil AV_STEREO3D_TOPBOTTOM i32
+CONST avutil AV_STEREO3D_VIEW_PACKED i32
+CONST avutil AV_PRIMARY_EYE_NONE i32

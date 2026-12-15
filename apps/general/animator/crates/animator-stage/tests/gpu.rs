@@ -3,10 +3,13 @@ use std::time::{Duration, Instant};
 
 use animator_cast::{Clock, LoadedProp, Prop, PropTrack};
 use animator_look::{Look, Name, SCREEN_MATERIAL, screen_material, shared_library};
+use animator_panorama::{EYE_DISTANCE, Panorama, Rig};
 use animator_prop::{Board, BuiltinModel, PropLevels};
 use animator_screen::{Display, Fit, Source};
 use animator_shader::{SharedCompiler, SharedShaders};
-use animator_stage::{Capture, CaptureView, Dressing, Render, Stage, StageScene};
+use animator_stage::{
+    Capture, CaptureView, Dressing, PanoramaRecorder, Render, Stage, StageScene, replica,
+};
 use rikka_physics_tailor::Quality;
 use rikka_shader_graph::{Builder, Graph, GraphKind, NodeKind};
 use rikka_sync::Mutex;
@@ -17,6 +20,7 @@ const SIZE: u32 = 48;
 const WALL: &str = "Wall";
 const FILMING: &str = "Filming";
 const PATIENCE: Duration = Duration::from_secs(150);
+const PANORAMA_WIDTH: u32 = 128;
 
 fn red() -> Graph {
     let library = shared_library();
@@ -53,6 +57,69 @@ fn item(
             (prop, None)
         }
     }
+}
+
+fn is_red(pixel: &[u8]) -> bool {
+    pixel[0] > 180 && pixel[1] < 70 && pixel[2] < 70
+}
+
+#[test]
+fn panoramas_put_what_lies_ahead_in_the_middle() {
+    let (_gpu, renderer) = rikka_test_renderer::renderer_3d("animator-panorama-test")
+        .expect("a Vulkan device for the stage")
+        .split();
+    let shaders = SharedShaders::default();
+    let compiler = SharedCompiler::default();
+    let wall_graph = red();
+    compile(&shaders, &compiler, WALL, &wall_graph);
+    let mut look = Look::default();
+    look.materials.insert(WALL.into(), Arc::new(wall_graph));
+    look.slots.assign(Name::new(WALL), 0, Some(WALL.into()));
+    let (wall, prepared) = item(
+        WALL,
+        Some(BuiltinModel::Board(Board {
+            width: 8.0,
+            height: 8.0,
+        })),
+        PropLevels {
+            y: -3.0,
+            z: -6.0,
+            ..PropLevels::default()
+        },
+    );
+    let mut stage = Stage::new(Arc::new(Mutex::new(Clock::default())), false, Quality::Low);
+    stage.supply_prop(wall.id, prepared.expect("a built-in board"));
+    stage.set_props(&[PropTrack::new(Arc::new(wall))]);
+    stage.set_look(Arc::new(look));
+    let stage = Arc::new(Mutex::new(stage));
+    let render = Arc::new(Mutex::new(Render::new(
+        false,
+        Dressing::new(shaders, compiler),
+    )));
+    let rig = Rig::new(Panorama::Mono, PANORAMA_WIDTH, EYE_DISTANCE);
+    let frame = rig.frame();
+    let mut recorder = PanoramaRecorder::open(replica(&stage, &render), renderer, rig)
+        .expect("a panorama recorder");
+    let mut picture = Vec::new();
+    recorder
+        .render_frame(0.0, &[], &mut picture)
+        .expect("a stitched frame");
+    assert_eq!(picture.len(), (frame.width * frame.height * 4) as usize);
+    let pixel = |x: u32, y: u32| {
+        let at = ((y * frame.width + x) * 4) as usize;
+        &picture[at..at + 4]
+    };
+    let middle = frame.height / 2;
+    assert!(
+        is_red(pixel(frame.width / 2, middle)),
+        "the wall ahead fills the middle of the panorama: {:?}",
+        pixel(frame.width / 2, middle)
+    );
+    assert!(
+        !is_red(pixel(0, middle)),
+        "nothing red stands behind: {:?}",
+        pixel(0, middle)
+    );
 }
 
 #[test]
@@ -149,7 +216,7 @@ fn a_board_shows_what_a_camera_item_films() {
     let centre = ((SIZE / 2 * SIZE + SIZE / 2) * 4) as usize;
     let pixel = &picture.rgba[centre..centre + 3];
     assert!(
-        pixel[0] > 180 && pixel[1] < 70 && pixel[2] < 70,
+        is_red(pixel),
         "the board in the middle of the view shows the red wall the camera item films: {pixel:?}"
     );
 }

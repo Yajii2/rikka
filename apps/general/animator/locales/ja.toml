@@ -204,6 +204,8 @@ apply = "OK"
 [animator.export]
 title = "動画を書き出し"
 picture = "映像"
+projection = "投影"
+eye_distance = "目の間隔"
 encoding = "エンコード"
 frame_rate = "フレームレート"
 range = "フレーム"

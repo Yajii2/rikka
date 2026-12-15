@@ -1,8 +1,11 @@
+use animator_panorama::Panorama;
+use animator_transport::MixLayout;
 use rikka_audio_decode::WavDepth;
 use rikka_i18n::{Label, tr};
 use rikka_video::{EncodeSpeed, EncoderBackend, EncoderChoice, VideoCodec};
 
 use crate::encoding::{AudioCodec, Container, Rate, Target};
+use crate::export::sound_bitrate;
 
 pub fn container_label(container: Container) -> Label {
     Label::from(match container {
@@ -67,6 +70,25 @@ pub fn audio_codec_label(codec: AudioCodec) -> Label {
         AudioCodec::Wav => "WAV",
         AudioCodec::Aac => "AAC (M4A)",
     })
+}
+
+pub fn projection_label(panorama: Option<Panorama>) -> Label {
+    match panorama {
+        None => tr!("animator.export.projection_flat"),
+        Some(Panorama::Mono) => Label::from("360°"),
+        Some(Panorama::Stereo) => Label::from("360° 3D"),
+        Some(Panorama::Vr180) => Label::from("VR180"),
+    }
+}
+
+pub fn sound_bitrate_label(layout: MixLayout, stereo_bitrate: u32) -> Label {
+    match layout {
+        MixLayout::Stereo => Label::from(format!("AAC {stereo_bitrate} kbit/s")),
+        MixLayout::Ambisonic => tr!(
+            "animator.export.ambisonic_bitrate",
+            bitrate = sound_bitrate(layout, stereo_bitrate)
+        ),
+    }
 }
 
 pub fn depth_label(depth: WavDepth) -> Label {

@@ -68,6 +68,46 @@ pub struct AVDictionaryEntry {
 }
 
 pub type AVChannelOrder = c_int;
+pub const AV_CHANNEL_ORDER_AMBISONIC: AVChannelOrder = 3;
+pub const AV_CH_LAYOUT_STEREO: u64 = 0x3;
+
+pub type AVSphericalProjection = c_int;
+pub const AV_SPHERICAL_EQUIRECTANGULAR: AVSphericalProjection = 0;
+pub const AV_SPHERICAL_EQUIRECTANGULAR_TILE: AVSphericalProjection = 2;
+
+#[repr(C)]
+pub struct AVSphericalMapping {
+    pub projection: AVSphericalProjection,
+    pub yaw: i32,
+    pub pitch: i32,
+    pub roll: i32,
+    pub bound_left: u32,
+    pub bound_top: u32,
+    pub bound_right: u32,
+    pub bound_bottom: u32,
+    pub padding: u32,
+}
+
+pub type AVStereo3DType = c_int;
+pub const AV_STEREO3D_SIDEBYSIDE: AVStereo3DType = 1;
+pub const AV_STEREO3D_TOPBOTTOM: AVStereo3DType = 2;
+
+pub type AVStereo3DView = c_int;
+pub const AV_STEREO3D_VIEW_PACKED: AVStereo3DView = 0;
+
+pub type AVStereo3DPrimaryEye = c_int;
+pub const AV_PRIMARY_EYE_NONE: AVStereo3DPrimaryEye = 0;
+
+#[repr(C)]
+pub struct AVStereo3D {
+    pub r#type: AVStereo3DType,
+    pub flags: c_int,
+    pub view: AVStereo3DView,
+    pub primary_eye: AVStereo3DPrimaryEye,
+    pub baseline: u32,
+    pub horizontal_disparity_adjustment: AVRational,
+    pub horizontal_field_of_view: AVRational,
+}
 
 #[repr(C)]
 pub union AVChannelLayout_union {
@@ -384,5 +424,8 @@ symbols::symbols! {
     fn av_get_pix_fmt_name(pix_fmt: AVPixelFormat) -> *const c_char;
 
     fn av_channel_layout_default(ch_layout: *mut AVChannelLayout, nb_channels: c_int);
+
+    fn av_spherical_alloc(size: *mut usize) -> *mut AVSphericalMapping;
+    fn av_stereo3d_alloc_size(size: *mut usize) -> *mut AVStereo3D;
     fn av_channel_layout_uninit(channel_layout: *mut AVChannelLayout);
 }

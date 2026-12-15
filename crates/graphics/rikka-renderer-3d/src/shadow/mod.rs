@@ -6,6 +6,7 @@ pub(crate) mod store;
 
 pub(crate) use atlas::AtlasAllocator;
 pub(crate) use cache::ShadowCache;
+pub(crate) use frusta::CascadeFit;
 pub(crate) use plan::{Allocators, Key, Plan, PlanInput, Planned, Traced};
 pub(crate) use store::ShadowAtlas;
 

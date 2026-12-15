@@ -66,7 +66,22 @@ impl Desk {
     }
 
     pub(crate) fn mixer(&self) -> Mixer {
-        let mut mixer = Mixer::new(None);
+        self.loaded(Mixer::new(None))
+    }
+
+    pub(crate) fn render_ambisonic(
+        &self,
+        start: u64,
+        frames: usize,
+        listening: &dyn Listening,
+    ) -> Vec<f32> {
+        let mut mixer = self.loaded(Mixer::ambisonic());
+        let mut out = vec![0.0; usize::from(mixer.layout().channels()) * frames];
+        mixer.render(start, listening, &mut out);
+        out
+    }
+
+    fn loaded(&self, mut mixer: Mixer) -> Mixer {
         mixer.set_arrangement(Arc::new(self.arrangement.clone()));
         for (path, media) in &self.media {
             mixer.add_media(path, Arc::clone(media));

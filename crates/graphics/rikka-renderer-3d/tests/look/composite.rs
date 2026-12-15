@@ -1,10 +1,10 @@
 use rikka_renderer::Renderer;
 use rikka_renderer_3d::glam::Vec3;
 use rikka_renderer_3d::{
-    Background, Composite, CompositeInput, CompositeNode, Draw, Effect, EffectId, EffectInput,
-    EffectInstance, EffectOutput, EffectStep, EffectUniform, Error, Exposure, Frame, Grade, Light,
-    Look, MaterialId, MeshId, Operation, RenderLayer, ShaderCompiler, ShadowQuality, Three,
-    Tonemap,
+    Background, BuiltinEffect, Composite, CompositeInput, CompositeNode, Draw, Effect, EffectId,
+    EffectInput, EffectInstance, EffectOutput, EffectStep, EffectUniform, Error, Exposure, Frame,
+    Grade, Light, Look, MaterialId, MeshId, Operation, RenderLayer, ShaderCompiler, ShadowQuality,
+    Three, Tonemap,
 };
 
 use crate::support::{SIZE, ambient_frame, flat, quad, read, renderer, viewport};
@@ -165,6 +165,74 @@ fn auto_exposure_narrows_brightness_gap() {
     assert!(fixed_bright - fixed_dark > auto_bright - auto_dark + 30.0);
     assert!(auto_dark > fixed_dark + 20.0, "{auto_dark} {fixed_dark}");
     assert!(auto_bright > auto_dark, "night stays darker than day");
+}
+
+#[test]
+fn held_frames_keep_the_exposure_their_viewport_metered() {
+    let mut renderer = renderer();
+    let scene = wall(&mut renderer);
+    let mut automatic = plain_look();
+    rikka_test_renderer_3d::exposure_mut(&mut automatic).adaptation = 1.0;
+    let center = SIZE / 2;
+    let mut shared = viewport(&mut renderer, 1);
+    let mut bright = lit_frame(automatic.clone(), 5.0, 0.0);
+    bright.draw(Draw::new(scene.wall, scene.grey));
+    read(&mut renderer, &mut shared, &bright);
+    let mut dim = lit_frame(automatic.clone(), 0.05, 0.0);
+    dim.draw(Draw::new(scene.wall, scene.grey)).hold_exposure();
+    let held = luma(&read(&mut renderer, &mut shared, &dim), center, center);
+    let mut fresh = viewport(&mut renderer, 1);
+    let mut alone = lit_frame(automatic, 0.05, 0.0);
+    alone.draw(Draw::new(scene.wall, scene.grey));
+    let metered = luma(&read(&mut renderer, &mut fresh, &alone), center, center);
+    assert!(metered > held + 20.0, "{metered} {held}");
+}
+
+#[test]
+fn unframed_composites_drop_what_belongs_to_one_picture() {
+    let mut renderer = renderer();
+    let made: Vec<(BuiltinEffect, EffectId)> = [BuiltinEffect::Vignette, BuiltinEffect::FilmGrain]
+        .into_iter()
+        .map(|builtin| {
+            let id = renderer
+                .three()
+                .create_effect(&builtin.effect())
+                .expect("a built-in effect");
+            (builtin, id)
+        })
+        .collect();
+    let mut composite = Composite::standard();
+    for &(_, id) in &made {
+        composite.push(EffectInstance::new(id));
+    }
+    let unframed = composite.unframed(|id| {
+        made.iter()
+            .any(|&(builtin, made)| made == id && builtin.is_framed())
+    });
+    assert_eq!(unframed.nodes.len(), composite.nodes.len());
+    for (before, after) in composite.nodes.iter().zip(&unframed.nodes) {
+        match (&before.operation, &after.operation) {
+            (Operation::MotionBlur(_), Operation::MotionBlur(blur)) => assert_eq!(blur.amount, 0.0),
+            (Operation::DepthOfField(_), Operation::DepthOfField(focus)) => {
+                assert!(focus.aperture.is_infinite());
+            }
+            (Operation::Glow(before), Operation::Glow(after)) => {
+                assert_eq!((after.flare, after.leaks), (0.0, 0.0));
+                assert_eq!(after.bloom, before.bloom);
+            }
+            (Operation::Lens(before), Operation::Lens(after)) => {
+                assert_eq!((after.vignette, after.chromatic_aberration), (0.0, 0.0));
+                assert_eq!((after.grain, after.sharpen), (before.grain, before.sharpen));
+            }
+            (Operation::Effect(before), Operation::Effect(after)) => {
+                let framed = made
+                    .iter()
+                    .any(|&(builtin, id)| id == before.effect && builtin.is_framed());
+                assert_eq!(after.enabled, !framed);
+            }
+            (before, after) => assert_eq!(before, after),
+        }
+    }
 }
 
 #[test]

@@ -88,11 +88,18 @@ impl Animator {
     }
 
     fn begin_export(&mut self, export: Export, path: PathBuf) {
-        if self.output.exporting().is_none() || self.job.is_some() {
+        let Some(projection) = self
+            .output
+            .exporting()
+            .map(|exporting| exporting.projection())
+        else {
+            return;
+        };
+        if self.job.is_some() {
             return;
         }
         self.folder = path.parent().map(PathBuf::from);
-        self.output.settle(&export);
+        self.output.settle(&export, projection);
         let arrangement = self.transport.arrangement();
         let sound = match arrangement.is_empty() {
             true => None,

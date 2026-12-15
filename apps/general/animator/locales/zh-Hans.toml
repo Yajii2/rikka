@@ -204,6 +204,8 @@ apply = "确定"
 [animator.export]
 title = "导出视频"
 picture = "画面"
+projection = "投影"
+eye_distance = "瞳距"
 encoding = "编码"
 frame_rate = "帧率"
 range = "帧"

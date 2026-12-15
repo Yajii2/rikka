@@ -5,7 +5,7 @@ pub(crate) use exporting::{Contents, Exporting, frame};
 pub(crate) use sizing::Sizing;
 
 use animator_cast::Resolution;
-use animator_export::{Encoding, Export};
+use animator_export::{Encoding, Export, Projection};
 use animator_preferences::Preferences;
 
 #[derive(Debug)]
@@ -18,6 +18,7 @@ pub(crate) enum Sheet {
 pub(crate) struct Output {
     resolution: Resolution,
     encoding: Encoding,
+    projection: Projection,
     preferences: Preferences,
     sheet: Option<Sheet>,
     opened: u64,
@@ -28,6 +29,7 @@ impl Output {
         Self {
             resolution: preferences.resolution(),
             encoding: preferences.encoding(),
+            projection: preferences.projection(),
             preferences,
             sheet: None,
             opened: 0,
@@ -85,6 +87,7 @@ impl Output {
         self.sheet = Some(Sheet::Export(Box::new(Exporting::new(
             self.resolution,
             self.encoding,
+            self.projection,
             last_frame,
             Contents { figures, sound },
             self.opened,
@@ -111,12 +114,18 @@ impl Output {
         self.resolution = resolution;
     }
 
-    pub(crate) fn settle(&mut self, export: &Export) {
+    pub(crate) fn settle(&mut self, export: &Export, projection: Projection) {
         self.sheet = None;
-        self.resize(export.resolution);
+        if export.sphere.is_none() {
+            self.resize(export.resolution);
+        }
         if self.encoding != export.encoding {
             self.encoding = export.encoding;
             self.preferences.keep_encoding(&export.encoding);
+        }
+        if self.projection != projection {
+            self.projection = projection;
+            self.preferences.keep_projection(&projection);
         }
     }
 

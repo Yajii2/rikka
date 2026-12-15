@@ -4,13 +4,30 @@ use std::sync::{Arc, OnceLock};
 use animator_sound::{Arrangement, Listening, Placement, SoundTrack, TrackId};
 use glam::Vec3;
 use rikka_spatial_audio::{
-    Hrtf, Input, QUANTUM, SpatialPlacement, SpatialVoice, StereoPlacement, StereoVoice,
+    AMBISONIC_CHANNELS, AmbisonicVoice, Hrtf, Input, QUANTUM, SpatialPlacement, SpatialVoice,
+    StereoPlacement, StereoVoice,
 };
 
 use crate::media::Media;
 
 pub const MIX_RATE: u32 = 48_000;
 pub const MIX_CHANNELS: u16 = 2;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum MixLayout {
+    Stereo,
+    Ambisonic,
+}
+
+impl MixLayout {
+    #[must_use]
+    pub fn channels(self) -> u16 {
+        match self {
+            MixLayout::Stereo => MIX_CHANNELS,
+            MixLayout::Ambisonic => AMBISONIC_CHANNELS as u16 + MIX_CHANNELS,
+        }
+    }
+}
 
 const RATE: f64 = MIX_RATE as f64;
 const GRID: u64 = QUANTUM as u64;
@@ -39,6 +56,7 @@ pub fn time_of_sample(sample: u64) -> f64 {
 }
 
 pub struct Mixer {
+    layout: MixLayout,
     hrtf: Option<Hrtf>,
     arrangement: Arc<Arrangement>,
     strips: Vec<Strip>,
@@ -69,27 +87,47 @@ struct Strip {
 enum Voice {
     Stereo(StereoVoice),
     Spatial(Box<SpatialVoice>),
+    Ambisonic(AmbisonicVoice),
 }
 
 impl Voice {
-    fn new(placement: &Placement, hrtf: Option<&Hrtf>) -> Self {
-        match placement {
-            Placement::Stereo(_) => Self::Stereo(StereoVoice::new()),
-            Placement::Spatial(_) => Self::Spatial(Box::new(SpatialVoice::new(hrtf.cloned()))),
+    fn new(placement: &Placement, layout: MixLayout, hrtf: Option<&Hrtf>) -> Self {
+        match (placement, layout) {
+            (Placement::Stereo(_), _) => Self::Stereo(StereoVoice::new()),
+            (Placement::Spatial(_), MixLayout::Stereo) => {
+                Self::Spatial(Box::new(SpatialVoice::new(hrtf.cloned())))
+            }
+            (Placement::Spatial(_), MixLayout::Ambisonic) => Self::Ambisonic(AmbisonicVoice::new()),
         }
     }
 
     fn fits(&self, placement: &Placement) -> bool {
         matches!(
             (self, placement),
-            (Self::Stereo(_), Placement::Stereo(_)) | (Self::Spatial(_), Placement::Spatial(_))
+            (Self::Stereo(_), Placement::Stereo(_))
+                | (Self::Spatial(_) | Self::Ambisonic(_), Placement::Spatial(_))
         )
+    }
+
+    fn width(&self) -> usize {
+        match self {
+            Self::Stereo(_) | Self::Spatial(_) => usize::from(MIX_CHANNELS),
+            Self::Ambisonic(_) => AMBISONIC_CHANNELS,
+        }
+    }
+
+    fn first_channel(&self, layout: MixLayout) -> usize {
+        match (self, layout) {
+            (Self::Stereo(_), MixLayout::Ambisonic) => AMBISONIC_CHANNELS,
+            _ => 0,
+        }
     }
 
     fn reset(&mut self) {
         match self {
             Self::Stereo(voice) => voice.reset(),
             Self::Spatial(voice) => voice.reset(),
+            Self::Ambisonic(voice) => voice.reset(),
         }
     }
 
@@ -99,7 +137,10 @@ impl Voice {
             (Self::Spatial(voice), Placed::Spatial(placement)) => {
                 voice.mix(input, output, placement);
             }
-            (Self::Stereo(_) | Self::Spatial(_), _) => {}
+            (Self::Ambisonic(voice), Placed::Spatial(placement)) => {
+                voice.mix(input, output, placement);
+            }
+            (Self::Stereo(_) | Self::Spatial(_) | Self::Ambisonic(_), _) => {}
         }
     }
 }
@@ -112,8 +153,19 @@ enum Placed {
 impl Mixer {
     #[must_use]
     pub fn new(hrtf: Option<Hrtf>) -> Self {
+        Self::with_layout(MixLayout::Stereo, hrtf)
+    }
+
+    #[must_use]
+    pub fn ambisonic() -> Self {
+        Self::with_layout(MixLayout::Ambisonic, None)
+    }
+
+    fn with_layout(layout: MixLayout, hrtf: Option<Hrtf>) -> Self {
         let wide = 2 * QUANTUM;
+        let widest = AMBISONIC_CHANNELS * QUANTUM;
         Self {
+            layout,
             hrtf,
             arrangement: Arc::default(),
             strips: Vec::new(),
@@ -122,12 +174,17 @@ impl Mixer {
             scratch: Scratch {
                 input: vec![0.0; wide],
                 gains: vec![0.0; QUANTUM],
-                strip: vec![0.0; wide],
+                strip: vec![0.0; widest],
                 silence: vec![0.0; wide],
-                discard: vec![0.0; wide],
+                discard: vec![0.0; widest],
             },
             master_peak: 0.0,
         }
+    }
+
+    #[must_use]
+    pub fn layout(&self) -> MixLayout {
+        self.layout
     }
 
     pub fn set_arrangement(&mut self, arrangement: Arc<Arrangement>) {
@@ -149,7 +206,7 @@ impl Mixer {
                         strip.primed && strip.audible && audible,
                     ),
                     None => (
-                        Voice::new(track.placement(), self.hrtf.as_ref()),
+                        Voice::new(track.placement(), self.layout, self.hrtf.as_ref()),
                         false,
                         false,
                     ),
@@ -198,13 +255,14 @@ impl Mixer {
         for strip in &mut self.strips {
             strip.peak = 0.0;
         }
-        let frames = (out.len() / 2) as u64;
+        let channels = usize::from(self.layout.channels());
+        let frames = (out.len() / channels) as u64;
         let end = start + frames;
         let mut at = start;
         while at < end {
             let quantum = at / GRID * GRID;
             let stop = (quantum + GRID).min(end);
-            let range = (2 * (at - start)) as usize..(2 * (stop - start)) as usize;
+            let range = channels * (at - start) as usize..channels * (stop - start) as usize;
             self.render_quantum(quantum, at, stop, listening, &mut out[range]);
             at = stop;
         }
@@ -235,6 +293,8 @@ impl Mixer {
         let offset = (from - quantum) as usize;
         let length = (to - from) as usize;
         let panning = self.arrangement.rendering().panning();
+        let layout = self.layout;
+        let channels = usize::from(layout.channels());
         let Self {
             strips, scratch, ..
         } = self;
@@ -262,18 +322,20 @@ impl Mixer {
             };
             strip.gather(quantum, scratch);
             let stereo = strip.stereo;
+            let width = strip.voice.width();
+            let first = strip.voice.first_channel(layout);
             if !strip.primed {
                 strip.voice.reset();
                 if offset > 0 {
                     strip.voice.mix(
                         framed(&scratch.silence, stereo, 0, offset),
-                        &mut scratch.discard[..2 * offset],
+                        &mut scratch.discard[..width * offset],
                         &placed,
                     );
                 }
                 strip.primed = true;
             }
-            let mixed = &mut scratch.strip[..2 * length];
+            let mixed = &mut scratch.strip[..width * length];
             mixed.fill(0.0);
             strip.voice.mix(
                 framed(&scratch.input, stereo, offset, length),
@@ -281,8 +343,13 @@ impl Mixer {
                 &placed,
             );
             strip.peak = strip.peak.max(peak(mixed));
-            for (sum, sample) in out.iter_mut().zip(mixed.iter()) {
-                *sum += sample;
+            for (frame, voiced) in out
+                .chunks_exact_mut(channels)
+                .zip(mixed.chunks_exact(width))
+            {
+                for (sum, sample) in frame[first..first + width].iter_mut().zip(voiced) {
+                    *sum += sample;
+                }
             }
         }
     }
@@ -377,6 +444,7 @@ impl std::fmt::Debug for Mixer {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter
             .debug_struct("Mixer")
+            .field("layout", &self.layout)
             .field("strips", &self.strips.len())
             .field("media", &self.media.len())
             .field("binaural", &self.hrtf.is_some())

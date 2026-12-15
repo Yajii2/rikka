@@ -97,6 +97,7 @@ pub const AV_CODEC_CONFIG_SAMPLE_FORMAT: AVCodecConfig = 3;
 pub const AV_CODEC_CONFIG_CHANNEL_LAYOUT: AVCodecConfig = 4;
 
 pub const FF_QP2LAMBDA: c_int = 118;
+pub const FF_COMPLIANCE_UNOFFICIAL: c_int = -1;
 pub const AV_CODEC_FLAG_QSCALE: c_int = 1 << 1;
 
 pub const AV_PKT_FLAG_KEY: i32 = 0x0001;
@@ -620,6 +621,14 @@ symbols::symbols! {
         psd: *mut *mut AVPacketSideData,
         pnb_sd: *mut c_int,
         side_data_type: AVPacketSideDataType,
+        size: usize,
+        flags: c_int,
+    ) -> *mut AVPacketSideData;
+    fn av_packet_side_data_add(
+        sd: *mut *mut AVPacketSideData,
+        nb_sd: *mut c_int,
+        side_data_type: AVPacketSideDataType,
+        data: *mut c_void,
         size: usize,
         flags: c_int,
     ) -> *mut AVPacketSideData;
