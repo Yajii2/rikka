@@ -2,7 +2,7 @@ mod fs;
 mod options;
 mod report;
 
-pub use options::{ExtractOptions, ExtractSummary, Overwrite};
+pub use options::{ExtractOptions, ExtractSummary, LinkTargets, Overwrite};
 pub use report::{MetadataKind, MetadataRejection, MetadataReport};
 
 use std::fs::File;
@@ -249,7 +249,9 @@ impl Extraction<'_, '_> {
         }
 
         let target = self.archive.read_link(index)?;
-        if !path::link_stays_within(self.destination, path, &target) {
+        if self.options.link_targets == LinkTargets::Contained
+            && !path::link_stays_within(self.destination, path, &target)
+        {
             return Err(Error::UnsafeEntryPath(format!(
                 "{} -> {target}",
                 entry.name

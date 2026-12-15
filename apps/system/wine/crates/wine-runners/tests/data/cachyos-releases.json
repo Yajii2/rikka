@@ -1,0 +1,70 @@
+[
+  {
+    "tag_name": "cachyos-11.0-20261204-nightly",
+    "name": "Snapshot 11.0-20261204-nightly",
+    "draft": false,
+    "prerelease": true,
+    "published_at": "2026-12-14T17:43:15Z",
+    "assets": [
+      {
+        "name": "proton-cachyos-11.0-20261204-base-6-g495baa97-x86_64.tar.xz",
+        "size": 353092912,
+        "browser_download_url": "https://github.com/CachyOS/proton-cachyos/releases/download/cachyos-11.0-20261204-nightly/proton-cachyos-11.0-20261204-base-6-g495baa97-x86_64.tar.xz",
+        "digest": "sha256:90a175b0fe67763db22550e9aabf38f26d531b42a0287199b3576839a7e61a2f"
+      }
+    ]
+  },
+  {
+    "tag_name": "cachyos-11.0-20261203-slr",
+    "name": "Version 11.0-20261203",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2026-12-13T20:00:07Z",
+    "assets": [
+      {
+        "name": "proton-cachyos-11.0-20261203-slr-arm64.tar.xz",
+        "size": 373019460,
+        "browser_download_url": "https://example.invalid/arm64.tar.xz",
+        "digest": "sha256:91e65e1d1f467b689cf23bb3167628a136eabdc7c785080f003f64a8f03b2819"
+      },
+      {
+        "name": "proton-cachyos-11.0-20261203-slr-x86_64-llvm.tar.xz",
+        "size": 298951904,
+        "browser_download_url": "https://example.invalid/llvm.tar.xz",
+        "digest": "sha256:4a76982019d424ed52996a9f346db7c7d7aa54a84058b1b46f69436eeb07ba3b"
+      },
+      {
+        "name": "proton-cachyos-11.0-20261203-slr-x86_64.sha512sum",
+        "size": 177,
+        "browser_download_url": "https://example.invalid/x86_64.sha512sum",
+        "digest": "sha256:1d0bb0b71bcaa99eb103c4acfb033a2c94ac0a4e989ba73691a86af09eb38c6c"
+      },
+      {
+        "name": "proton-cachyos-11.0-20261203-slr-x86_64.tar.xz",
+        "size": 359486672,
+        "browser_download_url": "https://example.invalid/x86_64.tar.xz",
+        "digest": "sha256:d43555b50bf333244bd3c637287301a86703f8f8591d6e9dc37323be9bb1e34b"
+      },
+      {
+        "name": "proton-cachyos-11.0-20261203-slr-x86_64_v3.tar.xz",
+        "size": 359042732,
+        "browser_download_url": "https://example.invalid/x86_64_v3.tar.xz",
+        "digest": "sha256:F351A2CB295B81EC602ADA0BF56343DA823C49BD8562C9680362F7058EE892E2"
+      }
+    ]
+  },
+  {
+    "tag_name": "cachyos-11.0-20261101-slr",
+    "name": "Version 11.0-20261101",
+    "draft": false,
+    "prerelease": false,
+    "published_at": "2026-11-01T10:00:00Z",
+    "assets": [
+      {
+        "name": "proton-cachyos-11.0-20261101-slr-x86_64.tar.xz",
+        "size": 1,
+        "browser_download_url": "https://example.invalid/unverified.tar.xz"
+      }
+    ]
+  }
+]

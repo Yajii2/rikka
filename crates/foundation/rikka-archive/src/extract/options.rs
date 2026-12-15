@@ -7,6 +7,13 @@ use crate::progress::{CancelToken, Flow, Progress, ProgressCallback};
 
 type EntryFilter<'a> = Box<dyn FnMut(&Entry) -> bool + 'a>;
 
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum LinkTargets {
+    #[default]
+    Contained,
+    Verbatim,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ExtractSummary {
     pub files: usize,
@@ -24,6 +31,7 @@ pub struct ExtractOptions<'a> {
     pub(crate) permissions: bool,
     pub(crate) timestamps: bool,
     pub(crate) symlinks: bool,
+    pub(crate) link_targets: LinkTargets,
     pub(crate) password: Option<Password>,
     pub(crate) cancel: Option<CancelToken>,
     pub(crate) filter: Option<EntryFilter<'a>>,
@@ -39,6 +47,7 @@ impl<'a> ExtractOptions<'a> {
             permissions: true,
             timestamps: true,
             symlinks: true,
+            link_targets: LinkTargets::Contained,
             password: None,
             cancel: None,
             filter: None,
@@ -77,6 +86,12 @@ impl<'a> ExtractOptions<'a> {
     }
 
     #[must_use]
+    pub fn link_targets(mut self, targets: LinkTargets) -> Self {
+        self.link_targets = targets;
+        self
+    }
+
+    #[must_use]
     pub fn password(mut self, password: impl Into<Password>) -> Self {
         self.password = Some(password.into());
         self
@@ -109,6 +124,7 @@ impl std::fmt::Debug for ExtractOptions<'_> {
             .field("permissions", &self.permissions)
             .field("timestamps", &self.timestamps)
             .field("symlinks", &self.symlinks)
+            .field("link_targets", &self.link_targets)
             .field("password", &self.password)
             .finish_non_exhaustive()
     }

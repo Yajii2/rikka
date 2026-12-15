@@ -22,7 +22,8 @@ pub use detect::detect;
 pub use entry::{Entry, EntryKind};
 pub use error::{Error, Result};
 pub use extract::{
-    ExtractOptions, ExtractSummary, MetadataKind, MetadataRejection, MetadataReport, Overwrite,
+    ExtractOptions, ExtractSummary, LinkTargets, MetadataKind, MetadataRejection, MetadataReport,
+    Overwrite,
 };
 pub use format::Format;
 pub use level::Level;

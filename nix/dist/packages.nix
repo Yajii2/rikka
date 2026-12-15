@@ -36,6 +36,7 @@ let
     icon-fonts = "${pkgs.callPackage ./icon-fonts.nix { }}/share/rikka/fonts";
     mesa = "${pkgs.mesa}";
     minecraft = "${pkgs.callPackage ./minecraft-runtime.nix { }}/lib/rikka-minecraft";
+    wine = "${pkgs.callPackage ./wine-host.nix { }}/lib/rikka-wine";
   };
 
   linked = link: if link ? flake then flake.${link.flake} else "${asset link.asset}";

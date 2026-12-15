@@ -176,6 +176,13 @@ pub(crate) const SHARED: &[Shared] = &[
         found_by: "RIKKA_MINECRAFT_PATH",
         into: "lib/rikka-minecraft",
     },
+    Shared {
+        name: "wine",
+        library: "//apps/system/wine/crates/wine-launch",
+        provision: Provision::Flake,
+        found_by: "RIKKA_WINE_PATH",
+        into: "lib/rikka-wine",
+    },
 ];
 
 #[derive(Clone, Copy, Debug)]
