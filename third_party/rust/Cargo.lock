@@ -1943,6 +1943,7 @@ dependencies = [
  "bzip2",
  "cbc",
  "cc",
+ "chacha20 0.10.2",
  "chacha20poly1305 0.11.0",
  "chardetng",
  "clap",

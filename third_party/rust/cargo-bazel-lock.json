@@ -1,5 +1,5 @@
 {
-  "checksum": "99f8b0745152ecaeb2ff1cc4303516a63e00d78ab852785542956e310caeeedd",
+  "checksum": "7eb3a0292af0f7a1e52e55dd2e0589830622e2f190c5482e05d6ff3564abefc1",
   "conditions": {
     "aarch64-linux-android": [],
     "aarch64-pc-windows-gnullvm": [],
@@ -4623,6 +4623,7 @@
       "common_attrs": {
         "crate_features": [
           "cipher",
+          "default",
           "rng",
           "xchacha",
           "zeroize"
@@ -8897,6 +8898,10 @@
           {
             "id": "cc 1.2.67",
             "target": "cc"
+          },
+          {
+            "id": "chacha20 0.10.2",
+            "target": "chacha20"
           },
           {
             "id": "chacha20poly1305 0.11.0",
@@ -43255,6 +43260,7 @@
     "bzip2 0.6.1",
     "cbc 0.2.1",
     "cc 1.2.67",
+    "chacha20 0.10.2",
     "chacha20poly1305 0.11.0",
     "chardetng 0.1.17",
     "clap 4.6.7",
