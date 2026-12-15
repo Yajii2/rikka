@@ -13,6 +13,7 @@ use twitter_web::{
     MediaCategory, People, Processing, ProfileTab, Ranking, Relation, SearchTab, UPLOAD_CHUNK,
 };
 
+use crate::chat::Chats;
 use crate::runtime::run;
 use crate::session::Session;
 
@@ -22,6 +23,7 @@ const PROCESSING_LIMIT: Duration = Duration::from_secs(600);
 pub struct Client {
     session: Arc<Session>,
     me: UserId,
+    chats: Chats,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,11 +51,22 @@ fn accepted(result: Result<Value>, duplicate: u32) -> Result<()> {
 }
 
 impl Client {
-    pub(crate) fn new(session: Session, me: UserId) -> Client {
+    pub(crate) fn new(
+        session: Session,
+        me: UserId,
+        chat_secret: Option<rikka_account_book::FolderSecret>,
+    ) -> Client {
+        let session = Arc::new(session);
         Client {
-            session: Arc::new(session),
+            chats: Chats::new(session.clone(), me, chat_secret),
+            session,
             me,
         }
+    }
+
+    #[must_use]
+    pub fn chats(&self) -> &Chats {
+        &self.chats
     }
 
     #[must_use]

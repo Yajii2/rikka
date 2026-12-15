@@ -1,6 +1,7 @@
 use serde_json::{Map, Value, json};
 
 pub const GRAPHQL_BASE: &str = "https://x.com/i/api/graphql";
+pub const CHAT_GRAPHQL_BASE: &str = "https://api.x.com/graphql";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -19,10 +20,17 @@ enum Provided {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Endpoint {
+    Web,
+    Chat,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Operation {
     pub id: &'static str,
     pub name: &'static str,
     pub kind: Kind,
+    pub endpoint: Endpoint,
     provided: Provided,
 }
 
@@ -31,6 +39,7 @@ const fn query(id: &'static str, name: &'static str, provided: Provided) -> Oper
         id,
         name,
         kind: Kind::Query,
+        endpoint: Endpoint::Web,
         provided,
     }
 }
@@ -40,7 +49,18 @@ const fn mutation(id: &'static str, name: &'static str, provided: Provided) -> O
         id,
         name,
         kind: Kind::Mutation,
+        endpoint: Endpoint::Web,
         provided,
+    }
+}
+
+const fn chat(id: &'static str, name: &'static str, kind: Kind) -> Operation {
+    Operation {
+        id,
+        name,
+        kind,
+        endpoint: Endpoint::Chat,
+        provided: Provided::Nothing,
     }
 }
 
@@ -278,15 +298,67 @@ pub(crate) const NOTIFICATIONS_SEEN: Operation = mutation(
     Provided::Nothing,
 );
 
+pub(crate) const CHAT_INITIAL_PAGE: Operation = chat(
+    "_jHcigOlikd12C1d1JBFdw",
+    "GetInitialXChatPageQuery",
+    Kind::Query,
+);
+pub(crate) const CHAT_INBOX_PAGE: Operation = chat(
+    "51X8VHbcAYaFekAZEoIjew",
+    "GetInboxPageRequestQuery",
+    Kind::Query,
+);
+pub(crate) const CHAT_EVENTS_PAGE: Operation = chat(
+    "4ycZci90oaiMC69_0mxl2w",
+    "GetMessageEventsPageQuery",
+    Kind::Query,
+);
+pub(crate) const CHAT_CONVERSATION_PAGE: Operation = chat(
+    "GX9ZijkxG8AqRMQVD7hMnQ",
+    "GetConversationPageQuery",
+    Kind::Query,
+);
+pub(crate) const CHAT_PUBLIC_KEYS: Operation =
+    chat("HIwyQ-9IDLYpr4GBCvbU2w", "GetPublicKeysQuery", Kind::Query);
+pub(crate) const CHAT_USERS: Operation = chat(
+    "o1KTamQTcmgk9_UloGqojg",
+    "GetUsersByIdsForXChat",
+    Kind::Query,
+);
+pub(crate) const CHAT_TYPEAHEAD: Operation =
+    chat("vfaTJIMy0ZOGnbSfxAY3qA", "TypeaheadXChatQuery", Kind::Query);
+pub(crate) const CHAT_SEND_MESSAGE: Operation = chat(
+    "TWRPP7gnKwV_R8-tE-Dd3Q",
+    "SendMessageCreateMutation",
+    Kind::Mutation,
+);
+pub(crate) const CHAT_SEND_EVENT: Operation = chat(
+    "G7WwJGKvTBVb-BXhZNSVMw",
+    "SendMessageEventMutation",
+    Kind::Mutation,
+);
+pub(crate) const CHAT_ADD_KEYS: Operation = chat(
+    "yuYHCP0i1Q0-vEoUX4EnwA",
+    "AddEncryptedConversationKeysMutation",
+    Kind::Mutation,
+);
+
 impl Operation {
     #[must_use]
     pub fn path(&self) -> String {
-        format!("/i/api/graphql/{}/{}", self.id, self.name)
+        match self.endpoint {
+            Endpoint::Web => format!("/i/api/graphql/{}/{}", self.id, self.name),
+            Endpoint::Chat => format!("/graphql/{}/{}", self.id, self.name),
+        }
     }
 
     #[must_use]
     pub fn url(&self) -> String {
-        format!("{GRAPHQL_BASE}/{}/{}", self.id, self.name)
+        let base = match self.endpoint {
+            Endpoint::Web => GRAPHQL_BASE,
+            Endpoint::Chat => CHAT_GRAPHQL_BASE,
+        };
+        format!("{base}/{}/{}", self.id, self.name)
     }
 
     fn flags(&self) -> Vec<(&'static str, bool)> {
@@ -336,9 +408,9 @@ impl GraphqlRequest {
 
     #[must_use]
     pub fn method(&self) -> Method {
-        match self.operation.kind {
-            Kind::Query => Method::Get,
-            Kind::Mutation => Method::Post,
+        match (self.operation.endpoint, self.operation.kind) {
+            (Endpoint::Web, Kind::Query) => Method::Get,
+            (Endpoint::Web, Kind::Mutation) | (Endpoint::Chat, _) => Method::Post,
         }
     }
 
@@ -358,10 +430,13 @@ impl GraphqlRequest {
     pub fn body(&self) -> Option<Value> {
         match self.method() {
             Method::Get => None,
-            Method::Post => Some(json!({
-                "queryId": self.operation.id,
-                "variables": self.variables,
-            })),
+            Method::Post => Some(match self.operation.endpoint {
+                Endpoint::Web => json!({
+                    "queryId": self.operation.id,
+                    "variables": self.variables,
+                }),
+                Endpoint::Chat => json!({ "variables": self.variables }),
+            }),
         }
     }
 }

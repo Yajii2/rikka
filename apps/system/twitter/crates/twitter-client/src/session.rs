@@ -92,6 +92,22 @@ impl Session {
         self.send(HttpMethod::POST, url, Payload::Empty).await
     }
 
+    pub(crate) async fn bytes(&self, url: &str) -> Result<Vec<u8>> {
+        let response = self
+            .authorized(self.http.get(url), None)
+            .timeout(UPLOAD_TIMEOUT)
+            .send()
+            .await
+            .map_err(Error::unreachable)?;
+        let status = response.status();
+        self.absorb(response.headers());
+        let body = response.bytes().await.map_err(Error::unreachable)?;
+        if !status.is_success() {
+            return Err(status_failure(status.as_u16(), &body, None));
+        }
+        Ok(body.to_vec())
+    }
+
     pub(crate) async fn upload(&self, url: &str, form: rikka_net::Form) -> Result<Value> {
         self.send(HttpMethod::POST, url, Payload::Multipart(form))
             .await

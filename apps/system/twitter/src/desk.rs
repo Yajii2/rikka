@@ -3,7 +3,7 @@ use rikka_widgets::{column, row};
 
 use crate::app::{Breadth, Confirm, Stage, Twitter};
 use crate::navigation::Destination;
-use crate::{brand, composer, gallery, pages, rail, sidebar, signing};
+use crate::{brand, chats, composer, gallery, pages, rail, sidebar, signing};
 
 pub(crate) const BODY: &str = "twitter-desk";
 pub(crate) const CENTER_WIDTH: f32 = 600.0;
@@ -31,6 +31,12 @@ impl Twitter {
             self.close_composer();
         } else if self.confirm().is_some() {
             self.answer(false);
+        } else if self.chats().is_finding() {
+            self.chats.close_finder();
+        } else if self.nav().top() == &crate::navigation::Route::Messages
+            && self.chats().open_id().is_some()
+        {
+            self.close_chat();
         } else {
             self.back();
         }
@@ -74,11 +80,16 @@ pub(crate) fn view(twitter: &Twitter) -> Element {
 
 fn desk(twitter: &Twitter) -> Element {
     let breadth = twitter.breadth();
+    let chatting = twitter.nav().top() == &crate::navigation::Route::Messages;
+    let center_width = match chatting && breadth != Breadth::Narrow {
+        true => CENTER_WIDTH + SIDEBAR_WIDTH,
+        false => CENTER_WIDTH,
+    };
     let body = row! {
         spacer().grow(1.0);
         component(|twitter: &Twitter| twitter, rail::view).fill_height();
-        component(|twitter: &Twitter| twitter, center).width(CENTER_WIDTH).shrink(1.0).fill_height();
-        if breadth != Breadth::Narrow {
+        component(|twitter: &Twitter| twitter, center).width(center_width).shrink(1.0).fill_height();
+        if breadth != Breadth::Narrow && !chatting {
             component(|twitter: &Twitter| twitter, sidebar::view)
                 .width(SIDEBAR_WIDTH)
                 .fill_height();
@@ -115,6 +126,9 @@ fn overlays(twitter: &Twitter) -> Element {
     let mut layers: Vec<Element> = Vec::new();
     if twitter.composer().is_open() {
         layers.extend(composer::view());
+    }
+    if twitter.chats().is_finding() {
+        layers.extend(chats::finder());
     }
     if let Some(confirm) = twitter.confirm() {
         layers.push(scrim().transition(fade()).any());

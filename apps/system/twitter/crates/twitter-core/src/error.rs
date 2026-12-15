@@ -26,6 +26,9 @@ pub enum Error {
     #[error("the keyring is locked")]
     Locked,
 
+    #[error("the chat passcode is wrong; {guesses_remaining} guesses remain")]
+    WrongPasscode { guesses_remaining: u16 },
+
     #[error("cannot save account: {0}")]
     Storage(String),
 

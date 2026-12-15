@@ -6,6 +6,7 @@ mod requests;
 mod response;
 mod rest;
 mod transaction;
+pub mod xchat;
 
 pub mod responses {
     pub use crate::response::{
@@ -18,7 +19,10 @@ pub use failure::{
     ALREADY_RETWEETED, ApiError, CSRF_MISMATCH, DUPLICATE_BOOKMARK, DUPLICATE_FAVORITE, api_errors,
     from_code, graphql_failure, rate_limit_wait, status_failure,
 };
-pub use operation::{GRAPHQL_BASE, GraphqlRequest, Kind, Method, Operation, encode_component};
+pub use operation::{
+    CHAT_GRAPHQL_BASE, Endpoint, GRAPHQL_BASE, GraphqlRequest, Kind, Method, Operation,
+    encode_component,
+};
 pub use parse::text::unescape;
 pub use requests::{
     Composition, Engagers, Feed, PAGE_SIZE, People, ProfileTab, Ranking, SearchTab, badge_counts,

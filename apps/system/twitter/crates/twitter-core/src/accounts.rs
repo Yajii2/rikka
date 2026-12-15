@@ -34,8 +34,16 @@ impl Record for SavedAccount {
 
 #[must_use]
 pub fn account_secret(folder: &Path) -> FolderSecret {
-    SavedAccount::VAULT.secret(folder)
+    SavedAccount::VAULT.secret(folder).kind(SESSION_SECRET)
 }
+
+#[must_use]
+pub fn chat_secret(folder: &Path) -> FolderSecret {
+    SavedAccount::VAULT.secret(folder).kind(CHAT_SECRET)
+}
+
+const SESSION_SECRET: &str = "session";
+const CHAT_SECRET: &str = "chat-keys";
 
 #[derive(Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct Cookies {

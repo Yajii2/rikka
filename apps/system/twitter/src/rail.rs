@@ -27,7 +27,7 @@ pub(crate) fn view(twitter: &Twitter) -> Element {
         .iter()
         .map(|destination| match destination {
             Destination::Notifications => badges.notifications,
-            Destination::Messages => badges.chats + twitter.chats().unread(),
+            Destination::Messages => twitter.chats().unread().unwrap_or(badges.chats),
             _ => 0,
         })
         .collect();

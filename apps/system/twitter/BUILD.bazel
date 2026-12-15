@@ -4,6 +4,7 @@ rikka_binary(
     name = "rikka-twitter",
     target_compatible_with = ["@platforms//os:linux"],
     deps = [
+        "//apps/system/twitter/crates/twitter-chat",
         "//apps/system/twitter/crates/twitter-client",
         "//apps/system/twitter/crates/twitter-core",
         "//crates/desktop/rikka-account-book",

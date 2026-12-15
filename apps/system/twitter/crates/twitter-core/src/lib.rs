@@ -12,7 +12,9 @@ mod trend;
 mod tweet;
 mod user;
 
-pub use accounts::{AUTH_TOKEN, Account, CSRF_TOKEN, Cookies, SavedAccount, TWID, account_secret};
+pub use accounts::{
+    AUTH_TOKEN, Account, CSRF_TOKEN, Cookies, SavedAccount, TWID, account_secret, chat_secret,
+};
 pub use draft::{
     Attachment, Draft, LONG_POST_LIMIT, MEDIA_LIMIT, POLL_CHOICE_LIMIT, POLL_CHOICES, POST_LIMIT,
     PollDraft, ReplyAudience, weighted_length,

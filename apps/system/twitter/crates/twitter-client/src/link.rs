@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use twitter_core::{Account, Cookies, Error, Result, User, account_secret};
+use twitter_core::{Account, Cookies, Error, Result, User, account_secret, chat_secret};
 
 use crate::client::Client;
 use crate::runtime::run;
@@ -27,7 +27,7 @@ pub async fn resume(folder: &Path, language: &str) -> Result<Option<Link>> {
     let Some(cookies) = cookies.filter(Cookies::is_signed_in) else {
         return Ok(None);
     };
-    match connect(cookies, Some(secret), language).await {
+    match connect(cookies, folder, language).await {
         Ok(link) => Ok(Some(link)),
         Err(Error::SignedOut(_)) => Ok(None),
         Err(error) => Err(error),
@@ -41,7 +41,7 @@ pub async fn adopt(folder: &Path, cookies: Cookies, language: &str) -> Result<Li
         ));
     }
     let secret = account_secret(folder);
-    let link = connect(cookies, Some(secret.clone()), language).await?;
+    let link = connect(cookies, folder, language).await?;
     let kept = link.client.cookies();
     run(async move {
         secret
@@ -53,15 +53,12 @@ pub async fn adopt(folder: &Path, cookies: Cookies, language: &str) -> Result<Li
     Ok(link)
 }
 
-async fn connect(
-    cookies: Cookies,
-    secret: Option<rikka_account_book::FolderSecret>,
-    language: &str,
-) -> Result<Link> {
+async fn connect(cookies: Cookies, folder: &Path, language: &str) -> Result<Link> {
     let me = cookies
         .user_id()
         .ok_or_else(|| Error::SignedOut("the session names no account".to_owned()))?;
-    let client = Client::new(Session::new(cookies, secret, language)?, me);
+    let session = Session::new(cookies, Some(account_secret(folder)), language)?;
+    let client = Client::new(session, me, Some(chat_secret(folder)));
     let user = client.myself().await?;
     Ok(Link {
         account: Account {

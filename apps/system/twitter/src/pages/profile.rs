@@ -147,6 +147,9 @@ fn head(twitter: &Twitter, head: &Head) -> Element {
         if !mine {
             menu(user);
         }
+        if !mine && user.can_dm {
+            message_button(user);
+        }
         relation_button(user, mine);
     }
     .gap(Space::SNUG)
@@ -359,6 +362,16 @@ fn tab_label(tab: ProfileTab) -> Label {
         ProfileTab::Videos => tr!("twitter.profile.tab.videos"),
         ProfileTab::Likes => tr!("twitter.profile.tab.likes"),
     }
+}
+
+fn message_button(user: &Arc<User>) -> Element {
+    let user = Arc::clone(user);
+    button(icon(MaterialSymbol::MAIL).extent(Length::px(20.0)))
+        .secondary()
+        .icon_only()
+        .on_press(move |twitter: &mut Twitter| twitter.message_user(Arc::clone(&user)))
+        .tooltip(tr!("twitter.chats.message"))
+        .any()
 }
 
 pub(crate) fn relation_button(user: &Arc<User>, mine: bool) -> Element {
