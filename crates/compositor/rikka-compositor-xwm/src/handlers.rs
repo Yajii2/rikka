@@ -26,22 +26,32 @@ impl Xwm {
     pub(crate) fn handle(&mut self, event: Event, sequence: u64) -> Outcome {
         match event {
             Event::CreateNotify(created) => self.created(&created),
-            Event::ReparentNotify(reparented) => self.reparented(&reparented),
+            Event::ReparentNotify(reparented) => {
+                self.tray_icon_moved(XWindowId::new(reparented.window), reparented.parent)?;
+                self.reparented(&reparented)
+            }
             Event::MapRequest(request) => self.map_requested(XWindowId::new(request.window)),
             Event::MapNotify(mapped) => self.map_notified(&mapped),
             Event::UnmapNotify(unmapped) => self.unmapped(XWindowId::new(unmapped.window)),
             Event::DestroyNotify(destroyed) => {
                 self.selections
                     .requestor_gone(&self.poller, destroyed.window);
+                self.undock(XWindowId::new(destroyed.window), false)?;
                 self.forget(XWindowId::new(destroyed.window))
             }
             Event::ConfigureRequest(request) => self.configure_requested(&request),
             Event::ConfigureNotify(notify) => self.configure_notified(&notify, sequence),
             Event::PropertyNotify(change) => self.property_notified(&change),
-            Event::ClientMessage(message) => match self.dnd_message(&message)? {
-                true => Ok(()),
-                false => self.client_message(&message),
-            },
+            Event::ClientMessage(message) => {
+                if self.dnd_message(&message)? || self.tray_message(&message)? {
+                    return Ok(());
+                }
+                self.client_message(&message)
+            }
+            Event::DamageNotify(notify) => {
+                self.tray_damaged(&notify);
+                Ok(())
+            }
             Event::FocusIn(focus) => self.focus_in(&focus),
             Event::XfixesSelectionNotify(change) => {
                 let (selections, mut io) = self.split();

@@ -1,15 +1,18 @@
 mod commands;
 mod server;
+mod tray;
 
 use std::fmt;
 
 use rikka_compositor_xwm::{Result as XResult, Xwm};
 
 use server::XServer;
+use tray::TrayItems;
 
 #[derive(Default)]
 pub(crate) struct X11 {
     server: Option<XServer>,
+    tray: TrayItems,
 }
 
 impl X11 {

@@ -1,5 +1,5 @@
 {
-  "checksum": "0422d717569c181b2f3dcd8bafc1f117f26dbe2140d0b9fce4dbfae3801aad09",
+  "checksum": "3dc2d2128df3441c49c535d42c5405420726d2f0d41c8ee3045991d10e2e1d3a",
   "conditions": {
     "aarch64-apple-darwin": [],
     "aarch64-linux-android": [],
@@ -41043,6 +41043,7 @@
       "common_attrs": {
         "crate_features": [
           "composite",
+          "damage",
           "render",
           "res",
           "shape",
@@ -41093,6 +41094,7 @@
       "common_attrs": {
         "crate_features": [
           "composite",
+          "damage",
           "default",
           "render",
           "res",

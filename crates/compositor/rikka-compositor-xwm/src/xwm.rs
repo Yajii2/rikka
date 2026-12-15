@@ -10,7 +10,7 @@ use x11rb_protocol::protocol::xproto::{
     CreateGlyphCursorRequest, EventMask, FreeCursorRequest, InternAtomReply, InternAtomRequest,
     OpenFontRequest, QueryExtensionReply, QueryExtensionRequest, SetSelectionOwnerRequest, Window,
 };
-use x11rb_protocol::protocol::{ErrorKind, Event, bigreq, composite, res, xfixes};
+use x11rb_protocol::protocol::{ErrorKind, Event, bigreq, composite, damage, res, xfixes};
 use x11rb_protocol::x11_utils::ExtensionInformation;
 
 use crate::atoms::Atoms;
@@ -27,6 +27,7 @@ use crate::poller::Poller;
 use crate::record::Record;
 use crate::selection::Selections;
 use crate::stacking::Stacking;
+use crate::tray::Tray;
 use crate::window::{XWindow, XWindowId};
 use crate::wire::{CURRENT_TIME, NONE, Reply, Wire, parse};
 use crate::xsettings::XSettings;
@@ -36,9 +37,10 @@ pub(crate) fn client_events() -> EventMask {
 }
 const LEFT_POINTER_GLYPH: u16 = 68;
 const MANAGER_NAME: &[u8] = b"Rikka";
-const EXTENSIONS: [&str; 4] = [
+const EXTENSIONS: [&str; 5] = [
     xfixes::X11_EXTENSION_NAME,
     composite::X11_EXTENSION_NAME,
+    damage::X11_EXTENSION_NAME,
     res::X11_EXTENSION_NAME,
     bigreq::X11_EXTENSION_NAME,
 ];
@@ -61,7 +63,13 @@ pub struct Xwm {
     pub(crate) xsettings_window: Window,
     pub(crate) focused: Option<XWindowId>,
     pub(crate) resources: bool,
+    pub(crate) tray: Option<Tray>,
     pub(crate) events: Vec<XwmEvent>,
+}
+
+struct Negotiated {
+    resources: bool,
+    damage: bool,
 }
 
 #[derive(Debug)]
@@ -83,7 +91,7 @@ impl Xwm {
             .root;
         let interned = intern_atoms(&mut wire)?;
         let atoms = Atoms::from_interned(interned.iter().copied());
-        let resources = negotiate_extensions(&mut wire, root)?;
+        let negotiated = negotiate_extensions(&mut wire, root)?;
         let mut link = Link::new(
             wire,
             atoms,
@@ -95,6 +103,10 @@ impl Xwm {
         let selections = Selections::new(&mut link)?;
         let dnd = Dnd::new(&mut link)?;
         let xsettings_window = announce_settings(&mut link)?;
+        let tray = match negotiated.damage {
+            true => Some(Tray::start(&mut link, &setup)?),
+            false => None,
+        };
         let poller = Poller::new(link.wire.as_fd()).map_err(Error::Poll)?;
         let mut xwm = Self {
             link,
@@ -112,7 +124,8 @@ impl Xwm {
             xsettings: XSettings::default(),
             xsettings_window,
             focused: None,
-            resources,
+            resources: negotiated.resources,
+            tray,
             events: Vec::new(),
         };
         xwm.publish_settings()?;
@@ -308,6 +321,13 @@ impl Xwm {
                 window,
                 field,
             } => self.probe_read(attempt, window, field, reply),
+            ExpectedReply::TrayGeometry { icon } => self.tray_geometry_read(icon, reply),
+            ExpectedReply::TrayClass { icon } => self.tray_class_read(icon, reply),
+            ExpectedReply::TrayImage {
+                icon,
+                width,
+                height,
+            } => self.tray_image_read(icon, width, height, reply),
         }
     }
 
@@ -389,7 +409,7 @@ fn intern_atoms(wire: &mut Wire) -> Result<Vec<u32>> {
     Ok(interned)
 }
 
-fn negotiate_extensions(wire: &mut Wire, root: Window) -> Result<bool> {
+fn negotiate_extensions(wire: &mut Wire, root: Window) -> Result<Negotiated> {
     for required in [xfixes::X11_EXTENSION_NAME, composite::X11_EXTENSION_NAME] {
         if !wire.has_extension(required) {
             return Err(Error::MissingExtension(required));
@@ -407,6 +427,15 @@ fn negotiate_extensions(wire: &mut Wire, root: Window) -> Result<bool> {
         client_major_version: 0,
         client_minor_version: 4,
     })?;
+    let damage = wire
+        .has_extension(damage::X11_EXTENSION_NAME)
+        .then(|| {
+            wire.ask(damage::QueryVersionRequest {
+                client_major_version: 1,
+                client_minor_version: 1,
+            })
+        })
+        .transpose()?;
     let resources = wire
         .has_extension(res::X11_EXTENSION_NAME)
         .then(|| {
@@ -431,12 +460,16 @@ fn negotiate_extensions(wire: &mut Wire, root: Window) -> Result<bool> {
     for sequence in [xfixes, composite] {
         wire.wait(sequence)?.map_err(Fault::Refused)?;
     }
+    let damage = match damage {
+        Some(sequence) => wire.wait(sequence)?.is_ok(),
+        None => false,
+    };
     let resources = match resources {
         Some(sequence) => wire.wait(sequence)?.is_ok(),
         None => false,
     };
     match refusal {
-        None => Ok(resources),
+        None => Ok(Negotiated { resources, damage }),
         Some(error) if error.error_kind == ErrorKind::Access => Err(Error::WindowManagerRunning),
         Some(error) => Err(Error::Refused(describe(&error))),
     }
@@ -511,7 +544,7 @@ fn announce_settings(link: &mut Link) -> Result<Window> {
     Ok(window)
 }
 
-fn announce(link: &mut Link, selection: u32, owner: Window) -> Outcome {
+pub(crate) fn announce(link: &mut Link, selection: u32, owner: Window) -> Outcome {
     let message = ClientMessageEvent::new(
         32,
         link.root,

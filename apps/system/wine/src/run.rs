@@ -9,7 +9,7 @@ use wine_launch::{
 };
 use wine_runners::{GameDatabase, Requirement};
 
-use crate::services::{Services, own_program};
+use crate::services::{Services, installed_program, own_program};
 
 const KEPT_LOGS: usize = 10;
 const PERFORMANCE_REASON: &str = "Running a Windows game";
@@ -74,9 +74,9 @@ impl Invocation {
     }
 }
 
-pub(crate) fn command(bottle: &str, invocation: &Invocation) -> Vec<String> {
+fn command(program: &Path, bottle: &str, invocation: &Invocation) -> Vec<String> {
     let mut words = vec![
-        own_program().display().to_string(),
+        program.display().to_string(),
         "run".to_owned(),
         bottle.to_owned(),
     ];
@@ -85,7 +85,7 @@ pub(crate) fn command(bottle: &str, invocation: &Invocation) -> Vec<String> {
 }
 
 pub(crate) fn start(bottle: &str, invocation: &Invocation) -> Result<u32, String> {
-    let words = command(bottle, invocation);
+    let words = command(&own_program(), bottle, invocation);
     let mut process = Command::new(&words[0]);
     process.args(&words[1..]);
     rikka_open::spawn_detached(&mut process).map_err(|error| error.to_string())
@@ -353,7 +353,11 @@ pub(crate) fn write_entry(services: &Services, bottle: &Bottle, program: &str) {
         Kind::Game => "Game",
         Kind::Application => "Utility",
     };
-    let words = command(&bottle.id, &Invocation::Program(program.to_owned()));
+    let words = command(
+        &installed_program(),
+        &bottle.id,
+        &Invocation::Program(program.to_owned()),
+    );
     if let Err(error) = services.entries.write(bottle, found, &words, category) {
         tracing::warn!("failed to write the launcher entry: {error}");
     }

@@ -4,6 +4,7 @@ use rikka_types::{DragAction, ResizeEdge};
 
 use crate::geometry::Geometry;
 use crate::selection::{MimeList, SelectionKind};
+use crate::tray::TrayPicture;
 use crate::window::XWindowId;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -130,5 +131,13 @@ pub enum XwmEvent {
     DragFinished {
         accepted: bool,
         action: Option<DragAction>,
+    },
+    TrayIconShown {
+        icon: XWindowId,
+        name: String,
+        picture: TrayPicture,
+    },
+    TrayIconGone {
+        icon: XWindowId,
     },
 }

@@ -60,7 +60,9 @@ impl Services {
 }
 
 pub(crate) fn own_program() -> PathBuf {
-    rikka_open::find(COMMAND)
-        .or_else(|| std::env::current_exe().ok())
-        .unwrap_or_else(|| PathBuf::from(COMMAND))
+    std::env::current_exe().unwrap_or_else(|_| PathBuf::from(COMMAND))
+}
+
+pub(crate) fn installed_program() -> PathBuf {
+    rikka_open::find(COMMAND).unwrap_or_else(own_program)
 }

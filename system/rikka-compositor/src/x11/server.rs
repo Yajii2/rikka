@@ -185,6 +185,7 @@ impl WindowsCtx<'_> {
         {
             reactor.remove(token);
         }
+        self.x11.forget_tray_icons();
         self.forget_x11_windows();
     }
 }

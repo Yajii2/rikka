@@ -1,4 +1,14 @@
-use crate::icon::Icon;
+use zbus::{OwnedVariant, Type, Variant};
+
+use crate::icon::{Icon, RawPixmap};
+
+#[derive(Clone, Debug, Type, Variant, OwnedVariant, serde::Serialize)]
+pub(crate) struct RawTooltip {
+    pub(crate) icon_name: String,
+    pub(crate) icon_pixmap: Vec<RawPixmap>,
+    pub(crate) title: String,
+    pub(crate) description: String,
+}
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Tooltip {

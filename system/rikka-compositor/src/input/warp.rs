@@ -1,6 +1,6 @@
 use rikka_compositor_geometry::{Logical, Point};
 use rikka_compositor_input::PointerRestrictions;
-use rikka_compositor_seat::Motion;
+use rikka_compositor_seat::{Focus, Motion};
 
 use crate::context::{InputCtx, WindowsCtx};
 use crate::context::{input_ref, person};
@@ -18,11 +18,20 @@ impl WindowsCtx<'_> {
         let Some(pointer) = self.seats.get(seat).map(|seat_state| seat_state.pointer()) else {
             return;
         };
-        if pointer.grabbed() || !pointer.buttons().is_empty() {
+        if pointer.grabbed() {
             return;
         }
         let (location, focus) = (pointer.location(), pointer.focus());
-        let under = input_ref!(self).focus_at(location);
+        let under = match (focus, pointer.buttons().is_empty()) {
+            (_, true) => input_ref!(self).focus_at(location),
+            (Some(held), false) => {
+                let Some(origin) = input_ref!(self).surface_origin(held.surface) else {
+                    return;
+                };
+                Some(Focus::new(held.surface, origin.to_f64()))
+            }
+            (None, false) => return,
+        };
         if under == focus {
             return;
         }

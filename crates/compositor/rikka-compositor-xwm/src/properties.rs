@@ -182,7 +182,7 @@ impl Xwm {
             self.request_fields(window, fields, false)?;
         }
         self.dirty = dirty;
-        Ok(())
+        self.read_tray()
     }
 
     pub(crate) fn property_read(

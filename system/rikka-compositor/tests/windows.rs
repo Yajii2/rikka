@@ -1,15 +1,18 @@
-use rikka_compositor::Extent;
+use rikka_compositor::{Extent, Injected};
 use rikka_input::evdev::{KEY_LEFTALT, KEY_LEFTCTRL, KEY_LEFTMETA, KEY_LEFTSHIFT};
 use rikka_seam::Request;
 use rikka_session::lock::{self, LockState};
 use rikka_session::toplevels::{self, ToplevelRef};
 use rikka_theme::Theme;
 use x11rb::connection::Connection as _;
-use x11rb::protocol::xproto::{AtomEnum, ConnectionExt as _, CreateWindowAux, WindowClass};
+use x11rb::protocol::Event;
+use x11rb::protocol::xproto::{
+    AtomEnum, ConfigureWindowAux, ConnectionExt as _, CreateWindowAux, EventMask, WindowClass,
+};
 
 use crate::common::input::{J, LEFT, RIGHT, UP};
 use crate::common::shortcuts::Announced;
-use crate::common::{Client, Harness, Toplevel, mapped, shows, tile};
+use crate::common::{BTN_LEFT, Client, Harness, Toplevel, mapped, shows, tile};
 
 const EXTENT: Extent = Extent {
     width: 320,
@@ -551,4 +554,91 @@ fn x11_window_is_mapped_and_drawn() {
     );
     let geometry = x11.get_geometry(window).unwrap().reply().unwrap();
     assert_eq!((geometry.width, geometry.height), (60, 40));
+}
+
+#[test]
+fn floating_x11_window_moves_itself() {
+    let harness = Harness::headless(EXTENT);
+    let (x11, screen) = harness.x11();
+    let root = x11.setup().roots[screen].root;
+    let depth = x11.setup().roots[screen].root_depth;
+    let visual = x11.setup().roots[screen].root_visual;
+    let window = x11.generate_id().unwrap();
+    x11.create_window(
+        depth,
+        window,
+        root,
+        0,
+        0,
+        60,
+        40,
+        0,
+        WindowClass::INPUT_OUTPUT,
+        visual,
+        &CreateWindowAux::new().background_pixel(X11_RED),
+    )
+    .unwrap();
+    x11.map_window(window).unwrap();
+    x11.flush().unwrap();
+    harness.frame_where(move |snapshot| shows(snapshot, 70, 100, SHOWN_RED));
+
+    x11.configure_window(window, &ConfigureWindowAux::new().x(200).y(150))
+        .unwrap();
+    x11.flush().unwrap();
+
+    harness.frame_where(move |snapshot| {
+        shows(snapshot, 230, 170, SHOWN_RED) && !shows(snapshot, 70, 100, SHOWN_RED)
+    });
+}
+
+#[test]
+fn held_pointer_follows_an_x11_window_that_moves_itself() {
+    let harness = Harness::headless(EXTENT);
+    let (x11, screen) = harness.x11();
+    let root = x11.setup().roots[screen].root;
+    let depth = x11.setup().roots[screen].root_depth;
+    let visual = x11.setup().roots[screen].root_visual;
+    let window = x11.generate_id().unwrap();
+    x11.create_window(
+        depth,
+        window,
+        root,
+        0,
+        0,
+        60,
+        40,
+        0,
+        WindowClass::INPUT_OUTPUT,
+        visual,
+        &CreateWindowAux::new()
+            .background_pixel(X11_RED)
+            .event_mask(EventMask::BUTTON_PRESS | EventMask::BUTTON_MOTION),
+    )
+    .unwrap();
+    x11.map_window(window).unwrap();
+    x11.flush().unwrap();
+    harness.frame_where(move |snapshot| shows(snapshot, 70, 100, SHOWN_RED));
+
+    harness.inject(&[
+        Injected::PointerTo { x: 70.0, y: 100.0 },
+        Injected::Button {
+            code: BTN_LEFT,
+            pressed: true,
+        },
+    ]);
+    while !matches!(x11.wait_for_event().unwrap(), Event::ButtonPress(_)) {}
+    x11.configure_window(window, &ConfigureWindowAux::new().x(200).y(150))
+        .unwrap();
+    x11.flush().unwrap();
+    harness.frame_where(move |snapshot| shows(snapshot, 230, 170, SHOWN_RED));
+
+    harness.inject(&[Injected::PointerTo { x: 75.0, y: 104.0 }]);
+    let moved = loop {
+        if let Event::MotionNotify(motion) = x11.wait_for_event().unwrap()
+            && (motion.root_x, motion.root_y) != (70, 100)
+        {
+            break motion;
+        }
+    };
+    assert_eq!((moved.root_x, moved.root_y), (75, 104));
 }

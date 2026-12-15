@@ -115,6 +115,7 @@ fn plans_the_umu_launch_through_the_runtime() {
     for (name, value) in [
         ("WINEPREFIX", prefix.as_str()),
         ("STEAM_COMPAT_DATA_PATH", prefix.as_str()),
+        ("STEAM_COMPAT_CLIENT_INSTALL_PATH", ""),
         (
             "STEAM_COMPAT_TOOL_PATHS",
             "/data/runners/GE-Proton11-19:/data/runtimes/steamrt4",
@@ -233,6 +234,41 @@ fn adapts_to_settings_targets_and_running_sessions() {
     ));
     host.environment = None;
     assert!(matches!(refused(&runner, &host), Err(Error::HostMissing)));
+}
+
+#[test]
+fn runs_chromium_programs_through_x11() {
+    for (marker, wayland) in [
+        (None, Some("1")),
+        (Some("icudtl.dat"), None),
+        (Some("libcef.dll"), None),
+        (Some("resources/app.asar"), None),
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        let bottle = bottle(root.path());
+        let folder = root.path().join("Game");
+        if let Some(marker) = marker {
+            let file = folder.join(marker);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(file, b"").unwrap();
+        }
+        let runner = runner(Requirement::Host);
+        let host = host();
+        let plan = Plan::new(&Launch {
+            bottle: &bottle,
+            runner: &runner,
+            runtime: None,
+            host: &host,
+            target: program(root.path()),
+            joins_running: false,
+        })
+        .unwrap();
+        assert_eq!(
+            variable(&plan, "PROTON_ENABLE_WAYLAND"),
+            wayland,
+            "{marker:?}"
+        );
+    }
 }
 
 #[test]

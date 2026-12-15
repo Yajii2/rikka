@@ -15,11 +15,26 @@ pub enum Icon {
     Bytes(Arc<[u8]>),
 }
 
-#[derive(Clone, Debug, Type, Variant, OwnedVariant)]
+#[derive(Clone, Debug, Type, Variant, OwnedVariant, serde::Serialize)]
 pub(crate) struct RawPixmap {
     pub(crate) width: i32,
     pub(crate) height: i32,
     pub(crate) data: Vec<u8>,
+}
+
+impl RawPixmap {
+    #[must_use]
+    pub(crate) fn from_picture(picture: &Picture) -> RawPixmap {
+        let mut data = Vec::with_capacity(picture.pixels.len());
+        for pixel in picture.pixels.as_chunks::<4>().0 {
+            data.extend_from_slice(&[pixel[3], pixel[0], pixel[1], pixel[2]]);
+        }
+        RawPixmap {
+            width: i32::try_from(picture.width).unwrap_or(i32::MAX),
+            height: i32::try_from(picture.height).unwrap_or(i32::MAX),
+            data,
+        }
+    }
 }
 
 const MOST: i32 = 512;

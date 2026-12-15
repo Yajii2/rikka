@@ -46,6 +46,17 @@ pub(crate) enum ExpectedReply {
         window: Window,
         field: Field,
     },
+    TrayGeometry {
+        icon: XWindowId,
+    },
+    TrayClass {
+        icon: XWindowId,
+    },
+    TrayImage {
+        icon: XWindowId,
+        width: u16,
+        height: u16,
+    },
 }
 
 #[derive(Debug)]

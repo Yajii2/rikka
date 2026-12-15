@@ -92,6 +92,10 @@ impl ShellLink {
                     text
                 }
             };
+            let text = match text.split_once('\0') {
+                Some((before, _)) => before.to_owned(),
+                None => text,
+            };
             *slot = Some(text).filter(|text| !text.is_empty());
         }
         let [

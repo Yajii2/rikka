@@ -14,6 +14,7 @@ const DEFAULT_GAME: &str = "umu-default";
 const WAIT_AND_RUN: &str = "waitforexitandrun";
 const RUN: &str = "run";
 const SHADER_CACHE_SIZE: &str = "10G";
+const CHROMIUM_MARKERS: [&str; 3] = ["icudtl.dat", "libcef.dll", "resources/app.asar"];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Tool {
@@ -78,6 +79,19 @@ pub enum Target {
     Tool(Tool),
     Winetricks(Vec<String>),
     Prepare,
+}
+
+impl Target {
+    fn embeds_chromium(&self) -> bool {
+        let Target::Program { executable, .. } = self else {
+            return false;
+        };
+        executable.parent().is_some_and(|folder| {
+            CHROMIUM_MARKERS
+                .iter()
+                .any(|marker| folder.join(marker).is_file())
+        })
+    }
 }
 
 #[derive(Debug)]
@@ -185,6 +199,7 @@ impl Plan {
         let mut env = Variables::default();
         env.set("WINEPREFIX", &prefix_text);
         env.set("STEAM_COMPAT_DATA_PATH", &prefix_text);
+        env.set("STEAM_COMPAT_CLIENT_INSTALL_PATH", "");
         env.set(
             "STEAM_COMPAT_SHADER_PATH",
             &prefix.join("shadercache").display().to_string(),
@@ -232,6 +247,7 @@ impl Plan {
         if settings.display == Display::Wayland
             && runner.capabilities.wayland
             && launch.host.wayland
+            && !launch.target.embeds_chromium()
         {
             env.set("PROTON_ENABLE_WAYLAND", "1");
         }

@@ -97,6 +97,19 @@ fn reads_unicode_link_with_link_info() {
 }
 
 #[test]
+fn ends_counted_strings_at_their_terminator() {
+    let mut bytes = header(0x2 | 0x10 | 0x20 | 0x80, 0);
+    bytes.extend(link_info("C:\\Game\\game.exe", "C:\\Game\\game.exe"));
+    bytes.extend(unicode_string("C:\\Game\0"));
+    bytes.extend(unicode_string("\0"));
+    bytes.extend_from_slice(&0_u32.to_le_bytes());
+
+    let link = ShellLink::parse(&bytes).unwrap();
+    assert_eq!(link.working_dir.as_deref(), Some("C:\\Game"));
+    assert_eq!(link.arguments, None);
+}
+
+#[test]
 fn falls_back_to_item_ids_and_environment_block() {
     let mut items = Vec::new();
     let mut item = |payload: Vec<u8>| {

@@ -17,13 +17,15 @@ fn rect_of(geometry: Geometry) -> Rect<i32, Logical> {
     )
 }
 
+struct ConfigureAsk {
+    x: Option<i32>,
+    y: Option<i32>,
+    width: Option<u32>,
+    height: Option<u32>,
+}
+
 impl WindowsCtx<'_> {
-    fn x11_configure_request(
-        &mut self,
-        window: XWindowId,
-        width: Option<u32>,
-        height: Option<u32>,
-    ) {
+    fn x11_configure_request(&mut self, window: XWindowId, ask: ConfigureAsk) {
         let Some(id) = self.windows.desktop.window_for_x11(window) else {
             return;
         };
@@ -35,18 +37,24 @@ impl WindowsCtx<'_> {
         else {
             return;
         };
-        let managed_size = self.windows.is_tiled(id) || self.windows.enlargements(id).any();
-        let size = match managed_size {
-            true => standing.size,
+        let managed = self.windows.is_tiled(id) || self.windows.enlargements(id).any();
+        let rect = match managed {
+            true => standing,
             false => {
-                let content = frame.content_size(standing.size);
-                frame.outer_size(Size::new(
-                    width.map_or(content.w, clamp),
-                    height.map_or(content.h, clamp),
+                let content = frame.content(standing);
+                frame.outer(Rect::new(
+                    Point::new(
+                        ask.x.unwrap_or(content.loc.x),
+                        ask.y.unwrap_or(content.loc.y),
+                    ),
+                    Size::new(
+                        ask.width.map_or(content.size.w, clamp),
+                        ask.height.map_or(content.size.h, clamp),
+                    ),
                 ))
             }
         };
-        self.stand(id, Rect::new(standing.loc, size));
+        self.stand(id, rect);
     }
 
     fn x11_stands(&mut self, window: XWindowId, geometry: Geometry, loose_only: bool) {
@@ -117,10 +125,20 @@ impl WindowsCtx<'_> {
             }
             XwmEvent::ConfigureRequest {
                 window,
+                x,
+                y,
                 width,
                 height,
                 ..
-            } => self.x11_configure_request(window, width, height),
+            } => self.x11_configure_request(
+                window,
+                ConfigureAsk {
+                    x,
+                    y,
+                    width,
+                    height,
+                },
+            ),
             XwmEvent::ConfigureAccepted {
                 window, geometry, ..
             } => self.x11_stands(window, geometry, false),
@@ -182,6 +200,16 @@ impl WindowsCtx<'_> {
             XwmEvent::DragFinished { accepted, action } => {
                 self.x11_drag_finished(accepted, action);
             }
+            XwmEvent::TrayIconShown {
+                icon,
+                name,
+                picture,
+            } => {
+                let session = &self.session.standing;
+                self.x11
+                    .show_tray_icon(&self.core.reactor, session, icon, name, picture);
+            }
+            XwmEvent::TrayIconGone { icon } => self.x11.remove_tray_icon(icon),
         }
     }
 

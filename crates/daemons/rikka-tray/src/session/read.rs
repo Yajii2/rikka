@@ -1,5 +1,4 @@
 use zbus::Connection;
-use zbus::{OwnedVariant, Type, Variant};
 
 use crate::category::Category;
 use crate::icon::{Icon, RawPixmap};
@@ -8,16 +7,8 @@ use crate::item::Item;
 use crate::proxies::{ITEM, ITEM_ALTERNATIVE};
 use crate::session::programs::Programs;
 use crate::status::Status;
-use crate::tooltip::Tooltip;
+use crate::tooltip::{RawTooltip, Tooltip};
 use rikka_bus::Properties;
-
-#[derive(Clone, Debug, Type, Variant, OwnedVariant)]
-struct RawTooltip {
-    icon_name: String,
-    icon_pixmap: Vec<RawPixmap>,
-    title: String,
-    description: String,
-}
 
 const ICON: (&str, &str) = ("IconName", "IconPixmap");
 const ATTENTION: (&str, &str) = ("AttentionIconName", "AttentionIconPixmap");
