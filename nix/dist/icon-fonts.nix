@@ -5,7 +5,7 @@
 }:
 
 let
-  materialSymbols = "https://raw.githubusercontent.com/google/material-design-icons/737e3324305806514d7909874fa1818ae1808232";
+  materialSymbols = "https://raw.githubusercontent.com/google/material-design-icons/10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7";
 
   fontAwesome = "https://raw.githubusercontent.com/FortAwesome/Font-Awesome/7.3.1";
 
@@ -14,7 +14,7 @@ let
   shipped = {
     "MaterialSymbolsRounded.ttf" = {
       url = "${materialSymbols}/variablefont/MaterialSymbolsRounded%5BFILL,GRAD,opsz,wght%5D.ttf";
-      sha256 = "95b24392bb49efd1bc3e92cff4e2452ad094461bab7c97e7d8723fab97e330ca";
+      sha256 = "7e74e36533ccee12c2b81e75bfcf3ccf123d3bb7e7e46d65d94445f23db0c97c";
     };
     "MaterialSymbols-LICENSE.txt" = {
       url = "${materialSymbols}/LICENSE";
@@ -41,7 +41,7 @@ let
   listings = {
     "MaterialSymbolsRounded.codepoints" = {
       url = "${materialSymbols}/variablefont/MaterialSymbolsRounded%5BFILL,GRAD,opsz,wght%5D.codepoints";
-      sha256 = "225bd09137103cb7746bc93dc08d08764c9f0c3bd04f4b958d4a3c3c19432dd6";
+      sha256 = "a7404d9e5a1b63f496cf05ace45d386075886b5a7f123fba9f29527cb6006fde";
     };
     "icons.json" = {
       url = "${fontAwesome}/metadata/icons.json";

@@ -9,7 +9,7 @@
 }:
 
 let
-  release = "20261020";
+  release = "20261202";
 in
 stdenv.mkDerivation {
   pname = "llvm-mingw";
@@ -17,7 +17,7 @@ stdenv.mkDerivation {
 
   src = fetchurl {
     url = "https://github.com/mstorsjo/llvm-mingw/releases/download/${release}/llvm-mingw-${release}-ucrt-ubuntu-22.04-x86_64.tar.xz";
-    hash = "sha256-VQZLYLmRoeHoCQuML4ToKyLP5ZA9EsFZ1lBkz16K4zU=";
+    hash = "sha256-puIlGw6AA1eVcmr+a49b58CVgm/yhDQYjOGMS4LwgCs=";
   };
 
   nativeBuildInputs = [ autoPatchelfHook ];

@@ -8,7 +8,7 @@ crate.spec(
         "svg",
     ],
     package = "blenderui",
-    version = "=0.5.0",
+    version = "=0.6.0",
 )
 crate.spec(
     package = "cosmic-text",
@@ -26,11 +26,11 @@ crate.spec(
         "wgpu",
     ],
     package = "eframe",
-    version = "0.36",
+    version = "0.38",
 )
 crate.spec(
     package = "egui",
-    version = "0.36",
+    version = "0.38",
 )
 crate.spec(
     package = "fontdue",
@@ -43,17 +43,17 @@ crate.spec(
         "wayland",
     ],
     package = "gpui-fast",
-    version = "=0.1.13",
+    version = "=0.1.23",
 )
 crate.spec(
     default_features = False,
     features = ["wayland"],
     package = "gpui-fast-platform",
-    version = "=0.1.13",
+    version = "=0.1.23",
 )
 crate.spec(
     package = "gpui-fast-wgpu",
-    version = "=0.1.13",
+    version = "=0.1.23",
 )
 crate.spec(
     default_features = False,
@@ -62,21 +62,21 @@ crate.spec(
         "wayland",
     ],
     package = "gpui-pre",
-    version = "=0.3.11",
+    version = "=0.3.16",
 )
 crate.spec(
     default_features = False,
     features = ["wayland"],
     package = "gpui-pre-platform",
-    version = "=0.3.11",
+    version = "=0.3.16",
 )
 crate.spec(
     package = "gpui-pre-wgpu",
-    version = "=0.3.11",
+    version = "=0.3.16",
 )
 crate.spec(
     package = "harfrust",
-    version = "=0.5.2",
+    version = "=0.16.2",
 )
 crate.spec(
     default_features = False,
@@ -123,7 +123,7 @@ crate.spec(
     default_features = False,
     features = ["std"],
     package = "parley",
-    version = "0.12",
+    version = "0.14",
 )
 crate.spec(
     features = [
@@ -135,7 +135,7 @@ crate.spec(
 )
 crate.spec(
     package = "skrifa",
-    version = "0.48",
+    version = "0.50",
 )
 crate.spec(
     package = "swash",
@@ -143,7 +143,7 @@ crate.spec(
 )
 crate.spec(
     package = "taffy",
-    version = "0.14",
+    version = "0.16",
 )
 crate.spec(
     package = "ttf-parser",
@@ -168,7 +168,7 @@ crate.spec(
 crate.spec(
     features = ["p2p"],
     package = "zbus",
-    version = "5",
+    version = "6",
 )
 crate.annotation(
     crate = "blenderui-sys",

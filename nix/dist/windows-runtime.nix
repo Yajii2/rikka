@@ -11,13 +11,13 @@
 
 let
   ffmpeg = fetchurl {
-    url = "https://github.com/GyanD/codexffmpeg/releases/download/9.0.2/ffmpeg-9.0.2-full_build-shared.7z";
-    hash = "sha256-TSBgqLNKlAqkfXhRQgVbuSpjBTeB5V8qzkVG7dUZqPU=";
+    url = "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-full_build-shared.7z";
+    hash = "sha256-a8bwnNQ3ntkUSJcoBEweARWGGp1H96HAfXG4vsAnCNc=";
   };
 
   slang = fetchurl {
-    url = "https://github.com/shader-slang/slang/releases/download/v2026.16/slang-2026.16-windows-x86_64.zip";
-    hash = "sha256-f6HmnWhwbtGMxnknC8Oi5KP3QA2fe/OTVk+tOzvAPiU=";
+    url = "https://github.com/shader-slang/slang/releases/download/v2026.24/slang-2026.24-windows-x86_64.zip";
+    hash = "sha256-OGaHjBBuyC+ufML14ADFiDWMI/mfSokDJmEIVlOuIlQ=";
   };
 
   interLicense = fetchurl {

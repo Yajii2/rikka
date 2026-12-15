@@ -1,6 +1,6 @@
 {
   "minecraft": {
-    "version": "26.3",
+    "version": "26.4",
     "java_release": 25,
     "jvm_arguments": [
       "-XX:StackShadowPages=32",
@@ -13,25 +13,25 @@
       "-Dio.netty.native.workdir=${natives_directory}/netty",
       "-Dminecraft.launcher.brand=${launcher_name}",
       "-Dminecraft.launcher.version=${launcher_version}",
-      "-Xms2G",
-      "-Xmx4G",
+      "-XX:ErgoHeapSizeLimit=4G",
+      "-XX:MaxRAMPercentage=25",
       "-XX:+UseCompactObjectHeaders",
       "-XX:+AlwaysPreTouch",
       "-XX:+UseStringDeduplication",
       "-XX:+UseZGC"
     ],
     "client": {
-      "name": "com.mojang:minecraft:26.3:client",
-      "path": "com/mojang/minecraft/26.3/minecraft-26.3-client.jar",
-      "url": "https://piston-data.mojang.com/v1/objects/e877b6a07acd633fb3bb475002175cec036e7b87/client.jar",
-      "sha256": "4508d006323f24fa02876310c192d739af56516eb259000ac50f0909a68c9a2d"
+      "name": "com.mojang:minecraft:26.4:client",
+      "path": "com/mojang/minecraft/26.4/minecraft-26.4-client.jar",
+      "url": "https://piston-data.mojang.com/v1/objects/4c2bf9e253762186ec9d85a4583ace96caa2a82e/client.jar",
+      "sha256": "14299f656b8cd21c26192296a43617c345479f7223e7e58b5383c90e3c459bb3"
     },
     "libraries": [
       {
-        "name": "at.yawk.lz4:lz4-java:1.10.1",
-        "path": "at/yawk/lz4/lz4-java/1.10.1/lz4-java-1.10.1.jar",
-        "url": "https://libraries.minecraft.net/at/yawk/lz4/lz4-java/1.10.1/lz4-java-1.10.1.jar",
-        "sha256": "a58a84c4271e50df4c96ed916ccb7e48a869f8ed9cdcda1ad5d3d4c33b0214a3"
+        "name": "at.yawk.lz4:lz4-java:1.12.1-mojang",
+        "path": "at/yawk/lz4/lz4-java/1.12.1-mojang/lz4-java-1.12.1-mojang.jar",
+        "url": "https://libraries.minecraft.net/at/yawk/lz4/lz4-java/1.12.1-mojang/lz4-java-1.12.1-mojang.jar",
+        "sha256": "a810a2a0c9f06dfb0a654fdc95d4c065336e71118bc794c7f04b3f4f39e72a3e"
       },
       {
         "name": "com.azure:azure-json:1.4.0",
@@ -40,16 +40,22 @@
         "sha256": "c50bc998cd1a6c689f8644b51c206217bf2da09d5b949e777490a60290cc3a0d"
       },
       {
-        "name": "com.github.oshi:oshi-core:6.9.0",
-        "path": "com/github/oshi/oshi-core/6.9.0/oshi-core-6.9.0.jar",
-        "url": "https://libraries.minecraft.net/com/github/oshi/oshi-core/6.9.0/oshi-core-6.9.0.jar",
-        "sha256": "b29ba9bce041e6ea822203d5b5a692660c87551241510ebc76eedffe684844c7"
+        "name": "com.github.oshi:oshi-common:7.7.2",
+        "path": "com/github/oshi/oshi-common/7.7.2/oshi-common-7.7.2.jar",
+        "url": "https://libraries.minecraft.net/com/github/oshi/oshi-common/7.7.2/oshi-common-7.7.2.jar",
+        "sha256": "69964db6f04ea5edcbd6615b555794aa9a7c9afa6475f0c9e48b3ca93a36ae51"
       },
       {
-        "name": "com.google.code.gson:gson:2.14.0",
-        "path": "com/google/code/gson/gson/2.14.0/gson-2.14.0.jar",
-        "url": "https://libraries.minecraft.net/com/google/code/gson/gson/2.14.0/gson-2.14.0.jar",
-        "sha256": "2cbd119bf1961c28788310963dc80ba65f58cdeec1dd139c8bdb1240faa2c36f"
+        "name": "com.github.oshi:oshi-core-ffm:7.7.2",
+        "path": "com/github/oshi/oshi-core-ffm/7.7.2/oshi-core-ffm-7.7.2.jar",
+        "url": "https://libraries.minecraft.net/com/github/oshi/oshi-core-ffm/7.7.2/oshi-core-ffm-7.7.2.jar",
+        "sha256": "c055bb16f6e7f17110321bf7dd0f0d31b8b96ced08ec11bfd7d40e3899d685db"
+      },
+      {
+        "name": "com.google.code.gson:gson:2.15.0",
+        "path": "com/google/code/gson/gson/2.15.0/gson-2.15.0.jar",
+        "url": "https://libraries.minecraft.net/com/google/code/gson/gson/2.15.0/gson-2.15.0.jar",
+        "sha256": "96d3dd843dc2911de01cdabcd50064cb9e860353102a0a78c96fd833d396fc7d"
       },
       {
         "name": "com.google.guava:failureaccess:1.0.3",
@@ -58,10 +64,10 @@
         "sha256": "cbfc3906b19b8f55dd7cfd6dfe0aa4532e834250d7f080bd8d211a3e246b59cb"
       },
       {
-        "name": "com.google.guava:guava:33.6.0-jre",
-        "path": "com/google/guava/guava/33.6.0-jre/guava-33.6.0-jre.jar",
-        "url": "https://libraries.minecraft.net/com/google/guava/guava/33.6.0-jre/guava-33.6.0-jre.jar",
-        "sha256": "dc573e1fca4fd5454f4a5fd3d7da2df03002876a4175bafc14a95980dd7713b3"
+        "name": "com.google.guava:guava:33.8.0-jre",
+        "path": "com/google/guava/guava/33.8.0-jre/guava-33.8.0-jre.jar",
+        "url": "https://libraries.minecraft.net/com/google/guava/guava/33.8.0-jre/guava-33.8.0-jre.jar",
+        "sha256": "97b79ec3f2c0a6313a0c2df51ce1abdf8907e6531803467b81efcaaf99b35161"
       },
       {
         "name": "com.ibm.icu:icu4j:78.3",
@@ -76,10 +82,10 @@
         "sha256": "12e62f79d1a71d176a41c168c0587f8167f0add99b78f006f39595bd7242aebe"
       },
       {
-        "name": "com.mojang:authlib:10.0.77",
-        "path": "com/mojang/authlib/10.0.77/authlib-10.0.77.jar",
-        "url": "https://libraries.minecraft.net/com/mojang/authlib/10.0.77/authlib-10.0.77.jar",
-        "sha256": "521672866582633a412c82171d3cfa416ecaccdf05a43baf809c16f9aec07068"
+        "name": "com.mojang:authlib:13.0.85",
+        "path": "com/mojang/authlib/13.0.85/authlib-13.0.85.jar",
+        "url": "https://libraries.minecraft.net/com/mojang/authlib/13.0.85/authlib-13.0.85.jar",
+        "sha256": "2f1ea4749c4ac87004d4c25abcb7e77bb96757c9c2c3f3e6b7da42e5b65578f1"
       },
       {
         "name": "com.mojang:blocklist:1.0.10",
@@ -94,22 +100,22 @@
         "sha256": "9d09cf4819de83dfcd38bcb212d5f2227131791cef3abbfca3321d6fb2b9a64d"
       },
       {
-        "name": "com.mojang:datafixerupper:10.0.21",
-        "path": "com/mojang/datafixerupper/10.0.21/datafixerupper-10.0.21.jar",
-        "url": "https://libraries.minecraft.net/com/mojang/datafixerupper/10.0.21/datafixerupper-10.0.21.jar",
-        "sha256": "3547cb1da8993fb7ebd42494d0e78997d2cfbe90c421f5efd022863e6909941e"
+        "name": "com.mojang:datafixerupper:11.0.22",
+        "path": "com/mojang/datafixerupper/11.0.22/datafixerupper-11.0.22.jar",
+        "url": "https://libraries.minecraft.net/com/mojang/datafixerupper/11.0.22/datafixerupper-11.0.22.jar",
+        "sha256": "64f8da47cad7238108239785eaf15368db9e621ce78b2add3eb0a9adb7cd101e"
       },
       {
-        "name": "com.mojang:jtracy:1.14.38",
-        "path": "com/mojang/jtracy/1.14.38/jtracy-1.14.38.jar",
-        "url": "https://libraries.minecraft.net/com/mojang/jtracy/1.14.38/jtracy-1.14.38.jar",
+        "name": "com.mojang:jtracy:1.14.42",
+        "path": "com/mojang/jtracy/1.14.42/jtracy-1.14.42.jar",
+        "url": "https://libraries.minecraft.net/com/mojang/jtracy/1.14.42/jtracy-1.14.42.jar",
         "sha256": "721bff502a9664d689d781ab7bfed19330606c2e1ef6b8e4d59fba67e7e765da"
       },
       {
-        "name": "com.mojang:jtracy:1.14.38:natives-linux",
-        "path": "com/mojang/jtracy/1.14.38/jtracy-1.14.38-natives-linux.jar",
-        "url": "https://libraries.minecraft.net/com/mojang/jtracy/1.14.38/jtracy-1.14.38-natives-linux.jar",
-        "sha256": "6c64f455ebaa5f663136102b75fca635078d79efe284aa0aa3c60fa31ce48203"
+        "name": "com.mojang:jtracy:1.14.42:natives-linux",
+        "path": "com/mojang/jtracy/1.14.42/jtracy-1.14.42-natives-linux.jar",
+        "url": "https://libraries.minecraft.net/com/mojang/jtracy/1.14.42/jtracy-1.14.42-natives-linux.jar",
+        "sha256": "809305665ca20900dfdf6b3ef221442511dad999ed55f1b91118e8e9a9d5c626"
       },
       {
         "name": "com.mojang:logging:1.7.12",
@@ -130,112 +136,112 @@
         "sha256": "63769a6f662ad8943adf6be14a45e375d76a567d7ba50c2a7f1f95082c93b816"
       },
       {
-        "name": "commons-codec:commons-codec:1.22.0",
-        "path": "commons-codec/commons-codec/1.22.0/commons-codec-1.22.0.jar",
-        "url": "https://libraries.minecraft.net/commons-codec/commons-codec/1.22.0/commons-codec-1.22.0.jar",
-        "sha256": "d164fe79f262c32d9b18a0b5b2d317d1c27653d5e98fd2b998c24bf901c72ce4"
+        "name": "commons-codec:commons-codec:1.23.0",
+        "path": "commons-codec/commons-codec/1.23.0/commons-codec-1.23.0.jar",
+        "url": "https://libraries.minecraft.net/commons-codec/commons-codec/1.23.0/commons-codec-1.23.0.jar",
+        "sha256": "47504a3ce71d73a1b0af07675546b8d8c5af87f82ef12b6381f9eb3c17dd5a5b"
       },
       {
-        "name": "commons-io:commons-io:2.20.0",
-        "path": "commons-io/commons-io/2.20.0/commons-io-2.20.0.jar",
-        "url": "https://libraries.minecraft.net/commons-io/commons-io/2.20.0/commons-io-2.20.0.jar",
-        "sha256": "df90bba0fe3cb586b7f164e78fe8f8f4da3f2dd5c27fa645f888100ccc25dd72"
+        "name": "commons-io:commons-io:2.22.0",
+        "path": "commons-io/commons-io/2.22.0/commons-io-2.22.0.jar",
+        "url": "https://libraries.minecraft.net/commons-io/commons-io/2.22.0/commons-io-2.22.0.jar",
+        "sha256": "2b9a7b1f726fb86216dbd2c8321eabe0221dbd5b1be81c18e1cb53811b104758"
       },
       {
-        "name": "io.netty:netty-buffer:4.2.16.Final",
-        "path": "io/netty/netty-buffer/4.2.16.Final/netty-buffer-4.2.16.Final.jar",
-        "url": "https://libraries.minecraft.net/io/netty/netty-buffer/4.2.16.Final/netty-buffer-4.2.16.Final.jar",
-        "sha256": "cc36ae9fbd0b03fe755eb4eb4424ca53b59cfd297d7fd47d49e5b1059beded6c"
+        "name": "io.netty:netty-buffer:4.2.19.Final",
+        "path": "io/netty/netty-buffer/4.2.19.Final/netty-buffer-4.2.19.Final.jar",
+        "url": "https://libraries.minecraft.net/io/netty/netty-buffer/4.2.19.Final/netty-buffer-4.2.19.Final.jar",
+        "sha256": "863f09b46cfe7d83872c9499086b9681cd9878c30a319d9f1f3a681bbfb0b12f"
       },
       {
-        "name": "io.netty:netty-codec-base:4.2.16.Final",
-        "path": "io/netty/netty-codec-base/4.2.16.Final/netty-codec-base-4.2.16.Final.jar",
-        "url": "https://libraries.minecraft.net/io/netty/netty-codec-base/4.2.16.Final/netty-codec-base-4.2.16.Final.jar",
-        "sha256": "feb410225938d9970de6b624a0c031d079804fa5cc5e1ec6e9298f16db5998a7"
+        "name": "io.netty:netty-codec-base:4.2.19.Final",
+        "path": "io/netty/netty-codec-base/4.2.19.Final/netty-codec-base-4.2.19.Final.jar",
+        "url": "https://libraries.minecraft.net/io/netty/netty-codec-base/4.2.19.Final/netty-codec-base-4.2.19.Final.jar",
+        "sha256": "5702c8097cc81e939dd12e5b39ac2e81f83737c320f6f4d88553577842f9ceb6"
       },
       {
-        "name": "io.netty:netty-codec-compression:4.2.16.Final",
-        "path": "io/netty/netty-codec-compression/4.2.16.Final/netty-codec-compression-4.2.16.Final.jar",
-        "url": "https://libraries.minecraft.net/io/netty/netty-codec-compression/4.2.16.Final/netty-codec-compression-4.2.16.Final.jar",
-        "sha256": "13c8565414dd2115281303ef4ad1f7cc69bd7771d8d12c7d2fb31307dff26d11"
+        "name": "io.netty:netty-codec-compression:4.2.19.Final",
+        "path": "io/netty/netty-codec-compression/4.2.19.Final/netty-codec-compression-4.2.19.Final.jar",
+        "url": "https://libraries.minecraft.net/io/netty/netty-codec-compression/4.2.19.Final/netty-codec-compression-4.2.19.Final.jar",
+        "sha256": "8935c51c7217780ae56d178c938b50ea5729b1e088cf3c2568674e331665554c"
       },
       {
-        "name": "io.netty:netty-codec-http:4.2.16.Final",
-        "path": "io/netty/netty-codec-http/4.2.16.Final/netty-codec-http-4.2.16.Final.jar",
-        "url": "https://libraries.minecraft.net/io/netty/netty-codec-http/4.2.16.Final/netty-codec-http-4.2.16.Final.jar",
-        "sha256": "0d16f981de8d0d304a2ab1a81f0a674892089fbaa8a583100aebb4a5b00456ec"
+        "name": "io.netty:netty-codec-http:4.2.19.Final",
+        "path": "io/netty/netty-codec-http/4.2.19.Final/netty-codec-http-4.2.19.Final.jar",
+        "url": "https://libraries.minecraft.net/io/netty/netty-codec-http/4.2.19.Final/netty-codec-http-4.2.19.Final.jar",
+        "sha256": "7c28809a4f527746fbce2369f5ac5d5fcef45cfe9da21aa3dd9d3f6bdf00cbe0"
       },
       {
-        "name": "io.netty:netty-common:4.2.16.Final",
-        "path": "io/netty/netty-common/4.2.16.Final/netty-common-4.2.16.Final.jar",
-        "url": "https://libraries.minecraft.net/io/netty/netty-common/4.2.16.Final/netty-common-4.2.16.Final.jar",
-        "sha256": "9825ee68a0dc4cd2b53e2f532502401b2211bad9b77e8b04882d9e64487283ff"
+        "name": "io.netty:netty-common:4.2.19.Final",
+        "path": "io/netty/netty-common/4.2.19.Final/netty-common-4.2.19.Final.jar",
+        "url": "https://libraries.minecraft.net/io/netty/netty-common/4.2.19.Final/netty-common-4.2.19.Final.jar",
+        "sha256": "22fa74761f6e35c8c88972f35cf65664566b922dd73d3424528e97c34278fa79"
       },
       {
-        "name": "io.netty:netty-handler:4.2.16.Final",
-        "path": "io/netty/netty-handler/4.2.16.Final/netty-handler-4.2.16.Final.jar",
-        "url": "https://libraries.minecraft.net/io/netty/netty-handler/4.2.16.Final/netty-handler-4.2.16.Final.jar",
-        "sha256": "a259ca496da05ac1981f95cd856211f894a328056a6129e9cd70dbbd5df401f7"
+        "name": "io.netty:netty-handler:4.2.19.Final",
+        "path": "io/netty/netty-handler/4.2.19.Final/netty-handler-4.2.19.Final.jar",
+        "url": "https://libraries.minecraft.net/io/netty/netty-handler/4.2.19.Final/netty-handler-4.2.19.Final.jar",
+        "sha256": "8b469cf23ddf21ba84291f4dff470d2277a28deac95e7084b0ff2ce853e58276"
       },
       {
-        "name": "io.netty:netty-resolver:4.2.16.Final",
-        "path": "io/netty/netty-resolver/4.2.16.Final/netty-resolver-4.2.16.Final.jar",
-        "url": "https://libraries.minecraft.net/io/netty/netty-resolver/4.2.16.Final/netty-resolver-4.2.16.Final.jar",
-        "sha256": "c9eca6a99036485cf1d186b4a6a595b0a54c53808319ee03924270eae04c32bb"
+        "name": "io.netty:netty-resolver:4.2.19.Final",
+        "path": "io/netty/netty-resolver/4.2.19.Final/netty-resolver-4.2.19.Final.jar",
+        "url": "https://libraries.minecraft.net/io/netty/netty-resolver/4.2.19.Final/netty-resolver-4.2.19.Final.jar",
+        "sha256": "3ded47536faeb3c4c544a84871d82f461511589afb2a892a180ca425f281363e"
       },
       {
-        "name": "io.netty:netty-transport-classes-epoll:4.2.16.Final",
-        "path": "io/netty/netty-transport-classes-epoll/4.2.16.Final/netty-transport-classes-epoll-4.2.16.Final.jar",
-        "url": "https://libraries.minecraft.net/io/netty/netty-transport-classes-epoll/4.2.16.Final/netty-transport-classes-epoll-4.2.16.Final.jar",
-        "sha256": "9f2b53210db9c8d24e787ed43f3896aaf30d686ed270c7afbb29ab6330c6aa23"
+        "name": "io.netty:netty-transport-classes-epoll:4.2.19.Final",
+        "path": "io/netty/netty-transport-classes-epoll/4.2.19.Final/netty-transport-classes-epoll-4.2.19.Final.jar",
+        "url": "https://libraries.minecraft.net/io/netty/netty-transport-classes-epoll/4.2.19.Final/netty-transport-classes-epoll-4.2.19.Final.jar",
+        "sha256": "4d96ba8dd98ace998f6ae7bfe53ae9e581bd92ad2f7ebe5bd994d1a24306db7e"
       },
       {
-        "name": "io.netty:netty-transport-classes-kqueue:4.2.16.Final",
-        "path": "io/netty/netty-transport-classes-kqueue/4.2.16.Final/netty-transport-classes-kqueue-4.2.16.Final.jar",
-        "url": "https://libraries.minecraft.net/io/netty/netty-transport-classes-kqueue/4.2.16.Final/netty-transport-classes-kqueue-4.2.16.Final.jar",
-        "sha256": "6599b495f69420cb240ab0a1aa60a19a2df3bc72791729170e0993727637a689"
+        "name": "io.netty:netty-transport-classes-kqueue:4.2.19.Final",
+        "path": "io/netty/netty-transport-classes-kqueue/4.2.19.Final/netty-transport-classes-kqueue-4.2.19.Final.jar",
+        "url": "https://libraries.minecraft.net/io/netty/netty-transport-classes-kqueue/4.2.19.Final/netty-transport-classes-kqueue-4.2.19.Final.jar",
+        "sha256": "e1decb5bf69a45118dd8b7fa7ac815462275c5055f75959b7a8d5383196b9ae9"
       },
       {
-        "name": "io.netty:netty-transport-native-epoll:4.2.16.Final:linux-aarch_64",
-        "path": "io/netty/netty-transport-native-epoll/4.2.16.Final/netty-transport-native-epoll-4.2.16.Final-linux-aarch_64.jar",
-        "url": "https://libraries.minecraft.net/io/netty/netty-transport-native-epoll/4.2.16.Final/netty-transport-native-epoll-4.2.16.Final-linux-aarch_64.jar",
-        "sha256": "212cc7d81390e31b580a1fb91b6c8d963b43e762ed072c555e2b09ad4476e928"
+        "name": "io.netty:netty-transport-native-epoll:4.2.19.Final:linux-aarch_64",
+        "path": "io/netty/netty-transport-native-epoll/4.2.19.Final/netty-transport-native-epoll-4.2.19.Final-linux-aarch_64.jar",
+        "url": "https://libraries.minecraft.net/io/netty/netty-transport-native-epoll/4.2.19.Final/netty-transport-native-epoll-4.2.19.Final-linux-aarch_64.jar",
+        "sha256": "e3e69412243f28942dac2d1772e5be72302cc0123fd58a31f357e1eef9d2bfa5"
       },
       {
-        "name": "io.netty:netty-transport-native-epoll:4.2.16.Final:linux-x86_64",
-        "path": "io/netty/netty-transport-native-epoll/4.2.16.Final/netty-transport-native-epoll-4.2.16.Final-linux-x86_64.jar",
-        "url": "https://libraries.minecraft.net/io/netty/netty-transport-native-epoll/4.2.16.Final/netty-transport-native-epoll-4.2.16.Final-linux-x86_64.jar",
-        "sha256": "2e00548e731948881d0c73ee79d2ead759254e750929406a1d595484758f0267"
+        "name": "io.netty:netty-transport-native-epoll:4.2.19.Final:linux-x86_64",
+        "path": "io/netty/netty-transport-native-epoll/4.2.19.Final/netty-transport-native-epoll-4.2.19.Final-linux-x86_64.jar",
+        "url": "https://libraries.minecraft.net/io/netty/netty-transport-native-epoll/4.2.19.Final/netty-transport-native-epoll-4.2.19.Final-linux-x86_64.jar",
+        "sha256": "3dd01532f34540676c9e0153f96a44c78a73f2b0118ef46cb14247e512dde76b"
       },
       {
-        "name": "io.netty:netty-transport-native-unix-common:4.2.16.Final",
-        "path": "io/netty/netty-transport-native-unix-common/4.2.16.Final/netty-transport-native-unix-common-4.2.16.Final.jar",
-        "url": "https://libraries.minecraft.net/io/netty/netty-transport-native-unix-common/4.2.16.Final/netty-transport-native-unix-common-4.2.16.Final.jar",
-        "sha256": "41ca8fe192083d17917be7ddcecded4da4fc1db1d1656d03d0bcb14e2f431155"
+        "name": "io.netty:netty-transport-native-unix-common:4.2.19.Final",
+        "path": "io/netty/netty-transport-native-unix-common/4.2.19.Final/netty-transport-native-unix-common-4.2.19.Final.jar",
+        "url": "https://libraries.minecraft.net/io/netty/netty-transport-native-unix-common/4.2.19.Final/netty-transport-native-unix-common-4.2.19.Final.jar",
+        "sha256": "341e91b8e69e6b7d92c353c845ffd91f34e921b7186254c176a64c7089b3e721"
       },
       {
-        "name": "io.netty:netty-transport:4.2.16.Final",
-        "path": "io/netty/netty-transport/4.2.16.Final/netty-transport-4.2.16.Final.jar",
-        "url": "https://libraries.minecraft.net/io/netty/netty-transport/4.2.16.Final/netty-transport-4.2.16.Final.jar",
-        "sha256": "cfa3f654caff906653385f4b7ddaa539d795b78f5711a622482b17d2b73484c0"
+        "name": "io.netty:netty-transport:4.2.19.Final",
+        "path": "io/netty/netty-transport/4.2.19.Final/netty-transport-4.2.19.Final.jar",
+        "url": "https://libraries.minecraft.net/io/netty/netty-transport/4.2.19.Final/netty-transport-4.2.19.Final.jar",
+        "sha256": "d82d4e200456b8c5d8a1647a3724603f80616e5b35b9ada6e7a20d048f175075"
       },
       {
-        "name": "it.unimi.dsi:fastutil:8.5.18",
-        "path": "it/unimi/dsi/fastutil/8.5.18/fastutil-8.5.18.jar",
-        "url": "https://libraries.minecraft.net/it/unimi/dsi/fastutil/8.5.18/fastutil-8.5.18.jar",
-        "sha256": "9094ae67d01d0ad246f886f11ad557fc2e79c72cbf3feed83e1512a8ae90a74a"
+        "name": "it.unimi.dsi:fastutil:8.5.19",
+        "path": "it/unimi/dsi/fastutil/8.5.19/fastutil-8.5.19.jar",
+        "url": "https://libraries.minecraft.net/it/unimi/dsi/fastutil/8.5.19/fastutil-8.5.19.jar",
+        "sha256": "c767a6bdcb7cb52fe1315ca1f4891389a75e63b2a15a6629865d7740dd3a8cf2"
       },
       {
-        "name": "net.java.dev.jna:jna-platform:5.17.0",
-        "path": "net/java/dev/jna/jna-platform/5.17.0/jna-platform-5.17.0.jar",
-        "url": "https://libraries.minecraft.net/net/java/dev/jna/jna-platform/5.17.0/jna-platform-5.17.0.jar",
-        "sha256": "b7e3d46c87bad2eb409b0e704916bcd81206168e357312dfddd0e253679cd9e0"
+        "name": "net.java.dev.jna:jna-platform:5.19.1-mojang",
+        "path": "net/java/dev/jna/jna-platform/5.19.1-mojang/jna-platform-5.19.1-mojang.jar",
+        "url": "https://libraries.minecraft.net/net/java/dev/jna/jna-platform/5.19.1-mojang/jna-platform-5.19.1-mojang.jar",
+        "sha256": "e3e8af079575128cbbd8c69e39564d12ba3010ab33f87ff4bcd383294474bf53"
       },
       {
-        "name": "net.java.dev.jna:jna:5.17.0",
-        "path": "net/java/dev/jna/jna/5.17.0/jna-5.17.0.jar",
-        "url": "https://libraries.minecraft.net/net/java/dev/jna/jna/5.17.0/jna-5.17.0.jar",
-        "sha256": "b3a9408e7c51e08ef0e3bfcc08f443f6ec0f6191ba8cd7c18d53d2b22e5bdbc0"
+        "name": "net.java.dev.jna:jna:5.19.1-mojang",
+        "path": "net/java/dev/jna/jna/5.19.1-mojang/jna-5.19.1-mojang.jar",
+        "url": "https://libraries.minecraft.net/net/java/dev/jna/jna/5.19.1-mojang/jna-5.19.1-mojang.jar",
+        "sha256": "2ce5fab1e6e4b45533c9894e50c6067274b1540e045b31174de546dbc5f4cd78"
       },
       {
         "name": "net.sf.jopt-simple:jopt-simple:5.0.4",
@@ -250,10 +256,10 @@
         "sha256": "e1522945218456f3649a39bc4afd70ce4bd466221519dba7d378f2141a4642ca"
       },
       {
-        "name": "org.apache.commons:commons-lang3:3.20.0",
-        "path": "org/apache/commons/commons-lang3/3.20.0/commons-lang3-3.20.0.jar",
-        "url": "https://libraries.minecraft.net/org/apache/commons/commons-lang3/3.20.0/commons-lang3-3.20.0.jar",
-        "sha256": "69e5c9fa35da7a51a5fd2099dfe56a2d8d32cf233e2f6d770e796146440263f4"
+        "name": "org.apache.commons:commons-lang3:3.22.0",
+        "path": "org/apache/commons/commons-lang3/3.22.0/commons-lang3-3.22.0.jar",
+        "url": "https://libraries.minecraft.net/org/apache/commons/commons-lang3/3.22.0/commons-lang3-3.22.0.jar",
+        "sha256": "2ea88052c8662bf51874f4159467ba24b040b22dfd54d2596e11936896c76192"
       },
       {
         "name": "org.apache.logging.log4j:log4j-api:2.26.0",
@@ -286,10 +292,10 @@
         "sha256": "feca4db853371704338621c120acc5cc32300d8af635fa42414b6213301e216b"
       },
       {
-        "name": "org.jspecify:jspecify:1.0.0",
-        "path": "org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar",
-        "url": "https://libraries.minecraft.net/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar",
-        "sha256": "1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab"
+        "name": "org.jspecify:jspecify:1.0.1",
+        "path": "org/jspecify/jspecify/1.0.1/jspecify-1.0.1.jar",
+        "url": "https://libraries.minecraft.net/org/jspecify/jspecify/1.0.1/jspecify-1.0.1.jar",
+        "sha256": "070d75f261fe4c5b8202508366715f7f2d4660f88c8ef7e6d3575e48c9683b66"
       },
       {
         "name": "org.lwjgl:lwjgl-freetype:3.4.3-mojang-2.15.0",
@@ -304,130 +310,130 @@
         "sha256": "d9a30dec04dad96544ce98be8eff1c3887d0e0566abd57cc02e62de115200f74"
       },
       {
-        "name": "org.lwjgl:lwjgl-jemalloc:3.4.3",
-        "path": "org/lwjgl/lwjgl-jemalloc/3.4.3/lwjgl-jemalloc-3.4.3.jar",
-        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-jemalloc/3.4.3/lwjgl-jemalloc-3.4.3.jar",
-        "sha256": "f34062b6489454f7e2c3bf5979e37667e62c7c85cd00f73760f441557cb1978a"
+        "name": "org.lwjgl:lwjgl-jemalloc:3.4.3-mojang",
+        "path": "org/lwjgl/lwjgl-jemalloc/3.4.3-mojang/lwjgl-jemalloc-3.4.3-mojang.jar",
+        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-jemalloc/3.4.3-mojang/lwjgl-jemalloc-3.4.3-mojang.jar",
+        "sha256": "e19864b967f3d9c62cb6e47b27158411189f512c1706d850c32b1e383fabe6c3"
       },
       {
-        "name": "org.lwjgl:lwjgl-jemalloc:3.4.3:natives-linux",
-        "path": "org/lwjgl/lwjgl-jemalloc/3.4.3/lwjgl-jemalloc-3.4.3-natives-linux.jar",
-        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-jemalloc/3.4.3/lwjgl-jemalloc-3.4.3-natives-linux.jar",
-        "sha256": "1c7fc271f132e3d606d3044b2520fcb663481e55e5783c6ef4272e3bae73a7d9"
+        "name": "org.lwjgl:lwjgl-jemalloc:3.4.3-mojang:natives-linux",
+        "path": "org/lwjgl/lwjgl-jemalloc/3.4.3-mojang/lwjgl-jemalloc-3.4.3-mojang-natives-linux.jar",
+        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-jemalloc/3.4.3-mojang/lwjgl-jemalloc-3.4.3-mojang-natives-linux.jar",
+        "sha256": "97b300ebd2cca19cc49a55226a48147830709e867101903def63d876f9fb9f38"
       },
       {
-        "name": "org.lwjgl:lwjgl-openal:3.4.3",
-        "path": "org/lwjgl/lwjgl-openal/3.4.3/lwjgl-openal-3.4.3.jar",
-        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-openal/3.4.3/lwjgl-openal-3.4.3.jar",
-        "sha256": "4a0049c8554d6890718fee76507572f2f9f8f3f6144d25d7d2ea76bccc2d9605"
+        "name": "org.lwjgl:lwjgl-openal:3.4.3-mojang",
+        "path": "org/lwjgl/lwjgl-openal/3.4.3-mojang/lwjgl-openal-3.4.3-mojang.jar",
+        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-openal/3.4.3-mojang/lwjgl-openal-3.4.3-mojang.jar",
+        "sha256": "7a64c91c3fa6922cc930cc204f54771d24f34135696ea64187ca42931a0b7eb1"
       },
       {
-        "name": "org.lwjgl:lwjgl-openal:3.4.3:natives-linux",
-        "path": "org/lwjgl/lwjgl-openal/3.4.3/lwjgl-openal-3.4.3-natives-linux.jar",
-        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-openal/3.4.3/lwjgl-openal-3.4.3-natives-linux.jar",
-        "sha256": "433cbf19b16b177dd12897ef24c37117d9ffff48736b6c81616efc72ad4691f9"
+        "name": "org.lwjgl:lwjgl-openal:3.4.3-mojang:natives-linux",
+        "path": "org/lwjgl/lwjgl-openal/3.4.3-mojang/lwjgl-openal-3.4.3-mojang-natives-linux.jar",
+        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-openal/3.4.3-mojang/lwjgl-openal-3.4.3-mojang-natives-linux.jar",
+        "sha256": "5f9cf4046ace123f8466b8bd0e93346727ba04b7fc9b2c4c04d5ada22dccfbdb"
       },
       {
-        "name": "org.lwjgl:lwjgl-opengl:3.4.3",
-        "path": "org/lwjgl/lwjgl-opengl/3.4.3/lwjgl-opengl-3.4.3.jar",
-        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-opengl/3.4.3/lwjgl-opengl-3.4.3.jar",
-        "sha256": "a92cf30f25b6fb6066f3508511f83c5c4fe2a0cff14fc2e7373bc1f6c726374f"
+        "name": "org.lwjgl:lwjgl-opengl:3.4.3-mojang",
+        "path": "org/lwjgl/lwjgl-opengl/3.4.3-mojang/lwjgl-opengl-3.4.3-mojang.jar",
+        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-opengl/3.4.3-mojang/lwjgl-opengl-3.4.3-mojang.jar",
+        "sha256": "7bfb60797eb58b01e00247d8ce342617368c1cbf116f61e2ec8a724a778491ad"
       },
       {
-        "name": "org.lwjgl:lwjgl-opengl:3.4.3:natives-linux",
-        "path": "org/lwjgl/lwjgl-opengl/3.4.3/lwjgl-opengl-3.4.3-natives-linux.jar",
-        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-opengl/3.4.3/lwjgl-opengl-3.4.3-natives-linux.jar",
-        "sha256": "4056e81c1174201f63e980f76b9955746c0f13d712e4d30ee02c38ae6bccd4ce"
+        "name": "org.lwjgl:lwjgl-opengl:3.4.3-mojang:natives-linux",
+        "path": "org/lwjgl/lwjgl-opengl/3.4.3-mojang/lwjgl-opengl-3.4.3-mojang-natives-linux.jar",
+        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-opengl/3.4.3-mojang/lwjgl-opengl-3.4.3-mojang-natives-linux.jar",
+        "sha256": "398829aef4e3eb7913af0002a6564d06464d98d44e82fd51c41a6c0992b0dee8"
       },
       {
-        "name": "org.lwjgl:lwjgl-sdl:3.4.3",
-        "path": "org/lwjgl/lwjgl-sdl/3.4.3/lwjgl-sdl-3.4.3.jar",
-        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-sdl/3.4.3/lwjgl-sdl-3.4.3.jar",
-        "sha256": "dcb33abcbd946553176bb668be80d7adc60cb9d919ab5c71fb01fc51cacc4c8f"
+        "name": "org.lwjgl:lwjgl-sdl:3.4.3-mojang",
+        "path": "org/lwjgl/lwjgl-sdl/3.4.3-mojang/lwjgl-sdl-3.4.3-mojang.jar",
+        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-sdl/3.4.3-mojang/lwjgl-sdl-3.4.3-mojang.jar",
+        "sha256": "270e155a6ea965c238c452c3441084274a6de79921c4072e9bc27c35a7a6fc58"
       },
       {
-        "name": "org.lwjgl:lwjgl-sdl:3.4.3:natives-linux",
-        "path": "org/lwjgl/lwjgl-sdl/3.4.3/lwjgl-sdl-3.4.3-natives-linux.jar",
-        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-sdl/3.4.3/lwjgl-sdl-3.4.3-natives-linux.jar",
-        "sha256": "e1880683a4af33299e9a1b8d7ec1799bed8fb709064ea08dcc2a15cd1101c0b3"
+        "name": "org.lwjgl:lwjgl-sdl:3.4.3-mojang:natives-linux",
+        "path": "org/lwjgl/lwjgl-sdl/3.4.3-mojang/lwjgl-sdl-3.4.3-mojang-natives-linux.jar",
+        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-sdl/3.4.3-mojang/lwjgl-sdl-3.4.3-mojang-natives-linux.jar",
+        "sha256": "a3f9a1c2bfebf82b40a36686fe5c0f5c4f7fd8e3cbd1617f1b6022b3a61ddca2"
       },
       {
-        "name": "org.lwjgl:lwjgl-shaderc:3.4.3",
-        "path": "org/lwjgl/lwjgl-shaderc/3.4.3/lwjgl-shaderc-3.4.3.jar",
-        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-shaderc/3.4.3/lwjgl-shaderc-3.4.3.jar",
-        "sha256": "82c7b5270d2c78458f5720c639459710c8f086ca050eea9ab0c44256fee7a626"
+        "name": "org.lwjgl:lwjgl-shaderc:3.4.3-mojang",
+        "path": "org/lwjgl/lwjgl-shaderc/3.4.3-mojang/lwjgl-shaderc-3.4.3-mojang.jar",
+        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-shaderc/3.4.3-mojang/lwjgl-shaderc-3.4.3-mojang.jar",
+        "sha256": "8066a8236308b058aa0bfb463fc0721ecbf1ebc3897962492936619f0c6788e9"
       },
       {
-        "name": "org.lwjgl:lwjgl-shaderc:3.4.3:natives-linux",
-        "path": "org/lwjgl/lwjgl-shaderc/3.4.3/lwjgl-shaderc-3.4.3-natives-linux.jar",
-        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-shaderc/3.4.3/lwjgl-shaderc-3.4.3-natives-linux.jar",
-        "sha256": "0dced6d3362cbcd68d8ac9a07f2ce045c604a9abce371e1f66c77cfb837f7fd7"
+        "name": "org.lwjgl:lwjgl-shaderc:3.4.3-mojang:natives-linux",
+        "path": "org/lwjgl/lwjgl-shaderc/3.4.3-mojang/lwjgl-shaderc-3.4.3-mojang-natives-linux.jar",
+        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-shaderc/3.4.3-mojang/lwjgl-shaderc-3.4.3-mojang-natives-linux.jar",
+        "sha256": "83e02499ba7e4b8b5879275ca09afe1c6abf2416cbcb8e6bdcaa0abe53c38950"
       },
       {
-        "name": "org.lwjgl:lwjgl-spvc:3.4.3",
-        "path": "org/lwjgl/lwjgl-spvc/3.4.3/lwjgl-spvc-3.4.3.jar",
-        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-spvc/3.4.3/lwjgl-spvc-3.4.3.jar",
-        "sha256": "d737eba8512caa2f53db7a8dbea4c08d9c3d94493bb0a244e6d64af95541f742"
+        "name": "org.lwjgl:lwjgl-spvc:3.4.3-mojang",
+        "path": "org/lwjgl/lwjgl-spvc/3.4.3-mojang/lwjgl-spvc-3.4.3-mojang.jar",
+        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-spvc/3.4.3-mojang/lwjgl-spvc-3.4.3-mojang.jar",
+        "sha256": "38bce461aa9f38b3f2143f94101fe305ccea05c66443f996edb0ea119255fda3"
       },
       {
-        "name": "org.lwjgl:lwjgl-spvc:3.4.3:natives-linux",
-        "path": "org/lwjgl/lwjgl-spvc/3.4.3/lwjgl-spvc-3.4.3-natives-linux.jar",
-        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-spvc/3.4.3/lwjgl-spvc-3.4.3-natives-linux.jar",
-        "sha256": "8898165a90911bfd6be0aa1168449d9092f1747f6b7a16c2270d8265981725b3"
+        "name": "org.lwjgl:lwjgl-spvc:3.4.3-mojang:natives-linux",
+        "path": "org/lwjgl/lwjgl-spvc/3.4.3-mojang/lwjgl-spvc-3.4.3-mojang-natives-linux.jar",
+        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-spvc/3.4.3-mojang/lwjgl-spvc-3.4.3-mojang-natives-linux.jar",
+        "sha256": "e25259926de405b745f6c1afa877e54435ca0fd6dd02c55d5b59eea7995ddaf5"
       },
       {
-        "name": "org.lwjgl:lwjgl-stb:3.4.3",
-        "path": "org/lwjgl/lwjgl-stb/3.4.3/lwjgl-stb-3.4.3.jar",
-        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-stb/3.4.3/lwjgl-stb-3.4.3.jar",
-        "sha256": "544753f5e49c53580949b9f1fc341f0e434991303c93d5a428fbaafaacc2cd69"
+        "name": "org.lwjgl:lwjgl-stb:3.4.3-mojang",
+        "path": "org/lwjgl/lwjgl-stb/3.4.3-mojang/lwjgl-stb-3.4.3-mojang.jar",
+        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-stb/3.4.3-mojang/lwjgl-stb-3.4.3-mojang.jar",
+        "sha256": "069a6658eefae96f1fd96aa13d1da4d89fc5c6c4bfee7916a9451f25a0596b74"
       },
       {
-        "name": "org.lwjgl:lwjgl-stb:3.4.3:natives-linux",
-        "path": "org/lwjgl/lwjgl-stb/3.4.3/lwjgl-stb-3.4.3-natives-linux.jar",
-        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-stb/3.4.3/lwjgl-stb-3.4.3-natives-linux.jar",
-        "sha256": "5c66a2f11b18062b62ef9c6433f753720f7bdad44b18ab4078a0a6404a64a720"
+        "name": "org.lwjgl:lwjgl-stb:3.4.3-mojang:natives-linux",
+        "path": "org/lwjgl/lwjgl-stb/3.4.3-mojang/lwjgl-stb-3.4.3-mojang-natives-linux.jar",
+        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-stb/3.4.3-mojang/lwjgl-stb-3.4.3-mojang-natives-linux.jar",
+        "sha256": "e2ba9128ab4d4165b8a74ff7497f86393557d667109586f6e803574e2db64949"
       },
       {
-        "name": "org.lwjgl:lwjgl-vma:3.4.3",
-        "path": "org/lwjgl/lwjgl-vma/3.4.3/lwjgl-vma-3.4.3.jar",
-        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-vma/3.4.3/lwjgl-vma-3.4.3.jar",
-        "sha256": "254162ef94bd213663a417368902ea916d51e0e0fa3054d07ea0ce9a8b7ac9e6"
+        "name": "org.lwjgl:lwjgl-vma:3.4.3-mojang",
+        "path": "org/lwjgl/lwjgl-vma/3.4.3-mojang/lwjgl-vma-3.4.3-mojang.jar",
+        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-vma/3.4.3-mojang/lwjgl-vma-3.4.3-mojang.jar",
+        "sha256": "4a6cdc34d1da2aa74d27f945cd3c3a4c85413fce7b13332c01c0fcbe9fc3f083"
       },
       {
-        "name": "org.lwjgl:lwjgl-vma:3.4.3:natives-linux",
-        "path": "org/lwjgl/lwjgl-vma/3.4.3/lwjgl-vma-3.4.3-natives-linux.jar",
-        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-vma/3.4.3/lwjgl-vma-3.4.3-natives-linux.jar",
-        "sha256": "f8690711c842de5aa15759459b8294fd682e452441b063bd7f902710db801804"
+        "name": "org.lwjgl:lwjgl-vma:3.4.3-mojang:natives-linux",
+        "path": "org/lwjgl/lwjgl-vma/3.4.3-mojang/lwjgl-vma-3.4.3-mojang-natives-linux.jar",
+        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-vma/3.4.3-mojang/lwjgl-vma-3.4.3-mojang-natives-linux.jar",
+        "sha256": "e2e2242e6f984893458329c7138fb5f1776499971d17e6260411ea39e2a8d142"
       },
       {
-        "name": "org.lwjgl:lwjgl-vulkan:3.4.3",
-        "path": "org/lwjgl/lwjgl-vulkan/3.4.3/lwjgl-vulkan-3.4.3.jar",
-        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-vulkan/3.4.3/lwjgl-vulkan-3.4.3.jar",
-        "sha256": "acdb40767775ed1223dc3b2a8c9d3ce740c9e3c4af074444ce2dfe2ea9ba62e0"
+        "name": "org.lwjgl:lwjgl-vulkan:3.4.3-mojang",
+        "path": "org/lwjgl/lwjgl-vulkan/3.4.3-mojang/lwjgl-vulkan-3.4.3-mojang.jar",
+        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-vulkan/3.4.3-mojang/lwjgl-vulkan-3.4.3-mojang.jar",
+        "sha256": "464ba94eac4419d7fbc39c43ad905058406b4b190c17e43ba497afd9045c5e69"
       },
       {
-        "name": "org.lwjgl:lwjgl:3.4.3",
-        "path": "org/lwjgl/lwjgl/3.4.3/lwjgl-3.4.3.jar",
-        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl/3.4.3/lwjgl-3.4.3.jar",
-        "sha256": "46eeca5471833c3cf5da3c1da015b41e3bb3eb16dd3da03f366886da10096751"
+        "name": "org.lwjgl:lwjgl:3.4.3-mojang",
+        "path": "org/lwjgl/lwjgl/3.4.3-mojang/lwjgl-3.4.3-mojang.jar",
+        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl/3.4.3-mojang/lwjgl-3.4.3-mojang.jar",
+        "sha256": "5ded9391e6116e10dc8fbd1b50ba91473a98fea026f50722d7b26cb592405814"
       },
       {
-        "name": "org.lwjgl:lwjgl:3.4.3:natives-linux",
-        "path": "org/lwjgl/lwjgl/3.4.3/lwjgl-3.4.3-natives-linux.jar",
-        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl/3.4.3/lwjgl-3.4.3-natives-linux.jar",
-        "sha256": "d719e545a6db4ea87eb64d55630ba628755572bb5b56d51a1548347b5354cadb"
+        "name": "org.lwjgl:lwjgl:3.4.3-mojang:natives-linux",
+        "path": "org/lwjgl/lwjgl/3.4.3-mojang/lwjgl-3.4.3-mojang-natives-linux.jar",
+        "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl/3.4.3-mojang/lwjgl-3.4.3-mojang-natives-linux.jar",
+        "sha256": "80e093022bb42ff0479cb7bfa7500e0802cfa3e1b1eb1b2e55a6154b46c82024"
       },
       {
-        "name": "org.slf4j:slf4j-api:2.0.17",
-        "path": "org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar",
-        "url": "https://libraries.minecraft.net/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar",
-        "sha256": "7b751d952061954d5abfed7181c1f645d336091b679891591d63329c622eb832"
+        "name": "org.slf4j:slf4j-api:2.0.20",
+        "path": "org/slf4j/slf4j-api/2.0.20/slf4j-api-2.0.20.jar",
+        "url": "https://libraries.minecraft.net/org/slf4j/slf4j-api/2.0.20/slf4j-api-2.0.20.jar",
+        "sha256": "7e1446499b359675d8aabe6af2de86b85e72ae8a2a932c0b40d0e5ba57097439"
       }
     ],
     "asset_index": {
-      "id": "34",
-      "url": "https://piston-meta.mojang.com/v1/packages/68d5b466a6b00596cc86778190e8d175557cb739/34.json",
-      "sha256": "a8a22ac4245b9bba48b351d42542d2f358c8a76bb3a1dfec52c7f55174fa6ebc"
+      "id": "36",
+      "url": "https://piston-meta.mojang.com/v1/packages/297a2969e557f1baeaec6ba5dd45c847606e0905/36.json",
+      "sha256": "929fd7305bcf7c300a70194a3030684c629c6af85a6fa0cbbf03dee9f1a7e893"
     }
   },
   "fabric_loader": {
@@ -498,10 +504,10 @@
   "protocol_translation": {
     "libraries": [
       {
-        "name": "com.viaversion:viaversion-common:5.12.3",
-        "path": "com/viaversion/viaversion-common/5.12.3/viaversion-common-5.12.3.jar",
-        "url": "https://repo.viaversion.com/com/viaversion/viaversion-common/5.12.3/viaversion-common-5.12.3.jar",
-        "sha256": "baae1443e63fb34b8b64ecd3c74277d5fda8ffd98562c16045237c63b6bdc3ef"
+        "name": "com.viaversion:viaversion-common:5.13.0",
+        "path": "com/viaversion/viaversion-common/5.13.0/viaversion-common-5.13.0.jar",
+        "url": "https://repo.viaversion.com/com/viaversion/viaversion-common/5.13.0/viaversion-common-5.13.0.jar",
+        "sha256": "4fe415b268ee8dca9757c53e70f0a8b8f800a7c519525b24e8ee2ed4192991f2"
       },
       {
         "name": "net.raphimc:ViaLegacy:3.1.0",

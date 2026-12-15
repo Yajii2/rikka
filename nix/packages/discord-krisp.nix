@@ -6,12 +6,12 @@
 }:
 
 let
-  release = "1.0.167";
+  release = "1.0.175";
   module = "1";
   package = fetchurl {
     name = "discord-krisp-${release}-${module}.distro";
     url = "https://stable.dl2.discordapp.net/distro/app/stable/linux/x64/${release}/discord_krisp/${module}/full.distro";
-    hash = "sha256-91F1w9mjK+LEhM9OE4ml8GJJYoQ1U1C7aYCOZNnsEWI=";
+    hash = "sha256-nH0B7pE2diHGRAK6OQe7whkGdIVml08lfSd3CpQWuR0=";
   };
 in
 runCommand "discord-krisp-${release}-${module}"

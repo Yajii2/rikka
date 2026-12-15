@@ -14,7 +14,7 @@ crate.spec(
 )
 crate.spec(
     package = "alsa",
-    version = "0.11",
+    version = "0.12",
 )
 crate.spec(
     package = "anyhow",
@@ -69,15 +69,15 @@ crate.spec(
 )
 crate.spec(
     package = "blocking",
-    version = "=1.6.2",
+    version = "1",
 )
 crate.spec(
     package = "brotli",
-    version = "8",
+    version = "9",
 )
 crate.spec(
     package = "brotli-decompressor",
-    version = "5",
+    version = "6",
 )
 crate.spec(
     features = ["derive"],
@@ -108,7 +108,7 @@ crate.spec(
 )
 crate.spec(
     package = "chardetng",
-    version = "0.1",
+    version = "1.0",
 )
 crate.spec(
     features = [
@@ -147,11 +147,11 @@ crate.spec(
 )
 crate.spec(
     package = "davey",
-    version = "0.1.4",
+    version = "0.2.1",
 )
 crate.spec(
     package = "drm",
-    version = "0.14",
+    version = "0.15",
 )
 crate.spec(
     package = "drm-ffi",
@@ -210,7 +210,7 @@ crate.spec(
 crate.spec(
     features = ["bytemuck"],
     package = "glam",
-    version = "0.33",
+    version = "0.34",
 )
 crate.spec(
     default_features = False,
@@ -273,11 +273,11 @@ crate.spec(
         "udev",
     ],
     package = "input",
-    version = "0.9",
+    version = "0.10",
 )
 crate.spec(
     package = "jiff",
-    version = "0.2",
+    version = "1.1",
 )
 crate.spec(
     package = "libc",
@@ -285,7 +285,7 @@ crate.spec(
 )
 crate.spec(
     package = "libloading",
-    version = "0.8",
+    version = "0.9",
 )
 crate.spec(
     default_features = False,
@@ -299,17 +299,17 @@ crate.spec(
 )
 crate.spec(
     package = "lofty",
-    version = "0.25",
+    version = "0.26",
 )
 crate.spec(
     package = "lzma-rust2",
-    version = "0.18",
+    version = "0.26",
 )
 crate.spec(
     default_features = False,
     features = ["std"],
     package = "material-colors",
-    version = "0.4.2",
+    version = "0.5.0",
 )
 crate.spec(
     package = "md-5",
@@ -333,11 +333,11 @@ crate.spec(
 )
 crate.spec(
     package = "moxcms",
-    version = "0.8",
+    version = "0.9",
 )
 crate.spec(
     package = "nvml-wrapper",
-    version = "0.12",
+    version = "0.13",
 )
 crate.spec(
     default_features = False,
@@ -381,7 +381,7 @@ crate.spec(
 )
 crate.spec(
     package = "proton-rpgp",
-    version = "0.3.1",
+    version = "0.9.0",
 )
 crate.spec(
     package = "proton-srp",
@@ -408,7 +408,7 @@ crate.spec(
 )
 crate.spec(
     package = "rand",
-    version = "0.9",
+    version = "0.10",
 )
 crate.spec(
     package = "ratatui",
@@ -452,24 +452,23 @@ crate.spec(
         "text",
     ],
     package = "resvg",
-    version = "0.48",
+    version = "0.51",
 )
 crate.spec(
     package = "rnix",
-    version = "0.14",
+    version = "0.15",
 )
 crate.spec(
     package = "rowan",
-    version = "0.16",
+    version = "0.17",
 )
 crate.spec(
     package = "rquickjs",
-    version = "0.14",
+    version = "0.15",
 )
 crate.spec(
-    features = ["sha2"],
     package = "rsa",
-    version = "0.9.10",
+    version = "0.10.0",
 )
 crate.spec(
     features = [
@@ -477,7 +476,7 @@ crate.spec(
         "functions",
     ],
     package = "rusqlite",
-    version = "0.40",
+    version = "0.44",
 )
 crate.spec(
     package = "rustc-hash",
@@ -566,7 +565,7 @@ crate.spec(
         "zstd",
     ],
     package = "sevenz-rust2",
-    version = "0.21",
+    version = "0.28",
 )
 crate.spec(
     package = "sha-crypt",
@@ -599,7 +598,7 @@ crate.spec(
 crate.spec(
     features = ["full"],
     package = "syn",
-    version = "2",
+    version = "3",
 )
 crate.spec(
     package = "tar",
@@ -666,7 +665,7 @@ crate.spec(
 )
 crate.spec(
     package = "tree-sitter-c-sharp",
-    version = "0.23",
+    version = "0.24",
 )
 crate.spec(
     package = "tree-sitter-cpp",
@@ -718,7 +717,7 @@ crate.spec(
 )
 crate.spec(
     package = "tree-sitter-php",
-    version = "0.24",
+    version = "0.25",
 )
 crate.spec(
     package = "tree-sitter-python",
@@ -840,11 +839,11 @@ crate.spec(
         "Win32_UI_WindowsAndMessaging",
     ],
     package = "windows",
-    version = "0.62",
+    version = "0.101",
 )
 crate.spec(
     package = "windows-core",
-    version = "0.62",
+    version = "0.101",
 )
 crate.spec(
     features = [
@@ -853,7 +852,7 @@ crate.spec(
         "xfixes",
     ],
     package = "x11rb",
-    version = "0.13",
+    version = "0.14",
 )
 crate.spec(
     features = [
@@ -862,16 +861,16 @@ crate.spec(
         "xfixes",
     ],
     package = "x11rb-protocol",
-    version = "0.13",
+    version = "0.14",
 )
 crate.spec(
     package = "x509-cert",
-    version = "0.2",
+    version = "0.3",
 )
 crate.spec(
     features = ["wayland"],
     package = "xkbcommon",
-    version = "0.8",
+    version = "0.9",
 )
 crate.spec(
     package = "xkeysym",
@@ -879,7 +878,7 @@ crate.spec(
 )
 crate.spec(
     package = "zbus",
-    version = "5",
+    version = "6",
 )
 crate.spec(
     package = "zeroize",
@@ -888,7 +887,7 @@ crate.spec(
 crate.spec(
     features = ["legacy-zip"],
     package = "zip",
-    version = "8",
+    version = "9",
 )
 crate.spec(
     package = "zstd",
