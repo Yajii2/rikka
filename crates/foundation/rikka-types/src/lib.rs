@@ -12,6 +12,7 @@ mod input;
 mod keyboard_state;
 mod lens;
 mod locale;
+mod locator;
 mod mica;
 pub mod oklab;
 mod overwrite;
@@ -43,6 +44,7 @@ pub use input::{Key, KeyCode, KeyLocation, Modifiers, PointerButton, SCROLL_LINE
 pub use keyboard_state::KeyboardState;
 pub use lens::{Lens, RefractionExtent, RefractionProfile};
 pub use locale::{LocaleCategory, PosixLocale};
+pub use locator::Locator;
 pub use mica::Mica;
 pub use overwrite::Overwrite;
 pub use pixel_size::PixelSize;

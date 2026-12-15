@@ -124,6 +124,19 @@ pub(crate) const COMPONENTS: &[Component] = &[
         &[icon("rikka-music", "music_note")],
     ),
     application(
+        "youtube",
+        Offer::Selected,
+        &[named(
+            "//apps/system/youtube:rikka-youtube",
+            "rikka-youtube",
+        )],
+        &[data_file(
+            "apps/system/youtube/rikka-youtube.desktop",
+            APPLICATIONS_DIRECTORY,
+        )],
+        &[icon("rikka-youtube", "smart_display")],
+    ),
+    application(
         "paint",
         Offer::Selected,
         &[named("//apps/general/paint:rikka-paint", "rikka-paint")],

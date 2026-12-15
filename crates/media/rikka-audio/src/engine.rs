@@ -1,5 +1,5 @@
 use rikka_sync::Mutex;
-use std::path::Path;
+use rikka_types::Locator;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
@@ -115,16 +115,16 @@ impl AudioEngine {
         })
     }
 
-    pub fn stream(&self, path: impl AsRef<Path>) -> Result<PlaybackHandle> {
-        self.stream_with(path, PlayParams::new())
+    pub fn stream(&self, locator: impl Into<Locator>) -> Result<PlaybackHandle> {
+        self.stream_with(locator, PlayParams::new())
     }
 
     pub fn stream_with(
         &self,
-        path: impl AsRef<Path>,
+        locator: impl Into<Locator>,
         params: PlayParams,
     ) -> Result<PlaybackHandle> {
-        self.stream_decoder(rikka_audio_decode::read(path.as_ref()).decoder()?, params)
+        self.stream_decoder(Decoder::open(&locator.into())?, params)
     }
 
     fn stream_decoder(&self, decoder: Decoder, params: PlayParams) -> Result<PlaybackHandle> {

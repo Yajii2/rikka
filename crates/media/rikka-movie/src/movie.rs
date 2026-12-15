@@ -1,5 +1,5 @@
 use rikka_sync::{Mutex, MutexGuard};
-use std::path::{Path, PathBuf};
+use rikka_types::Locator;
 use std::sync::{Arc, Weak};
 use std::thread;
 use std::time::Duration;
@@ -33,7 +33,7 @@ pub enum Soundtrack {
 pub struct Movie(Arc<Shared>);
 
 struct Shared {
-    path: PathBuf,
+    sound: Locator,
     video: VideoController,
     playback: Mutex<Playback>,
     listener: Mutex<Option<Arc<Listener>>>,
@@ -67,9 +67,15 @@ impl Sound {
 
 impl Movie {
     #[must_use]
-    pub fn open(path: impl Into<PathBuf>) -> Movie {
-        let path = path.into();
-        let video = VideoController::open(&path);
+    pub fn open(locator: impl Into<Locator>) -> Movie {
+        let locator = locator.into();
+        Movie::with_soundtrack(locator.clone(), locator)
+    }
+
+    #[must_use]
+    pub fn with_soundtrack(picture: impl Into<Locator>, sound: impl Into<Locator>) -> Movie {
+        let sound = sound.into();
+        let video = VideoController::open(picture);
         let shared = Arc::new_cyclic(|shared: &Weak<Shared>| {
             let heard = shared.clone();
             let watch = video.watch(move |event| {
@@ -78,7 +84,7 @@ impl Movie {
                 }
             });
             Shared {
-                path,
+                sound,
                 video,
                 playback: Mutex::new(Playback {
                     playing: false,
@@ -103,11 +109,6 @@ impl Movie {
     #[must_use]
     pub fn video(&self) -> &VideoController {
         &self.0.video
-    }
-
-    #[must_use]
-    pub fn path(&self) -> &Path {
-        &self.0.path
     }
 
     pub fn play(&self) {
@@ -302,11 +303,11 @@ impl Shared {
     fn reopen(self: &Arc<Self>, playback: &mut Playback) {
         playback.sound = Sound::Opening;
         let shared = Arc::downgrade(self);
-        let path = self.path.clone();
+        let sound = self.sound.clone();
         let started = thread::Builder::new()
             .name(OPENER.to_owned())
             .spawn(move || {
-                let opened = Voice::open(&path);
+                let opened = Voice::open(sound);
                 if let Some(shared) = shared.upgrade() {
                     shared.sounded(opened);
                 }
@@ -363,7 +364,7 @@ fn clamp_to(position: Duration, duration: Option<Duration>) -> Duration {
 impl std::fmt::Debug for Movie {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Movie")
-            .field("path", &self.0.path)
+            .field("sound", &self.0.sound)
             .field("video", &self.0.video)
             .finish_non_exhaustive()
     }

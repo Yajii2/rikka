@@ -2,11 +2,11 @@ use std::path::Path;
 use std::ptr;
 
 use crate::error::{Result, av_err, check};
-use rikka_ffmpeg::InputContext;
 use rikka_ffmpeg::Packet;
 use rikka_ffmpeg::avcodec::{self, AVCodec};
 use rikka_ffmpeg::avformat::{self, AVStream};
 use rikka_ffmpeg::avutil::{self, AVRational};
+use rikka_ffmpeg::{InputContext, Interrupt};
 
 const NOMINAL: std::ops::RangeInclusive<f64> = 1.0..=240.0;
 
@@ -32,7 +32,14 @@ impl Demuxer {
     }
 
     pub fn open(path: &Path) -> Result<Self> {
-        let ctx = InputContext::open(path)?;
+        Self::from_input(InputContext::open(path)?)
+    }
+
+    pub fn open_remote(url: &str, interrupt: &Interrupt) -> Result<Self> {
+        Self::from_input(InputContext::open_remote(url, interrupt)?)
+    }
+
+    fn from_input(ctx: InputContext) -> Result<Self> {
         let result = unsafe { avformat::avformat_find_stream_info(ctx.as_ptr(), ptr::null_mut()) };
         check("avformat_find_stream_info", result)?;
 

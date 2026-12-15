@@ -9,7 +9,7 @@ mod reader;
 mod sound;
 mod wav;
 
-pub use decoder::Decoder;
+pub use decoder::{Decoder, Interrupter};
 pub use dsd::{DsdInfo, DsdReader};
 pub use encoding::{Codec, Encoding};
 pub use error::{Error, Result};
@@ -19,4 +19,4 @@ pub use reader::{StreamReader, reader_decoder};
 pub use sound::Sound;
 pub use wav::{WavDepth, WavWriter};
 
-pub use rikka_types::Source;
+pub use rikka_types::{Locator, Source};

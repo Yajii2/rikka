@@ -6,33 +6,31 @@ use music_core::{
     Service, Setup, SignInStep, WebSignIn, async_trait,
 };
 use music_stream::Streamer;
+use rikka_innertube::{Client, Innertube, Jar, Locale, PROOF, Walk};
 use rikka_symbols::BrandSymbol;
 use serde_json::json;
 
 use crate::catalog::YouTubeCatalog;
-use crate::clients::Client;
-use crate::innertube::Innertube;
-use crate::jar::{Jar, PROOF};
-use crate::json::Walk;
+use crate::jar;
 use crate::playback::YouTubeOrigin;
 use crate::solver::Solving;
 
 const SIGN_IN: &str = "https://accounts.google.com/ServiceLogin?ltmpl=music&service=youtube&passive=true&continue=https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26next%3Dhttps%253A%252F%252Fmusic.youtube.com%252F";
 const LANDING: &str = "music.youtube.com";
 const COOKIES_OF: &str = "https://music.youtube.com/";
-const DEFAULT_REGION: &str = "US";
+const LANGUAGE: &str = "en";
 
 #[derive(Debug)]
 pub struct YouTubeMusic {
     solving: Arc<Solving>,
     audio: ProviderCache,
     deck: Deck,
-    region: String,
+    locale: Locale,
 }
 
 impl YouTubeMusic {
     async fn link(&self, jar: Jar) -> Result<Link> {
-        let tube = Arc::new(Innertube::new(jar, self.region.clone()));
+        let tube = Arc::new(Innertube::new(self.locale.clone(), Some(jar)));
         let account = account(&tube).await?;
         let origin = YouTubeOrigin::new(Arc::clone(&tube), Arc::clone(&self.solving));
         Ok(Link {
@@ -60,7 +58,10 @@ impl Adapter for YouTubeMusic {
             solving: Arc::new(Solving::new(setup.cache().to_owned())),
             audio: setup.audio().clone(),
             deck: setup.deck().clone(),
-            region: region(),
+            locale: Locale {
+                language: LANGUAGE.to_owned(),
+                region: Locale::system().region,
+            },
         }
     }
 }
@@ -68,7 +69,7 @@ impl Adapter for YouTubeMusic {
 #[async_trait]
 impl Provider for YouTubeMusic {
     async fn resume(&self, folder: &Path) -> Result<Option<Link>> {
-        let Some(jar) = Jar::open(folder).await? else {
+        let Some(jar) = jar::open(folder).await? else {
             return Ok(None);
         };
         self.link(jar).await.map(Some)
@@ -78,7 +79,7 @@ impl Provider for YouTubeMusic {
         let (request, answer) = WebSignIn::new(SIGN_IN, LANDING, COOKIES_OF, PROOF);
         prompt(SignInStep::Web(request));
         let cookies = answer.await?;
-        self.link(Jar::fill(folder, &cookies).await?).await
+        self.link(jar::fill(folder, &cookies).await?).await
     }
 }
 
@@ -101,11 +102,4 @@ async fn account(tube: &Innertube) -> Result<Account> {
         name: name.or(handle).unwrap_or_else(|| id.clone()),
         id,
     })
-}
-
-fn region() -> String {
-    rikka_types::LocaleCategory::Messages
-        .locale()
-        .and_then(|locale| locale.territory().map(str::to_ascii_uppercase))
-        .unwrap_or_else(|| DEFAULT_REGION.to_owned())
 }

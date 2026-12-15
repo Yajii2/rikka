@@ -1,9 +1,9 @@
 use std::sync::Arc;
 
 use music_core::{Card, Shelf, Track};
+use rikka_innertube::Walk;
 use serde_json::Value;
 
-use crate::json::Walk;
 use crate::parse;
 
 const QUICK_PICKS: &str = "Quick picks";

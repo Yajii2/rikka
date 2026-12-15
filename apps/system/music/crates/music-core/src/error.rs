@@ -57,3 +57,14 @@ impl From<rikka_account_book::Error> for Error {
         Error::Storage(error.to_string())
     }
 }
+
+impl From<rikka_innertube::Error> for Error {
+    fn from(error: rikka_innertube::Error) -> Error {
+        match error {
+            rikka_innertube::Error::Unreachable(message) => Error::Unreachable(message),
+            rikka_innertube::Error::Refused(message) => Error::Refused(message),
+            rikka_innertube::Error::Missing(message) => Error::Missing(message),
+            rikka_innertube::Error::Unreadable(message) => Error::Unreadable(message),
+        }
+    }
+}

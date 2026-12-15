@@ -1,4 +1,7 @@
+use rikka_ffmpeg::Interrupt;
+
 use crate::decoding::backend::Opened;
+use crate::decoding::ffmpeg::Location;
 use crate::decoding::input::Input;
 use crate::decoding::source::Shared;
 use crate::decoding::{ffmpeg, sniff};
@@ -13,5 +16,16 @@ pub(crate) fn open(input: Input) -> Result<Opened> {
         let codec = sniffed.map_or(Codec::Other("sound"), |encoding: Encoding| encoding.codec);
         return Err(Error::NeedsFfmpeg(codec));
     }
-    ffmpeg::open(source, name, sniffed)
+    ffmpeg::open(Location::Media {
+        source,
+        name,
+        sniffed,
+    })
+}
+
+pub(crate) fn open_remote(url: String, interrupt: Interrupt) -> Result<Opened> {
+    if rikka_ffmpeg::load().is_err() {
+        return Err(Error::NeedsFfmpeg(Codec::Other("sound")));
+    }
+    ffmpeg::open(Location::Remote { url, interrupt })
 }

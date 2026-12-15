@@ -213,6 +213,21 @@ fn named_rows(source: &mut Source) -> Vec<u64> {
     names
 }
 
+fn repeating_rows(source: &mut Source) -> Vec<u64> {
+    source.vec(1..=MOST_ROWS, |source| source.int(0..=3u64))
+}
+
+fn repeating(source: &mut Source) -> Rearranging {
+    Rearranging {
+        rearrange: source.pick(&[Rearrange::Glide, Rearrange::Ride, Rearrange::Settle]),
+        measured: source.bool(),
+        first: repeating_rows(source),
+        changes: source.vec(1..=4, |source| {
+            (source.int(0..=6usize), repeating_rows(source))
+        }),
+    }
+}
+
 fn rearranging(source: &mut Source) -> Rearranging {
     Rearranging {
         rearrange: source.pick(&[Rearrange::Glide, Rearrange::Ride, Rearrange::Settle]),
@@ -260,6 +275,25 @@ impl Showing {
     }
 }
 
+fn showing(case: &Rearranging) -> Showing {
+    let painters = Rc::new(Painters::default());
+    let results = Results {
+        names: case.first.clone(),
+        rearrange: case.rearrange,
+        measured: case.measured,
+        painters: Rc::clone(&painters),
+    };
+    let mut ui = TypedUi::new(results, results_view, Theme::dark());
+    ui.set_viewport(VIEW, 1.0);
+    Showing {
+        ui,
+        scene: Scene::new(),
+        now: Instant::now(),
+        painters,
+        owners: HashMap::new(),
+    }
+}
+
 fn assert_settled(names: &[u64], shown: &HashMap<u64, Drawn>) {
     let mut order: Vec<(u64, i32)> = shown
         .values()
@@ -277,22 +311,7 @@ fn assert_settled(names: &[u64], shown: &HashMap<u64, Drawn>) {
 #[test]
 fn rearranged_rows_keep_their_own_content() {
     Property::new().cases(32).check(rearranging, |case| {
-        let painters = Rc::new(Painters::default());
-        let results = Results {
-            names: case.first.clone(),
-            rearrange: case.rearrange,
-            measured: case.measured,
-            painters: Rc::clone(&painters),
-        };
-        let mut ui = TypedUi::new(results, results_view, Theme::dark());
-        ui.set_viewport(VIEW, 1.0);
-        let mut showing = Showing {
-            ui,
-            scene: Scene::new(),
-            now: Instant::now(),
-            painters,
-            owners: HashMap::new(),
-        };
+        let mut showing = showing(&case);
         let mut drawn = showing.rests();
         assert_settled(&case.first, &drawn);
         let mut names = case.first.clone();
@@ -342,5 +361,29 @@ fn rearranged_rows_keep_their_own_content() {
             }
         }
         assert_settled(&names, &showing.rests());
+    });
+}
+
+#[test]
+fn repeated_names_keep_every_row_drawn() {
+    Property::new().cases(32).check(repeating, |case| {
+        let mut showing = showing(&case);
+        showing.rests();
+        let mut names = case.first.clone();
+        for (waited, next) in case.changes {
+            for _ in 0..waited {
+                showing.frame(FRAME);
+            }
+            names = next.clone();
+            showing.ui.update(|results| results.names = next);
+            for _ in 0..3 {
+                showing.frame(FRAME);
+            }
+        }
+        let mut drawn: Vec<u64> = showing.rests().into_keys().collect();
+        drawn.sort_unstable();
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(drawn, names, "rows drawn after settling");
     });
 }

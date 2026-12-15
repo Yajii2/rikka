@@ -50,6 +50,10 @@ const REACH: usize = 3;
 
 const NUDGE: f32 = 0.5;
 
+fn retains(standing: &FxHashSet<u64>, emitted: &mut FxHashSet<u64>, key: u64) -> bool {
+    standing.contains(&key) && emitted.insert(key)
+}
+
 fn reached(here: Range<usize>, there: Range<usize>) -> Range<usize> {
     let start = here.start.min(there.start);
     let end = here.end.max(there.end);
@@ -1109,9 +1113,8 @@ impl Collection {
                     && let Some(key) = built
                         .retained_key(index, place, &state.keys)
                         .map(|key| name.map_or(key, |name| self.named_key(name)))
-                    && state.standing.contains(&key)
+                    && retains(&state.standing, &mut state.cells, key)
                 {
-                    state.cells.insert(key);
                     return Element::retained(key);
                 }
                 let (content, key) = built.seat(index, place, &mut state.keys);
@@ -1144,12 +1147,16 @@ impl Collection {
         let keeps = rikka_ui::can_retain();
         let along = self.along();
         let corner = along.coord(self.corner());
+        std::mem::swap(&mut state.cells, &mut state.standing);
+        state.cells.clear();
         let CollectionState {
             names,
             riders,
             keys,
             spans,
             window,
+            cells: emitted,
+            standing,
             ..
         } = state;
         let start = spans.top(window.start);
@@ -1159,9 +1166,13 @@ impl Collection {
                 let key = self.named_key(name);
                 let home = corner + spans.top(index) - start;
                 let place = hash_of((name, riding, riding.map(|_| home.to_bits())));
-                if keeps && built.retained_key(index, place, keys).is_some() {
+                if keeps
+                    && built.retained_key(index, place, keys).is_some()
+                    && retains(standing, emitted, key)
+                {
                     return Element::retained(key);
                 }
+                emitted.insert(key);
                 let (content, _) = built.seat(index, place, keys);
                 Rider::new(riders, riding, name, along, home)
                     .seating(content)

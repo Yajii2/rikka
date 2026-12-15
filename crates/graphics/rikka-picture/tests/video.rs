@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -13,7 +14,7 @@ fn heard(controller: &VideoController) -> (Arc<Mutex<Vec<VideoEvent>>>, rikka_pi
 
 #[test]
 fn watchers_hear_state_changes_and_progress_once_each() {
-    let controller = VideoController::open("/clip.webm");
+    let controller = VideoController::open(Path::new("/clip.webm"));
     let (events, _watch) = heard(&controller);
 
     controller.set_state(VideoState::Paused);

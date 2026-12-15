@@ -3437,6 +3437,84 @@
           "summary": "Whether a fullscreen window that asks for it shows each frame at once, tearing, instead of waiting for the display's refresh"
         }
       ]
+    },
+    {
+      "domain": "rikka.youtube",
+      "summary": "YouTube",
+      "keys": [
+        {
+          "name": "quality",
+          "default": "1080p",
+          "summary": "Highest video quality played",
+          "constraint": {
+            "choices": [
+              "highest",
+              "2160p",
+              "1440p",
+              "1080p",
+              "720p",
+              "480p",
+              "360p",
+              "240p"
+            ]
+          }
+        },
+        {
+          "name": "autoplay",
+          "default": true,
+          "summary": "Play the next video when one ends"
+        },
+        {
+          "name": "captions",
+          "default": false,
+          "summary": "Show captions when a video has them"
+        },
+        {
+          "name": "caption-language",
+          "default": "",
+          "summary": "Caption language code; empty follows the interface language"
+        },
+        {
+          "name": "volume",
+          "default": 1.0,
+          "summary": "Player volume",
+          "constraint": {
+            "range": {
+              "min": 0.0,
+              "max": 1.0
+            }
+          }
+        },
+        {
+          "name": "history",
+          "default": true,
+          "summary": "Remember watched videos and searches"
+        },
+        {
+          "name": "sponsorblock",
+          "default": true,
+          "summary": "Mark community-submitted segments with SponsorBlock"
+        },
+        {
+          "name": "sponsorblock-skip",
+          "default": [
+            "sponsor",
+            "selfpromo",
+            "interaction"
+          ],
+          "summary": "SponsorBlock categories skipped automatically"
+        },
+        {
+          "name": "downloads",
+          "default": "",
+          "summary": "Folder downloads are saved to; empty uses the Videos folder"
+        },
+        {
+          "name": "theater",
+          "default": false,
+          "summary": "Show the player across the whole window width"
+        }
+      ]
     }
   ]
 }

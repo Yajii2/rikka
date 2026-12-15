@@ -2,9 +2,8 @@ use std::sync::Arc;
 
 use music_core::{Id, Quality, Result, async_trait};
 use music_stream::{Fetcher, Origin, Spool};
+use rikka_innertube::{Client, Innertube};
 
-use crate::clients::Client;
-use crate::innertube::Innertube;
 use crate::solver::Solving;
 use crate::stream;
 

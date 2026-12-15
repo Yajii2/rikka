@@ -1,6 +1,6 @@
 use serde_json::Value;
 
-pub(crate) trait Walk {
+pub trait Walk {
     fn at(&self, path: &[&str]) -> Option<&Value>;
 
     fn text_at(&self, path: &[&str]) -> Option<&str>;

@@ -1,7 +1,7 @@
-use std::path::Path;
 use std::time::Duration;
 
 use rikka_audio::{AudioEngine, EngineConfig, PlayParams, PlaybackHandle};
+use rikka_types::Locator;
 
 use crate::error::Error;
 
@@ -11,9 +11,9 @@ pub(crate) struct Voice {
 }
 
 impl Voice {
-    pub(crate) fn open(path: &Path) -> Result<Voice, Error> {
+    pub(crate) fn open(sound: Locator) -> Result<Voice, Error> {
         let engine = AudioEngine::new(EngineConfig::new())?;
-        let handle = engine.stream_with(path, PlayParams::new().start_paused())?;
+        let handle = engine.stream_with(sound, PlayParams::new().start_paused())?;
         Ok(Voice {
             handle,
             _engine: engine,

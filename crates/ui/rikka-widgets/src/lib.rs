@@ -56,7 +56,7 @@ pub use controls::node_canvas;
 pub use controls::node_canvas::{NodeCanvas, node_canvas};
 pub use controls::progress::{Progress, progress, progress_indeterminate};
 pub use controls::radio::{Radio, radio};
-pub use controls::seek_bar::{SeekBar, seek_bar};
+pub use controls::seek_bar::{SeekBar, SeekSpan, seek_bar};
 pub use controls::segmented::{Segmented, segmented};
 pub use controls::slider::{Slider, slider};
 pub use controls::spinner::{Spinner, spinner};
