@@ -1,7 +1,9 @@
+use std::ops::Range;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use rikka_format::format_duration;
-use rikka_types::{Key, Point, PointerButton, Rect};
+use rikka_types::{Color, Key, Point, PointerButton, Rect};
 use rikka_ui::text::TextRun;
 use rikka_ui::{
     Action, Behavior, Event, EventCtx, IntoHandler, Layout, Length, PaintCtx, Quad, Style, Widget,
@@ -22,6 +24,13 @@ const SOONEST_WAKE: Duration = Duration::from_millis(16);
 const LATEST_WAKE: Duration = Duration::from_millis(500);
 const CAUGHT_UP: Duration = Duration::from_millis(500);
 const SEEK_PATIENCE: Duration = Duration::from_secs(2);
+const CHAPTER_GAP: f32 = 2.0;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct SeekSpan {
+    pub span: Range<Duration>,
+    pub color: Color,
+}
 
 #[must_use]
 #[derive(Widget)]
@@ -31,6 +40,8 @@ pub struct SeekBar {
     #[debug]
     length: Duration,
     since: Option<Instant>,
+    spans: Arc<[SeekSpan]>,
+    chapters: Arc<[Duration]>,
     times: bool,
     enabled: bool,
     on_seek: Action<(Duration,)>,
@@ -44,6 +55,8 @@ pub fn seek_bar(position: Duration, length: Duration) -> SeekBar {
         position,
         length,
         since: None,
+        spans: Arc::from([]),
+        chapters: Arc::from([]),
         times: false,
         enabled: true,
         on_seek: Action::default(),
@@ -61,6 +74,45 @@ impl SeekBar {
     pub fn times(mut self) -> Self {
         self.times = true;
         self
+    }
+
+    pub fn spans(mut self, spans: impl Into<Arc<[SeekSpan]>>) -> Self {
+        self.spans = spans.into();
+        self
+    }
+
+    pub fn chapters(mut self, starts: impl Into<Arc<[Duration]>>) -> Self {
+        self.chapters = starts.into();
+        self
+    }
+
+    fn pieces(&self, track: Rect) -> Vec<Rect> {
+        let mut cuts: Vec<f32> = self
+            .chapters
+            .iter()
+            .map(|start| self.fraction(*start))
+            .filter(|fraction| *fraction > 0.0 && *fraction < 1.0)
+            .collect();
+        cuts.sort_by(f32::total_cmp);
+        cuts.dedup();
+        let mut bounds = vec![0.0];
+        bounds.extend(cuts);
+        bounds.push(1.0);
+        let gap = match bounds.len() > 2 {
+            true => CHAPTER_GAP,
+            false => 0.0,
+        };
+        bounds
+            .windows(2)
+            .map(|pair| {
+                let from = track.x()
+                    + track.width() * pair[0]
+                    + if pair[0] > 0.0 { gap / 2.0 } else { 0.0 };
+                let to = track.x() + track.width() * pair[1]
+                    - if pair[1] < 1.0 { gap / 2.0 } else { 0.0 };
+                Rect::new(from, track.y(), (to - from).max(0.0), track.height())
+            })
+            .collect()
     }
 
     pub fn enabled(mut self, enabled: bool) -> Self {
@@ -236,11 +288,6 @@ impl Widget for SeekBar {
             lane.width(),
             thickness,
         );
-        ctx.draw_quad(
-            Quad::new(track)
-                .fill(palette.surface_variant)
-                .radius(thickness / 2.0),
-        );
         let fill = ctx.theme().dim(palette.accent, !self.enabled);
         let filled = Rect::new(
             track.x(),
@@ -248,7 +295,31 @@ impl Widget for SeekBar {
             track.width() * self.fraction(shown),
             thickness,
         );
-        ctx.draw_quad(Quad::new(filled).fill(fill).radius(thickness / 2.0));
+        for piece in self.pieces(track) {
+            ctx.draw_quad(
+                Quad::new(piece)
+                    .fill(palette.surface_variant)
+                    .radius(thickness / 2.0),
+            );
+            let reached = (filled.max_x().min(piece.max_x()) - piece.x()).max(0.0);
+            if reached > 0.0 {
+                ctx.draw_quad(
+                    Quad::new(Rect::new(piece.x(), piece.y(), reached, thickness))
+                        .fill(fill)
+                        .radius(thickness / 2.0),
+                );
+            }
+        }
+        for marked in self.spans.iter() {
+            let from = track.x() + track.width() * self.fraction(marked.span.start);
+            let to = track.x() + track.width() * self.fraction(marked.span.end);
+            if to - from > 0.5 {
+                ctx.draw_quad(
+                    Quad::new(Rect::new(from, track.y(), to - from, thickness))
+                        .fill(ctx.theme().dim(marked.color, !self.enabled)),
+                );
+            }
+        }
 
         let knob = ctx.animate_curve("knob", if engaged { KNOB } else { 0.0 }, motion::MORPH);
         if knob > 0.5 {
@@ -327,6 +398,8 @@ impl Widget for SeekBar {
         self.position == other.position
             && self.length == other.length
             && self.since == other.since
+            && self.spans == other.spans
+            && self.chapters == other.chapters
             && self.times == other.times
             && self.enabled == other.enabled
             && self.on_seek == other.on_seek

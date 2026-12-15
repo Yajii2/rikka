@@ -1,7 +1,11 @@
-use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError, sync_channel};
 use std::time::Duration;
+
+use rikka_ffmpeg::Interrupt;
+use rikka_types::Locator;
+use rikka_worker::Stop;
 
 use rikka_gpu::TextureFormat;
 use rikka_gpu::{TextureId, Uploads, VideoDeviceHandles};
@@ -15,7 +19,7 @@ use rikka_video_core::demux::Demuxer;
 use rikka_video_core::hw::HwDevice;
 use rikka_video_core::init;
 use rikka_video_core::interop;
-use rikka_video_core::reaper::{self, Reaped, Uninterruptible};
+use rikka_video_core::reaper::{self, Reaped};
 use rikka_video_core::{Error, Result};
 
 const PRESENT_SLACK_US: i64 = 2_000;
@@ -57,13 +61,39 @@ pub struct VideoPlayer {
 
 struct Running {
     mailbox: Arc<Mailbox>,
-    _worker: Reaped<Arc<Mailbox>>,
+    _worker: Reaped<Halt>,
+}
+
+struct Halt {
+    mailbox: Arc<Mailbox>,
+    interrupt: Interrupt,
+}
+
+impl Stop for Halt {
+    fn stop(&self) {
+        self.mailbox.stop();
+        self.interrupt.interrupt();
+    }
+}
+
+struct Abandoning {
+    interrupt: Interrupt,
+    settled: Arc<AtomicBool>,
+}
+
+impl Stop for Abandoning {
+    fn stop(&self) {
+        if !self.settled.load(Ordering::Acquire) {
+            self.interrupt.interrupt();
+        }
+    }
 }
 
 #[derive(Debug)]
 pub struct Opening {
     ready: Receiver<Result<Ready>>,
-    _thread: Option<Reaped<Uninterruptible>>,
+    settled: Arc<AtomicBool>,
+    _thread: Option<Reaped<Abandoning>>,
 }
 
 pub struct Ready {
@@ -76,7 +106,10 @@ pub struct Ready {
 impl Opening {
     pub fn ready(&mut self) -> Option<Result<Ready>> {
         match self.ready.try_recv() {
-            Ok(ready) => Some(ready),
+            Ok(ready) => {
+                self.settled.store(true, Ordering::Release);
+                Some(ready)
+            }
             Err(TryRecvError::Empty) => None,
             Err(TryRecvError::Disconnected) => {
                 Some(Err(Error::Worker("video open thread exited".into())))
@@ -85,9 +118,12 @@ impl Opening {
     }
 
     pub fn wait(self) -> Result<Ready> {
-        self.ready
+        let ready = self
+            .ready
             .recv()
-            .unwrap_or_else(|_| Err(Error::Worker("video open thread exited".into())))
+            .unwrap_or_else(|_| Err(Error::Worker("video open thread exited".into())));
+        self.settled.store(true, Ordering::Release);
+        ready
     }
 }
 
@@ -129,17 +165,17 @@ impl std::fmt::Debug for Ready {
 }
 
 impl VideoPlayer {
-    pub fn open(uploads: &Uploads, path: impl AsRef<Path>) -> Result<Self> {
-        Self::open_with(uploads, path, DecodeBackend::Auto)
+    pub fn open(uploads: &Uploads, locator: impl Into<Locator>) -> Result<Self> {
+        Self::open_with(uploads, locator, DecodeBackend::Auto)
     }
 
     pub fn open_with(
         uploads: &Uploads,
-        path: impl AsRef<Path>,
+        locator: impl Into<Locator>,
         backend: DecodeBackend,
     ) -> Result<Self> {
         let device = uploads.video_device();
-        Self::opening(device, path.as_ref().to_path_buf(), backend, || {})
+        Self::opening(device, locator.into(), backend, || {})
             .wait()?
             .play_on(uploads)
     }
@@ -147,15 +183,27 @@ impl VideoPlayer {
     #[must_use]
     pub fn opening(
         device: Option<VideoDeviceHandles>,
-        path: PathBuf,
+        locator: Locator,
         backend: DecodeBackend,
         wake: impl Fn() + Send + Sync + 'static,
     ) -> Opening {
         let wake: Wake = Arc::new(wake);
         let (sender, ready) = sync_channel(1);
         let answer = sender.clone();
-        let started = reaper::spawn("rikka-video-open", Uninterruptible, move || {
-            let prepared = prepare(device.as_ref(), &path, backend, Arc::clone(&wake));
+        let interrupt = Interrupt::new();
+        let settled = Arc::new(AtomicBool::new(false));
+        let abandoning = Abandoning {
+            interrupt: interrupt.clone(),
+            settled: Arc::clone(&settled),
+        };
+        let started = reaper::spawn("rikka-video-open", abandoning, move || {
+            let prepared = prepare(
+                device.as_ref(),
+                &locator,
+                backend,
+                Arc::clone(&wake),
+                interrupt,
+            );
             if sender.send(prepared).is_ok() {
                 wake();
             }
@@ -171,6 +219,7 @@ impl VideoPlayer {
         };
         Opening {
             ready,
+            settled,
             _thread: thread,
         }
     }
@@ -387,12 +436,16 @@ impl std::fmt::Debug for VideoPlayer {
 
 fn prepare(
     device: Option<&VideoDeviceHandles>,
-    path: &Path,
+    locator: &Locator,
     backend: DecodeBackend,
     wake: Wake,
+    interrupt: Interrupt,
 ) -> Result<Ready> {
     init::ensure()?;
-    let demuxer = Demuxer::open(path)?;
+    let demuxer = match locator {
+        Locator::File(path) => Demuxer::open(path)?,
+        Locator::Remote(url) => Demuxer::open_remote(url, &interrupt)?,
+    };
     let info = VideoInfo::from_demuxer(&demuxer)?;
 
     let hw_device = hardware(device, &demuxer, backend)?;
@@ -415,7 +468,11 @@ fn prepare(
 
     let mailbox = Arc::new(Mailbox::new(wake));
     let worker = Worker::new(demuxer, decoder, Arc::clone(&mailbox))?;
-    let running = reaper::spawn("rikka-video", Arc::clone(&mailbox), move || {
+    let halt = Halt {
+        mailbox: Arc::clone(&mailbox),
+        interrupt,
+    };
+    let running = reaper::spawn("rikka-video", halt, move || {
         let _hw_device = hw_device;
         worker.run();
     })?;

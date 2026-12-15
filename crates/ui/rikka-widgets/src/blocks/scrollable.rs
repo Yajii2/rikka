@@ -4,9 +4,11 @@ use rikka_types::{Point, Rect, Size};
 use rikka_ui::scroll::bar::{self};
 use rikka_ui::scroll::{Following, Place, ScrollPosition, Viewing};
 use rikka_ui::{
-    Arranged, Axis, Behavior, Element, Event, EventCtx, Layout, Length, PaintCtx, Reveal, Style,
-    Styled, View, Widget, hash_of,
+    Action, Arranged, Axis, Behavior, Element, Event, EventCtx, IntoHandler, Layout, Length,
+    PaintCtx, Reveal, Style, Styled, View, Widget, hash_of,
 };
+
+const APPROACH_SCREENS: f32 = 1.0;
 
 #[must_use]
 pub struct Scrollable {
@@ -14,6 +16,7 @@ pub struct Scrollable {
     follow: bool,
     subject: Option<u64>,
     place: Option<Place>,
+    approach: Action,
     style: Style,
 }
 
@@ -23,6 +26,7 @@ pub fn scrollable(child: impl View) -> Scrollable {
         follow: false,
         subject: None,
         place: None,
+        approach: Action::default(),
         style: Style::default(),
     }
 }
@@ -41,6 +45,30 @@ impl Scrollable {
     pub fn place(mut self, place: &Place) -> Self {
         self.place = Some(place.clone());
         self
+    }
+
+    pub fn on_approach_end<Marker>(mut self, approach: impl IntoHandler<(), (), Marker>) -> Self {
+        self.approach = Action::new(approach);
+        self
+    }
+
+    fn approach(
+        &self,
+        state: &mut ScrollState,
+        bounds: Rect,
+        content: Size,
+        ctx: &mut EventCtx<'_>,
+    ) {
+        if !self.approach.is_set() {
+            return;
+        }
+        let unseen = content.height - state.viewing.scroll.target() - bounds.height();
+        let near = unseen <= bounds.height() * APPROACH_SCREENS;
+        let mark = near.then_some(content.height.to_bits());
+        if mark.is_some() && state.approached != mark {
+            ctx.act(&self.approach, ());
+        }
+        state.approached = mark;
     }
 
     fn take_place(&self, state: &mut ScrollState) -> bool {
@@ -65,6 +93,7 @@ pub struct ScrollState {
     subject: Option<u64>,
     shown: f32,
     touched: bool,
+    approached: Option<u32>,
 }
 
 fn clamp_offset(offset: f32, bounds: Rect, content_size: Size) -> f32 {
@@ -150,11 +179,13 @@ impl Widget for Scrollable {
         let bounds = ctx.bounds();
         let content = ctx.content_size();
         let furthest = bar::max_scroll(Axis::Vertical, bounds, content.height);
+        self.approach(state, bounds, content, ctx);
 
         if state
             .viewing
             .grabbed(Axis::Vertical, bounds, content.height, furthest, event, ctx)
         {
+            self.approach(state, bounds, content, ctx);
             return;
         }
 
@@ -165,6 +196,7 @@ impl Widget for Scrollable {
         if state.viewing.nudged(travel, furthest) {
             ctx.request_paint();
             ctx.set_handled();
+            self.approach(state, bounds, content, ctx);
         }
     }
 }

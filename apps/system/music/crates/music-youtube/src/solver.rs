@@ -3,13 +3,12 @@ use std::sync::{Arc, LazyLock, mpsc};
 
 use music_core::{Error, Result};
 use music_stream::{Scan, answer_text, api_client};
+use rikka_innertube::Client;
 use rikka_net::Client as Http;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha1::{Digest, Sha1};
 use tokio::sync::{Mutex, oneshot};
-
-use crate::clients::Client;
 
 const PRELUDE: &str = include_str!("../js/prelude.js");
 const MERIYAH: &str = include_str!("../js/meriyah.js");

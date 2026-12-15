@@ -2,12 +2,10 @@ use music_core::{Error, Quality, Result};
 use music_stream::Plan;
 use rand::Rng;
 use rand::distr::Alphanumeric;
+use rikka_innertube::{Client, Identity, Innertube, Walk};
 use rikka_net::Url;
 use serde_json::{Value, json};
 
-use crate::clients::Client;
-use crate::innertube::{As, Innertube};
-use crate::json::Walk;
 use crate::solver::Solving;
 
 const NONCE: usize = 16;
@@ -43,7 +41,7 @@ async fn guest(tube: &Innertube, video: &str, quality: Quality) -> Result<Stream
             "player",
             Client::VisionOs,
             request(video, None),
-            As::Guest(visitor.as_deref()),
+            Identity::Guest(visitor.as_deref()),
         )
         .await?;
     if status(&answer) == "LOGIN_REQUIRED"
@@ -57,7 +55,7 @@ async fn guest(tube: &Innertube, video: &str, quality: Quality) -> Result<Stream
                 "player",
                 Client::VisionOs,
                 request(video, None),
-                As::Guest(Some(&issued)),
+                Identity::Guest(Some(&issued)),
             )
             .await?;
     }
@@ -83,7 +81,7 @@ async fn signed(
             "player",
             Client::Music,
             request(video, Some(solver.sts())),
-            As::Account,
+            Identity::Account,
         )
         .await?;
     let formats = playable(&answer, video)?;

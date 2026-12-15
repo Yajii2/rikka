@@ -1,17 +1,28 @@
-use std::ffi::CStr;
+use std::ffi::{CStr, CString};
 use std::path::Path;
 use std::ptr;
 
 use crate::avformat::{self, AVFormatContext};
+use crate::avutil::{self, AVDictionary};
 use crate::error::{Error, Result, check};
+use crate::interrupt::Interrupt;
 use crate::io::{ByteSource, CustomIo};
 use crate::path::c_path;
 
 const ARRIVING_PROBE_PACKETS: core::ffi::c_int = 1;
+const NETWORK: &[(&CStr, &CStr)] = &[
+    (c"reconnect", c"1"),
+    (c"reconnect_streamed", c"1"),
+    (c"reconnect_on_network_error", c"1"),
+    (c"reconnect_delay_max", c"4"),
+    (c"rw_timeout", c"15000000"),
+    (c"seg_max_retry", c"4"),
+];
 
 pub struct InputContext {
     ctx: *mut AVFormatContext,
     io: Option<CustomIo>,
+    _interrupt: Option<Interrupt>,
 }
 
 unsafe impl Send for InputContext {}
@@ -24,7 +35,34 @@ impl InputContext {
             avformat::avformat_open_input(&mut ctx, path.as_ptr(), ptr::null(), ptr::null_mut())
         };
         check("avformat_open_input", status)?;
-        Ok(Self { ctx, io: None })
+        Ok(Self {
+            ctx,
+            io: None,
+            _interrupt: None,
+        })
+    }
+
+    pub fn open_remote(url: &str, interrupt: &Interrupt) -> Result<Self> {
+        let url = CString::new(url).map_err(|_| Error::Unsupported("url contains NUL".into()))?;
+        let mut ctx = unsafe { avformat::avformat_alloc_context() };
+        if ctx.is_null() {
+            return Err(Error::Unsupported("avformat_alloc_context failed".into()));
+        }
+        unsafe { (*ctx).interrupt_callback = interrupt.callback() };
+        let mut options: *mut AVDictionary = ptr::null_mut();
+        for (key, value) in NETWORK {
+            unsafe { avutil::av_dict_set(&mut options, key.as_ptr(), value.as_ptr(), 0) };
+        }
+        let status = unsafe {
+            avformat::avformat_open_input(&mut ctx, url.as_ptr(), ptr::null(), &mut options)
+        };
+        unsafe { avutil::av_dict_free(&mut options) };
+        check("avformat_open_input", status)?;
+        Ok(Self {
+            ctx,
+            io: None,
+            _interrupt: Some(interrupt.clone()),
+        })
     }
 
     pub fn open_source(source: Box<dyn ByteSource>, name: Option<&CStr>) -> Result<Self> {
@@ -46,7 +84,11 @@ impl InputContext {
         let status =
             unsafe { avformat::avformat_open_input(&mut ctx, name, ptr::null(), ptr::null_mut()) };
         check("avformat_open_input", status)?;
-        Ok(Self { ctx, io: Some(io) })
+        Ok(Self {
+            ctx,
+            io: Some(io),
+            _interrupt: None,
+        })
     }
 
     pub fn as_ptr(&self) -> *mut AVFormatContext {

@@ -9,7 +9,7 @@ use std::time::Duration;
 use rikka_ffmpeg::avcodec::{self, AVCodec, AVCodecParameters, AVDISCARD_ALL};
 use rikka_ffmpeg::avformat::{self, AVStream};
 use rikka_ffmpeg::avutil::{self, AV_NOPTS_VALUE, AVMEDIA_TYPE_AUDIO};
-use rikka_ffmpeg::{CodecContext, Frame, InputContext, Packet};
+use rikka_ffmpeg::{CodecContext, Frame, InputContext, Interrupt, Packet};
 
 use crate::decoding::backend::{Backend, Block, Opened};
 use crate::decoding::clock::Clock;
@@ -23,6 +23,54 @@ const AVFMT_DURATION_FROM_STREAM: c_int = 1;
 const GAPLESS: &CStr = c"iTunSMPB";
 const GAPLESS_LENGTH: usize = 3;
 
+#[derive(Clone)]
+pub(crate) enum Location {
+    Media {
+        source: Shared,
+        name: Option<CString>,
+        sniffed: Option<Encoding>,
+    },
+    Remote {
+        url: String,
+        interrupt: Interrupt,
+    },
+}
+
+impl Location {
+    fn input(&self) -> Result<(InputContext, bool)> {
+        Ok(match self {
+            Location::Media { source, name, .. } => (
+                InputContext::open_source(Box::new(source.clone()), name.as_deref())?,
+                source.len().is_some(),
+            ),
+            Location::Remote { url, interrupt } => {
+                (InputContext::open_remote(url, interrupt)?, true)
+            }
+        })
+    }
+
+    fn sniffed(&self) -> Option<Encoding> {
+        match self {
+            Location::Media { sniffed, .. } => *sniffed,
+            Location::Remote { .. } => None,
+        }
+    }
+
+    fn len(&self) -> Option<u64> {
+        match self {
+            Location::Media { source, .. } => source.len(),
+            Location::Remote { .. } => None,
+        }
+    }
+
+    fn rewind(&self) -> Result<()> {
+        match self {
+            Location::Media { source, .. } => Ok(source.rewind()?),
+            Location::Remote { .. } => Ok(()),
+        }
+    }
+}
+
 struct Demuxed {
     codec: CodecContext,
     input: InputContext,
@@ -31,9 +79,9 @@ struct Demuxed {
 }
 
 impl Demuxed {
-    fn open(source: Shared, name: Option<&CStr>, sniffed: Option<Encoding>) -> Result<Demuxed> {
-        let seekable = source.len().is_some();
-        let input = InputContext::open_source(Box::new(source), name)?;
+    fn open(location: &Location) -> Result<Demuxed> {
+        let sniffed = location.sniffed();
+        let (input, seekable) = location.input()?;
         let ctx = input.as_ptr();
         rikka_ffmpeg::check("avformat_find_stream_info", unsafe {
             avformat::avformat_find_stream_info(ctx, ptr::null_mut())
@@ -86,9 +134,7 @@ impl Demuxed {
 }
 
 struct FfmpegBackend {
-    source: Shared,
-    name: Option<CString>,
-    sniffed: Option<Encoding>,
+    location: Location,
     demuxed: Demuxed,
     packet: Packet,
     frame: Frame,
@@ -102,20 +148,15 @@ struct FfmpegBackend {
     trims_end: bool,
 }
 
-pub(crate) fn open(
-    source: Shared,
-    name: Option<CString>,
-    sniffed: Option<Encoding>,
-) -> Result<Opened> {
-    let length = source.len();
-    let demuxed = Demuxed::open(source.clone(), name.as_deref(), sniffed)?;
+pub(crate) fn open(location: Location) -> Result<Opened> {
+    let length = location.len();
+    let sniffed = location.sniffed();
+    let demuxed = Demuxed::open(&location)?;
     let stream = demuxed.stream();
     let parameters = unsafe { (*stream).codecpar };
     let time_base = unsafe { (*stream).time_base };
     let mut backend = FfmpegBackend {
-        source,
-        name,
-        sniffed,
+        location,
         demuxed,
         packet: Packet::new()?,
         frame: Frame::new()?,
@@ -335,8 +376,8 @@ impl FfmpegBackend {
 
 impl FfmpegBackend {
     fn reopen(&mut self) -> Result<()> {
-        self.source.rewind()?;
-        self.demuxed = Demuxed::open(self.source.clone(), self.name.as_deref(), self.sniffed)?;
+        self.location.rewind()?;
+        self.demuxed = Demuxed::open(&self.location)?;
         Ok(())
     }
 }
@@ -361,7 +402,7 @@ impl Backend for FfmpegBackend {
     fn seek(&mut self, frame: u64) -> Result<()> {
         let from = i64::try_from(frame.saturating_sub(self.preroll)).unwrap_or(i64::MAX);
         let ts = self.clock.ticks(from + self.origin);
-        if !self.demuxed.seekable && self.source.len().is_some() {
+        if !self.demuxed.seekable && self.location.len().is_some() {
             self.reopen()?;
         }
         let sought = match self.demuxed.seekable {

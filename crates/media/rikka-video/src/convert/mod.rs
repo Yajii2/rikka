@@ -16,7 +16,7 @@ use crate::error::{Error, Result, check};
 use crate::same_file::same_file;
 use rikka_video_core::init;
 
-use carry::CopiedStream;
+pub(crate) use carry::CopiedStream;
 use sound::AudioLane;
 use source::{Described, Source};
 use video::VideoLane;

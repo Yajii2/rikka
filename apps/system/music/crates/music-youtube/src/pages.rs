@@ -3,9 +3,9 @@ use std::sync::Arc;
 use music_core::{
     Album, AlbumPage, AlbumRef, Artist, ArtistPage, Card, Error, Id, Playlist, Result, Track,
 };
+use rikka_innertube::Walk;
 use serde_json::Value;
 
-use crate::json::Walk;
 use crate::parse::{self, cover, credits, release, texts, year};
 
 const ALBUMS: &[&str] = &["Albums"];

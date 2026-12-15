@@ -1,7 +1,7 @@
 use music_core::{Error, Id, Result};
+use rikka_innertube::Walk;
 use serde_json::{Value, json};
 
-use crate::json::Walk;
 use crate::pages::Slot;
 
 pub(crate) const CREATE: &str = "playlist/create";

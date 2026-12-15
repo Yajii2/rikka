@@ -104,7 +104,7 @@ impl VideoStore {
             };
             let opening = VideoPlayer::opening(
                 device.clone(),
-                controller.path().to_path_buf(),
+                controller.locator().clone(),
                 DecodeBackend::Auto,
                 announce_arrival,
             );

@@ -17,6 +17,7 @@ rikka_library(
         "//crates/media/rikka-audio-decode",
         "//crates/media/rikka-hifi",
         "//crates/text/rikka-text-unicode",
+        "//crates/web/rikka-innertube",
         "@crates//:futures-channel",
         "@crates//:futures-util",
         "@crates//:serde",

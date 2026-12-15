@@ -1,0 +1,148 @@
+{
+  "responseContext": {},
+  "actions": [
+    {
+      "getMultiPageMenuAction": {
+        "menu": {
+          "multiPageMenuRenderer": {
+            "sections": [
+              {
+                "accountSectionListRenderer": {
+                  "header": {
+                    "googleAccountHeaderRenderer": {
+                      "name": { "simpleText": "Aiko Tanaka" },
+                      "email": { "simpleText": "aiko@example.com" }
+                    }
+                  },
+                  "contents": [
+                    {
+                      "accountItemSectionRenderer": {
+                        "contents": [
+                          {
+                            "accountItem": {
+                              "accountName": { "simpleText": "Aiko Tanaka" },
+                              "accountPhoto": { "thumbnails": [{ "url": "https://yt3.ggpht.com/owner=s88", "width": 88, "height": 88 }] },
+                              "isSelected": true,
+                              "isDisabled": false,
+                              "hasChannel": true,
+                              "serviceEndpoint": {
+                                "selectActiveIdentityEndpoint": {
+                                  "supportedTokens": [
+                                    { "accountStateToken": { "hasChannel": true, "isMerged": false, "obfuscatedGaiaId": "111111111111111111111" } },
+                                    { "offlineCacheKeyToken": { "clientCacheKey": "111111111111111111111" } },
+                                    { "datasyncIdToken": { "datasyncIdToken": "111111111111111111111||" } }
+                                  ]
+                                }
+                              },
+                              "accountByline": { "simpleText": "12 subscribers" },
+                              "channelHandle": { "simpleText": "@aiko" }
+                            }
+                          },
+                          {
+                            "accountItem": {
+                              "accountName": { "simpleText": "Aiko Cooks" },
+                              "accountPhoto": { "thumbnails": [{ "url": "https://yt3.ggpht.com/cooks=s88", "width": 88, "height": 88 }] },
+                              "isSelected": false,
+                              "hasChannel": true,
+                              "serviceEndpoint": {
+                                "selectActiveIdentityEndpoint": {
+                                  "supportedTokens": [
+                                    { "accountStateToken": { "hasChannel": true, "isMerged": false, "obfuscatedGaiaId": "222222222222222222222" } },
+                                    { "pageIdToken": { "pageId": "222222222222222222222" } },
+                                    { "datasyncIdToken": { "datasyncIdToken": "222222222222222222222||111111111111111111111" } }
+                                  ]
+                                }
+                              },
+                              "accountByline": { "simpleText": "1.2K subscribers" },
+                              "channelHandle": { "simpleText": "@aikocooks" }
+                            }
+                          },
+                          {
+                            "accountItem": {
+                              "accountName": { "simpleText": "Aiko Plays" },
+                              "accountPhoto": { "thumbnails": [{ "url": "https://yt3.ggpht.com/plays=s88", "width": 88, "height": 88 }] },
+                              "isSelected": false,
+                              "hasChannel": true,
+                              "serviceEndpoint": {
+                                "selectActiveIdentityEndpoint": {
+                                  "supportedTokens": [
+                                    { "datasyncIdToken": { "datasyncIdToken": "333333333333333333333||111111111111111111111" } }
+                                  ]
+                                }
+                              },
+                              "accountByline": { "simpleText": "No subscribers" }
+                            }
+                          },
+                          {
+                            "accountItem": {
+                              "accountName": { "simpleText": "Suspended Channel" },
+                              "isDisabled": true,
+                              "serviceEndpoint": {
+                                "selectActiveIdentityEndpoint": {
+                                  "supportedTokens": [
+                                    { "pageIdToken": { "pageId": "444444444444444444444" } }
+                                  ]
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "accountItem": {
+                              "accountName": { "simpleText": "Unswitchable Copy" },
+                              "serviceEndpoint": {
+                                "selectActiveIdentityEndpoint": {
+                                  "supportedTokens": [
+                                    { "accountStateToken": { "hasChannel": true, "obfuscatedGaiaId": "555555555555555555555" } }
+                                  ]
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "compactLinkRenderer": {
+                              "title": { "simpleText": "View all channels" }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "accountSectionListRenderer": {
+                  "header": {
+                    "googleAccountHeaderRenderer": {
+                      "name": { "simpleText": "Other Person" },
+                      "email": { "simpleText": "other@example.com" }
+                    }
+                  },
+                  "contents": [
+                    {
+                      "accountItemSectionRenderer": {
+                        "contents": [
+                          {
+                            "accountItem": {
+                              "accountName": { "simpleText": "Other Person" },
+                              "serviceEndpoint": {
+                                "selectActiveIdentityEndpoint": {
+                                  "supportedTokens": [
+                                    { "datasyncIdToken": { "datasyncIdToken": "666666666666666666666||" } }
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

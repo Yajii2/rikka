@@ -1,4 +1,4 @@
-use rikka_types::{Color, CornerRadii, Gradient, Key, Modifiers, RoundedRect};
+use rikka_types::{Color, CornerRadii, Gradient, Key, Modifiers, RoundedRect, ScrollDelta};
 use rikka_ui::{
     Action, Align, Behavior, Command, Corner, Element, Event, EventCtx, Handler, Inset,
     IntoHandler, Layout, PaintCtx, Quad, Reveal, Shadow, Style, Styled, View, Widget, motion,
@@ -26,6 +26,8 @@ pub struct Container {
     align_y: Option<Align>,
     press: Action,
     on_hover: Action<(bool,)>,
+    on_motion: Action,
+    on_scroll: Action<(ScrollDelta,)>,
     focusless: bool,
     reveal: Option<Reveal>,
     modal: bool,
@@ -66,6 +68,8 @@ pub fn container(child: impl View) -> Container {
         align_y: None,
         press: Action::default(),
         on_hover: Action::default(),
+        on_motion: Action::default(),
+        on_scroll: Action::default(),
         focusless: false,
         reveal: None,
         modal: false,
@@ -161,6 +165,19 @@ impl Container {
 
     pub fn on_press<Marker>(mut self, press: impl IntoHandler<(), (), Marker>) -> Self {
         self.press = Action::new(press);
+        self
+    }
+
+    pub fn on_motion<Marker>(mut self, on_motion: impl IntoHandler<(), (), Marker>) -> Self {
+        self.on_motion = Action::new(on_motion);
+        self
+    }
+
+    pub fn on_scroll<Marker>(
+        mut self,
+        on_scroll: impl IntoHandler<(ScrollDelta,), (), Marker>,
+    ) -> Self {
+        self.on_scroll = Action::new(on_scroll);
         self
     }
 
@@ -336,6 +353,13 @@ impl Widget for Container {
         match event {
             Event::PointerEntered => ctx.act(&self.on_hover, (true,)),
             Event::PointerExited => ctx.act(&self.on_hover, (false,)),
+            Event::PointerMoved(position) if ctx.bounds().contains(*position) => {
+                ctx.act(&self.on_motion, ());
+            }
+            Event::Scroll { delta, .. } if self.on_scroll.is_set() => {
+                ctx.set_handled();
+                ctx.act(&self.on_scroll, (*delta,));
+            }
             _ => {}
         }
         if let Event::KeyPressed { key, modifiers, .. } = event {
@@ -375,7 +399,7 @@ impl Widget for Container {
     fn behavior(&self, state: &Self::State) -> Behavior {
         Behavior::PAINTS_OFFSCREEN.when(self.reveal.is_some() && !state.revealed)
             | Behavior::MODAL.when(self.modal)
-            | Behavior::TRACKS_HOVER.when(self.press.is_set())
+            | Behavior::TRACKS_HOVER.when(self.press.is_set() || self.on_motion.is_set())
             | Behavior::FOCUSABLE.when(self.press.is_set() && !self.focusless)
     }
 
@@ -395,6 +419,8 @@ impl Widget for Container {
             && self.align_y == other.align_y
             && self.press == other.press
             && self.on_hover == other.on_hover
+            && self.on_motion == other.on_motion
+            && self.on_scroll == other.on_scroll
             && self.focusless == other.focusless
             && self.reveal == other.reveal
             && self.modal == other.modal

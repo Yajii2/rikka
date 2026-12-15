@@ -5,6 +5,7 @@ mod encode;
 mod error;
 mod keyframes;
 mod live;
+mod merge;
 mod poster;
 #[cfg(unix)]
 mod preview;
@@ -29,6 +30,7 @@ pub use encode::{
 pub use error::{Error, Result};
 pub use keyframes::Keyframes;
 pub use live::{GpuFrame, GpuLiveDecoder, LiveCodec, LiveDecoder, LivePicture};
+pub use merge::merge;
 pub use poster::{Poster, poster};
 #[cfg(unix)]
 pub use preview::Previewer;

@@ -1,5 +1,5 @@
 use rikka_sync::{Mutex, MutexGuard};
-use std::path::{Path, PathBuf};
+use rikka_types::Locator;
 use std::sync::atomic::{AtomicI64, AtomicU8, AtomicU64, Ordering};
 use std::sync::{Arc, Weak};
 use std::time::Duration;
@@ -55,7 +55,7 @@ impl std::fmt::Debug for VideoWatch {
 
 struct Shared {
     id: u64,
-    path: PathBuf,
+    locator: Locator,
     commands: Mutex<Vec<VideoCommand>>,
     size: AtomicU64,
     error: Mutex<Option<String>>,
@@ -110,10 +110,10 @@ impl VideoState {
 
 impl VideoController {
     #[must_use]
-    pub fn open(path: impl Into<PathBuf>) -> VideoController {
+    pub fn open(locator: impl Into<Locator>) -> VideoController {
         VideoController(Arc::new(Shared {
             id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
-            path: path.into(),
+            locator: locator.into(),
             commands: Mutex::new(Vec::new()),
             size: AtomicU64::new(SIZE_UNKNOWN),
             error: Mutex::new(None),
@@ -191,8 +191,8 @@ impl VideoController {
     }
 
     #[must_use]
-    pub fn path(&self) -> &Path {
-        &self.0.path
+    pub fn locator(&self) -> &Locator {
+        &self.0.locator
     }
 
     #[must_use]
@@ -260,7 +260,7 @@ impl VideoConsumer for VideoController {
     }
 
     fn fail(&self, error: String) {
-        tracing::warn!("failed to play {}: {error}", self.0.path.display());
+        tracing::warn!("failed to play {}: {error}", self.0.locator);
         *self.0.lock_error() = Some(error);
         self.0.size.store(SIZE_UNKNOWN, Ordering::Relaxed);
         self.set_state(VideoState::Failed);
@@ -284,7 +284,7 @@ impl std::fmt::Debug for VideoController {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("VideoController")
             .field("id", &self.0.id)
-            .field("path", &self.0.path)
+            .field("locator", &self.0.locator)
             .field("state", &self.state())
             .finish_non_exhaustive()
     }

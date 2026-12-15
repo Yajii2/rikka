@@ -5,13 +5,11 @@ use music_core::{
     AlbumPage, ArtistPage, Card, Catalog, Error, Found, Home, Id, Playlist, PlaylistPage, Result,
     Shared, Track, async_trait,
 };
+use rikka_innertube::{Client, Innertube, Walk};
 use serde_json::{Value, json};
 
-use crate::clients::Client;
 use crate::editing;
 use crate::home;
-use crate::innertube::Innertube;
-use crate::json::Walk;
 use crate::pages;
 use crate::parse::{self, LIKED};
 
@@ -36,15 +34,17 @@ impl YouTubeCatalog {
     }
 
     async fn browse(&self, browse_id: &str) -> Result<Value> {
-        self.tube
+        Ok(self
+            .tube
             .call("browse", Client::Music, json!({ "browseId": browse_id }))
-            .await
+            .await?)
     }
 
     async fn carry_on(&self, token: &str) -> Result<Value> {
-        self.tube
+        Ok(self
+            .tube
             .call("browse", Client::Music, json!({ "continuation": token }))
-            .await
+            .await?)
     }
 
     async fn searched(&self, query: &str, filter: &str) -> Result<Vec<Value>> {
@@ -224,8 +224,8 @@ impl Catalog for YouTubeCatalog {
                 Client::Music,
                 json!({ "target": { "videoId": track.as_str() } }),
             )
-            .await
-            .map(drop)
+            .await?;
+        Ok(())
     }
 
     async fn create_playlist(&self, name: &str, description: &str) -> Result<Playlist> {
@@ -257,10 +257,8 @@ impl Catalog for YouTubeCatalog {
             true => (editing::DELETE, editing::named(&playlist.id)),
             false => (editing::UNSAVE, editing::unsaved(&playlist.id)),
         };
-        self.tube
-            .call(endpoint, Client::Music, body)
-            .await
-            .map(drop)
+        self.tube.call(endpoint, Client::Music, body).await?;
+        Ok(())
     }
 
     async fn add_to_playlist(&self, playlist: &Id, tracks: &[Id]) -> Result<()> {

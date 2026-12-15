@@ -17,14 +17,22 @@ pub(crate) struct Pipeline {
 
 impl Pipeline {
     pub(crate) fn open(input: Input) -> Result<Pipeline> {
-        let Opened { backend, info } = open::open(input)?;
-        Ok(Pipeline {
+        Ok(Pipeline::from_opened(open::open(input)?))
+    }
+
+    pub(crate) fn open_remote(url: String, interrupt: rikka_ffmpeg::Interrupt) -> Result<Pipeline> {
+        Ok(Pipeline::from_opened(open::open_remote(url, interrupt)?))
+    }
+
+    fn from_opened(opened: Opened) -> Pipeline {
+        let Opened { backend, info } = opened;
+        Pipeline {
             window: Window::new(info.frames, info.channels),
             backend,
             info,
             block: Block::default(),
             ended: false,
-        })
+        }
     }
 
     pub(crate) fn info(&self) -> &AudioInfo {

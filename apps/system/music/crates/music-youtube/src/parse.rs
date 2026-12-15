@@ -3,9 +3,9 @@ use std::time::Duration;
 use music_core::{
     Adapter, Album, AlbumRef, Artist, Artwork, Card, Credit, Id, Picture, Playlist, Release, Track,
 };
+use rikka_innertube::Walk;
 use serde_json::Value;
 
-use crate::json::Walk;
 use crate::provider::YouTubeMusic;
 
 const EXPLICIT: &str = "MUSIC_EXPLICIT_BADGE";

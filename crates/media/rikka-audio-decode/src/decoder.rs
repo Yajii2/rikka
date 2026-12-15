@@ -1,16 +1,50 @@
 use std::time::Duration;
 
+use rikka_ffmpeg::Interrupt;
+use rikka_types::Locator;
+
 use crate::decoding::Pipeline;
 use crate::error::Result;
-use crate::read::AudioInfo;
+use crate::read::{AudioInfo, read};
 
 pub struct Decoder {
     inner: Pipeline,
+    interrupt: Option<Interrupt>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Interrupter(Interrupt);
+
+impl Interrupter {
+    pub fn interrupt(&self) {
+        self.0.interrupt();
+    }
 }
 
 impl Decoder {
     pub(crate) fn new(inner: Pipeline) -> Decoder {
-        Decoder { inner }
+        Decoder {
+            inner,
+            interrupt: None,
+        }
+    }
+
+    pub fn open(locator: &Locator) -> Result<Decoder> {
+        match locator {
+            Locator::File(path) => read(path).decoder(),
+            Locator::Remote(url) => {
+                let interrupt = Interrupt::new();
+                Ok(Decoder {
+                    inner: Pipeline::open_remote(url.clone(), interrupt.clone())?,
+                    interrupt: Some(interrupt),
+                })
+            }
+        }
+    }
+
+    #[must_use]
+    pub fn interrupter(&self) -> Option<Interrupter> {
+        self.interrupt.clone().map(Interrupter)
     }
 
     #[must_use]

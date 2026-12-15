@@ -8,7 +8,7 @@ use crate::frame::{MAX_BLOCK_FRAMES, TAPS, interpolate};
 use crate::play_params::PlayParams;
 use crate::step::{Position, Step};
 use crate::voice::VoiceShared;
-use rikka_audio_decode::Decoder;
+use rikka_audio_decode::{Decoder, Interrupter};
 use rikka_resample::{ResampleQuality, Resampler};
 use rikka_ring::{Consumer, Producer};
 use rikka_worker::{EventFd, EventNotifier, Stop, Worker, event_fd};
@@ -180,11 +180,17 @@ impl StreamShared {
     }
 }
 
-struct Closing(Arc<StreamShared>);
+struct Closing {
+    shared: Arc<StreamShared>,
+    interrupter: Option<Interrupter>,
+}
 
 impl Stop for Closing {
     fn stop(&self) {
-        self.0.close();
+        self.shared.close();
+        if let Some(interrupter) = &self.interrupter {
+            interrupter.interrupt();
+        }
     }
 }
 
@@ -225,7 +231,11 @@ impl StreamSource {
 
         let source_rate = info.sample_rate;
         let worker_shared = shared.clone();
-        let decoding = Worker::spawn(DECODER_THREAD, Closing(shared.clone()), move || {
+        let closing = Closing {
+            shared: shared.clone(),
+            interrupter: decoder.interrupter(),
+        };
+        let decoding = Worker::spawn(DECODER_THREAD, closing, move || {
             Ok::<_, std::convert::Infallible>(move || {
                 DecoderWorker {
                     resampler: Resampler::with_quality(
