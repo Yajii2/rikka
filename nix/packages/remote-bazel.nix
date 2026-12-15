@@ -51,12 +51,19 @@ let
     '';
   };
 
-  # Runs a program built remotely once the store holds what the program and its runfiles name.
+  # Runs a program built remotely once the store holds what the program, its runfiles and the
+  # shipped trees its run environment points at (`RIKKA_*_PATH`) name.
   localRun = writeShellApplication {
     name = "rikka-local-run";
-    runtimeInputs = [ realise ];
+    runtimeInputs = [
+      realise
+      ripgrep
+    ];
     text = ''
-      rikka-realise "$1" ''${RUNFILES_DIR:+"$RUNFILES_DIR"}
+      shipped="$(mktemp)"
+      env | rg '^RIKKA_[A-Z0-9_]+_PATH=' > "$shipped" || true
+      rikka-realise "$1" "$shipped" ''${RUNFILES_DIR:+"$RUNFILES_DIR"}
+      rm -f "$shipped"
       exec "$@"
     '';
   };
