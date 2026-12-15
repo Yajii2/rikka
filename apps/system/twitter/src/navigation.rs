@@ -73,10 +73,7 @@ impl Route {
                 .iter()
                 .position(|known| known == tab)
                 .unwrap_or(0),
-            Route::Profile { tab, .. } => ProfileTab::ALL
-                .iter()
-                .position(|known| known == tab)
-                .unwrap_or(0),
+            Route::Profile { tab, .. } => *tab as usize,
             Route::People { kind, .. } => *kind as usize,
             Route::Engagers { kind, .. } => *kind as usize,
             _ => 0,

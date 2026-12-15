@@ -9,6 +9,13 @@ pub(crate) fn media(items: &[Value]) -> Vec<Media> {
     items.iter().filter_map(one).collect()
 }
 
+fn picture_name(url: &str) -> String {
+    let file = url.rsplit('/').next().unwrap_or(url);
+    file.split_once('.')
+        .map_or(file, |(stem, _)| stem)
+        .to_owned()
+}
+
 fn one(item: &Value) -> Option<Media> {
     let picture = owned(item, &["media_url_https"])?;
     let variants = || {
@@ -40,7 +47,7 @@ fn one(item: &Value) -> Option<Media> {
     Some(Media {
         key: owned(item, &["id_str"])
             .or_else(|| owned(item, &["media_key"]))
-            .unwrap_or_else(|| picture.clone()),
+            .unwrap_or_else(|| picture_name(&picture)),
         kind,
         picture,
         width: number(item, &["original_info", "width"]).unwrap_or(0) as u32,

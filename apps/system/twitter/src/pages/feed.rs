@@ -8,6 +8,7 @@ use twitter_core::{Cursor, Entry, Post, TweetId};
 
 use crate::app::Twitter;
 use crate::feeds::{FeedKey, Loading, Timeline};
+use crate::pages::header::Tabs;
 use crate::pages::lists::list_row;
 use crate::pages::notifications::notification_row;
 use crate::pages::people::user_row;
@@ -42,17 +43,17 @@ pub(crate) fn page(
     twitter: &Twitter,
     key: FeedKey,
     bar: Element,
-    tabs: Option<Element>,
+    tabs: Option<Tabs>,
     surroundings: Surroundings,
 ) -> Element {
     let content = body(twitter, key, surroundings);
-    let content = match tabs.is_some() {
-        true => page_stack(twitter.nav().top().tab(), content).fill().any(),
-        false => content,
+    let (content, strip) = match tabs {
+        Some(Tabs { selected, strip }) => (page_stack(selected, content).fill().any(), Some(strip)),
+        None => (content, None),
     };
     column! {
         bar;
-        tabs;
+        strip;
         rule();
         content.grow(1.0).fill_width();
     }

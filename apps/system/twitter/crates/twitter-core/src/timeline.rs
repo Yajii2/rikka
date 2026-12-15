@@ -170,12 +170,17 @@ impl Entry {
     }
 
     #[must_use]
-    pub fn mentions_tweet(&self, id: TweetId) -> bool {
+    pub fn post(&self, id: TweetId) -> Option<&Post> {
         match self {
-            Entry::Post(post) => post.tweet.id == id,
-            Entry::Thread(thread) => thread.posts.iter().any(|post| post.tweet.id == id),
-            _ => false,
+            Entry::Post(post) => (post.tweet.id == id).then_some(post),
+            Entry::Thread(thread) => thread.posts.iter().find(|post| post.tweet.id == id),
+            _ => None,
         }
+    }
+
+    #[must_use]
+    pub fn mentions_tweet(&self, id: TweetId) -> bool {
+        self.post(id).is_some()
     }
 
     #[must_use]
@@ -197,6 +202,11 @@ impl Entry {
 }
 
 impl Page {
+    #[must_use]
+    pub fn post(&self, id: TweetId) -> Option<&Post> {
+        self.entries.iter().find_map(|entry| entry.post(id))
+    }
+
     pub fn patch(&mut self, id: TweetId, patch: Patch) -> bool {
         every(self.entries.iter_mut(), |entry| entry.patch(id, patch))
     }

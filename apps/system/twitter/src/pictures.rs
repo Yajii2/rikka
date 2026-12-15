@@ -12,27 +12,38 @@ const DENSITY: f32 = 2.0;
 
 #[derive(Clone, Debug)]
 pub(crate) struct Picture {
-    bytes: Arc<[u8]>,
+    source: ImageSource,
     natural: Option<(f32, f32)>,
+}
+
+fn natural(probed: Result<rikka_image::ImageInfo, rikka_image::Error>) -> Option<(f32, f32)> {
+    match probed {
+        Ok(info) if info.orientation.swaps_axes() => Some((info.height as f32, info.width as f32)),
+        Ok(info) => Some((info.width as f32, info.height as f32)),
+        Err(error) => {
+            tracing::debug!("failed to read a picture's size: {error}");
+            None
+        }
+    }
 }
 
 impl Picture {
     pub(crate) fn from_bytes(bytes: Arc<[u8]>) -> Picture {
-        let natural = match rikka_image::read(&bytes[..]).probe() {
-            Ok(info) if info.orientation.swaps_axes() => {
-                Some((info.height as f32, info.width as f32))
-            }
-            Ok(info) => Some((info.width as f32, info.height as f32)),
-            Err(error) => {
-                tracing::debug!("failed to read a picture's size: {error}");
-                None
-            }
-        };
-        Picture { bytes, natural }
+        Picture {
+            natural: natural(rikka_image::read(&bytes[..]).probe()),
+            source: ImageSource::from(bytes),
+        }
+    }
+
+    fn from_file(path: &Path) -> Picture {
+        Picture {
+            natural: natural(rikka_image::read(path).probe()),
+            source: ImageSource::file(path),
+        }
     }
 
     pub(crate) fn source(&self) -> ImageSource {
-        ImageSource::from(Arc::clone(&self.bytes))
+        self.source.clone()
     }
 
     pub(crate) fn image(&self) -> Image {
@@ -58,7 +69,7 @@ pub(crate) fn fetching(url: &str) -> Fetch<Picture> {
 pub(crate) fn local(path: &Path) -> Option<Picture> {
     let path = path.to_owned();
     fetch_blocking(("twitter-local-picture", path.clone()), move || {
-        std::fs::read(&path).map(|bytes| Picture::from_bytes(Arc::from(bytes)))
+        Ok::<_, std::convert::Infallible>(Picture::from_file(&path))
     })
     .ready()
     .cloned()

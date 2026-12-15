@@ -225,6 +225,10 @@ fn body(result: &Value, legacy: &Value, quoted: Option<TweetId>) -> twitter_core
     });
     entities.extend(links(other_links));
     entities.extend(hidden(quote_links));
-    entities.extend(hidden(pick(&["media_entities2"], &["entities", "media"])));
+    entities.extend(hidden(
+        array(result, &["media_entities2"])
+            .iter()
+            .chain(array(legacy, &["entities", "media"])),
+    ));
     build(source, visible, entities, Vec::new())
 }

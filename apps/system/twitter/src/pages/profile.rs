@@ -11,7 +11,7 @@ use crate::feeds::{FeedKey, Profile};
 use crate::navigation::Route;
 use crate::pages::feed::{self, Surroundings};
 use crate::pages::header;
-use crate::posts::{badge, rich};
+use crate::posts::{badge, lock, rich};
 use crate::{brand, format, pictures};
 
 const BANNER: f32 = 200.0;
@@ -83,19 +83,18 @@ pub(crate) fn view(twitter: &Twitter, handle: &str, tab: ProfileTab) -> Element 
     } else {
         tr!("twitter.profile.empty")
     };
+    let content = feed::body(
+        twitter,
+        key,
+        Surroundings {
+            lead: Some(lead),
+            empty: Some(empty),
+            after: None,
+        },
+    );
     column! {
         header::bar(twitter, user.name.clone(), subtitle);
-        feed::body(
-            twitter,
-            key,
-            Surroundings {
-                lead: Some(lead),
-                empty: Some(empty),
-                after: None,
-            },
-        )
-        .grow(1.0)
-        .fill_width();
+        page_stack(tab as usize, content).grow(1.0).fill_width();
     }
     .fill()
     .any()
@@ -167,9 +166,7 @@ fn head(twitter: &Twitter, head: &Head) -> Element {
         row! {
             text(user.name.clone()).title().bold();
             badge(user, 20.0);
-            if user.protected {
-                icon(MaterialSymbol::LOCK).extent(Length::px(18.0)).color(palette().text);
-            }
+            lock(user, 18.0);
         }
         .gap(Space::TIGHT)
         .align_items(Align::Center);
@@ -200,13 +197,9 @@ fn head(twitter: &Twitter, head: &Head) -> Element {
     .gap(Space::SNUG)
     .padding(Inset::xy(Space::NORMAL, Space::SNUG))
     .fill_width();
-    let selected = ProfileTab::ALL
-        .iter()
-        .position(|known| *known == head.tab)
-        .unwrap_or(0);
     let handle = user.handle.clone();
     let tabs = header::tabs(
-        selected,
+        head.tab as usize,
         ProfileTab::ALL.iter().map(|tab| tab_label(*tab)),
         move |twitter: &mut Twitter, index: usize| {
             let tab = ProfileTab::ALL
@@ -223,7 +216,7 @@ fn head(twitter: &Twitter, head: &Head) -> Element {
         column_of([banner, face.any()]).fill_width();
         buttons;
         info;
-        tabs;
+        tabs.strip;
         rule();
     }
     .fill_width()

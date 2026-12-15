@@ -8,7 +8,7 @@ use twitter_core::{Post, Tweet};
 use crate::app::Twitter;
 use crate::format;
 use crate::navigation::Route;
-use crate::posts::{actions, avatar_button, badge, card, media, quote, text::rich};
+use crate::posts::{actions, avatar_button, badge, card, lock, media, quote, text::rich};
 
 const FOCAL_TEXT: f32 = 17.0;
 const FOCAL_CONTENT: f32 = 600.0 - 16.0 * 2.0;
@@ -23,9 +23,7 @@ pub(crate) fn focal(twitter: &Twitter, post: &Post) -> Element {
                 row! {
                     text(tweet.author.name.clone()).label().bold().no_wrap().shrink(1.0);
                     badge(&tweet.author, 18.0);
-                    if tweet.author.protected {
-                        icon(MaterialSymbol::LOCK).extent(Length::px(14.0)).color(palette().text);
-                    }
+                    lock(&tweet.author, 14.0);
                 }
                 .gap(Space::TIGHT)
                 .align_items(Align::Center);

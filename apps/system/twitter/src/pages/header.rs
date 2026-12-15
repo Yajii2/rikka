@@ -34,12 +34,17 @@ pub(crate) fn bar(
     .fill_width()
 }
 
+pub(crate) struct Tabs {
+    pub(crate) selected: usize,
+    pub(crate) strip: Element,
+}
+
 pub(crate) fn tabs<Marker>(
     selected: usize,
     labels: impl IntoIterator<Item = Label>,
     on_select: impl IntoHandler<(usize,), (), Marker>,
-) -> Element {
-    container(
+) -> Tabs {
+    let strip = container(
         segmented(selected)
             .segments(labels)
             .on_select(on_select)
@@ -52,5 +57,6 @@ pub(crate) fn tabs<Marker>(
         Space::NORMAL,
     ))
     .fill_width()
-    .any()
+    .any();
+    Tabs { selected, strip }
 }

@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use serde_json::Value;
-use twitter_core::{Entry, Error, List, Page, Post, Result, TweetId, User};
+use twitter_core::{Error, List, Page, Post, Result, TweetId, User};
 
 use crate::json::{array, at, number, owned, typename};
 use crate::parse::list::list;
@@ -61,16 +61,7 @@ pub fn conversation(response: &Value, focal: TweetId) -> Conversation {
     )
     .map(page)
     .unwrap_or_default();
-    let listed = page.entries.iter().find_map(|entry| match entry {
-        Entry::Post(post) if post.tweet.id == focal => Some(post.clone()),
-        Entry::Thread(thread) => thread
-            .posts
-            .iter()
-            .find(|post| post.tweet.id == focal)
-            .cloned(),
-        _ => None,
-    });
-    let focal = listed.or_else(|| {
+    let focal = page.post(focal).cloned().or_else(|| {
         at(response, &["data", "tweet_result_by_rest_id"])
             .and_then(tweet_results)
             .and_then(|resolved| match resolved {

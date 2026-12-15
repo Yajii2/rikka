@@ -1,6 +1,8 @@
 use serde_json::json;
 use twitter_core::{Entry, Error, Mark, NotificationKind, TweetId, UserId, Verification};
-use twitter_web::responses::{badge_counts, conversation, profile, timeline, typeahead, users};
+use twitter_web::responses::{
+    badge_counts, conversation, profile, single_tweet, timeline, typeahead, users,
+};
 
 fn user(id: u64, handle: &str) -> serde_json::Value {
     json!({ "__typename": "User", "rest_id": id.to_string(), "core": { "screen_name": handle, "name": handle.to_uppercase() } })
@@ -17,6 +19,30 @@ fn tweet_item(id: u64, author: u64, handle: &str) -> serde_json::Value {
             "legacy": { "conversation_id_str": "1" }
         } }
     })
+}
+
+#[test]
+fn slim_posts_keep_media_and_hide_its_link() {
+    let response = json!({ "data": { "tweet_result_by_rest_id": { "result": {
+        "__typename": "Tweet",
+        "rest_id": "5",
+        "core": { "user_results": { "result": user(1, "a") } },
+        "details": { "full_text": "look https://t.co/m" },
+        "media_entities2": [ {
+            "indices": [5, 19],
+            "media_url_https": "https://pbs.twimg.com/media/HZio.jpg",
+            "original_info": { "width": 1080, "height": 2372 },
+            "type": "photo"
+        } ]
+    } } } });
+    let post = single_tweet(&response).expect("a post");
+    assert_eq!(post.tweet.text.text().trim_end(), "look");
+    assert_eq!(post.tweet.media.len(), 1);
+    assert_eq!(post.tweet.media[0].key, "HZio");
+    assert_eq!(
+        (post.tweet.media[0].width, post.tweet.media[0].height),
+        (1080, 2372)
+    );
 }
 
 #[test]

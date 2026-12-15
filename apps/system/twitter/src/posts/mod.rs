@@ -20,7 +20,6 @@ pub(crate) use text::rich;
 
 pub(crate) const FACE: f32 = 40.0;
 pub(crate) const BODY_TEXT: f32 = 15.0;
-const DISABLED: f32 = 0.4;
 const CONTENT: f32 = 600.0 - 16.0 * 2.0 - FACE - 12.0;
 const JOINT: f32 = 2.0;
 
@@ -166,6 +165,15 @@ pub(crate) fn avatar_button(user: &Arc<User>) -> Element {
         .any()
 }
 
+pub(crate) fn lock(user: &User, side: f32) -> Option<Element> {
+    user.protected.then(|| {
+        icon(MaterialSymbol::LOCK)
+            .extent(Length::px(side))
+            .color(palette().text)
+            .any()
+    })
+}
+
 pub(crate) fn badge(user: &User, side: f32) -> Option<Element> {
     let color = match user.verification {
         Verification::None => return None,
@@ -190,9 +198,7 @@ fn head(twitter: &Twitter, tweet: &Arc<Tweet>) -> Element {
             row! {
                 text(author.name.clone()).label().bold().no_wrap().shrink(1.0);
                 badge(author, 18.0);
-                if author.protected {
-                    icon(MaterialSymbol::LOCK).extent(Length::px(14.0)).color(palette().text);
-                }
+                lock(author, 14.0);
                 text(format!("@{}", author.handle)).label().muted().no_wrap().shrink(1.0);
                 text("·").label().muted();
                 text(format::since(tweet.created_at))
@@ -281,25 +287,27 @@ fn stat<Marker>(
     press: impl IntoHandler<(), (), Marker>,
 ) -> Element {
     let color = active.unwrap_or(palette().text_muted);
-    button(
-        row! {
-            icon(symbol).extent(Length::px(18.0)).color(color);
-            if let Some(count) = count.filter(|count| *count > 0) {
-                text(format::count(count))
-                    .caption()
-                    .color(color)
-                    .tabular()
-                    .odometer(Counting::Value(count as f64));
-            }
+    button(stat_face(symbol, count, color))
+        .ghost()
+        .small()
+        .on_press(press)
+        .tooltip(label)
+        .any()
+}
+
+fn stat_face(symbol: MaterialSymbol, count: Option<u64>, color: Color) -> impl View {
+    row! {
+        icon(symbol).extent(Length::px(18.0)).color(color);
+        if let Some(count) = count.filter(|count| *count > 0) {
+            text(format::count(count))
+                .caption()
+                .color(color)
+                .tabular()
+                .odometer(Counting::Value(count as f64));
         }
-        .gap(Space::TIGHT)
-        .align_items(Align::Center),
-    )
-    .ghost()
-    .small()
-    .on_press(press)
-    .tooltip(label)
-    .any()
+    }
+    .gap(Space::TIGHT)
+    .align_items(Align::Center)
 }
 
 pub(crate) fn actions(twitter: &Twitter, tweet: &Arc<Tweet>, focal: bool) -> Element {
@@ -311,45 +319,43 @@ pub(crate) fn actions(twitter: &Twitter, tweet: &Arc<Tweet>, focal: bool) -> Ele
     let shared = Arc::clone(tweet);
     let shown = |count: u64| (!focal).then_some(count);
     let shareable = tweet.can_repost(twitter.me().map(|me| me.id));
-    let repost_face = row! {
-            icon(MaterialSymbol::REPEAT)
-                .extent(Length::px(18.0))
-                .color(if engaged.reposted { brand::repost() } else { palette().text_muted });
-            if let Some(count) = shown(counts.reposts + counts.quotes).filter(|count| *count > 0) {
-                text(format::count(count))
-                    .caption()
-                    .color(if engaged.reposted { brand::repost() } else { palette().text_muted })
-                    .tabular()
-                    .odometer(Counting::Value(count as f64));
-            }
-    }
-    .gap(Space::TIGHT)
-    .align_items(Align::Center);
+    let reposts = shown(counts.reposts + counts.quotes);
+    let repost_color = match engaged.reposted {
+        true => brand::repost(),
+        false => palette().text_muted,
+    };
     let repost_menu = if !shareable && !engaged.reposted {
-        container(repost_face.opacity(DISABLED))
-            .padding(Inset::xy(Space::SNUG, Space::TIGHT))
+        let face = stat_face(
+            MaterialSymbol::REPEAT,
+            reposts,
+            theme().disabled(repost_color),
+        );
+        container(button(face).ghost().small().enabled(false))
             .on_press(|_twitter: &mut Twitter| skip_view())
             .tooltip(tr!("twitter.post.protected"))
             .any()
     } else {
-        menu_button(repost_face, move || {
-            vec![
-                menu_item(if engaged.reposted {
-                    tr!("twitter.post.undo-repost")
-                } else {
-                    tr!("twitter.post.repost")
-                })
-                .icon(MaterialSymbol::REPEAT)
-                .on_press(move |twitter: &mut Twitter| twitter.repost(id, !engaged.reposted)),
-                menu_item(tr!("twitter.post.quote"))
-                    .icon(MaterialSymbol::EDIT)
-                    .enabled(shareable)
-                    .on_press({
-                        let quoting = Arc::clone(&quoting);
-                        move |twitter: &mut Twitter| twitter.quote(Arc::clone(&quoting))
-                    }),
-            ]
-        })
+        menu_button(
+            stat_face(MaterialSymbol::REPEAT, reposts, repost_color),
+            move || {
+                vec![
+                    menu_item(if engaged.reposted {
+                        tr!("twitter.post.undo-repost")
+                    } else {
+                        tr!("twitter.post.repost")
+                    })
+                    .icon(MaterialSymbol::REPEAT)
+                    .on_press(move |twitter: &mut Twitter| twitter.repost(id, !engaged.reposted)),
+                    menu_item(tr!("twitter.post.quote"))
+                        .icon(MaterialSymbol::EDIT)
+                        .enabled(shareable)
+                        .on_press({
+                            let quoting = Arc::clone(&quoting);
+                            move |twitter: &mut Twitter| twitter.quote(Arc::clone(&quoting))
+                        }),
+                ]
+            },
+        )
         .ghost()
         .small()
         .indicator(false)

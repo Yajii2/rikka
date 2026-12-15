@@ -172,27 +172,29 @@ fn attachments(twitter: &Twitter) -> Option<Element> {
         return None;
     }
     let tiles = media.iter().enumerate().map(|(index, picked)| {
-        let preview = match picked.video {
-            true => container(
-                icon(MaterialSymbol::MOVIE)
+        let placeholder = |symbol: Option<MaterialSymbol>| {
+            container(symbol.map(|symbol| {
+                icon(symbol)
                     .extent(Length::px(40.0))
-                    .color(palette().text_muted),
-            )
+                    .color(palette().text_muted)
+            }))
             .center()
             .background(palette().surface_variant)
             .size(Length::px(PREVIEW), Length::px(PREVIEW))
-            .any(),
-            false => match pictures::local(&picked.path) {
-                Some(picture) => picture
-                    .image()
-                    .fit(ImageFit::Cover)
-                    .size(Length::px(PREVIEW), Length::px(PREVIEW))
-                    .any(),
-                None => container(spacer())
-                    .background(palette().surface_variant)
-                    .size(Length::px(PREVIEW), Length::px(PREVIEW))
-                    .any(),
-            },
+            .any()
+        };
+        let preview = match picked.video {
+            true => placeholder(Some(MaterialSymbol::MOVIE)),
+            false => pictures::local(&picked.path).map_or_else(
+                || placeholder(None),
+                |picture| {
+                    picture
+                        .image()
+                        .fit(ImageFit::Cover)
+                        .size(Length::px(PREVIEW), Length::px(PREVIEW))
+                        .any()
+                },
+            ),
         };
         let alt = composer.alt(index).map(|alt| {
             text_field(alt)
