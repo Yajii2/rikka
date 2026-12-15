@@ -4,9 +4,9 @@ mod ghost;
 mod source;
 pub(crate) mod target;
 
-use std::cell::Cell;
 use std::collections::HashMap;
-use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use rikka_clipboard_core::Offer;
@@ -55,7 +55,7 @@ struct ActiveDrag {
     within: Option<bool>,
     opening: Option<Point>,
     following: Option<Following>,
-    escaped: Rc<Cell<bool>>,
+    escaped: Arc<AtomicBool>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -116,7 +116,7 @@ impl Dragging {
         let escaped = self
             .active
             .as_ref()
-            .is_some_and(|active| active.escaped.get());
+            .is_some_and(|active| active.escaped.load(Ordering::Relaxed));
         let end = match (
             result == DRAGDROP_S_DROP,
             effect == DROPEFFECT_NONE,
@@ -375,10 +375,10 @@ impl Dragging {
             },
             None => None,
         };
-        let escaped = Rc::new(Cell::new(false));
+        let escaped = Arc::new(AtomicBool::new(false));
         self.looping = Some(DragLoop {
             data: DataObject::new(formats::entries(&offer)).into(),
-            source: DropSource::new(Rc::clone(&escaped)).into(),
+            source: DropSource::new(Arc::clone(&escaped)).into(),
             allowed: effects_of(actions),
         });
         self.active = Some(ActiveDrag {

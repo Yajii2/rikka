@@ -44,6 +44,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.objectweb.asm.Opcodes;
 import sh.rikka.client.fidelity.movement.LegacyEyeHeight;
+import sh.rikka.client.fidelity.movement.LegacyFallReset;
 import sh.rikka.client.fidelity.movement.LegacyFluidOnEyes;
 import sh.rikka.client.fidelity.movement.LegacyInsideBlocks;
 import sh.rikka.client.fidelity.movement.LegacyFluidCurrents;
@@ -68,6 +69,9 @@ abstract class EntityMixin implements LegacyFluidCurrents {
 
 	@Shadow
 	private float eyeHeight;
+
+	@Shadow
+	protected boolean firstTick;
 
 	@Shadow
 	@Final
@@ -134,9 +138,9 @@ abstract class EntityMixin implements LegacyFluidCurrents {
 		}
 	}
 
-	@ModifyExpressionValue(method = "isInLava", at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/Entity;firstTick:Z", opcode = Opcodes.GETFIELD))
-	private boolean rikka$lavaOnFirstTick(boolean firstTick) {
-		return firstTick && ServerVersion.newerThan(ProtocolVersion.v1_13_2);
+	@ModifyReturnValue(method = "isInLava", at = @At("RETURN"))
+	private boolean rikka$noLavaOnFirstTick(boolean inLava) {
+		return inLava && !(this.firstTick && ServerVersion.between(ProtocolVersion.v1_14, ProtocolVersion.v26_3));
 	}
 
 	@WrapOperation(
@@ -365,11 +369,15 @@ abstract class EntityMixin implements LegacyFluidCurrents {
 		return moved || ServerVersion.atMost(ProtocolVersion.v1_13_2);
 	}
 
-	@Definition(id = "movementLength", local = @Local(type = double.class, name = "movementLength"))
-	@Expression("movementLength >= 1.0")
-	@ModifyExpressionValue(method = "move", at = @At("MIXINEXTRAS:EXPRESSION"))
-	private boolean rikka$noLegacyFallResetClip(boolean far) {
-		return far && ServerVersion.newerThan(ProtocolVersion.v1_17_1);
+	@Inject(
+		method = "move",
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;addMovementThisTick(Lnet/minecraft/world/entity/Entity$Movement;)V")
+	)
+	private void rikka$legacyFallResetClip(CallbackInfo callback, @Local(name = "movement") Vec3 movement) {
+		Entity entity = (Entity) (Object) this;
+		if (LegacyFallReset.resets(entity, this.fallDistance, movement)) {
+			entity.resetFallDistance();
+		}
 	}
 
 	@WrapOperation(

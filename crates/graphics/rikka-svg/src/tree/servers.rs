@@ -35,6 +35,13 @@ pub(crate) fn first<'d>(dom: &'d Dom, chain: &[NodeId], name: &str) -> Option<&'
     chain.iter().find_map(|node| dom.attribute(*node, name))
 }
 
+fn first_transform(dom: &Dom, chain: &[NodeId], name: &str) -> Transform {
+    chain
+        .iter()
+        .find_map(|node| dom.attribute(*node, name).and_then(transform))
+        .unwrap_or(Transform::IDENTITY)
+}
+
 pub(crate) fn units(value: Option<&str>, default: Units) -> Units {
     match value {
         Some("userSpaceOnUse") => Units::UserSpace,
@@ -85,12 +92,7 @@ pub(crate) fn gradient(dom: &Dom, node: NodeId, viewport: Viewport) -> Painted {
         return Painted::Flat(last.color);
     }
     let units = units(first(dom, &chain, "gradientUnits"), Units::BoundingBox);
-    let Some(placed) = dom
-        .attribute(node, "gradientTransform")
-        .map_or(Some(Transform::IDENTITY), transform)
-    else {
-        return Painted::Nothing;
-    };
+    let placed = first_transform(dom, &chain, "gradientTransform");
     let spread = match first(dom, &chain, "spreadMethod") {
         Some("reflect") => Spread::Reflect,
         Some("repeat") => Spread::Repeat,
@@ -259,9 +261,7 @@ pub(crate) fn tile(dom: &Dom, node: NodeId, viewport: Viewport) -> Option<Tile> 
     Some(Tile {
         units,
         content_units,
-        transform: dom
-            .attribute(node, "patternTransform")
-            .map_or(Some(Transform::IDENTITY), transform)?,
+        transform: first_transform(dom, &chain, "patternTransform"),
         rect,
         view: first(dom, &chain, "viewBox")
             .and_then(view_box)

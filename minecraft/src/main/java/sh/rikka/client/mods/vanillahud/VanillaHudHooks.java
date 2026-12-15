@@ -28,6 +28,7 @@ import sh.rikka.client.core.mod.HudEditing;
 import sh.rikka.client.core.mod.HudKind;
 import sh.rikka.client.mixin.vanillahud.BossHealthOverlayAccessor;
 import sh.rikka.client.mixin.vanillahud.HudAccessor;
+import sh.rikka.client.mixin.vanillahud.PlayerTabOverlayAccessor;
 import sh.rikka.client.mixin.vanillahud.ToastInstanceAccessor;
 import sh.rikka.client.mixin.vanillahud.ToastManagerAccessor;
 

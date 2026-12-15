@@ -13,6 +13,10 @@ common --symlink_prefix=.bazel/
 common --@rules_rust//rust/settings:toolchain_generated_sysroot=false
 common --@rules_rust//rust/settings:pipelined_compilation=true
 common --@rules_rust//rust/settings:clippy_flag=-Dwarnings
+common --@rules_rust//rust/settings:extra_rustc_flag=-Zunstable-options
+common --@rules_rust//rust/settings:extra_rustc_flag=--jobs-frontend=3
+common --@rules_rust//rust/settings:extra_exec_rustc_flag=-Zunstable-options
+common --@rules_rust//rust/settings:extra_exec_rustc_flag=--jobs-frontend=3
 
 common --config=remote
 

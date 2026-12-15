@@ -36,9 +36,9 @@ import net.minecraft.client.renderer.state.GameRenderState;
 import net.minecraft.client.renderer.state.OptionsRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
-import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
+import net.minecraft.data.AtlasIds;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -335,7 +335,7 @@ final class RearviewRenderer implements AutoCloseable {
 			RenderSystem.resizeAllAutoStorageIndexBuffers();
 			RenderSystem.setShaderFog(fogBuffer);
 			gameRenderer.lighting().setupFor(Lighting.Entry.LEVEL);
-			GpuTextureView atlas = minecraft.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS).textureView();
+			GpuTextureView atlas = minecraft.getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).getTexture().textureView();
 			GpuTextureView lightmap = gameRenderer.lightmap();
 			TerrainView.Shading shading = new TerrainView.Shading(null, mainLevel.renderWireframeTerrain, null, false);
 			try (RenderPass pass = encoder.createRenderPass(

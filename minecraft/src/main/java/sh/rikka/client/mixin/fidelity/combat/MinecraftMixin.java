@@ -160,9 +160,4 @@ abstract class MinecraftMixin {
 			callback.cancel();
 		}
 	}
-
-	@WrapWithCondition(method = "pauseGame", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;stopDestroyBlock()V"))
-	private boolean rikka$keepDestroyingWhilePaused(MultiPlayerGameMode gameMode) {
-		return !ServerVersion.isTranslated();
-	}
 }

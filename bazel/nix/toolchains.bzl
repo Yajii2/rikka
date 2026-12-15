@@ -24,10 +24,6 @@ _LINKING = [
     "-Clink-self-contained=-linker",
 ]
 
-_RUNNER_CPUS = 3
-
-_PARALLEL_FRONTEND = ["-Zunstable-options", "--jobs-frontend={}".format(_RUNNER_CPUS)]
-
 _WINDOWS_STDLIB = ["-lws2_32", "-luserenv", "-lbcrypt", "-lntdll", "-lsynchronization"]
 
 def _rust_environment(nix):
@@ -62,8 +58,8 @@ def _rust(name, triple, target_compatible_with, env, extra_rustc_flags, stdlib_l
         dylib_ext = dylib_ext,
         env = env,
         exec_triple = "x86_64-unknown-linux-gnu",
-        extra_exec_rustc_flags = _LINKING + _PARALLEL_FRONTEND + ["-Copt-level=2"],
-        extra_rustc_flags = extra_rustc_flags + _PARALLEL_FRONTEND,
+        extra_exec_rustc_flags = _LINKING + ["-Copt-level=2"],
+        extra_rustc_flags = extra_rustc_flags,
         opt_level = {"dbg": "0", "fastbuild": "2", "opt": "3"},
         rust_doc = tools + "rustdoc",
         rust_std = ":rust_std",

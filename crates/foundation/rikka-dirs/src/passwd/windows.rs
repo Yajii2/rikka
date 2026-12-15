@@ -28,5 +28,5 @@ fn user_name(format: EXTENDED_NAME_FORMAT) -> Option<String> {
     let mut buffer = vec![0u16; size as usize];
     let written = unsafe { GetUserNameExW(format, Some(PWSTR(buffer.as_mut_ptr())), &mut size) };
     let length = (size as usize).min(buffer.len());
-    written.then(|| String::from_utf16_lossy(&buffer[..length]))
+    (written != 0).then(|| String::from_utf16_lossy(&buffer[..length]))
 }

@@ -40,6 +40,7 @@ pub enum Fault {
     Refused { daemon: Daemon, detail: String },
 }
 
+#[derive(Debug)]
 pub struct RemoteError<'a> {
     pub name: ErrorName<'a>,
     pub detail: Option<&'a str>,

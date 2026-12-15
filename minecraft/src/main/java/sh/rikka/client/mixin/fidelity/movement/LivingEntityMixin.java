@@ -10,6 +10,7 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
@@ -30,7 +31,7 @@ import net.minecraft.world.level.block.AbstractBedBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.material.FluidIds;
 import net.minecraft.world.phys.Vec3;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
@@ -147,10 +148,10 @@ abstract class LivingEntityMixin extends Entity {
 	private List<Holder<Fluid>> rikka$legacyFluidJump(EntityFluidInteraction fluids, double threshold, Operation<List<Holder<Fluid>>> original) {
 		List<Holder<Fluid>> jumpIn = new ArrayList<>(original.call(fluids, threshold));
 		if (ServerVersion.atMost(ProtocolVersion.v1_12_2) && this.isInWater()) {
-			rikka$include(jumpIn, Fluids.WATER.builtInRegistryHolder());
+			rikka$include(jumpIn, BuiltInRegistries.FLUID.getOrThrow(FluidIds.WATER));
 		}
 		if (ServerVersion.atMost(ProtocolVersion.v1_15_2) && this.isInLava()) {
-			rikka$include(jumpIn, Fluids.LAVA.builtInRegistryHolder());
+			rikka$include(jumpIn, BuiltInRegistries.FLUID.getOrThrow(FluidIds.LAVA));
 		}
 		return jumpIn;
 	}
@@ -271,6 +272,7 @@ abstract class LivingEntityMixin extends Entity {
 		method = "isFluidDeepEnoughToSwim",
 		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getFluidHeight(Lnet/minecraft/tags/TagKey;)D")
 	)
+	@SuppressWarnings("deprecation")
 	private double rikka$noLegacyShallowLava(LivingEntity entity, TagKey<Fluid> fluid, Operation<Double> original) {
 		if (fluid == FluidTags.LAVA && ServerVersion.atMost(ProtocolVersion.v1_15_2)) {
 			return Double.MAX_VALUE;

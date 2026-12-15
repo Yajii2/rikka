@@ -6,7 +6,6 @@ import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.PositionAndRotation;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -22,6 +21,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidIds;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -281,7 +281,7 @@ abstract class AbstractBoatMixin extends VehicleEntity implements LegacyBoat {
 			double minY = box.minY + box.getYsize() * slice / SUBMERSION_SLICES - SLICE_DROP;
 			double maxY = box.minY + box.getYsize() * (slice + 1) / SUBMERSION_SLICES - SLICE_DROP;
 			AABB part = new AABB(box.minX, minY, box.minZ, box.maxX, maxY, box.maxZ);
-			if (BlockPos.betweenClosedStream(part).anyMatch(pos -> this.level().getFluidState(pos).is(FluidTags.WATER))) {
+			if (BlockPos.betweenClosedStream(part).anyMatch(pos -> this.level().getFluidState(pos).is(FluidIds.WATER))) {
 				fraction += 1.0 / SUBMERSION_SLICES;
 			}
 		}

@@ -23,7 +23,7 @@ abstract class CameraFovMixin {
 
 	@ModifyExpressionValue(
 		method = "modifyFovBasedOnDeathOrFluid",
-		at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;lerp(FFF)F")
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;lerp(FFF)F", ordinal = 1)
 	)
 	private float rikka$fluidFov(float vanilla) {
 		return CameraHooks.fluidFov(vanilla);

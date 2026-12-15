@@ -162,20 +162,21 @@ abstract class LocalPlayerMixin extends AbstractClientPlayer implements LegacyEy
 	@WrapOperation(
 		method = "aiStep",
 		slice = @Slice(from = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isControlledCamera()Z")),
-		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vec3;add(DDD)Lnet/minecraft/world/phys/Vec3;", ordinal = 0)
+		at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;addDeltaMovement(DDD)V", ordinal = 0)
 	)
-	private Vec3 rikka$legacyFlightImpulse(Vec3 movement, double x, double y, double z, Operation<Vec3> original) {
+	private void rikka$legacyFlightImpulse(LocalPlayer player, double x, double y, double z, Operation<Void> original) {
 		if (!ServerVersion.atMost(ProtocolVersion.v1_7_6)) {
-			return original.call(movement, x, y, z);
+			original.call(player, x, y, z);
+			return;
 		}
-		double motionY = movement.y;
+		double impulse = 0.0;
 		if (this.input.keyPresses.shift()) {
-			motionY -= LEGACY_FLIGHT_IMPULSE;
+			impulse -= LEGACY_FLIGHT_IMPULSE;
 		}
 		if (this.input.keyPresses.jump()) {
-			motionY += LEGACY_FLIGHT_IMPULSE;
+			impulse += LEGACY_FLIGHT_IMPULSE;
 		}
-		return new Vec3(movement.x, motionY, movement.z);
+		original.call(player, 0.0, impulse, 0.0);
 	}
 
 	@Inject(

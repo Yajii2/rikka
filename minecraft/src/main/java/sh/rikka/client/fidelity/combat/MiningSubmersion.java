@@ -2,7 +2,6 @@ package sh.rikka.client.fidelity.combat;
 
 import com.viaversion.viaversion.api.protocol.version.ProtocolVersion;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -21,7 +20,7 @@ public final class MiningSubmersion {
 	}
 
 	public static float applyEnchantmentRule(Player player, float speed) {
-		return player.isEyeInFluid(FluidTags.WATER) && !hasAquaAffinity(player) ? speed / SUBMERGED_DIVISOR : speed;
+		return player.isUnderWater() && !hasAquaAffinity(player) ? speed / SUBMERGED_DIVISOR : speed;
 	}
 
 	private static boolean hasAquaAffinity(Player player) {

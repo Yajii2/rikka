@@ -18,6 +18,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidIds;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
@@ -108,6 +109,7 @@ abstract class EntityFluidInteractionMixin implements LegacyFluidCurrents {
 	}
 
 	@Inject(method = "isInFluid(Lnet/minecraft/tags/TagKey;)Z", at = @At("RETURN"), cancellable = true)
+	@SuppressWarnings("deprecation")
 	private void rikka$legacyDirectFluidContact(TagKey<Fluid> fluid, CallbackInfoReturnable<Boolean> callback) {
 		if (fluid == FluidTags.WATER) {
 			this.rikka$legacyWaterContact(callback);
@@ -129,7 +131,7 @@ abstract class EntityFluidInteractionMixin implements LegacyFluidCurrents {
 	private void rikka$legacyWaterContact(CallbackInfoReturnable<Boolean> callback) {
 		Entity entity = this.rikka$entity;
 		if (entity != null && ServerVersion.atMost(ProtocolVersion.v1_12_2)) {
-			callback.setReturnValue(rikka$touches(entity, rikka$waterBox(entity), FluidTags.WATER));
+			callback.setReturnValue(rikka$touches(entity, rikka$waterBox(entity), FluidIds.WATER));
 		}
 	}
 
@@ -140,7 +142,7 @@ abstract class EntityFluidInteractionMixin implements LegacyFluidCurrents {
 			AABB box = ServerVersion.atMost(ProtocolVersion.v1_13_2)
 				? entity.getBoundingBox().deflate(LEGACY_LAVA_BOX_SHRINK_HORIZONTAL, LEGACY_LAVA_BOX_SHRINK_VERTICAL, LEGACY_LAVA_BOX_SHRINK_HORIZONTAL)
 				: entity.getFluidInteractionBox();
-			callback.setReturnValue(box != null && rikka$touches(entity, box, FluidTags.LAVA));
+			callback.setReturnValue(box != null && rikka$touches(entity, box, FluidIds.LAVA));
 		}
 	}
 
@@ -149,10 +151,10 @@ abstract class EntityFluidInteractionMixin implements LegacyFluidCurrents {
 		at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/material/Fluid;getFlowScale(Lnet/minecraft/world/level/Level;)D")
 	)
 	private double rikka$legacyCurrents(Fluid fluid, Level level, Operation<Double> original) {
-		if (fluid.builtInRegistryHolder().is(FluidTags.WATER)) {
+		if (fluid == Fluids.WATER) {
 			return original.call(fluid, level);
 		}
-		boolean legacyLava = fluid.builtInRegistryHolder().is(FluidTags.LAVA) && ServerVersion.atMost(ProtocolVersion.v1_15_2);
+		boolean legacyLava = fluid == Fluids.LAVA && ServerVersion.atMost(ProtocolVersion.v1_15_2);
 		return this.rikka$waterCurrentOnly || legacyLava ? 0.0 : original.call(fluid, level);
 	}
 
@@ -167,7 +169,7 @@ abstract class EntityFluidInteractionMixin implements LegacyFluidCurrents {
 	}
 
 	@Unique
-	private static boolean rikka$touches(Entity entity, AABB box, TagKey<Fluid> fluid) {
+	private static boolean rikka$touches(Entity entity, AABB box, ResourceKey<Fluid> fluid) {
 		return entity.level().getBlockStatesIfLoaded(box).anyMatch(state -> state.getFluidState().is(fluid));
 	}
 }

@@ -33,6 +33,7 @@
 		"FishingRodItemMixin",
 		"FlintAndSteelItemMixin",
 		"FlowerPotBlockMixin",
+		"GuiMixin",
 		"ItemCooldownsMixin",
 		"ItemStackMixin",
 		"KnowledgeBookItemMixin",

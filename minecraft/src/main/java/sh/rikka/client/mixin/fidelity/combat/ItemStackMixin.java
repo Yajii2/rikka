@@ -3,7 +3,8 @@ package sh.rikka.client.mixin.fidelity.combat;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,8 +24,23 @@ abstract class ItemStackMixin {
 		return LegacyTools.applies() ? LegacyTools.isCorrectTool((ItemStack) (Object) this, state) : correct;
 	}
 
-	@WrapOperation(method = "useOn", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;applyAfterUseComponentSideEffects(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/item/ItemStack;"))
-	private ItemStack rikka$noSideEffectsOnBlocks(ItemStack stack, LivingEntity user, ItemStack before, Operation<ItemStack> original) {
-		return ServerVersion.isTranslated() ? stack : original.call(stack, user, before);
+	@WrapOperation(
+		method = "useOn",
+		at = @At(
+			value = "INVOKE",
+			target = "Lnet/minecraft/world/item/ItemStack;transformAfterSuccessfulInteraction(Lnet/minecraft/world/InteractionResult$Success;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/InteractionResult$Success;"
+		)
+	)
+	private InteractionResult.Success rikka$noSideEffectsOnBlocks(
+		ItemStack stack,
+		InteractionResult.Success success,
+		Player player,
+		ItemStack before,
+		Operation<InteractionResult.Success> original
+	) {
+		if (!ServerVersion.isTranslated()) {
+			return original.call(stack, success, player, before);
+		}
+		return success.heldItemTransformedTo(success.heldItemTransformedTo() == null ? stack : success.heldItemTransformedTo());
 	}
 }

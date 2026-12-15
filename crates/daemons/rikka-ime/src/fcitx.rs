@@ -106,4 +106,3 @@ fn call_error(call: &'static str, error: zbus::Error) -> Error {
         },
     }
 }
-

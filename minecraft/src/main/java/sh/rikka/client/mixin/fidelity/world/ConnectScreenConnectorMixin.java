@@ -9,6 +9,8 @@ import java.net.InetSocketAddress;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.network.Connection;
+import net.minecraft.network.QueryProperties;
+import net.minecraft.network.ServerConnectionDetails;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -23,10 +25,6 @@ import sh.rikka.client.protocol.TranslatedConnection;
 abstract class ConnectScreenConnectorMixin {
 	@Shadow
 	@Final
-	ServerAddress val$hostAndPort;
-
-	@Shadow
-	@Final
 	Minecraft val$minecraft;
 
 	@Inject(method = "run", at = @At(value = "INVOKE", target = "Lio/netty/channel/ChannelFuture;syncUninterruptibly()Lio/netty/channel/ChannelFuture;", shift = At.Shift.AFTER))
@@ -37,16 +35,25 @@ abstract class ConnectScreenConnectorMixin {
 		}
 	}
 
-	@WrapOperation(method = "run", at = @At(value = "INVOKE", target = "Ljava/net/InetSocketAddress;getHostName()Ljava/lang/String;", ordinal = 0))
-	private String rikka$handshakeHost(InetSocketAddress address, Operation<String> original) {
-		if (ServerVersion.current() == ProtocolVersion.v1_17) {
-			return this.val$hostAndPort.getHost();
+	@WrapOperation(
+		method = "run",
+		at = @At(
+			value = "INVOKE",
+			target = "Lnet/minecraft/client/multiplayer/resolver/ServerAddress;createConnectionDetails(Ljava/net/InetSocketAddress;)Lnet/minecraft/network/ServerConnectionDetails;"
+		)
+	)
+	private ServerConnectionDetails rikka$handshakeDetails(
+		ServerAddress hostAndPort,
+		InetSocketAddress address,
+		Operation<ServerConnectionDetails> original
+	) {
+		if (!ServerVersion.isTranslated()) {
+			return original.call(hostAndPort, address);
 		}
-		return ServerVersion.atMost(ProtocolVersion.v1_16_4) ? address.getHostString() : original.call(address);
-	}
-
-	@WrapOperation(method = "run", at = @At(value = "INVOKE", target = "Ljava/net/InetSocketAddress;getPort()I", ordinal = 0))
-	private int rikka$handshakePort(InetSocketAddress address, Operation<Integer> original) {
-		return ServerVersion.current() == ProtocolVersion.v1_17 ? this.val$hostAndPort.getPort() : original.call(address);
+		if (ServerVersion.current() == ProtocolVersion.v1_17) {
+			return new ServerConnectionDetails(hostAndPort.getHost(), hostAndPort.getPort(), QueryProperties.EMPTY);
+		}
+		String host = ServerVersion.atMost(ProtocolVersion.v1_16_4) ? address.getHostString() : address.getHostName();
+		return new ServerConnectionDetails(host, address.getPort(), QueryProperties.EMPTY);
 	}
 }

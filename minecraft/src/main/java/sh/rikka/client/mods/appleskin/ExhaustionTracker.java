@@ -1,7 +1,6 @@
 package sh.rikka.client.mods.appleskin;
 
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.food.FoodConstants;
@@ -93,7 +92,7 @@ final class ExhaustionTracker {
 		}
 		int distance = Math.round((float) Math.sqrt(dx * dx + dy * dy + dz * dz) * CENTIMETRES);
 		int horizontal = Math.round((float) Math.sqrt(dx * dx + dz * dz) * CENTIMETRES);
-		if (current.isSwimming() || current.isEyeInFluid(FluidTags.WATER)) {
+		if (current.isSwimming() || current.isUnderWater()) {
 			add(FoodConstants.EXHAUSTION_SWIM * distance / CENTIMETRES);
 		} else if (current.isInWater()) {
 			add(FoodConstants.EXHAUSTION_SWIM * horizontal / CENTIMETRES);

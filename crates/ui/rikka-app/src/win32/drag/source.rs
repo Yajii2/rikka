@@ -1,5 +1,5 @@
-use std::cell::Cell;
-use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use windows::Win32::Foundation::{
     DRAGDROP_S_CANCEL, DRAGDROP_S_DROP, DRAGDROP_S_USEDEFAULTCURSORS, S_OK,
@@ -12,11 +12,11 @@ use crate::win32::active::with_runner;
 
 #[implement(IDropSource)]
 pub(crate) struct DropSource {
-    escaped: Rc<Cell<bool>>,
+    escaped: Arc<AtomicBool>,
 }
 
 impl DropSource {
-    pub(crate) fn new(escaped: Rc<Cell<bool>>) -> DropSource {
+    pub(crate) fn new(escaped: Arc<AtomicBool>) -> DropSource {
         DropSource { escaped }
     }
 }
@@ -24,7 +24,7 @@ impl DropSource {
 impl IDropSource_Impl for DropSource_Impl {
     fn QueryContinueDrag(&self, escape: BOOL, keys: MODIFIERKEYS_FLAGS) -> HRESULT {
         if escape.as_bool() {
-            self.escaped.set(true);
+            self.escaped.store(true, Ordering::Relaxed);
             return DRAGDROP_S_CANCEL;
         }
         if keys.0 & MK_LBUTTON.0 == 0 {
