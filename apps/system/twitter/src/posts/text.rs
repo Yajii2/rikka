@@ -7,6 +7,8 @@ use twitter_core::{Mark, Rich, TweetId};
 use crate::app::Twitter;
 use crate::brand;
 
+const LEADING: f32 = 1.35;
+
 #[derive(Clone, Debug)]
 enum Target {
     Profile(String),
@@ -46,7 +48,7 @@ pub(crate) fn rich(content: &Rich, size: f32, subject: u64) -> Element {
     let mut run = rich_text(content.text().to_owned())
         .spans(spans)
         .text_size(size)
-        .line_height(1.35)
+        .line_height((size * LEADING).round())
         .selectable(("twitter-text", subject));
     if !ranges.is_empty() {
         run = run

@@ -120,8 +120,9 @@ fn head(twitter: &Twitter, head: &Head) -> Element {
         .banner
         .as_ref()
         .and_then(|banner| pictures::fetched(&format!("{banner}/1500x500")))
-        .map(|bytes| {
-            image(ImageSource::from(bytes))
+        .map(|picture| {
+            picture
+                .image()
                 .fit(ImageFit::Cover)
                 .size(Length::FILL, Length::px(BANNER))
                 .any()
@@ -186,8 +187,8 @@ fn head(twitter: &Twitter, head: &Head) -> Element {
         details(user);
         if let Some(affiliation) = &user.affiliation {
             row! {
-                affiliation.badge.as_ref().and_then(|badge| pictures::fetched(badge)).map(|bytes| {
-                    image(ImageSource::from(bytes)).size(Length::px(18.0), Length::px(18.0))
+                affiliation.badge.as_ref().and_then(|badge| pictures::fetched(badge)).map(|picture| {
+                    picture.image().size(Length::px(18.0), Length::px(18.0))
                 });
                 text(affiliation.label.clone()).caption().muted();
             }

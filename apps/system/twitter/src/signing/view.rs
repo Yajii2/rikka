@@ -88,7 +88,6 @@ fn portal(twitter: &Twitter, page: &rikka_web::Session) -> Element {
             icon(brand::mark()).extent(Length::px(20.0)).color(palette().text);
             text(tr!("twitter.signing.title")).label().semibold().no_wrap();
             spacer().grow(1.0);
-            text(tr!("twitter.signing.hint")).caption().muted().no_wrap().shrink(1.0);
             if twitter.has_desk() || twitter.signing().is_open() {
                 button(text(tr!("twitter.cancel"))).ghost().on_press(Twitter::leave_sign_in);
             }

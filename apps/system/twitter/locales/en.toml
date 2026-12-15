@@ -36,7 +36,6 @@ headline = "Happening now"
 title = "Sign in to X"
 lead = "Sign in on X's own page. Rikka keeps only the session, in your keyring."
 browser = "Sign in with the X page"
-hint = "Finish signing in on this page; it closes by itself."
 verifying = "Checking your account…"
 page-closed = "The sign-in page closed unexpectedly."
 

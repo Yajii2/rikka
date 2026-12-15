@@ -22,7 +22,8 @@ pub(crate) fn list_row(list: &Arc<List>) -> Element {
         .as_ref()
         .and_then(|banner| pictures::picture(banner, THUMB));
     let thumb = match picture {
-        Some(picture) => image(picture)
+        Some(picture) => picture
+            .image()
             .fit(ImageFit::Cover)
             .radius(Corner::Control.radius())
             .size(Length::px(THUMB), Length::px(THUMB))
@@ -163,7 +164,8 @@ fn head(twitter: &Twitter, head: &Head) -> Element {
         .as_ref()
         .and_then(|banner| pictures::picture(banner, crate::desk::CENTER_WIDTH))
         .map(|picture| {
-            image(picture)
+            picture
+                .image()
                 .fit(ImageFit::Cover)
                 .size(
                     Length::FILL,

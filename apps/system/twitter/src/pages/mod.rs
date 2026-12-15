@@ -17,21 +17,16 @@ use crate::feeds::FeedKey;
 use crate::navigation::{Destination, Route};
 use feed::Surroundings;
 
-const TABS_PER_PAGE: usize = 8;
-
 pub(crate) fn view(twitter: &Twitter) -> Element {
     let nav = twitter.nav();
     let route = nav.top().clone();
     let depth = nav.depth();
     let spot = match (depth, route.destination()) {
-        (1, Some(destination)) => {
-            let rank = Destination::ALL
-                .iter()
-                .position(|known| *known == destination)
-                .unwrap_or(0);
-            rank * TABS_PER_PAGE + route.tab()
-        }
-        _ => route.tab(),
+        (1, Some(destination)) => Destination::ALL
+            .iter()
+            .position(|known| *known == destination)
+            .unwrap_or(0),
+        _ => 0,
     };
     page_stack((depth, spot), page(twitter, &route).fill())
         .fill()

@@ -30,7 +30,8 @@ fn quoted_tweet(tweet: &Arc<Tweet>, width: f32) -> Element {
         .first()
         .and_then(|media| pictures::picture(&media.picture, THUMB))
         .map(|picture| {
-            image(picture)
+            picture
+                .image()
                 .fit(ImageFit::Cover)
                 .radius(Corner::Control.radius())
                 .size(Length::px(THUMB), Length::px(THUMB))

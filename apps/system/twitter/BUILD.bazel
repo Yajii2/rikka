@@ -13,6 +13,7 @@ rikka_binary(
         "//crates/foundation/rikka-dirs",
         "//crates/foundation/rikka-i18n",
         "//crates/foundation/rikka-net",
+        "//crates/graphics/rikka-image",
         "//crates/media/rikka-movie",
         "//crates/ui/rikka-app",
         "//crates/ui/rikka-ui",

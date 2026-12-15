@@ -23,9 +23,12 @@ pub(crate) fn lightbox(twitter: &Twitter) -> Element {
     let picture = pictures::fetched(&media.picture_url(PictureSize::Large))
         .or_else(|| pictures::fetched(&media.picture_url(PictureSize::Small)));
     let shown = match picture {
-        Some(bytes) => image(ImageSource::from(bytes))
+        Some(picture) => picture
+            .image()
             .fit(ImageFit::Contain)
             .fill()
+            .min_width(0.0)
+            .min_height(0.0)
             .any(),
         None => container(spinner()).center().fill().any(),
     };

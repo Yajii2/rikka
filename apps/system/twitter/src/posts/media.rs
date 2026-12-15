@@ -11,6 +11,8 @@ use crate::pictures;
 
 const GAP: f32 = 2.0;
 const TALLEST: f32 = 510.0;
+const WIDEST: f32 = 0.35;
+const NARROWEST: f32 = 0.5;
 const GRID: f32 = 288.0;
 
 pub(crate) fn grid(twitter: &Twitter, tweet: &Arc<Tweet>, width: f32) -> Option<Element> {
@@ -39,8 +41,10 @@ pub(crate) fn grid(twitter: &Twitter, tweet: &Arc<Tweet>, width: f32) -> Option<
     let half = (width - GAP) / 2.0;
     let body = match media.len() {
         1 => {
-            let height = (width / first.aspect()).clamp(width * 0.35, TALLEST);
-            tile(0, width, height)
+            let aspect = first.aspect();
+            let height = (width / aspect).clamp(width * WIDEST, TALLEST);
+            let shown = (height * aspect).clamp(width * NARROWEST, width);
+            tile(0, shown, height)
         }
         2 => row! {
             tile(0, half, GRID);
@@ -78,6 +82,7 @@ pub(crate) fn grid(twitter: &Twitter, tweet: &Arc<Tweet>, width: f32) -> Option<
             .radius(Corner::Panel)
             .clip_content()
             .border(1.0, palette().outline)
+            .align_self(Align::Start)
             .any(),
     )
 }
@@ -92,7 +97,8 @@ fn still(
 ) -> Element {
     let picture = pictures::picture(&media.picture, width.max(height));
     let image_view = match picture {
-        Some(picture) => image(picture)
+        Some(picture) => picture
+            .image()
             .fit(ImageFit::Cover)
             .size(Length::px(width), Length::px(height))
             .any(),

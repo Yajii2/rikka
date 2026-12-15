@@ -36,7 +36,6 @@ headline = "正在发生"
 title = "登录 X"
 lead = "在 X 自己的页面上登录。Rikka 只把会话保存在你的钥匙环中。"
 browser = "使用 X 页面登录"
-hint = "请在此页面完成登录，完成后会自动关闭。"
 verifying = "正在验证你的账号…"
 page-closed = "登录页面意外关闭。"
 

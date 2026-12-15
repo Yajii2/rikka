@@ -45,11 +45,16 @@ pub(crate) fn page(
     tabs: Option<Element>,
     surroundings: Surroundings,
 ) -> Element {
+    let content = body(twitter, key, surroundings);
+    let content = match tabs.is_some() {
+        true => page_stack(twitter.nav().top().tab(), content).fill().any(),
+        false => content,
+    };
     column! {
         bar;
         tabs;
         rule();
-        body(twitter, key, surroundings).grow(1.0).fill_width();
+        content.grow(1.0).fill_width();
     }
     .fill()
     .any()

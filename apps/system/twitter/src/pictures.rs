@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
@@ -10,13 +10,58 @@ use twitter_core::{PictureSize, User, sized_picture};
 const KEPT_FOR: Duration = Duration::from_secs(14 * 24 * 60 * 60);
 const DENSITY: f32 = 2.0;
 
-pub(crate) fn fetched(url: &str) -> Option<Arc<[u8]>> {
+#[derive(Clone, Debug)]
+pub(crate) struct Picture {
+    bytes: Arc<[u8]>,
+    natural: Option<(f32, f32)>,
+}
+
+impl Picture {
+    pub(crate) fn from_bytes(bytes: Arc<[u8]>) -> Picture {
+        let natural = match rikka_image::read(&bytes[..]).probe() {
+            Ok(info) if info.orientation.swaps_axes() => {
+                Some((info.height as f32, info.width as f32))
+            }
+            Ok(info) => Some((info.width as f32, info.height as f32)),
+            Err(error) => {
+                tracing::debug!("failed to read a picture's size: {error}");
+                None
+            }
+        };
+        Picture { bytes, natural }
+    }
+
+    pub(crate) fn source(&self) -> ImageSource {
+        ImageSource::from(Arc::clone(&self.bytes))
+    }
+
+    pub(crate) fn image(&self) -> Image {
+        let shown = image(self.source());
+        match self.natural {
+            Some((width, height)) => shown.natural_size(width, height),
+            None => shown,
+        }
+    }
+}
+
+pub(crate) fn fetched(url: &str) -> Option<Picture> {
     fetching(url).ready().cloned()
 }
 
-pub(crate) fn fetching(url: &str) -> Fetch<Arc<[u8]>> {
+pub(crate) fn fetching(url: &str) -> Fetch<Picture> {
     let url = url.to_owned();
-    fetch_blocking(("twitter-picture", url.clone()), move || bytes_of(&url))
+    fetch_blocking(("twitter-picture", url.clone()), move || {
+        bytes_of(&url).map(Picture::from_bytes)
+    })
+}
+
+pub(crate) fn local(path: &Path) -> Option<Picture> {
+    let path = path.to_owned();
+    fetch_blocking(("twitter-local-picture", path.clone()), move || {
+        std::fs::read(&path).map(|bytes| Picture::from_bytes(Arc::from(bytes)))
+    })
+    .ready()
+    .cloned()
 }
 
 pub(crate) fn media_url(url: &str, shown: f32) -> String {
@@ -56,7 +101,7 @@ pub(crate) fn face(user: &User, side: f32) -> Avatar {
         .avatar
         .as_ref()
         .and_then(|avatar| fetched(&avatar.url_for((side * DENSITY) as u32)))
-        .map(ImageSource::from);
+        .map(|picture| picture.source());
     let face = avatar(user.name.clone()).extent(side).picture(picture);
     if user.square {
         face.radius(side * 0.18)
@@ -65,6 +110,6 @@ pub(crate) fn face(user: &User, side: f32) -> Avatar {
     }
 }
 
-pub(crate) fn picture(url: &str, shown: f32) -> Option<ImageSource> {
-    fetched(&media_url(url, shown)).map(ImageSource::from)
+pub(crate) fn picture(url: &str, shown: f32) -> Option<Picture> {
+    fetched(&media_url(url, shown))
 }

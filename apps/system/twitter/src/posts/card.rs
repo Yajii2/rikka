@@ -37,14 +37,14 @@ fn link_card(link: &LinkCard, width: f32) -> Element {
         .and_then(|image| pictures::picture(image, width));
     let body = match (link.large, picture) {
         (true, Some(picture)) => column! {
-            image(picture)
+            picture.image()
                 .fit(ImageFit::Cover)
                 .size(Length::px(width), Length::px(width / LARGE_IMAGE_ASPECT));
             caption;
         }
         .any(),
         (false, Some(picture)) => row! {
-            image(picture)
+            picture.image()
                 .fit(ImageFit::Cover)
                 .size(Length::px(SMALL_IMAGE), Length::px(SMALL_IMAGE));
             caption;

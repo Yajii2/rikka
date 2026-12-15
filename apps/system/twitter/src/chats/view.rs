@@ -870,10 +870,11 @@ fn photo(twitter: &Twitter, props: &Photo) -> Element {
         chats
             .media(conversation, sequence, index)
             .await
-            .map(Arc::<[u8]>::from)
+            .map(|bytes| pictures::Picture::from_bytes(Arc::from(bytes)))
     });
     let shown = match picture.ready().cloned() {
-        Some(bytes) => image(ImageSource::from(bytes))
+        Some(picture) => picture
+            .image()
             .fit(ImageFit::Cover)
             .size(Length::px(width), Length::px(height))
             .any(),

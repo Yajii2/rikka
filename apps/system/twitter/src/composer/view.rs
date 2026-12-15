@@ -182,10 +182,17 @@ fn attachments(twitter: &Twitter) -> Option<Element> {
             .background(palette().surface_variant)
             .size(Length::px(PREVIEW), Length::px(PREVIEW))
             .any(),
-            false => image(picked.path.clone())
-                .fit(ImageFit::Cover)
-                .size(Length::px(PREVIEW), Length::px(PREVIEW))
-                .any(),
+            false => match pictures::local(&picked.path) {
+                Some(picture) => picture
+                    .image()
+                    .fit(ImageFit::Cover)
+                    .size(Length::px(PREVIEW), Length::px(PREVIEW))
+                    .any(),
+                None => container(spacer())
+                    .background(palette().surface_variant)
+                    .size(Length::px(PREVIEW), Length::px(PREVIEW))
+                    .any(),
+            },
         };
         let alt = composer.alt(index).map(|alt| {
             text_field(alt)
