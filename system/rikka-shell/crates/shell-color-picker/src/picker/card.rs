@@ -90,7 +90,7 @@ impl Card {
                 .stroke(HAIR, palette.outline)
                 .radius(Corner::Panel),
         );
-        ctx.glass(RoundedRect::new(card, Corner::Panel));
+        ctx.glass_with_shadow(RoundedRect::new(card, Corner::Panel));
 
         let swatch = Rect::new(
             card.min_x() + PADDING,

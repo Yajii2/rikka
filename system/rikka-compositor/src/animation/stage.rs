@@ -4,7 +4,7 @@ use rikka_compositor_caption::Button;
 use rikka_compositor_desktop::{Desktop, Drawn, Target, WindowId};
 use rikka_compositor_geometry::{Logical, Rect};
 use rikka_compositor_types::OutputId;
-use rikka_theme::Palette;
+use rikka_theme::{Palette, Shadows};
 
 use super::animations::Animations;
 use super::fades::Fade;
@@ -25,6 +25,7 @@ pub(crate) struct StageContext<'a> {
     pub(crate) windows: &'a Windows,
     pub(crate) palette: Palette,
     pub(crate) caption: CaptionLook,
+    pub(crate) shadows: Option<Shadows>,
     pub(crate) see_through: Option<WindowId>,
     pub(crate) scrims: &'a [Scrim],
 }
@@ -114,7 +115,12 @@ impl StageContext<'_> {
         running |= self.stage_shapes(drawn, &mut staging);
         running |= self.stage_outlines(drawn, &mut staging);
         running |= self.stage_preselections(drawn, &mut staging);
-        running |= self.stage_captions(drawn, &mut staging);
+        let focus: Vec<Fade<WindowId>> = self
+            .animations
+            .focus(self.windows.recency.current())
+            .collect();
+        running |= self.stage_captions(drawn, &focus, &mut staging);
+        running |= self.stage_shadows(drawn, &focus, &mut staging);
         running |= self.stage_scrims(drawn, &mut staging);
         for item in drawn {
             let Drawn::Surface {
@@ -164,16 +170,16 @@ impl StageContext<'_> {
         running
     }
 
-    fn stage_captions(&mut self, drawn: &[Drawn], staging: &mut Staging) -> bool {
+    fn stage_captions(
+        &mut self,
+        drawn: &[Drawn],
+        focus: &[Fade<WindowId>],
+        staging: &mut Staging,
+    ) -> bool {
         let windows = self.windows;
         let pointer = &windows.captions;
         let buttons: Vec<Fade<(WindowId, Button)>> =
             self.animations.caption_buttons(pointer.lit()).collect();
-        let focused = windows
-            .recency
-            .current()
-            .filter(|window| windows.is_decorated(*window));
-        let focus: Vec<Fade<WindowId>> = self.animations.caption_focus(focused).collect();
         let mut running = false;
         for item in drawn {
             let Drawn::Surface {
@@ -185,7 +191,6 @@ impl StageContext<'_> {
             };
             let focus = focus.iter().find(|fade| fade.key == window);
             let lit = buttons.iter().filter(|fade| fade.key.0 == window);
-            running |= focus.is_some_and(|fade| !fade.settled);
             running |= lit.clone().any(|fade| !fade.settled);
             let light = |button: Button| ButtonLight {
                 amount: lit
@@ -196,8 +201,30 @@ impl StageContext<'_> {
             };
             let focused = focus.map_or(0.0, |fade| fade.opacity);
             if let Some(paint) = windows.caption_paint(window, self.caption, focused, light) {
+                running |= focus.is_some_and(|fade| !fade.settled);
                 staging.captions.insert(window, paint);
             }
+        }
+        running
+    }
+
+    fn stage_shadows(
+        &mut self,
+        drawn: &[Drawn],
+        focus: &[Fade<WindowId>],
+        staging: &mut Staging,
+    ) -> bool {
+        let (shading, mut running) = self.animations.shading(self.shadows);
+        staging.shading = shading;
+        if shading.is_none() {
+            return running;
+        }
+        for fade in focus {
+            if !is_drawn(drawn, Target::Window(fade.key)) {
+                continue;
+            }
+            running |= !fade.settled;
+            staging.focus.insert(fade.key, fade.opacity);
         }
         running
     }

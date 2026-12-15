@@ -3,3 +3,4 @@ mod capture;
 mod common;
 mod lease;
 mod outputs;
+mod shadow;

@@ -11,6 +11,7 @@ use rustc_hash::FxHashMap;
 use super::caption::CaptionPaint;
 use super::outline::Outline;
 use super::preselection::Preselected;
+use super::shadow::Shading;
 use super::tree::Placement;
 use super::window_shape::WindowShape;
 use crate::glass::Frost;
@@ -221,6 +222,8 @@ pub(crate) struct Staging {
     pub(crate) preselections: Vec<Preselected>,
     pub(crate) shapes: FxHashMap<WindowId, WindowShape>,
     pub(crate) captions: FxHashMap<WindowId, CaptionPaint>,
+    pub(crate) shading: Option<Shading>,
+    pub(crate) focus: FxHashMap<WindowId, f32>,
 }
 
 impl Staging {
@@ -241,6 +244,8 @@ impl Staging {
             preselections,
             shapes,
             captions,
+            shading,
+            focus,
         } = self;
         moved.clear();
         hidden.clear();
@@ -257,5 +262,7 @@ impl Staging {
         preselections.clear();
         shapes.clear();
         captions.clear();
+        *shading = None;
+        focus.clear();
     }
 }

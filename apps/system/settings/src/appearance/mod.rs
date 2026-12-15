@@ -3,6 +3,7 @@ mod component;
 mod editor;
 mod glass;
 mod material;
+mod shadows;
 mod themes;
 mod wallpapers;
 mod work;

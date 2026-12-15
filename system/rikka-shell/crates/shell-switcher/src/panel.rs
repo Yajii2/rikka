@@ -136,7 +136,7 @@ impl Widget for Panel {
                     .stroke(BORDER, palette.outline)
                     .radius(shape.radii),
             );
-            ctx.glass(shape);
+            ctx.glass_with_shadow(shape);
             ctx.clipped(RoundedRect::rect(viewport), |ctx| {
                 self.draw_cards(lift, ctx);
             });

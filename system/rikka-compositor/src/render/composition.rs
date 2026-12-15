@@ -1,5 +1,6 @@
 use rikka_compositor_desktop::{Drawn, Target, WindowId};
 use rikka_compositor_geometry::{Direction, Logical, Physical, Point, Rect, Region, Scale};
+use rikka_compositor_output::shadow_region;
 use rikka_compositor_planes::Surface as Candidate;
 use rikka_compositor_surface::{SurfaceId, Surfaces};
 use rikka_renderer::{Renderer, Scene};
@@ -13,10 +14,11 @@ use super::edge::Edge;
 use super::marks::EdgeMarks;
 use super::pointer::{CURSOR_Z, Pointer};
 use super::scenes::Composed;
+use super::shadow::Shading;
 use super::staged::Staged;
 use super::staging::{Frosted, Leaving, Portrayed, Staging};
 use super::textures::ClientTextures;
-use super::tree::{Drawn as DrawnSurface, Placement, SurfaceTree};
+use super::tree::{Drawn as DrawnSurface, Placement, SurfaceTree, placed_shape};
 use super::view::View;
 use super::window_shape::Shaped;
 use crate::glass::{Behind, Frosting, Occupant, Painted, Pane, Panes, hide};
@@ -68,6 +70,23 @@ struct Brush<'a> {
 struct Chrome {
     shaped: Option<Shaped>,
     caption: Option<PlacedCaption>,
+    casting: Casting,
+}
+
+#[derive(Debug, Clone, Copy)]
+enum Casting {
+    Nothing,
+    Window { focus: f32 },
+    Declared,
+}
+
+impl Casting {
+    fn focus(self) -> f32 {
+        match self {
+            Casting::Window { focus } => focus,
+            Casting::Nothing | Casting::Declared => 1.0,
+        }
+    }
 }
 
 impl Composition {
@@ -174,13 +193,13 @@ impl Composition {
                                 geometry,
                                 shown,
                             };
-                            self.draw_frozen(decor, &exiting, view, &mut depth);
+                            self.draw_frozen(decor, staging.shading, &exiting, view, &mut depth);
                         }
                     }
                 }
             }
             for leaving in &staging.leaving {
-                self.draw_frozen(decor, leaving, view, &mut depth);
+                self.draw_frozen(decor, staging.shading, leaving, view, &mut depth);
             }
             if let Some(frosted) = &staging.frosted {
                 self.frost_over(frosted, view, &mut depth);
@@ -247,6 +266,14 @@ impl Composition {
             Target::Window(window) => brush.staging.captions.get(&window).cloned(),
             Target::Layer(_) | Target::Popup(_) | Target::Lock(_) => None,
         };
+        let casting = match target {
+            Target::Window(window) => Casting::Window {
+                focus: brush.staging.focus.get(&window).copied().unwrap_or(0.0),
+            },
+            Target::Layer(_) | Target::Popup(_) => Casting::Declared,
+            Target::Lock(_) => Casting::Nothing,
+        };
+        let reach = brush.staging.shading.map_or(0, |shading| shading.reach());
         let bounds = brush
             .surfaces
             .bounding_box(root)
@@ -259,7 +286,8 @@ impl Composition {
                     .as_ref()
                     .map_or(bounds, |caption| bounds.merge(caption.geometry))
             });
-        if moved.is_none() && !bounds.is_some_and(|bounds| bounds.overlaps(view.area)) {
+        if moved.is_none() && !bounds.is_some_and(|bounds| bounds.grown(reach).overlaps(view.area))
+        {
             return;
         }
         let mut tree = take_tree(previous_trees, root, None);
@@ -310,7 +338,11 @@ impl Composition {
             None => Frosting::Glass(brush.decor.glass),
         };
         let caption = caption.map(|caption| caption.place(location, &placement));
-        let chrome = Chrome { shaped, caption };
+        let chrome = Chrome {
+            shaped,
+            caption,
+            casting,
+        };
         self.draw_tree(brush, tree, placement, frosting, chrome, depth);
         self.draw_portrayed(brush, previous_trees, root, depth);
         let Some(shaped) = shaped else {
@@ -382,7 +414,11 @@ impl Composition {
                 .caption
                 .clone()
                 .map(|caption| caption.place(seen.drawn_at, &placement));
-            let chrome = Chrome { shaped, caption };
+            let chrome = Chrome {
+                shaped,
+                caption,
+                casting: Casting::Nothing,
+            };
             self.draw_tree(brush, tree, placement, frosting, chrome, depth);
         }
     }
@@ -393,7 +429,11 @@ impl Composition {
         mut tree: SurfaceTree,
         placement: Placement,
         frosting: Frosting,
-        Chrome { shaped, caption }: Chrome,
+        Chrome {
+            shaped,
+            caption,
+            casting,
+        }: Chrome,
         depth: &mut Depth,
     ) {
         let view = tree.view();
@@ -401,6 +441,20 @@ impl Composition {
             .surfaces
             .get(tree.root())
             .map_or(1.0, |surface| surface.alpha() as f32);
+        let shading = brush.staging.shading.filter(|_| view.is_none());
+        cast_shadows(
+            &mut self.scene,
+            brush,
+            &mut tree,
+            Shadowing {
+                shading,
+                casting,
+                shaped,
+                placement: &placement,
+                alpha: surface_alpha * placement.alpha,
+            },
+            depth,
+        );
         let behind = Behind {
             origin: placement.origin,
             scale: placement.scale,
@@ -460,7 +514,27 @@ impl Composition {
         self.trees.push(tree);
     }
 
-    fn draw_frozen(&mut self, decor: Decor, leaving: &Leaving, view: View, depth: &mut Depth) {
+    fn draw_frozen(
+        &mut self,
+        decor: Decor,
+        shading: Option<Shading>,
+        leaving: &Leaving,
+        view: View,
+        depth: &mut Depth,
+    ) {
+        self.staged
+            .shade_leaving(&mut self.scene, leaving, view, shading, depth);
+        let (tree, pane) = (self.trees.len(), self.panes.placed().len());
+        for (index, rect, alpha) in self.staged.frozen_shadow_for(leaving.snapshot) {
+            self.extras.push(BackdropExtra {
+                tree,
+                pane,
+                surface: Painted::FrozenShadow(leaving.snapshot, index),
+                rect,
+                alpha,
+                clip: None,
+            });
+        }
         self.frost_frozen(decor.glass, leaving, view, depth);
         self.staged
             .leaving(&mut self.scene, leaving, view, decor.edge, depth);
@@ -555,11 +629,18 @@ impl Composition {
                 extra_cursor += 1;
             }
             if let Some(tree) = self.trees.get(stack) {
+                let view = tree.view();
+                painted.extend(tree.shadows().drawn().map(|shown| Occupant::Surface {
+                    surface: Painted::Shadow(tree.root(), view, shown.index),
+                    rect: shown.bounds,
+                    alpha: shown.alpha,
+                    clip: None,
+                    changed: shown.changed,
+                }));
                 while pane_cursor < placed.len() && placed[pane_cursor].0 == stack {
                     painted.push(Occupant::Pane(&placed[pane_cursor].1));
                     pane_cursor += 1;
                 }
-                let view = tree.view();
                 if let Some(caption) = tree.caption() {
                     painted.push(Occupant::Surface {
                         surface: Painted::Caption(tree.root(), view),
@@ -733,6 +814,55 @@ impl Composition {
             }
         };
     }
+}
+
+struct Shadowing<'a> {
+    shading: Option<Shading>,
+    casting: Casting,
+    shaped: Option<Shaped>,
+    placement: &'a Placement,
+    alpha: f32,
+}
+
+fn cast_shadows(
+    scene: &mut Scene,
+    brush: &Brush<'_>,
+    tree: &mut SurfaceTree,
+    shadowing: Shadowing<'_>,
+    depth: &mut Depth,
+) {
+    let Shadowing {
+        shading,
+        casting,
+        shaped,
+        placement,
+        alpha,
+    } = shadowing;
+    let focus = casting.focus();
+    let surfaces: &Surfaces = &*brush.surfaces;
+    let root = tree.root();
+    tree.draw_shadows(scene, focus, depth, |casts, declared| {
+        let Some(shading) = shading else {
+            return;
+        };
+        match casting {
+            Casting::Nothing => {}
+            Casting::Window { .. } => {
+                casts.extend(shaped.and_then(|shaped| shaped.cast(&shading, focus, alpha)));
+            }
+            Casting::Declared => {
+                let Some(size) = surfaces.get(root).and_then(|surface| surface.size()) else {
+                    return;
+                };
+                let zoom = placement.scale.x.min(placement.scale.y) as f32;
+                let shapes = declared.read(shadow_region(surfaces, root), size);
+                casts.extend(shapes.iter().filter_map(|shape| {
+                    let body = placed_shape(placement.origin, placement.scale, *shape);
+                    shading.cast(body, zoom, focus, alpha)
+                }));
+            }
+        }
+    });
 }
 
 fn take_tree(trees: &mut Vec<SurfaceTree>, root: SurfaceId, view: Option<ViewId>) -> SurfaceTree {

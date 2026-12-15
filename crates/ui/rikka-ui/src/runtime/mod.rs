@@ -259,6 +259,10 @@ impl Ui {
         self.tree.glass()
     }
 
+    pub fn shadow_casters(&self) -> &[RoundedRect] {
+        self.tree.shadow_casters()
+    }
+
     pub fn windows(&self) -> &[WindowView] {
         self.tree.windows()
     }

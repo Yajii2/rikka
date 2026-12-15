@@ -8,6 +8,7 @@ use rikka_types::{Color, RoundedRect};
 use super::depth::Depth;
 use super::frozen::{Frozen, FrozenNodes};
 use super::panels::PanelNodes;
+use super::shadow::Shading;
 use super::staging::{Leaving, Staging};
 use super::textures::Look;
 use super::tree::SurfaceTree;
@@ -74,6 +75,20 @@ impl Staged {
         false
     }
 
+    pub(crate) fn shade_leaving(
+        &mut self,
+        scene: &mut Scene,
+        leaving: &Leaving,
+        view: View,
+        shading: Option<Shading>,
+        depth: &mut Depth,
+    ) {
+        if let Some(frozen_snapshot) = self.snapshots.get(&leaving.snapshot) {
+            self.frozen
+                .shade(scene, frozen_snapshot, leaving, view, shading, depth);
+        }
+    }
+
     pub(crate) fn leaving(
         &mut self,
         scene: &mut Scene,
@@ -118,6 +133,13 @@ impl Staged {
         &self,
     ) -> impl Iterator<Item = (usize, Rect<i32, Physical>, f32)> + '_ {
         self.over.drawn()
+    }
+
+    pub(crate) fn frozen_shadow_for(
+        &self,
+        snapshot: SnapshotId,
+    ) -> impl Iterator<Item = (usize, Rect<i32, Physical>, f32)> + '_ {
+        self.frozen.shadow_drawn_for(snapshot)
     }
 
     pub(crate) fn frozen_drawn_for(

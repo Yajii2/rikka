@@ -39,6 +39,7 @@ impl Parts<'_> {
                     windows: self.windows,
                     palette: self.policy.palette(),
                     caption: self.policy.caption(),
+                    shadows: self.policy.shadows(),
                     see_through: self
                         .selection
                         .drag_drop_target(self.input.seat)

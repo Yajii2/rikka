@@ -10,6 +10,7 @@ use crate::appearance::accent::accent;
 use crate::appearance::editor::{self, Editor, Leaving};
 use crate::appearance::glass::{background, glass};
 use crate::appearance::material::material;
+use crate::appearance::shadows::shadows;
 use crate::appearance::themes::{self, Installed};
 use crate::appearance::wallpapers::{self, Wallpapers};
 use crate::appearance::work::{self, Report};
@@ -543,6 +544,7 @@ fn settings(appearance: &Appearance) -> impl View {
         work::notice(appearance.report.as_ref());
         section(tr!("settings.appearance.theme"), theme(appearance));
         glass(appearance);
+        shadows(appearance);
         section(tr!("settings.appearance.desktop"), desktop(appearance));
         section(
             tr!("settings.appearance.indicators.title"),

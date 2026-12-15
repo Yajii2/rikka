@@ -475,6 +475,82 @@
               "max": 128.0
             }
           }
+        },
+        {
+          "name": "shadows",
+          "default": false,
+          "summary": "Whether windows, the taskbar, panels, widgets and popups cast drop shadows"
+        },
+        {
+          "name": "shadow-softness",
+          "default": 30.0,
+          "summary": "How far a shadow's edge blurs, in logical pixels",
+          "constraint": {
+            "range": {
+              "min": 0.0,
+              "max": 128.0
+            }
+          }
+        },
+        {
+          "name": "shadow-spread",
+          "default": 4.0,
+          "summary": "How far a shadow grows past its surface before blurring, in logical pixels",
+          "constraint": {
+            "range": {
+              "min": -32.0,
+              "max": 64.0
+            }
+          }
+        },
+        {
+          "name": "shadow-offset-x",
+          "default": 0.0,
+          "summary": "How far a shadow falls to the right, in logical pixels",
+          "constraint": {
+            "range": {
+              "min": -64.0,
+              "max": 64.0
+            }
+          }
+        },
+        {
+          "name": "shadow-offset-y",
+          "default": 6.0,
+          "summary": "How far a shadow falls downwards, in logical pixels",
+          "constraint": {
+            "range": {
+              "min": -64.0,
+              "max": 64.0
+            }
+          }
+        },
+        {
+          "name": "shadow-color",
+          "default": "#000000",
+          "summary": "The colour of shadows, as `#rrggbb`"
+        },
+        {
+          "name": "shadow-opacity",
+          "default": 0.45,
+          "summary": "Opacity of the focused window's shadow and of every other shadow",
+          "constraint": {
+            "range": {
+              "min": 0.0,
+              "max": 1.0
+            }
+          }
+        },
+        {
+          "name": "shadow-unfocused-opacity",
+          "default": 0.25,
+          "summary": "Opacity of the shadows of windows without focus",
+          "constraint": {
+            "range": {
+              "min": 0.0,
+              "max": 1.0
+            }
+          }
         }
       ]
     },

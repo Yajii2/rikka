@@ -1,4 +1,5 @@
-use rikka_types::{CornerRadii, Point, RoundedRect};
+use rikka_theme::Shadows;
+use rikka_types::{Point, RoundedRect};
 
 use crate::paint::ink::Ink;
 
@@ -32,24 +33,19 @@ impl Shadow {
     }
 
     pub(crate) fn cast(&self, shape: RoundedRect) -> RoundedRect {
-        let rect = shape.rect.inflate(self.spread).translate(self.offset);
-        let grown = |radius: f32| match radius > 0.0 {
-            true => (radius + self.spread).max(0.0),
-            false => 0.0,
-        };
-        let radii = shape.radii;
-        RoundedRect::new(
-            rect,
-            CornerRadii::new(
-                grown(radii.top_left),
-                grown(radii.top_right),
-                grown(radii.bottom_right),
-                grown(radii.bottom_left),
-            ),
-        )
+        shape.spread(self.spread).translate(self.offset)
     }
 
     pub(crate) fn sigma(&self) -> f32 {
         self.blur * 0.5
+    }
+}
+
+impl From<Shadows> for Shadow {
+    fn from(shadows: Shadows) -> Self {
+        let offset = shadows.offset();
+        Shadow::new(shadows.softness(), shadows.ink(1.0))
+            .spread(shadows.spread())
+            .offset(offset.x, offset.y)
     }
 }

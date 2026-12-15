@@ -66,6 +66,30 @@ impl RoundedRect {
         }
     }
 
+    pub fn translate(&self, by: Point) -> Self {
+        Self {
+            rect: self.rect.translate(by),
+            radii: self.radii,
+        }
+    }
+
+    pub fn spread(&self, by: f32) -> Self {
+        let grown = |radius: f32| match radius > 0.0 {
+            true => (radius + by).max(0.0),
+            false => 0.0,
+        };
+        let radii = self.radii;
+        Self {
+            rect: self.rect.inflate(by),
+            radii: CornerRadii::new(
+                grown(radii.top_left),
+                grown(radii.top_right),
+                grown(radii.bottom_right),
+                grown(radii.bottom_left),
+            ),
+        }
+    }
+
     pub fn changed_corners(&self, from: &Self) -> Option<impl Iterator<Item = Rect> + use<>> {
         if self.rect != from.rect {
             return None;

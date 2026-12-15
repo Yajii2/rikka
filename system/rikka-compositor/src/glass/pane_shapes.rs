@@ -11,10 +11,44 @@ pub(crate) fn next_key() -> u64 {
 }
 
 #[derive(Debug, Default)]
-pub(super) struct PaneShapes {
+pub(crate) struct RegionShapes {
     region: Vec<Rect<i32, Logical>>,
     over: Size<i32, Logical>,
     shapes: Vec<RoundedRect>,
+}
+
+impl RegionShapes {
+    pub(crate) fn read(
+        &mut self,
+        region: Option<&Region<Logical>>,
+        size: Size<i32, Logical>,
+    ) -> &[RoundedRect] {
+        match region {
+            Some(region) => {
+                if self.over != size || !region.iter().eq(self.region.iter().copied()) {
+                    self.region.clear();
+                    self.region.extend(region.iter());
+                    self.over = size;
+                    self.shapes.clear();
+                    read_panes(region, size, |shape| self.shapes.push(shape));
+                }
+            }
+            None => {
+                self.region.clear();
+                self.shapes.clear();
+            }
+        }
+        &self.shapes
+    }
+
+    fn held(&self) -> &[RoundedRect] {
+        &self.shapes
+    }
+}
+
+#[derive(Debug, Default)]
+pub(super) struct PaneShapes {
+    read: RegionShapes,
     keys: Vec<u64>,
 }
 
@@ -24,17 +58,12 @@ impl PaneShapes {
         region: &Region<Logical>,
         size: Size<i32, Logical>,
     ) -> impl Iterator<Item = (u64, RoundedRect)> + '_ {
-        if self.over != size || !region.iter().eq(self.region.iter().copied()) {
-            self.region = region.iter().collect();
-            self.over = size;
-            self.shapes.clear();
-            read_panes(region, size, |shape| self.shapes.push(shape));
-            self.keys.resize_with(self.shapes.len(), next_key);
-        }
+        let count = self.read.read(Some(region), size).len();
+        self.keys.resize_with(count, next_key);
         self.held()
     }
 
     pub(super) fn held(&self) -> impl Iterator<Item = (u64, RoundedRect)> + '_ {
-        std::iter::zip(self.keys.iter().copied(), self.shapes.iter().copied())
+        std::iter::zip(self.keys.iter().copied(), self.read.held().iter().copied())
     }
 }

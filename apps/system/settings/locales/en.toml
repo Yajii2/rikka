@@ -90,6 +90,17 @@ blur = "Background blur"
 reach = "Blur radius"
 opacity = "Opacity"
 
+[settings.appearance.shadows]
+title = "Shadows"
+cast = "Drop shadows"
+softness = "Softness"
+spread = "Spread"
+offset-x = "Horizontal offset"
+offset-y = "Vertical offset"
+opacity = "Opacity"
+unfocused-opacity = "Unfocused window opacity"
+color = "Color"
+
 [settings.appearance.material]
 style = "Palette"
 contrast = "Contrast"

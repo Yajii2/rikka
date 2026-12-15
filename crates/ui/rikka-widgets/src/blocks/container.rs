@@ -337,7 +337,7 @@ impl Widget for Container {
                 Ground::Pane => ctx.draw_pane(quad),
                 Ground::Glass => {
                     ctx.draw_quad(quad);
-                    ctx.glass(shape);
+                    ctx.glass_with_shadow(shape);
                 }
                 Ground::Plain => ctx.draw_quad(quad),
             }

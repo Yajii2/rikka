@@ -8,6 +8,7 @@ use rikka_types::{Color, Rect as SceneRect, RoundedRect};
 use super::caption::{CaptionNodes, CaptionPaint};
 use super::depth::Depth;
 use super::edge::EdgeNode;
+use super::shadow::{Shading, ShadowNodes};
 use super::staging::Leaving;
 use super::textures::Look;
 use super::tree::{Placement, SurfaceTree, physical};
@@ -29,6 +30,7 @@ pub(crate) struct Frozen {
     shape: Option<WindowShape>,
     caption: Option<CaptionPaint>,
     frost: Frost,
+    focus: f32,
 }
 
 impl Frozen {
@@ -96,6 +98,20 @@ impl Frozen {
             shape,
             caption,
             frost,
+            focus: tree.focus(),
+        })
+    }
+
+    fn shaped(&self, leaving: &Leaving, view: View) -> Option<Shaped> {
+        let shown = leaving.shown;
+        let stretch = shown.stretch(leaving.geometry);
+        let origin = shown.rect.loc - view.area.loc.to_f64();
+        self.shape.map(|shape| {
+            Shaped::new(
+                shape,
+                physical(origin, shown.rect.size, view.scale.into()),
+                (view.scale * stretch.x.min(stretch.y)) as f32,
+            )
         })
     }
 
@@ -125,6 +141,7 @@ struct Placed {
     pieces: Vec<PlacedNode>,
     edge: EdgeNode,
     caption: CaptionNodes,
+    shadow: ShadowNodes,
 }
 
 #[derive(Debug, Default)]
@@ -134,6 +151,26 @@ pub(crate) struct FrozenNodes {
 }
 
 impl FrozenNodes {
+    pub(crate) fn shade(
+        &mut self,
+        scene: &mut Scene,
+        frozen: &Frozen,
+        leaving: &Leaving,
+        view: View,
+        shading: Option<Shading>,
+        depth: &mut Depth,
+    ) {
+        let shaped = frozen.shaped(leaving, view);
+        let placed = self.drawn.entry(leaving.snapshot).or_default();
+        placed
+            .shadow
+            .draw(scene, Audience::Everyone, depth, |casts| {
+                if let (Some(shading), Some(shaped)) = (shading, shaped) {
+                    casts.extend(shaped.cast(&shading, frozen.focus, leaving.shown.alpha));
+                }
+            });
+    }
+
     pub(crate) fn draw(
         &mut self,
         scene: &mut Scene,
@@ -150,13 +187,7 @@ impl FrozenNodes {
         } = *leaving;
         let stretch = shown.stretch(geometry);
         let origin = shown.rect.loc - view.area.loc.to_f64();
-        let shaped = frozen.shape.map(|shape| {
-            Shaped::new(
-                shape,
-                physical(origin, shown.rect.size, view.scale.into()),
-                (view.scale * stretch.x.min(stretch.y)) as f32,
-            )
-        });
+        let shaped = frozen.shaped(leaving, view);
         let clip = shaped.and_then(|shaped| shaped.clip());
         let mut previous = self.drawn.remove(&snapshot).unwrap_or_default();
         let caption = frozen.caption.clone().map(|caption| {
@@ -236,6 +267,7 @@ impl FrozenNodes {
                 pieces: placed,
                 edge: previous.edge,
                 caption: previous.caption,
+                shadow: previous.shadow,
             },
         );
         self.seen.push(snapshot);
@@ -251,9 +283,22 @@ impl FrozenNodes {
                 }
                 placed.edge.clear(scene);
                 placed.caption.clear(scene);
+                placed.shadow.clear(scene);
             }
             visible
         });
+    }
+
+    pub(crate) fn shadow_drawn_for(
+        &self,
+        snapshot: SnapshotId,
+    ) -> impl Iterator<Item = (usize, Rect<i32, Physical>, f32)> + '_ {
+        self.drawn.get(&snapshot).into_iter().flat_map(|placed| {
+            placed
+                .shadow
+                .drawn()
+                .map(|shown| (shown.index, shown.bounds, shown.alpha))
+        })
     }
 
     pub(crate) fn drawn_for(

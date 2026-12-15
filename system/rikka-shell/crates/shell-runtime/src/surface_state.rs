@@ -1,4 +1,4 @@
-use rikka_blur::{Glass, SurfaceRegions};
+use rikka_blur::{Glass, ShadowCasting, SurfaceRegions};
 use rikka_types::Size;
 use rikka_wayland_client::ObjectId;
 use rikka_wayland_client::wl_output::WlOutput;
@@ -31,6 +31,7 @@ pub(super) struct SurfaceState {
 pub(super) struct SurfaceEffects<'a> {
     pub(crate) glass: Option<&'a Glass>,
     pub(crate) blurs: bool,
+    pub(crate) shadow_casting: Option<&'a ShadowCasting>,
     pub(super) window_views: Option<&'a WindowViews>,
 }
 
@@ -44,6 +45,9 @@ impl SurfaceState {
         behind: SurfaceEffects<'_>,
     ) -> Self {
         let blurred = behind.glass.map(|glass| glass.for_surface(role.surface()));
+        let casting = behind
+            .shadow_casting
+            .map(|casting| casting.for_surface(role.surface()));
         let embedded_views = behind
             .window_views
             .map(|views| EmbeddedViews::new(views.inside(role.surface())));
@@ -56,7 +60,7 @@ impl SurfaceState {
             configured: false,
             fit,
             room,
-            glazing: SurfaceRegions::new(blurred, behind.blurs),
+            glazing: SurfaceRegions::new(blurred, behind.blurs).with_casting(casting),
             alpha: None,
             driving: None,
             panes: Vec::new(),

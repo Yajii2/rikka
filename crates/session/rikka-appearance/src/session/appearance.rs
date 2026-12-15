@@ -1,6 +1,8 @@
 use rikka_settings::Store;
 use rikka_settings::session::appearance::{self, Background};
-use rikka_theme::{Accent, MaterialYou, Result, Theme, ThemeRegistry, ThemeSpec, Translucency};
+use rikka_theme::{
+    Accent, MaterialYou, Result, Shadows, Theme, ThemeRegistry, ThemeSpec, Translucency,
+};
 
 use crate::dress;
 use crate::session::read;
@@ -15,6 +17,7 @@ pub struct Appearance {
     material: MaterialYou,
     background: Background,
     glaze: Translucency,
+    shadows: Option<Shadows>,
 }
 
 impl Appearance {
@@ -29,6 +32,7 @@ impl Appearance {
             material: read::material(store),
             background: store.choice(appearance::BACKGROUND),
             glaze: read::glaze(store),
+            shadows: read::shadows(store),
         }
     }
 
@@ -45,6 +49,7 @@ impl Appearance {
                     material: MaterialYou::default(),
                     background: Background::default(),
                     glaze: Translucency::opaque(),
+                    shadows: None,
                 }
             }
         }
@@ -58,7 +63,9 @@ impl Appearance {
     }
 
     pub fn theme(&self) -> Theme {
-        Theme::from_spec(&self.spec()).with_translucency(self.glaze)
+        Theme::from_spec(&self.spec())
+            .with_translucency(self.glaze)
+            .with_shadows(self.shadows)
     }
 
     fn spec(&self) -> ThemeSpec {
@@ -117,6 +124,7 @@ impl Appearance {
             || self.revision != previous.revision
             || self.background != previous.background
             || self.glaze != previous.glaze
+            || self.shadows != previous.shadows
             || (self.material != previous.material && MaterialYou::names(&self.slug))
     }
 }

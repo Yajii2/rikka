@@ -4,6 +4,7 @@ use rikka_theme::Corner;
 use rikka_types::{Color, Rect as SceneRect, RoundedRect};
 
 use super::edge::Edge;
+use super::shadow::{Cast, Shading};
 use super::tree::{Placement, physical};
 
 const RADIUS: f32 = Corner::Window.radius();
@@ -62,6 +63,10 @@ impl Shaped {
 
     pub(crate) fn clip(&self) -> Option<RoundedRect> {
         (self.area.radii.max() > 0.0).then_some(self.area)
+    }
+
+    pub(crate) fn cast(&self, shading: &Shading, focus: f32, alpha: f32) -> Option<Cast> {
+        shading.cast(self.area, self.zoom, focus, alpha * self.shape.rounding())
     }
 
     pub(crate) fn edge(&self, colour: Color, alpha: f32) -> Option<Edge> {

@@ -9,6 +9,7 @@ mod night_light;
 mod output_capture;
 mod sandbox;
 mod selection;
+mod shadows;
 mod switcher;
 mod virtual_input;
 mod window_capture;

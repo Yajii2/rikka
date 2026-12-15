@@ -1,7 +1,7 @@
 use rikka_appearance::Appearance;
 use rikka_settings::seam::Settings;
 use rikka_settings::session::appearance;
-use rikka_theme::{Palette, Theme};
+use rikka_theme::{Palette, Shadows, Theme};
 use rikka_types::{Lens, Mica};
 
 use crate::policy::{CaptionLook, Glass};
@@ -19,6 +19,7 @@ pub(crate) struct GlassStyle {
     mica: Option<Mica>,
     palette: Option<Palette>,
     caption: Option<CaptionLook>,
+    shadows: Option<Shadows>,
 }
 
 impl GlassStyle {
@@ -38,6 +39,11 @@ impl GlassStyle {
             .unwrap_or_else(|| CaptionLook::of(&Theme::default()))
     }
 
+    pub(crate) fn shadows(&mut self, settings: &Settings) -> Option<Shadows> {
+        self.fit(settings);
+        self.shadows
+    }
+
     fn fit(&mut self, settings: &Settings) {
         let appearance = Appearance::read(settings.store());
         if self.fitted.as_ref() == Some(&appearance) {
@@ -49,6 +55,7 @@ impl GlassStyle {
         self.mica = translucency.declared_mica();
         self.palette = Some(theme.palette());
         self.caption = Some(CaptionLook::of(&theme));
+        self.shadows = theme.shadows();
         self.fitted = Some(appearance);
     }
 }

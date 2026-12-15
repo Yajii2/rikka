@@ -6,8 +6,10 @@ use rikka_types::{Rect as SceneRect, RoundedRect};
 use super::caption::{CaptionNodes, PlacedCaption};
 use super::depth::Depth;
 use super::edge::{Edge, EdgeNode};
+use super::shadow::{Cast, ShadowNodes};
 use super::textures::{ClientTextures, Look};
 use super::window_shape::WindowShape;
+use crate::glass::RegionShapes;
 use crate::wayland::ViewId;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -134,6 +136,9 @@ pub(crate) struct SurfaceTree {
     shape: Option<WindowShape>,
     edge: EdgeNode,
     caption: CaptionNodes,
+    shadows: ShadowNodes,
+    casters: RegionShapes,
+    focus: f32,
     scratch: Scratch,
 }
 
@@ -153,6 +158,9 @@ impl SurfaceTree {
             shape: None,
             edge: EdgeNode::default(),
             caption: CaptionNodes::default(),
+            shadows: ShadowNodes::default(),
+            casters: RegionShapes::default(),
+            focus: 0.0,
             scratch: Scratch::default(),
         }
     }
@@ -186,6 +194,27 @@ impl SurfaceTree {
     ) {
         self.shape = shape;
         self.edge.draw(scene, edge, self.audience, depth);
+    }
+
+    pub(crate) fn draw_shadows(
+        &mut self,
+        scene: &mut Scene,
+        focus: f32,
+        depth: &mut Depth,
+        cast: impl FnOnce(&mut Vec<Cast>, &mut RegionShapes),
+    ) {
+        self.focus = focus;
+        let casters = &mut self.casters;
+        self.shadows
+            .draw(scene, self.audience, depth, |casts| cast(casts, casters));
+    }
+
+    pub(crate) fn shadows(&self) -> &ShadowNodes {
+        &self.shadows
+    }
+
+    pub(crate) fn focus(&self) -> f32 {
+        self.focus
     }
 
     pub(crate) fn draw_caption(
@@ -374,6 +403,7 @@ impl SurfaceTree {
         }
         self.edge.clear(scene);
         self.caption.clear(scene);
+        self.shadows.clear(scene);
     }
 
     pub(crate) fn show(&mut self, scene: &mut Scene, index: usize, shown: bool) {
@@ -548,6 +578,20 @@ fn within_into(
             .iter()
             .filter_map(|inner| area.intersection(*inner))
     }));
+}
+
+pub(crate) fn placed_shape(
+    origin: Point<f64, Logical>,
+    scale: Scale<f64>,
+    shape: RoundedRect,
+) -> RoundedRect {
+    let (x, y) = (scale.x as f32, scale.y as f32);
+    let left = ((origin.x as f32 + shape.rect.x()) * x).round();
+    let top = ((origin.y as f32 + shape.rect.y()) * y).round();
+    RoundedRect::new(
+        SceneRect::new(left, top, shape.rect.width() * x, shape.rect.height() * y),
+        shape.radii * x.min(y),
+    )
 }
 
 pub(crate) fn physical(

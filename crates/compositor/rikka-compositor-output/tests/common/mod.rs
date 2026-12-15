@@ -10,7 +10,8 @@ use rikka_compositor_output::{
     BackgroundEffectHost, BackgroundEffectProtocols, BackgroundEffects, CaptureFormats,
     CaptureHost, CaptureProtocols, CaptureRequest, CaptureSessionId, Captures, Constraints,
     DrmLeaseHost, DrmLeaseProtocols, DrmLeases, FrameReady, LeaseDeviceId, LeaseGrant,
-    LeaseRejected, OutputHost, OutputProtocols, Outputs, SessionInfo,
+    LeaseRejected, OutputHost, OutputProtocols, Outputs, SessionInfo, ShadowCasters, ShadowHost,
+    ShadowProtocols,
 };
 use rikka_compositor_protocols::ext_foreign_toplevel_handle_v1::ExtForeignToplevelHandleV1;
 use rikka_compositor_protocols::ext_foreign_toplevel_list_v1::{self, ExtForeignToplevelListV1};
@@ -35,9 +36,11 @@ pub(crate) struct State {
     pub(crate) outputs: Outputs,
     pub(crate) captures: Captures<u32>,
     pub(crate) effects: BackgroundEffects,
+    pub(crate) shadows: ShadowCasters,
     pub(crate) leases: DrmLeases,
     pub(crate) bound_outputs: Vec<OutputId>,
     pub(crate) blur_commits: Vec<SurfaceId>,
+    pub(crate) shadow_commits: Vec<SurfaceId>,
     pub(crate) started: Vec<(CaptureSessionId, SessionInfo<u32>)>,
     pub(crate) requests: Vec<CaptureRequest<u32>>,
     pub(crate) offered: Option<Constraints>,
@@ -148,6 +151,16 @@ impl BackgroundEffectHost for State {
     }
 }
 
+impl ShadowHost for State {
+    fn shadow_casters(&mut self) -> &mut ShadowCasters {
+        &mut self.shadows
+    }
+
+    fn shadow_region_committed(&mut self, surface: SurfaceId) {
+        self.shadow_commits.push(surface);
+    }
+}
+
 impl DrmLeaseHost for State {
     fn drm_leases(&mut self) -> &mut DrmLeases {
         &mut self.leases
@@ -222,6 +235,7 @@ impl Server {
             display.install(OutputProtocols);
             display.install(CaptureProtocols);
             display.install(BackgroundEffectProtocols);
+            display.install(ShadowProtocols);
             display.install(DrmLeaseProtocols);
             serve_test_globals(&display);
             let mut state = State {
@@ -230,9 +244,11 @@ impl Server {
                 outputs: Outputs::new(),
                 captures: Captures::new(),
                 effects: BackgroundEffects::default(),
+                shadows: ShadowCasters::default(),
                 leases: DrmLeases::new(),
                 bound_outputs: Vec::new(),
                 blur_commits: Vec::new(),
+                shadow_commits: Vec::new(),
                 started: Vec::new(),
                 requests: Vec::new(),
                 offered: Some(constraints(4, 2)),

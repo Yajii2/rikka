@@ -90,6 +90,17 @@ blur = "模糊"
 reach = "模糊范围"
 opacity = "不透明度"
 
+[settings.appearance.shadows]
+title = "阴影"
+cast = "投影"
+softness = "柔和度"
+spread = "扩展"
+offset-x = "水平偏移"
+offset-y = "垂直偏移"
+opacity = "浓度"
+unfocused-opacity = "非活动窗口浓度"
+color = "颜色"
+
 [settings.appearance.material]
 style = "配色"
 contrast = "对比度"
