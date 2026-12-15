@@ -4,8 +4,8 @@
       "name": "ADE",
       "summary": "Talk to a language model about a project",
       "offer": "offered",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [],
       "portal": false,
       "templates": [],
@@ -17,7 +17,7 @@
           "asset": {
             "id": "grammars",
             "name": "rikka-grammars-portable",
-            "hash": "sha256-5gyllt0gVe+fXk8BL+GEYj/4GGURVD3jgRUtF7bkJfI="
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
           }
         },
         "share/rikka/fonts": {
@@ -25,16 +25,16 @@
         }
       },
       "source": {
-        "name": "rikka-ade-0.5.0-portable",
-        "hash": "sha256-DwPvZlPx0LWq2/e1oK7gd9MCPtyxyui3SrFgnwrb3E4="
+        "name": "rikka-ade-0.5.1-portable",
+        "hash": "sha256-WTV87pOWR7FRatMLcDW3r9n/SKnB9dfim1T6VpxCmVM="
       }
     },
     "animator": {
       "name": "Animator",
       "summary": "Play motions on 3D characters against a timeline with camera work and music",
       "offer": "offered",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [],
       "portal": false,
       "templates": [],
@@ -46,7 +46,7 @@
           "asset": {
             "id": "grammars",
             "name": "rikka-grammars-portable",
-            "hash": "sha256-5gyllt0gVe+fXk8BL+GEYj/4GGURVD3jgRUtF7bkJfI="
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
           }
         },
         "share/rikka/fonts": {
@@ -61,16 +61,16 @@
         }
       },
       "source": {
-        "name": "rikka-animator-0.5.0-portable",
-        "hash": "sha256-Y852ojkFdwGK6oaI28PQiqG+Ae9UiSELs5WpaegWMC4="
+        "name": "rikka-animator-0.5.1-portable",
+        "hash": "sha256-6TRPMxv3jShokZxdA2ps41HAOsjZ9rt+FIEo1Ie5YrI="
       }
     },
     "base": {
       "name": "Rikka desktop",
       "summary": "The compositor, shell, keyring, screen sharing and system services",
       "offer": "required",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [
         "rikka-lock"
       ],
@@ -95,7 +95,7 @@
           "asset": {
             "id": "grammars",
             "name": "rikka-grammars-portable",
-            "hash": "sha256-5gyllt0gVe+fXk8BL+GEYj/4GGURVD3jgRUtF7bkJfI="
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
           }
         },
         "share/rikka/fonts": {
@@ -103,16 +103,16 @@
         }
       },
       "source": {
-        "name": "rikka-base-0.5.0-portable",
-        "hash": "sha256-1U4WtPkW+bRjvZuIIrzNiMtLarYHewM3jvzMAHG7w40="
+        "name": "rikka-base-0.5.1-portable",
+        "hash": "sha256-AJ/q4gU2h2xpygUxn09zQPMPylDDfIVKrmx+w0u6Ayg="
       }
     },
     "browser": {
       "name": "Browser",
       "summary": "Browse the web",
       "offer": "selected",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [],
       "portal": false,
       "templates": [],
@@ -131,7 +131,7 @@
           "asset": {
             "id": "grammars",
             "name": "rikka-grammars-portable",
-            "hash": "sha256-5gyllt0gVe+fXk8BL+GEYj/4GGURVD3jgRUtF7bkJfI="
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
           }
         },
         "share/rikka/fonts": {
@@ -139,16 +139,16 @@
         }
       },
       "source": {
-        "name": "rikka-browser-0.5.0-portable",
-        "hash": "sha256-L0q5nWQMRETJqzIRMIKpBEk14hfcFuWsMvP+PWWP0yo="
+        "name": "rikka-browser-0.5.1-portable",
+        "hash": "sha256-DHy2ae0F/KnbJfdvAHbz73uBlfxIJRC1JCTnh2HsfbU="
       }
     },
     "calculator": {
       "name": "Calculator",
       "summary": "Work out a number",
       "offer": "selected",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [],
       "portal": false,
       "templates": [],
@@ -160,7 +160,7 @@
           "asset": {
             "id": "grammars",
             "name": "rikka-grammars-portable",
-            "hash": "sha256-5gyllt0gVe+fXk8BL+GEYj/4GGURVD3jgRUtF7bkJfI="
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
           }
         },
         "share/rikka/fonts": {
@@ -168,16 +168,16 @@
         }
       },
       "source": {
-        "name": "rikka-calculator-0.5.0-portable",
-        "hash": "sha256-xA85GF4Dz4mSqNeurAzN1GthugoT5JB4NQvgcGhGiK0="
+        "name": "rikka-calculator-0.5.1-portable",
+        "hash": "sha256-kTcKrJwC+l1S2H8hTt1uEF+Ne1a4KrcKTQITKTfwcOQ="
       }
     },
     "discord": {
       "name": "Discord",
       "summary": "Talk with friends and communities on Discord",
       "offer": "offered",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [],
       "portal": false,
       "templates": [],
@@ -196,7 +196,7 @@
           "asset": {
             "id": "grammars",
             "name": "rikka-grammars-portable",
-            "hash": "sha256-5gyllt0gVe+fXk8BL+GEYj/4GGURVD3jgRUtF7bkJfI="
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
           }
         },
         "share/rikka/fonts": {
@@ -204,16 +204,16 @@
         }
       },
       "source": {
-        "name": "rikka-discord-0.5.0-portable",
-        "hash": "sha256-i3Ic17uzSr17j95na7akBmIryBdDGhT7Vq0PgK9zMng="
+        "name": "rikka-discord-0.5.1-portable",
+        "hash": "sha256-/mnAgBNF9C1/0N+H6g8CWYNbK+wqA5XNmdO+nGAKxPg="
       }
     },
     "files": {
       "name": "Files",
       "summary": "Browse the files on this computer",
       "offer": "required",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [],
       "portal": true,
       "templates": [
@@ -229,7 +229,7 @@
           "asset": {
             "id": "grammars",
             "name": "rikka-grammars-portable",
-            "hash": "sha256-5gyllt0gVe+fXk8BL+GEYj/4GGURVD3jgRUtF7bkJfI="
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
           }
         },
         "share/rikka/fonts": {
@@ -237,16 +237,16 @@
         }
       },
       "source": {
-        "name": "rikka-files-0.5.0-portable",
-        "hash": "sha256-1PhgTcvHFlWI3831mJDA5B5ZhDlzEihn5ZNG8OxvNOc="
+        "name": "rikka-files-0.5.1-portable",
+        "hash": "sha256-Dj1vKbCzVCU8LTBJJYWGX+JcAMfo4jKhvVaPm5Eu3Z4="
       }
     },
     "installer": {
       "name": "RikkaOS installer",
       "summary": "Installs RikkaOS from its live medium",
       "offer": "live",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [],
       "portal": false,
       "templates": [],
@@ -258,7 +258,7 @@
           "asset": {
             "id": "grammars",
             "name": "rikka-grammars-portable",
-            "hash": "sha256-5gyllt0gVe+fXk8BL+GEYj/4GGURVD3jgRUtF7bkJfI="
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
           }
         },
         "share/rikka/fonts": {
@@ -266,16 +266,16 @@
         }
       },
       "source": {
-        "name": "rikka-installer-0.5.0-portable",
-        "hash": "sha256-fZdgNiMfc5Lvr4IVkPk8sD+1Mr/b7ZhSaoZ/8KVTS1Y="
+        "name": "rikka-installer-0.5.1-portable",
+        "hash": "sha256-VnrFpiysyxfh7Q8kxJcdggTWTAG3MxF1cPxjOh0OMRE="
       }
     },
     "launcher": {
       "name": "Rikka Launcher",
       "summary": "Play Minecraft with mods from Modrinth",
       "offer": "offered",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [],
       "portal": false,
       "templates": [],
@@ -290,7 +290,7 @@
           "asset": {
             "id": "grammars",
             "name": "rikka-grammars-portable",
-            "hash": "sha256-5gyllt0gVe+fXk8BL+GEYj/4GGURVD3jgRUtF7bkJfI="
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
           }
         },
         "share/rikka/fonts": {
@@ -298,16 +298,16 @@
         }
       },
       "source": {
-        "name": "rikka-launcher-0.5.0-portable",
-        "hash": "sha256-zuyuk7baIZmOfGYdwN4YQ4loh7phSslQ2Lq4WACei2g="
+        "name": "rikka-launcher-0.5.1-portable",
+        "hash": "sha256-K8FIacQdV7Kpf03lk9TDZMNPcCZgvrsYxnHGp0oEDqM="
       }
     },
     "music": {
       "name": "Music",
       "summary": "Play your music library and streaming services in high resolution",
       "offer": "selected",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [],
       "portal": false,
       "templates": [],
@@ -326,7 +326,7 @@
           "asset": {
             "id": "grammars",
             "name": "rikka-grammars-portable",
-            "hash": "sha256-5gyllt0gVe+fXk8BL+GEYj/4GGURVD3jgRUtF7bkJfI="
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
           }
         },
         "share/rikka/fonts": {
@@ -334,16 +334,16 @@
         }
       },
       "source": {
-        "name": "rikka-music-0.5.0-portable",
-        "hash": "sha256-itWQQDqtepPTJXLjt2AqNj9BaysYrzucfNhOHMi/qEw="
+        "name": "rikka-music-0.5.1-portable",
+        "hash": "sha256-CMHWOHBfK3xoOM184ipv+djOKSaAQ7qWIKPVd07zh7k="
       }
     },
     "notepad": {
       "name": "Notepad",
       "summary": "Jot down, paste and keep plain text",
       "offer": "selected",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [],
       "portal": false,
       "templates": [],
@@ -355,7 +355,7 @@
           "asset": {
             "id": "grammars",
             "name": "rikka-grammars-portable",
-            "hash": "sha256-5gyllt0gVe+fXk8BL+GEYj/4GGURVD3jgRUtF7bkJfI="
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
           }
         },
         "share/rikka/fonts": {
@@ -363,16 +363,16 @@
         }
       },
       "source": {
-        "name": "rikka-notepad-0.5.0-portable",
-        "hash": "sha256-PHIcD9dSwLLCd04MOes7ivcTAzW1V1+NPyCHcowflOI="
+        "name": "rikka-notepad-0.5.1-portable",
+        "hash": "sha256-/37arYM0TR1kEtx3LodpIgzrbtZRtnEuLY6wTSdNKmM="
       }
     },
     "packages": {
       "name": "Packages",
       "summary": "Find, install and remove the software on this machine",
       "offer": "selected",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [],
       "portal": false,
       "templates": [],
@@ -384,7 +384,7 @@
           "asset": {
             "id": "grammars",
             "name": "rikka-grammars-portable",
-            "hash": "sha256-5gyllt0gVe+fXk8BL+GEYj/4GGURVD3jgRUtF7bkJfI="
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
           }
         },
         "share/rikka/fonts": {
@@ -392,16 +392,16 @@
         }
       },
       "source": {
-        "name": "rikka-packages-0.5.0-portable",
-        "hash": "sha256-AyUTvJJbz971YuUY7C4P98VkI890SEoPLanJKAxRaJo="
+        "name": "rikka-packages-0.5.1-portable",
+        "hash": "sha256-E7WGkQSeO6UP/35sCbSzjNOI2HWuFj1RWmuwlIG4yJA="
       }
     },
     "paint": {
       "name": "Paint",
       "summary": "Open, look at and edit pictures",
       "offer": "selected",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [],
       "portal": false,
       "templates": [],
@@ -413,7 +413,7 @@
           "asset": {
             "id": "grammars",
             "name": "rikka-grammars-portable",
-            "hash": "sha256-5gyllt0gVe+fXk8BL+GEYj/4GGURVD3jgRUtF7bkJfI="
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
           }
         },
         "share/rikka/fonts": {
@@ -421,16 +421,16 @@
         }
       },
       "source": {
-        "name": "rikka-paint-0.5.0-portable",
-        "hash": "sha256-hREPE0tS1f+6xPYspNMGDH4S8U0jyBnRmMUi8cyKUpM="
+        "name": "rikka-paint-0.5.1-portable",
+        "hash": "sha256-BUGfxhSObs34Ntz7e21/VQ0hMbpmK+oXy5l4+YSA44Q="
       }
     },
     "proton": {
       "name": "Proton",
       "summary": "Mail, Drive, Pass and Authenticator of a Proton account",
       "offer": "offered",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [],
       "portal": false,
       "templates": [],
@@ -442,7 +442,7 @@
           "asset": {
             "id": "grammars",
             "name": "rikka-grammars-portable",
-            "hash": "sha256-5gyllt0gVe+fXk8BL+GEYj/4GGURVD3jgRUtF7bkJfI="
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
           }
         },
         "share/rikka/fonts": {
@@ -450,16 +450,16 @@
         }
       },
       "source": {
-        "name": "rikka-proton-0.5.0-portable",
-        "hash": "sha256-mHJeqnoGUqDH/QsirnB7VmmI3xk2CXNy1C38S5V0XPs="
+        "name": "rikka-proton-0.5.1-portable",
+        "hash": "sha256-v62CQY8pHX6COq8obhIjfFHblJGbzmk1isWnxBKBGnc="
       }
     },
     "remote": {
       "name": "Remote desktop server",
       "summary": "Serves this session to Rikka Remote Viewer over QUIC",
       "offer": "offered",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [
         "rikka-remote"
       ],
@@ -473,16 +473,16 @@
         }
       },
       "source": {
-        "name": "rikka-remote-0.5.0-portable",
-        "hash": "sha256-LqqvzL2IKi95CeIZizq/lxhO2bLQzuMnLUj/3d0oGmo="
+        "name": "rikka-remote-0.5.1-portable",
+        "hash": "sha256-PYgcitivghcEs2Tjh2j44ddSe/9qqE4AkYOcHa8Eqks="
       }
     },
     "remote-viewer": {
       "name": "Remote Desktop",
       "summary": "View and control another Rikka desktop",
       "offer": "offered",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [],
       "portal": false,
       "templates": [],
@@ -494,7 +494,7 @@
           "asset": {
             "id": "grammars",
             "name": "rikka-grammars-portable",
-            "hash": "sha256-5gyllt0gVe+fXk8BL+GEYj/4GGURVD3jgRUtF7bkJfI="
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
           }
         },
         "share/rikka/fonts": {
@@ -502,16 +502,16 @@
         }
       },
       "source": {
-        "name": "rikka-remote-viewer-0.5.0-portable",
-        "hash": "sha256-NFXRJjlbDHb3PS4Qa2wNnu42W/HNp2FHZgrGr9t3dVU="
+        "name": "rikka-remote-viewer-0.5.1-portable",
+        "hash": "sha256-p5Pn0u/D5EMlsr2Sk57nVeBEAAVo/qCHl/1I5Ks+yGA="
       }
     },
     "replay": {
       "name": "Instant replay",
       "summary": "Keeps the last minutes of the screen in memory to save as a clip",
       "offer": "offered",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [],
       "portal": false,
       "templates": [
@@ -523,16 +523,16 @@
         }
       },
       "source": {
-        "name": "rikka-replay-0.5.0-portable",
-        "hash": "sha256-XHAQaptrmOlbHzJsEBBFM00AX/DW8dKk4AreRZhfEJM="
+        "name": "rikka-replay-0.5.1-portable",
+        "hash": "sha256-x9DnY7wUJV+XdlwY11NTqduGjbXHM5hx6umaJ8/ca7s="
       }
     },
     "sdk": {
       "name": "Application SDK",
-      "summary": "librikka with C and C++ headers and Go, C#, Java and Python bindings",
+      "summary": "librikka with C and C++ headers and Go, C#, Java, Python and Rust bindings",
       "offer": "offered",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [],
       "portal": false,
       "templates": [
@@ -546,7 +546,7 @@
           "asset": {
             "id": "grammars",
             "name": "rikka-grammars-portable",
-            "hash": "sha256-5gyllt0gVe+fXk8BL+GEYj/4GGURVD3jgRUtF7bkJfI="
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
           }
         },
         "share/rikka/fonts": {
@@ -554,16 +554,16 @@
         }
       },
       "source": {
-        "name": "rikka-sdk-0.5.0-portable",
-        "hash": "sha256-Hu1MKVjkMEfhxx17K+zustGx59nCS8FD5nKGa252oKg="
+        "name": "rikka-sdk-0.5.1-portable",
+        "hash": "sha256-w3R2k61aYDYFBrKr9idpt46ArCt207kXD56NQ8A+tJs="
       }
     },
     "settings": {
       "name": "Settings",
       "summary": "Change how this desktop looks and behaves",
       "offer": "required",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [],
       "portal": false,
       "templates": [],
@@ -575,7 +575,7 @@
           "asset": {
             "id": "grammars",
             "name": "rikka-grammars-portable",
-            "hash": "sha256-5gyllt0gVe+fXk8BL+GEYj/4GGURVD3jgRUtF7bkJfI="
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
           }
         },
         "share/rikka/fonts": {
@@ -583,16 +583,16 @@
         }
       },
       "source": {
-        "name": "rikka-settings-0.5.0-portable",
-        "hash": "sha256-KZL/7/b8pOAKKpz9yM78DAs7Q6nr0E6xI6JSLgEarpI="
+        "name": "rikka-settings-0.5.1-portable",
+        "hash": "sha256-XRlHdQtHBeJPv77/kwTeX2soLvQQZoSHIeBfHW2Ahzc="
       }
     },
     "task-manager": {
       "name": "Task Manager",
       "summary": "Watch what is running and what it is costing",
       "offer": "selected",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [],
       "portal": false,
       "templates": [],
@@ -604,7 +604,7 @@
           "asset": {
             "id": "grammars",
             "name": "rikka-grammars-portable",
-            "hash": "sha256-5gyllt0gVe+fXk8BL+GEYj/4GGURVD3jgRUtF7bkJfI="
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
           }
         },
         "share/rikka/fonts": {
@@ -612,16 +612,16 @@
         }
       },
       "source": {
-        "name": "rikka-task-manager-0.5.0-portable",
-        "hash": "sha256-zL80eZDKu531+wBn48WdpPS11G0tFiCtWrOV8TmoqNE="
+        "name": "rikka-task-manager-0.5.1-portable",
+        "hash": "sha256-EMDCoRox50BaXG+ocGbHNKG4SLZRKHAkQUA8r+2uUWM="
       }
     },
     "terminal": {
       "name": "Terminal",
       "summary": "Run a shell",
       "offer": "required",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [],
       "portal": false,
       "templates": [],
@@ -633,7 +633,7 @@
           "asset": {
             "id": "grammars",
             "name": "rikka-grammars-portable",
-            "hash": "sha256-5gyllt0gVe+fXk8BL+GEYj/4GGURVD3jgRUtF7bkJfI="
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
           }
         },
         "share/rikka/fonts": {
@@ -641,16 +641,52 @@
         }
       },
       "source": {
-        "name": "rikka-terminal-0.5.0-portable",
-        "hash": "sha256-aA0Q7NYhQoZGs0Q3E8RBrzegzauWvkaGqSyNxSCe7oE="
+        "name": "rikka-terminal-0.5.1-portable",
+        "hash": "sha256-ihS0UgkSrLx9v7CyyPMANkshHqNKwBczjJUVVEJVSxo="
+      }
+    },
+    "twitter": {
+      "name": "X",
+      "summary": "Read and post on X with your accounts",
+      "offer": "offered",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
+      "pam": [],
+      "portal": false,
+      "templates": [],
+      "links": {
+        "lib/rikka-gecko": {
+          "asset": {
+            "id": "gecko",
+            "name": "rikka-gecko-portable",
+            "hash": "sha256-gghSEL5hXVTFdXf+WNv+FMjWUQTr6av/kELrFHY4+k0="
+          }
+        },
+        "lib/rikka-mesa": {
+          "flake": "mesa"
+        },
+        "lib/rikka/grammars": {
+          "asset": {
+            "id": "grammars",
+            "name": "rikka-grammars-portable",
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
+          }
+        },
+        "share/rikka/fonts": {
+          "flake": "icon-fonts"
+        }
+      },
+      "source": {
+        "name": "rikka-twitter-0.5.1-portable",
+        "hash": "sha256-yXNA05/ZVooCE/p2SGzxPK0Q2wlm3xhtFN6a7cksdlg="
       }
     },
     "updates": {
       "name": "System Updates",
       "summary": "Follow and review changes applied to this system",
       "offer": "required",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [],
       "portal": false,
       "templates": [],
@@ -662,7 +698,7 @@
           "asset": {
             "id": "grammars",
             "name": "rikka-grammars-portable",
-            "hash": "sha256-5gyllt0gVe+fXk8BL+GEYj/4GGURVD3jgRUtF7bkJfI="
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
           }
         },
         "share/rikka/fonts": {
@@ -670,16 +706,16 @@
         }
       },
       "source": {
-        "name": "rikka-updates-0.5.0-portable",
-        "hash": "sha256-PNKGoUNi+KQpirs291puckv+vybNZEWUwuTvZEqmNcI="
+        "name": "rikka-updates-0.5.1-portable",
+        "hash": "sha256-HeLrKbPuBk7FL8PhZmg1Qmn74hE4VYj8ih3WMz5U9lI="
       }
     },
     "video-editor": {
       "name": "Video Editor",
       "summary": "Edit videos on a timeline",
       "offer": "selected",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [],
       "portal": false,
       "templates": [],
@@ -691,7 +727,7 @@
           "asset": {
             "id": "grammars",
             "name": "rikka-grammars-portable",
-            "hash": "sha256-5gyllt0gVe+fXk8BL+GEYj/4GGURVD3jgRUtF7bkJfI="
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
           }
         },
         "share/rikka/fonts": {
@@ -699,16 +735,16 @@
         }
       },
       "source": {
-        "name": "rikka-video-editor-0.5.0-portable",
-        "hash": "sha256-cy0cLtyPvPzGi4Jn18FYijd+6eqoMAE4dizV/UBYvBM="
+        "name": "rikka-video-editor-0.5.1-portable",
+        "hash": "sha256-5fZaILnILw4ZPtVupUNeSjPt+anPUTJfk+KjAnonpk4="
       }
     },
     "viewer": {
       "name": "Viewer",
       "summary": "Take a quick look at pictures, sound, film, models and text",
       "offer": "selected",
-      "version": "0.5.0",
-      "revision": "c5a99b01f939277fd101080e73a17ff6f4287e5e",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
       "pam": [],
       "portal": false,
       "templates": [],
@@ -720,7 +756,7 @@
           "asset": {
             "id": "grammars",
             "name": "rikka-grammars-portable",
-            "hash": "sha256-5gyllt0gVe+fXk8BL+GEYj/4GGURVD3jgRUtF7bkJfI="
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
           }
         },
         "share/rikka/fonts": {
@@ -728,8 +764,76 @@
         }
       },
       "source": {
-        "name": "rikka-viewer-0.5.0-portable",
-        "hash": "sha256-OuXW0LKBe3Dda5HYTafRG90hmOFKXROpAVZiwsn/uj0="
+        "name": "rikka-viewer-0.5.1-portable",
+        "hash": "sha256-camqU0+jF3RrBYIAU9JEhyxc7yM/45oA3+GFqpEAiGo="
+      }
+    },
+    "wine": {
+      "name": "Wine",
+      "summary": "Run Windows games and programs with Proton",
+      "offer": "offered",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
+      "pam": [],
+      "portal": false,
+      "templates": [],
+      "links": {
+        "lib/rikka-mesa": {
+          "flake": "mesa"
+        },
+        "lib/rikka-wine": {
+          "flake": "wine"
+        },
+        "lib/rikka/grammars": {
+          "asset": {
+            "id": "grammars",
+            "name": "rikka-grammars-portable",
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
+          }
+        },
+        "share/rikka/fonts": {
+          "flake": "icon-fonts"
+        }
+      },
+      "source": {
+        "name": "rikka-wine-0.5.1-portable",
+        "hash": "sha256-jpGN/bi8jMy+nHJX0DjwEEymc0V2RNomQ/bWfHxmdsk="
+      }
+    },
+    "youtube": {
+      "name": "YouTube",
+      "summary": "Watch YouTube videos, Shorts and live streams without a browser",
+      "offer": "selected",
+      "version": "0.5.1",
+      "revision": "35f3d2263bf4789b640592b9a356a2afb89c4c44",
+      "pam": [],
+      "portal": false,
+      "templates": [],
+      "links": {
+        "lib/rikka-gecko": {
+          "asset": {
+            "id": "gecko",
+            "name": "rikka-gecko-portable",
+            "hash": "sha256-gghSEL5hXVTFdXf+WNv+FMjWUQTr6av/kELrFHY4+k0="
+          }
+        },
+        "lib/rikka-mesa": {
+          "flake": "mesa"
+        },
+        "lib/rikka/grammars": {
+          "asset": {
+            "id": "grammars",
+            "name": "rikka-grammars-portable",
+            "hash": "sha256-buO+nocfQecvCnNI414lrnCPnbYs6B+RTL2AhjdUwnU="
+          }
+        },
+        "share/rikka/fonts": {
+          "flake": "icon-fonts"
+        }
+      },
+      "source": {
+        "name": "rikka-youtube-0.5.1-portable",
+        "hash": "sha256-Pe9xuuNZqSCaDPJEt/fBUskKsaAd6ItiHEjcpVAzdeU="
       }
     }
   }
