@@ -1,35 +1,8 @@
 use std::ops::RangeInclusive;
 
 use rikka_keyframe::Frame;
-use rikka_types::{Point, Rect};
 
 use crate::scale::TimeScale;
-
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Band {
-    pub from: Point,
-    pub to: Point,
-}
-
-impl Band {
-    #[must_use]
-    pub fn at(point: Point) -> Band {
-        Band {
-            from: point,
-            to: point,
-        }
-    }
-
-    #[must_use]
-    pub fn rect(self) -> Rect {
-        Rect::new(
-            self.from.x.min(self.to.x),
-            self.from.y.min(self.to.y),
-            (self.from.x - self.to.x).abs(),
-            (self.from.y - self.to.y).abs(),
-        )
-    }
-}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Pick<T> {

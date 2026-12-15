@@ -296,8 +296,17 @@ impl UiTree {
             self.sync_hover(shared);
             self.point_tips(false);
         }
+        self.replay_pointer(shared);
         self.settle_requests(shared);
         self.collect(shared);
+    }
+
+    fn replay_pointer(&mut self, shared: &mut Shared<'_>) {
+        let asked = matches!(self.capture, Some(captor) if self.pointer_replays.contains(&captor));
+        self.pointer_replays.clear();
+        if let (true, Some(cursor)) = (asked, self.cursor) {
+            self.deliver_to_capture(&Event::PointerMoved(cursor), shared);
+        }
     }
 
     pub(crate) fn refresh_focus(&mut self, root: &mut dyn State) {

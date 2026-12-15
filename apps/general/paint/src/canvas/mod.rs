@@ -42,8 +42,6 @@ const SHADOW_ALPHA: f32 = 0.35;
 const WHEEL_STEP: f32 = 1.25;
 const PINCH: f32 = 1.2214028;
 const BOX_SLOP: f32 = 4.0;
-const BOX_STROKE: f32 = 1.0;
-const BOX_TINT: f32 = 0.15;
 const GUIDE_STEP: f32 = 8.0;
 const GUIDE_DOT: f32 = 4.0;
 const GUIDE_CORE: f32 = 2.0;
@@ -273,18 +271,7 @@ impl Widget for Canvas {
             });
             self.paint_path(state, ctx, &at);
             if let Some(Drag::Zoom { from, to, .. }) = state.drag {
-                let marked = Rect::new(
-                    from.x.min(to.x),
-                    from.y.min(to.y),
-                    (to.x - from.x).abs(),
-                    (to.y - from.y).abs(),
-                );
-                let accent = palette().accent;
-                ctx.draw_quad(
-                    Quad::new(marked)
-                        .fill(accent.scale_alpha(BOX_TINT))
-                        .stroke(BOX_STROKE, accent),
-                );
+                paint_marquee(ctx, Marquee { from, to }.rect());
             }
         });
     }

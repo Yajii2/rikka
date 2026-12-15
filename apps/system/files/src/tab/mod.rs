@@ -18,7 +18,7 @@ use rikka_i18n::tr;
 use rikka_ui::{Label, MaterialSymbol, Place, TextDocument, Watchers, hash_of};
 use rikka_widgets::{ColumnWidths, Tab as Strip, tab};
 
-use crate::browser::{Band, Browser, Row};
+use crate::browser::{Browser, Gestures, Row};
 use crate::clipboard::CutFiles;
 use crate::listing;
 use crate::rename::{self, RenameOutcome, Renaming};
@@ -63,7 +63,7 @@ pub(crate) struct Tab {
     chosen: Rc<HashSet<usize>>,
     scroll: Place,
     widths: ColumnWidths,
-    band: Rc<RefCell<Band>>,
+    gestures: Rc<RefCell<Gestures>>,
     focus: Option<usize>,
     mode: ViewMode,
     sorting: Sorting,
@@ -101,7 +101,7 @@ impl Tab {
             chosen: Rc::new(HashSet::new()),
             scroll: Place::new(),
             widths: ColumnWidths::new(),
-            band: Rc::new(RefCell::new(Band::default())),
+            gestures: Rc::new(RefCell::new(Gestures::default())),
             focus: None,
             mode: ViewMode::default(),
             sorting: Sorting::new(),
@@ -577,7 +577,7 @@ impl Tab {
             self.drawing.clone(),
             self.scroll.clone(),
             self.widths.clone(),
-            Rc::clone(&self.band),
+            Rc::clone(&self.gestures),
         )
         .showing(self.mode, self.sorting)
         .ordered(self.ordering)

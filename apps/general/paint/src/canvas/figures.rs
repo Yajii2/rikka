@@ -1,6 +1,6 @@
 use paint_document::{Figure, FigureId, FigureKind, Layer, LayerId, LayerKind};
 use rikka_app::prelude::*;
-use rikka_figure::{GRIP_REACH, GrabTarget, Grip, Grips, Keys, TURN_GAP, enclosing};
+use rikka_figure::{GRIP_REACH, GrabTarget, Grip, Grips, Keys, TURN_GAP};
 
 use super::{Canvas, CanvasState, Drag};
 use crate::figures::{ManipulatedFigures, Manipulation, grips_of};
@@ -23,8 +23,7 @@ pub(super) struct Manipulating {
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Band {
-    pub(super) from: Point,
-    pub(super) to: Point,
+    pub(super) marquee: Marquee,
     adds: bool,
 }
 
@@ -146,8 +145,7 @@ impl Canvas {
                 ctx.run(Paint::unpick);
             }
             state.band = Some(Band {
-                from: point,
-                to: point,
+                marquee: Marquee::at(point),
                 adds: keys.shift,
             });
             ctx.request_paint();
@@ -192,7 +190,7 @@ impl Canvas {
     pub(super) fn drag_figures(&self, state: &mut CanvasState, at: Point, ctx: &mut EventCtx<'_>) {
         let point = self.camera.picture_point(at);
         if let Some(band) = &mut state.band {
-            band.to = point;
+            band.marquee.to = point;
             ctx.request_paint();
             return;
         }
@@ -299,7 +297,7 @@ impl Canvas {
     }
 
     fn finish_band(&self, band: Band, ctx: &mut EventCtx<'_>) {
-        let area = enclosing([band.from, band.to]);
+        let area = band.marquee.rect();
         if area.width() * self.camera.scale() < SLOP && area.height() * self.camera.scale() < SLOP {
             return;
         }

@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
 use rikka_app::prelude::*;
-use rikka_timeline::{Band, Pick, press};
+use rikka_timeline::{Pick, press};
 use rikka_ui::DRAG_SLOP;
 use video_editor_project::{Clip, Edit, KeyChange, KeyRef, Property, Side, Value};
 
@@ -31,7 +31,7 @@ pub(crate) struct PendingKeyMove {
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Banding {
-    pub(crate) band: Band,
+    pub(crate) band: Marquee,
     pub(crate) base: Vec<KeyRef>,
 }
 
@@ -115,7 +115,7 @@ impl Keys {
                     pick(ctx, base.clone());
                 }
                 state.grab = Some(Grab::Banding(Banding {
-                    band: Band::at(local),
+                    band: Marquee::at(local),
                     base,
                 }));
                 return;
@@ -202,7 +202,7 @@ impl Keys {
             }
             Grab::Banding(Banding { band, base }) => (
                 Grab::Banding(Banding {
-                    band: Band { to: local, ..band },
+                    band: Marquee { to: local, ..band },
                     base,
                 }),
                 true,

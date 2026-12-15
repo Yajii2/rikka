@@ -1,5 +1,5 @@
 use rikka_app::prelude::*;
-use rikka_figure_editing::{paint_band, paint_dashed, paint_grips, paint_line, paint_loop};
+use rikka_figure_editing::{paint_dashed, paint_grips, paint_line, paint_loop};
 use rikka_ui::motion;
 use video_editor_project::{Format, Region, Viewpoint, Visual};
 use video_editor_render::{Overrides, Request};
@@ -70,8 +70,8 @@ impl Stage {
                 }
             }
         }
-        if let Some(Gesture::Banding { from, to, .. }) = &state.gesture {
-            paint_band(ctx, *from, *to);
+        if let Some(Gesture::Banding { band, .. }) = &state.gesture {
+            paint_marquee(ctx, band.rect());
         }
     }
 

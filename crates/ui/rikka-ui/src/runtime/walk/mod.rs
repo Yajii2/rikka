@@ -197,6 +197,7 @@ pub(crate) struct WalkResult {
     pub(crate) view: bool,
     pub(crate) builds: Vec<Node>,
     pub(crate) prefetches: Vec<u64>,
+    pub(crate) pointer_replays: Vec<u64>,
     pub(crate) moved: bool,
     pub(crate) reordered: Vec<Node>,
     pub(crate) departed: Vec<Node>,
@@ -212,6 +213,7 @@ impl WalkResult {
         self.view = false;
         self.builds.clear();
         self.prefetches.clear();
+        self.pointer_replays.clear();
         self.moved = false;
         self.reordered.clear();
         self.departed.clear();

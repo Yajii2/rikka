@@ -5,9 +5,9 @@ use animator_sound::{
     SoundSetting, TrackId,
 };
 use rikka_model::mmd::{FRAMES_PER_SECOND, VmdCurve};
-use rikka_timeline::Band;
 use rikka_types::{Point, Rect};
 use rikka_ui::scroll::EdgeAxes;
+use rikka_widgets::Marquee;
 
 use crate::geometry::{ClipPart, Frame, Target, hit, volume_at};
 use crate::snap::Snap;
@@ -335,7 +335,7 @@ impl Grip {
     pub fn area(&self, frame: &Frame) -> Option<Rect> {
         match &self.0 {
             Hold::Box { from, to, .. } => Some(
-                Band {
+                Marquee {
                     from: Point::new(frame.x_of(from.time), frame.y_at_depth(from.depth)),
                     to: *to,
                 }

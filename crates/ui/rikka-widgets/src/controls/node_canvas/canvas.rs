@@ -7,6 +7,7 @@ use rikka_ui::{
 };
 use rustc_hash::FxHashMap;
 
+use crate::controls::marquee::Marquee;
 use crate::controls::node_canvas::card::{Card, Lit, badge_area};
 use crate::controls::node_canvas::geometry::{CanvasView, Geometry, Hit, Toward};
 use crate::controls::node_canvas::layers::{Frame, Overlay, Sketch, Wires};
@@ -474,10 +475,7 @@ impl NodeCanvas {
         match drag {
             Drag::Pan { .. } => {}
             Drag::Marquee { from, to, extend } => {
-                let area = Rect::from_origin_size(
-                    from.min(to),
-                    Size::new((to.x - from.x).abs(), (to.y - from.y).abs()),
-                );
+                let area = Marquee { from, to }.rect();
                 let geometry = state.geometry(&self.graph);
                 let inside: Vec<Item> = geometry.nodes_within(area).map(Item::Node).collect();
                 self.select(self.selection.boxed(inside, extend), ctx);
@@ -922,12 +920,13 @@ impl Widget for NodeCanvas {
             );
         }
         let sketch = match &state.drag {
-            Some(Drag::Marquee { from, to, .. }) if from != to => {
-                Some(Sketch::Marquee(Rect::from_origin_size(
-                    from.min(*to),
-                    Size::new((to.x - from.x).abs(), (to.y - from.y).abs()),
-                )))
-            }
+            Some(Drag::Marquee { from, to, .. }) if from != to => Some(Sketch::Marquee(
+                Marquee {
+                    from: *from,
+                    to: *to,
+                }
+                .rect(),
+            )),
             Some(Drag::Link {
                 fixed,
                 pointer,

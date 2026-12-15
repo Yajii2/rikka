@@ -458,6 +458,7 @@ pub struct PaintCtx<'a> {
     pub(crate) rebuild: &'a mut bool,
     pub(crate) build: &'a mut bool,
     pub(crate) prefetch: &'a mut bool,
+    pub(crate) pointer_replay: &'a mut bool,
     pub(crate) glass: &'a mut Vec<RoundedRect>,
     pub(crate) opaque: &'a mut Vec<RoundedRect>,
     pub(crate) windows: &'a mut Vec<WindowView>,
@@ -590,6 +591,10 @@ impl PaintCtx<'_> {
 
     pub fn request_prefetch(&mut self) {
         *self.prefetch = true;
+    }
+
+    pub fn request_pointer_replay(&mut self) {
+        *self.pointer_replay = true;
     }
 
     pub fn request_layout(&mut self) {

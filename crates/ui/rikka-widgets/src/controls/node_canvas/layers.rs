@@ -3,6 +3,7 @@ use std::sync::Arc;
 use rikka_types::{Color, Point, Rect};
 use rikka_ui::{Behavior, Layout, Length, PaintCtx, Quad, TextRun, Widget, palette, theme};
 
+use crate::controls::marquee::paint_marquee;
 use crate::controls::node_canvas::geometry::{FRAME_TITLE, GRIP, Geometry, link_curve};
 use crate::controls::node_canvas::model::{CanvasFrame, CanvasLink, FrameArea, NodeGraph};
 
@@ -166,7 +167,6 @@ impl Widget for Overlay {
     }
 
     fn paint(&self, _state: &mut (), ctx: &mut PaintCtx<'_>) {
-        let palette = palette();
         let shift = ctx.bounds().origin - self.sketch.area(self.zoom).origin;
         match self.sketch {
             Sketch::Link { from, to, color } => {
@@ -177,13 +177,7 @@ impl Widget for Overlay {
                 polyline(ctx, &points, LINK * self.zoom.max(0.6), color);
             }
             Sketch::Marquee(rect) => {
-                let rect = place(rect, self.zoom).translate(shift);
-                ctx.draw_quad(
-                    Quad::new(rect)
-                        .fill(palette.accent.scale_alpha(0.12))
-                        .stroke(1.0, palette.accent.scale_alpha(0.8))
-                        .radius(2.0),
-                );
+                paint_marquee(ctx, place(rect, self.zoom).translate(shift));
             }
         }
     }

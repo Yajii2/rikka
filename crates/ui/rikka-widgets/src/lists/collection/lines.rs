@@ -86,6 +86,34 @@ impl Surface<'_> {
         )
     }
 
+    pub(crate) fn in_content(&self, point: Point) -> Point {
+        point - self.body.origin + self.lines.along().point(self.offset, 0.0)
+    }
+
+    pub(crate) fn in_view(&self, point: Point) -> Point {
+        point + self.body.origin - self.lines.along().point(self.offset, 0.0)
+    }
+
+    pub(crate) fn covered(&self, rect: Rect) -> impl Iterator<Item = usize> + '_ {
+        let along = self.lines.along();
+        let across = along.across();
+        let start = along.coord(rect.origin) - along.coord(self.body.origin) + self.offset;
+        let first = self.spans.at(start);
+        let last = self.spans.at(start + along.room(rect));
+        let pitch = (self.breadth + self.gap).max(f32::EPSILON);
+        let near = across.coord(rect.origin) - across.coord(self.body.origin);
+        let far = near + across.room(rect);
+        let lines = (near / pitch).floor().max(0.0) as usize
+            ..((far / pitch).floor().max(0.0) as usize + 1).min(self.across);
+        let bands = match self.spans.count() {
+            0 => 0..0,
+            _ => first..last + 1,
+        };
+        bands
+            .flat_map(move |band| lines.clone().map(move |line| band * self.across + line))
+            .filter(move |&index| index < self.count && overlaps(self.cell(index), rect))
+    }
+
     pub fn at(&self, point: Point) -> Option<usize> {
         if !self.body.contains(point) {
             return None;
@@ -100,4 +128,11 @@ impl Surface<'_> {
         let index = band * self.across + line.min(self.across.saturating_sub(1));
         (index < self.count && self.cell(index).contains(point)).then_some(index)
     }
+}
+
+fn overlaps(cell: Rect, rect: Rect) -> bool {
+    cell.min_x() < rect.max_x()
+        && cell.max_x() > rect.min_x()
+        && cell.min_y() < rect.max_y()
+        && cell.max_y() > rect.min_y()
 }
