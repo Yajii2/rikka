@@ -1,7 +1,23 @@
+use zbus::Connection;
+use zbus::proxy::CacheProperties;
+
 pub(crate) struct Address {
     pub(crate) service: &'static str,
     pub(crate) path: &'static str,
     pub(crate) interface: &'static str,
+}
+
+impl Address {
+    pub(crate) async fn proxy(&self, connection: &Connection) -> Option<ProfilesProxy<'static>> {
+        ProfilesProxy::builder(connection)
+            .destination(self.service)
+            .path(self.path)
+            .interface(self.interface)
+            .cache_properties(CacheProperties::No)
+            .build()
+            .await
+            .ok()
+    }
 }
 
 pub(crate) static ADDRESSES: [Address; 2] = [
@@ -28,4 +44,8 @@ pub(crate) trait Profiles {
 
     #[zbus(property)]
     fn set_active_profile(&self, profile: &str) -> zbus::Result<()>;
+
+    fn hold_profile(&self, profile: &str, reason: &str, application_id: &str) -> zbus::Result<u32>;
+
+    fn release_profile(&self, cookie: u32) -> zbus::Result<()>;
 }

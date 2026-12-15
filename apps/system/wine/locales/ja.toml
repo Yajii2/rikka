@@ -1,0 +1,219 @@
+[i18n]
+locale = "ja"
+name = "日本語"
+
+[wine]
+title = "Wine"
+fatal = "Wine を起動できませんでした: {reason}"
+
+[wine.nav]
+bottles = "ボトル"
+runners = "ランナー"
+system = "システム"
+your-bottles = "ボトル一覧"
+
+[wine.action]
+add = "追加"
+cancel = "キャンセル"
+clear = "解除"
+create = "作成"
+delete = "削除"
+dismiss = "閉じる"
+duplicate = "複製"
+install = "インストール"
+play = "プレイ"
+remove = "削除"
+rename = "名前を変更"
+run = "実行"
+stop = "停止"
+stop-all = "すべて停止"
+update = "更新"
+
+[wine.time]
+never = "未プレイ"
+now = "たった今"
+minutes = "{count} 分"
+hours = "{count} 時間"
+minutes-ago = "{count} 分前"
+hours-ago = "{count} 時間前"
+days-ago = "{count} 日前"
+
+[wine.kind]
+game = "ゲーム"
+application = "アプリ"
+
+[wine.bottles]
+title = "ボトル"
+new = "新しいボトル"
+empty = "ボトルがありません"
+programs = "{count} 個のプログラム"
+
+[wine.create]
+name = "名前"
+runner = "ランナー"
+no-runner = "ランナーがありません"
+install-recommended = "GE-Proton をインストール"
+installing-runner = "GE-Proton をインストール中…"
+fetching = "GE-Proton を確認中です。少ししてからもう一度押してください。"
+
+[wine.bottle]
+none = "ボトルを選んでください"
+runner-missing = "{runner}（未インストール）"
+open-folder = "C: ドライブを開く"
+rename = "名前を変更"
+duplicate = "ボトルを複製"
+delete = "ボトルを削除"
+copy-name = "{name} のコピー"
+delete-running = "先にこのボトルのプログラムを停止してください。"
+preparing-runtime = "{runtime} をインストール中…"
+
+[wine.confirm]
+delete-bottle = "このボトルを削除しますか？"
+delete-bottle-body = "{name} と中身がすべて削除されます。"
+remove-runner = "このランナーを削除しますか？"
+remove-runner-body = "{name} を削除します。"
+
+[wine.tab]
+programs = "プログラム"
+settings = "設定"
+dependencies = "依存関係"
+tools = "ツール"
+logs = "ログ"
+
+[wine.run]
+running = "実行中"
+no-runner = "{runner} がインストールされていません。"
+unsupported = "{runner} はサポートされていません。"
+failed = "起動できませんでした: {reason}"
+
+[wine.programs]
+show-hidden = "非表示の {count} 個を表示"
+rescan = "再スキャン"
+add = "プログラムを追加"
+run-file = "ファイルを実行…"
+empty = "まだ何もありません"
+add-to-launcher = "ランチャーに表示"
+remove-from-launcher = "ランチャーから外す"
+hide = "非表示"
+unhide = "表示"
+in-launcher = "ランチャー"
+hidden = "非表示"
+
+[wine.opening]
+choose = "Windows プログラムを選択"
+run-title = "Windows プログラムを実行"
+add-title = "プログラムを追加"
+bottle = "ボトル"
+no-bottles = "ボトルがありません"
+keep = "プログラムに追加"
+
+[wine.settings]
+compatibility = "互換性"
+runner = "ランナー"
+windows = "Windows のバージョン"
+registry-hint = "次回の起動から反映されます。"
+graphics = "グラフィックス"
+display = "表示"
+wayland = "Wayland"
+x11 = "Xwayland"
+no-wayland = "このランナーには Wayland ドライバーがありません。"
+hdr = "HDR"
+frame-limit = "フレームレートを制限"
+frames-per-second = "フレームレート"
+fps = "fps"
+overlay = "パフォーマンスオーバーレイ"
+overlay-off = "オフ"
+overlay-frames = "フレームレート"
+overlay-detailed = "詳細"
+performance-title = "パフォーマンス"
+performance = "実行中はパフォーマンスモード"
+dlss = "DLSS を更新"
+fsr4 = "FSR 4 に更新"
+xess = "XeSS を更新"
+game-profile = "ゲーム別の修正"
+game-generic = "汎用"
+game-search = "ゲームを検索"
+game-unavailable = "このランナーでは使えません"
+overrides = "DLL の上書き"
+dll-name = "DLL 名"
+environment = "環境変数"
+variable-name = "名前"
+variable-value = "値"
+diagnostics = "診断"
+detailed-log = "Proton の詳細ログ"
+
+[wine.windows]
+11 = "Windows 11"
+10 = "Windows 10"
+81 = "Windows 8.1"
+7 = "Windows 7"
+
+[wine.dll]
+native-then-builtin = "ネイティブ → ビルトイン"
+native = "ネイティブ"
+builtin-then-native = "ビルトイン → ネイティブ"
+builtin = "ビルトイン"
+disabled = "無効"
+
+[wine.dependencies]
+runtimes = "ランタイム"
+dotnet = ".NET と Web"
+media = "メディアと入力"
+fonts = "フォント"
+installed = "インストール済み"
+started = "{verb} をインストール中…"
+unavailable = "このランナーには winetricks がありません。"
+
+[wine.tools]
+configuration = "Wine の設定"
+registry = "レジストリエディター"
+task-manager = "タスクマネージャー"
+command-prompt = "コマンドプロンプト"
+explorer = "エクスプローラー"
+control-panel = "コントロールパネル"
+uninstaller = "アンインストール"
+
+[wine.logs]
+none = "ログはありません"
+refresh = "更新"
+folder = "フォルダーを開く"
+empty = "空のログです"
+
+[wine.runners]
+title = "ランナー"
+refresh = "更新"
+runtimes = "Steam Linux Runtime"
+runtime-version = "バージョン {version}"
+runtime-missing = "未インストール"
+runtime-installed = "インストール済み"
+runtime-current = "{runtime} は最新です。"
+installed-title = "インストール済み"
+none = "ランナーがありません"
+installed = "{runner} をインストールしました。"
+native = "コンテナなし"
+unsupported = "{runtime} が必要"
+wayland = "Wayland"
+winetricks = "winetricks"
+from-steam = "Steam"
+used = "{count} 個で使用中"
+
+[wine.install]
+downloading = "ダウンロード中…"
+unpacking = "展開中…"
+
+[wine.system]
+title = "システム"
+ntsync = "NTSYNC"
+ntsync-unloaded = "モジュールが読み込まれていません。再起動してください。"
+ntsync-kernel = "Linux 6.14 以降が必要です（現在 {kernel}）。"
+priorities = "スレッド優先度"
+priorities-limited = "サインインし直すと有効になります。"
+host = "ランタイムホスト"
+host-missing = "見つかりません。Wine を入れ直してください。"
+wayland = "Wayland"
+wayland-missing = "Xwayland で動作しています。"
+hardware = "ハードウェア"
+kernel = "カーネル"
+gpus = "グラフィックス"
+gpu-unknown = "不明"
+cpu = "プロセッサーのレベル"

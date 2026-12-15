@@ -1,5 +1,6 @@
 mod associations;
 mod catalog;
+mod desktop_file;
 mod entry;
 mod error;
 mod exec;
@@ -13,6 +14,7 @@ mod watch;
 
 pub use associations::{Associations, MimeApps};
 pub use catalog::{Catalog, Sources};
+pub use desktop_file::DesktopFile;
 pub use entry::{DesktopEntry, TerminalArgs};
 pub use error::{Error, Result};
 pub use exec::{Codes, Exec, Expansion, FieldCodes, Target};

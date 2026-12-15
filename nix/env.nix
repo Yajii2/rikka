@@ -115,6 +115,8 @@ rec {
 
   minecraftRuntime = callPackage ./dist/minecraft-runtime.nix { };
 
+  wineHost = callPackage ./dist/wine-host.nix { };
+
   shipped = {
     icon-fonts = "${iconFonts}/share/rikka/fonts";
     icon-listings = "${iconFonts}/share/rikka/listings";
@@ -122,6 +124,7 @@ rec {
     hrtf = "${hrtf}/share/rikka/hrtf";
     mesa = "${mesa}";
     minecraft = "${minecraftRuntime}/lib/rikka-minecraft";
+    wine = "${wineHost}/lib/rikka-wine";
   };
 
   runtimeTools = [

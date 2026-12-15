@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Wine
+Name[ja]=Wine
+Name[zh_CN]=Wine
+GenericName=Windows Programs
+GenericName[ja]=Windows プログラム
+GenericName[zh_CN]=Windows 程序
+Comment=Run Windows games and programs with Proton
+Comment[ja]=Proton で Windows のゲームやプログラムを動かします
+Comment[zh_CN]=使用 Proton 运行 Windows 游戏和程序
+Exec=rikka-wine %f
+Icon=rikka-wine
+Terminal=false
+Categories=Game;Utility;
+MimeType=application/x-ms-dos-executable;application/x-msdownload;application/vnd.microsoft.portable-executable;application/x-msi;
+Keywords=wine;proton;windows;exe;bottles;games;
+Keywords[ja]=ワイン;Windows;ゲーム;ボトル;
+StartupNotify=true

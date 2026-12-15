@@ -1,0 +1,219 @@
+[i18n]
+locale = "en"
+name = "English"
+
+[wine]
+title = "Wine"
+fatal = "Wine could not start: {reason}"
+
+[wine.nav]
+bottles = "Bottles"
+runners = "Runners"
+system = "System"
+your-bottles = "Your bottles"
+
+[wine.action]
+add = "Add"
+cancel = "Cancel"
+clear = "Clear"
+create = "Create"
+delete = "Delete"
+dismiss = "Dismiss"
+duplicate = "Duplicate"
+install = "Install"
+play = "Play"
+remove = "Remove"
+rename = "Rename"
+run = "Run"
+stop = "Stop"
+stop-all = "Stop all"
+update = "Update"
+
+[wine.time]
+never = "Never played"
+now = "Just now"
+minutes = "{count} min"
+hours = "{count} h"
+minutes-ago = "{count} min ago"
+hours-ago = "{count} h ago"
+days-ago = "{count} days ago"
+
+[wine.kind]
+game = "Game"
+application = "Application"
+
+[wine.bottles]
+title = "Bottles"
+new = "New bottle"
+empty = "No bottles yet"
+programs = "{count} programs"
+
+[wine.create]
+name = "Name"
+runner = "Runner"
+no-runner = "No runner installed"
+install-recommended = "Install GE-Proton"
+installing-runner = "Installing GE-Proton…"
+fetching = "Looking up GE-Proton, try again in a moment."
+
+[wine.bottle]
+none = "Choose a bottle"
+runner-missing = "{runner} (not installed)"
+open-folder = "Open C: drive"
+rename = "Rename bottle"
+duplicate = "Duplicate bottle"
+delete = "Delete bottle"
+copy-name = "{name} copy"
+delete-running = "Stop this bottle's programs first."
+preparing-runtime = "Installing {runtime}…"
+
+[wine.confirm]
+delete-bottle = "Delete this bottle?"
+delete-bottle-body = "{name} and everything installed in it will be deleted."
+remove-runner = "Remove this runner?"
+remove-runner-body = "{name} will be removed."
+
+[wine.tab]
+programs = "Programs"
+settings = "Settings"
+dependencies = "Dependencies"
+tools = "Tools"
+logs = "Logs"
+
+[wine.run]
+running = "Running"
+no-runner = "{runner} is not installed."
+unsupported = "{runner} is no longer supported."
+failed = "Could not start: {reason}"
+
+[wine.programs]
+show-hidden = "Show {count} hidden"
+rescan = "Rescan"
+add = "Add program"
+run-file = "Run a file…"
+empty = "Nothing installed yet"
+add-to-launcher = "Show in launcher"
+remove-from-launcher = "Remove from launcher"
+hide = "Hide"
+unhide = "Show"
+in-launcher = "In launcher"
+hidden = "Hidden"
+
+[wine.opening]
+choose = "Choose a Windows program"
+run-title = "Run a Windows program"
+add-title = "Add a program"
+bottle = "Bottle"
+no-bottles = "No bottles yet"
+keep = "Keep in programs"
+
+[wine.settings]
+compatibility = "Compatibility"
+runner = "Runner"
+windows = "Windows version"
+registry-hint = "Applies the next time the bottle starts."
+graphics = "Graphics"
+display = "Display"
+wayland = "Wayland"
+x11 = "Xwayland"
+no-wayland = "This runner has no Wayland driver."
+hdr = "HDR"
+frame-limit = "Limit frame rate"
+frames-per-second = "Frame rate"
+fps = "fps"
+overlay = "Performance overlay"
+overlay-off = "Off"
+overlay-frames = "Frame rate"
+overlay-detailed = "Detailed"
+performance-title = "Performance"
+performance = "Performance profile while running"
+dlss = "Upgrade DLSS"
+fsr4 = "Upgrade to FSR 4"
+xess = "Upgrade XeSS"
+game-profile = "Game fixes"
+game-generic = "Generic"
+game-search = "Search games"
+game-unavailable = "Not available for this runner"
+overrides = "DLL overrides"
+dll-name = "DLL name"
+environment = "Environment variables"
+variable-name = "NAME"
+variable-value = "Value"
+diagnostics = "Diagnostics"
+detailed-log = "Detailed Proton log"
+
+[wine.windows]
+11 = "Windows 11"
+10 = "Windows 10"
+81 = "Windows 8.1"
+7 = "Windows 7"
+
+[wine.dll]
+native-then-builtin = "Native, then built-in"
+native = "Native"
+builtin-then-native = "Built-in, then native"
+builtin = "Built-in"
+disabled = "Disabled"
+
+[wine.dependencies]
+runtimes = "Runtimes"
+dotnet = ".NET and web"
+media = "Media and input"
+fonts = "Fonts"
+installed = "Installed"
+started = "Installing {verb}…"
+unavailable = "This runner has no winetricks."
+
+[wine.tools]
+configuration = "Wine configuration"
+registry = "Registry editor"
+task-manager = "Task manager"
+command-prompt = "Command prompt"
+explorer = "File explorer"
+control-panel = "Control panel"
+uninstaller = "Uninstall programs"
+
+[wine.logs]
+none = "No logs yet"
+refresh = "Refresh"
+folder = "Open folder"
+empty = "Empty log"
+
+[wine.runners]
+title = "Runners"
+refresh = "Refresh"
+runtimes = "Steam Linux Runtime"
+runtime-version = "Version {version}"
+runtime-missing = "Not installed"
+runtime-installed = "Installed"
+runtime-current = "{runtime} is up to date."
+installed-title = "Installed"
+none = "No runners installed"
+installed = "{runner} installed."
+native = "No container"
+unsupported = "Needs {runtime}"
+wayland = "Wayland"
+winetricks = "winetricks"
+from-steam = "Steam"
+used = "Used by {count}"
+
+[wine.install]
+downloading = "Downloading…"
+unpacking = "Unpacking…"
+
+[wine.system]
+title = "System"
+ntsync = "NTSYNC"
+ntsync-unloaded = "Module not loaded. Restart to load it."
+ntsync-kernel = "Needs Linux 6.14 or newer (running {kernel})."
+priorities = "Thread priorities"
+priorities-limited = "Sign in again to allow them."
+host = "Runtime host"
+host-missing = "Missing. Reinstall Wine."
+wayland = "Wayland"
+wayland-missing = "Running through Xwayland."
+hardware = "Hardware"
+kernel = "Kernel"
+gpus = "Graphics"
+gpu-unknown = "Unknown"
+cpu = "Processor level"

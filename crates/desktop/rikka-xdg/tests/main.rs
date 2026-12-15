@@ -1,4 +1,5 @@
 mod associations;
+mod desktop_file;
 mod entry;
 mod exec;
 mod keyfile;

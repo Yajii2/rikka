@@ -2,7 +2,9 @@ use std::fs::File;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
-use rikka_archive::{Archive, ArchiveWriter, CreateOptions, Error, Format};
+use rikka_archive::{
+    Archive, ArchiveWriter, CreateOptions, Error, ExtractOptions, Format, LinkTargets,
+};
 
 use crate::sweep::{entry_names_stay_inside, link_targets_stay_inside};
 
@@ -103,6 +105,61 @@ fn header(kind: tar::EntryType, mode: u32, size: u64) -> tar::Header {
     header.set_mode(mode);
     header.set_size(size);
     header
+}
+
+#[test]
+fn verbatim_links_keep_targets_but_never_carry_writes() {
+    let directory = tempfile::tempdir().unwrap();
+    let outside = directory.path().join("outside");
+    std::fs::create_dir(&outside).unwrap();
+    let links = directory.path().join("links.tar");
+    let outside_target = outside.display().to_string();
+    tar_of(&links, |builder| {
+        for (name, target) in [
+            ("pfx/dosdevices/z:", "/"),
+            ("pfx/dosdevices/c:", "../drive_c"),
+            ("pfx/escape", outside_target.as_str()),
+            ("lib/deep/up", "../../x/../y"),
+        ] {
+            let mut link = header(tar::EntryType::Symlink, 0o777, 0);
+            builder.append_link(&mut link, name, target).unwrap();
+        }
+    });
+    let planted = directory.path().join("planted.tar");
+    tar_of(&planted, |builder| {
+        let mut file = header(tar::EntryType::Regular, 0o644, 4);
+        builder
+            .append_data(&mut file, "pfx/escape/planted", &b"data"[..])
+            .unwrap();
+    });
+
+    let out = directory.path().join("out");
+    let verbatim = || ExtractOptions::new().link_targets(LinkTargets::Verbatim);
+    let summary = Archive::open(&links)
+        .unwrap()
+        .extract_with(&out, verbatim())
+        .unwrap();
+    assert_eq!(summary.links, 4);
+    for (name, target) in [
+        ("pfx/dosdevices/z:", "/"),
+        ("pfx/dosdevices/c:", "../drive_c"),
+        ("pfx/escape", outside_target.as_str()),
+        ("lib/deep/up", "../../x/../y"),
+    ] {
+        assert_eq!(
+            std::fs::read_link(out.join(name)).unwrap(),
+            Path::new(target)
+        );
+    }
+
+    let result = Archive::open(&planted)
+        .unwrap()
+        .extract_with(&out, verbatim());
+    assert!(
+        matches!(result, Err(Error::UnsafeEntryPath(_))),
+        "{result:?}"
+    );
+    assert!(!outside.join("planted").exists());
 }
 
 fn access_of(path: &Path) -> u32 {

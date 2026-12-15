@@ -241,7 +241,20 @@ in
         services.displayManager.sessionPackages = [ base ];
 
         hardware.graphics.enable = lib.mkDefault true;
-        boot.kernelModules = [ "i2c-dev" ];
+        boot.kernelModules = [
+          "i2c-dev"
+        ]
+        ++ lib.optional (
+          lib.elem "wine" chosen && lib.versionAtLeast config.boot.kernelPackages.kernel.version "6.14"
+        ) "ntsync";
+        security.pam.loginLimits = lib.optionals (lib.elem "wine" chosen) [
+          {
+            domain = "@users";
+            type = "-";
+            item = "nice";
+            value = "-20";
+          }
+        ];
         boot.kernelParams = [ "nouveau.atomic=1" ];
         services.udev.packages = [
           (pkgs.writeTextDir "lib/udev/rules.d/70-rikka-ddc.rules" ''

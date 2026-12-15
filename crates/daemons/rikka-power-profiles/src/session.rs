@@ -2,7 +2,6 @@ use std::collections::HashMap;
 
 use zbus::Connection;
 use zbus::OwnedVariant;
-use zbus::proxy::CacheProperties;
 
 use crate::profile::{Degraded, Hold, Profile};
 use crate::proxies::{ADDRESSES, Address, ProfilesProxy};
@@ -120,15 +119,7 @@ impl Daemon {
 }
 
 fn connect_proxy(connection: &Connection, address: &Address) -> Option<ProfilesProxy<'static>> {
-    let profiles = zbus::block_on(
-        ProfilesProxy::builder(connection)
-            .destination(address.service)
-            .path(address.path)
-            .interface(address.interface)
-            .cache_properties(CacheProperties::No)
-            .build(),
-    )
-    .ok()?;
+    let profiles = zbus::block_on(address.proxy(connection))?;
     zbus::block_on(profiles.active_profile())
         .inspect_err(|error| tracing::debug!("{} is not responding: {error}", address.service))
         .ok()?;

@@ -74,6 +74,16 @@ pub(crate) const COMPONENTS: &[Component] = &[
         &[icon("rikka-notepad", "edit_note")],
     ),
     application(
+        "wine",
+        Offer::Offered,
+        &[named("//apps/system/wine:rikka-wine", "rikka-wine")],
+        &[data_file(
+            "apps/system/wine/rikka-wine.desktop",
+            APPLICATIONS_DIRECTORY,
+        )],
+        &[icon("rikka-wine", "wine_bar")],
+    ),
+    application(
         "task-manager",
         Offer::Selected,
         &[named(

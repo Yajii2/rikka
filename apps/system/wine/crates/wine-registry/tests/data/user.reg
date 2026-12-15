@@ -1,0 +1,27 @@
+WINE REGISTRY Version 2
+;; All keys relative to \\User\\S-1-5-21-0-0-0-1000
+
+#arch=win64
+
+[Control Panel\\Desktop] 1765800000
+#time=1dc6d5b8f2a1c40
+"LogPixels"=dword:00000060
+"Wallpaper"=""
+
+[Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Game] 1765800000
+#time=1dc6d5b8f2a1c40
+"DisplayName"="\x30b2\x30fc\x30e0 Deluxe \x00e91"
+"UninstallString"="C:\\Games\\unins000.exe \"quoted\"\t\0017\1x"
+
+[Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Tool] 1765800000
+#time=1dc6d5b8f2a1c40
+@="default"
+"Paths"=str(7):"C:\\one\0D:\\two\0"
+"Home"=str(2):"%USERPROFILE%\\tool"
+"Blob"=hex:00,01,02,03,04,05,06,07,08,09,0a,0b,0c,0d,0e,0f,10,11,12,13,14,15,\
+  16,17,18,19
+"Typed"=hex(b):01,00,00,00,00,00,00,00
+
+[Software\\Wine\\DllOverrides] 1765800000
+#time=1dc6d5b8f2a1c40
+"d3dcompiler_47"="native,builtin"
