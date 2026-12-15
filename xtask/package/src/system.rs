@@ -56,6 +56,7 @@ const LIBRARIES: &[&str] = &[
     "windowscodecs.dll",
     "winhttp.dll",
     "winmm.dll",
+    "wldap32.dll",
     "ws2_32.dll",
     "wtsapi32.dll",
 ];
