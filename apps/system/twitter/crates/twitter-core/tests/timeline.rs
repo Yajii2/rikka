@@ -155,3 +155,17 @@ fn follow_patch_updates_authors_and_follower_counts() {
     assert!(first.tweet.author.relationship.following);
     assert_eq!(first.tweet.author.counts.followers, Some(6));
 }
+
+#[test]
+fn protected_posts_repost_only_by_their_author() {
+    let open = tweet(1, 7);
+    let mut locked = (*tweet(2, 7)).clone();
+    let mut author = (*locked.author).clone();
+    author.protected = true;
+    locked.author = Arc::new(author);
+    let (owner, stranger) = (Some(UserId::new(7)), Some(UserId::new(8)));
+    assert!(open.can_repost(stranger));
+    assert!(locked.can_repost(owner));
+    assert!(!locked.can_repost(stranger));
+    assert!(!locked.can_repost(None));
+}

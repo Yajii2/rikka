@@ -36,6 +36,7 @@ pub(crate) fn view(twitter: &Twitter) -> Element {
         entry(destination, counts[slot.index], wide, slot.selected)
     })
     .uniform(Length::px(ITEM))
+    .padding(Inset::xy(Space::NONE, Space::TIGHT))
     .selected(selected)
     .lit(true)
     .on_select(|twitter: &mut Twitter, index: usize| {
@@ -44,7 +45,7 @@ pub(crate) fn view(twitter: &Twitter) -> Element {
         }
     })
     .fill_width()
-    .height(ITEM * Destination::ALL.len() as f32 + 16.0);
+    .height(ITEM * Destination::ALL.len() as f32 + Space::TIGHT.px() * 2.0);
     let post = match wide {
         true => button(text(tr!("twitter.post-action")).label().bold())
             .primary()
@@ -106,9 +107,10 @@ fn entry(destination: Destination, count: u64, wide: bool, selected: bool) -> El
         .gap(Space::LOOSE)
         .align_items(Align::Center)
         .padding(Inset::xy(Space::NORMAL, Space::NONE))
-        .fill()
+        .height(ITEM)
+        .fill_width()
         .any(),
-        false => container(marked).center().fill().any(),
+        false => container(marked).center().height(ITEM).fill_width().any(),
     };
     body.tooltip(destination_label(destination)).any()
 }

@@ -62,7 +62,7 @@ fn unavailable_profiles_become_errors() {
 #[test]
 fn conversation_keeps_focal_and_reply_threads() {
     let response = json!({ "data": {
-        "tweet_result_by_rest_id": { "result": tweet_item(10, 1, "op")["tweet_results"]["result"] },
+        "tweet_result_by_rest_id": { "result": tweet_item(10, 1, "slim")["tweet_results"]["result"] },
         "threaded_conversation_with_injections_v2": { "instructions": [
             { "__typename": "TimelineAddEntries", "entries": [
                 { "entry_id": "tweet-10", "content": { "__typename": "TimelineTimelineItem", "content": tweet_item(10, 1, "op") } },
@@ -74,10 +74,12 @@ fn conversation_keeps_focal_and_reply_threads() {
             ] }
         ] }
     } });
-    let found = conversation(&response);
+    let found = conversation(&response, TweetId::new(10));
     assert_eq!(
-        found.focal.map(|post| post.tweet.id),
-        Some(TweetId::new(10))
+        found
+            .focal
+            .map(|post| (post.tweet.id, post.tweet.author.handle.clone())),
+        Some((TweetId::new(10), "op".to_owned()))
     );
     assert_eq!(found.page.entries.len(), 2);
     let Entry::Thread(thread) = &found.page.entries[1] else {

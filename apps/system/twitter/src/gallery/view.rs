@@ -26,9 +26,8 @@ pub(crate) fn lightbox(twitter: &Twitter) -> Element {
         Some(picture) => picture
             .image()
             .fit(ImageFit::Contain)
+            .position(0.0, 0.0)
             .fill()
-            .min_width(0.0)
-            .min_height(0.0)
             .any(),
         None => container(spinner()).center().fill().any(),
     };

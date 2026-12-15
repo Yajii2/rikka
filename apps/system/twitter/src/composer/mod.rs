@@ -258,6 +258,9 @@ impl Twitter {
     }
 
     pub(crate) fn quote(&mut self, tweet: Arc<Tweet>) {
+        if !tweet.can_repost(self.me().map(|me| me.id)) {
+            return;
+        }
         self.compose();
         self.composer.quote.set(Some(tweet));
     }

@@ -23,6 +23,9 @@ pub(crate) fn focal(twitter: &Twitter, post: &Post) -> Element {
                 row! {
                     text(tweet.author.name.clone()).label().bold().no_wrap().shrink(1.0);
                     badge(&tweet.author, 18.0);
+                    if tweet.author.protected {
+                        icon(MaterialSymbol::LOCK).extent(Length::px(14.0)).color(palette().text);
+                    }
                 }
                 .gap(Space::TIGHT)
                 .align_items(Align::Center);
@@ -69,7 +72,7 @@ pub(crate) fn focal(twitter: &Twitter, post: &Post) -> Element {
         .gap(Space::SNUG);
         rule();
         stats(tweet);
-        actions(tweet, true);
+        actions(twitter, tweet, true);
         rule();
     }
     .gap(Space::NORMAL)

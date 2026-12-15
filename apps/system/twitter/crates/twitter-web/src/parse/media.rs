@@ -38,7 +38,9 @@ fn one(item: &Value) -> Option<Media> {
         .iter()
         .any(|reason| flag(item, &["sensitive_media_warning", reason]));
     Some(Media {
-        key: owned(item, &["id_str"]).or_else(|| owned(item, &["media_key"]))?,
+        key: owned(item, &["id_str"])
+            .or_else(|| owned(item, &["media_key"]))
+            .unwrap_or_else(|| picture.clone()),
         kind,
         picture,
         width: number(item, &["original_info", "width"]).unwrap_or(0) as u32,

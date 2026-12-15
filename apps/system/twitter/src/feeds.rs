@@ -193,7 +193,7 @@ impl Feeds {
         match result {
             Err(error) => timeline.error = Some(error.to_string()),
             Ok(Loaded::Conversation { focal, page }) => {
-                if focal.is_some() {
+                if focal.is_some() && (loading == Loading::First || timeline.focal.is_none()) {
                     timeline.focal = focal;
                 }
                 merge(timeline, loading, page);

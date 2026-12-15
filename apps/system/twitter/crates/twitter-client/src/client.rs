@@ -112,7 +112,7 @@ impl Client {
         let response = self
             .call(twitter_web::conversation(focal, cursor.as_ref(), ranking))
             .await?;
-        Ok(responses::conversation(&response))
+        Ok(responses::conversation(&response, focal))
     }
 
     pub async fn tweet(&self, id: TweetId) -> Result<Post> {

@@ -111,6 +111,11 @@ impl Tweet {
     }
 
     #[must_use]
+    pub fn can_repost(&self, viewer: Option<UserId>) -> bool {
+        !self.author.protected || viewer == Some(self.author.id)
+    }
+
+    #[must_use]
     pub fn is_edited(&self) -> bool {
         self.edits.history.len() > 1 && self.edits.history.last() == Some(&self.id)
     }

@@ -20,6 +20,7 @@ pub(crate) use text::rich;
 
 pub(crate) const FACE: f32 = 40.0;
 pub(crate) const BODY_TEXT: f32 = 15.0;
+const DISABLED: f32 = 0.4;
 const CONTENT: f32 = 600.0 - 16.0 * 2.0 - FACE - 12.0;
 const JOINT: f32 = 2.0;
 
@@ -81,7 +82,7 @@ fn row_view(twitter: &Twitter, props: &Props) -> Element {
         head(twitter, tweet);
         reply_line(tweet);
         content(twitter, tweet, CONTENT);
-        actions(tweet, false);
+        actions(twitter, tweet, false);
     }
     .gap(Space::TIGHT)
     .padding(Inset::edges(
@@ -301,7 +302,7 @@ fn stat<Marker>(
     .any()
 }
 
-pub(crate) fn actions(tweet: &Arc<Tweet>, focal: bool) -> Element {
+pub(crate) fn actions(twitter: &Twitter, tweet: &Arc<Tweet>, focal: bool) -> Element {
     let counts = tweet.counts;
     let engaged = tweet.engagement;
     let id = tweet.id;
@@ -309,8 +310,8 @@ pub(crate) fn actions(tweet: &Arc<Tweet>, focal: bool) -> Element {
     let quoting = Arc::clone(tweet);
     let shared = Arc::clone(tweet);
     let shown = |count: u64| (!focal).then_some(count);
-    let repost_menu = menu_button(
-        row! {
+    let shareable = tweet.can_repost(twitter.me().map(|me| me.id));
+    let repost_face = row! {
             icon(MaterialSymbol::REPEAT)
                 .extent(Length::px(18.0))
                 .color(if engaged.reposted { brand::repost() } else { palette().text_muted });
@@ -321,10 +322,17 @@ pub(crate) fn actions(tweet: &Arc<Tweet>, focal: bool) -> Element {
                     .tabular()
                     .odometer(Counting::Value(count as f64));
             }
-        }
-        .gap(Space::TIGHT)
-        .align_items(Align::Center),
-        move || {
+    }
+    .gap(Space::TIGHT)
+    .align_items(Align::Center);
+    let repost_menu = if !shareable && !engaged.reposted {
+        container(repost_face.opacity(DISABLED))
+            .padding(Inset::xy(Space::SNUG, Space::TIGHT))
+            .on_press(|_twitter: &mut Twitter| skip_view())
+            .tooltip(tr!("twitter.post.protected"))
+            .any()
+    } else {
+        menu_button(repost_face, move || {
             vec![
                 menu_item(if engaged.reposted {
                     tr!("twitter.post.undo-repost")
@@ -335,17 +343,19 @@ pub(crate) fn actions(tweet: &Arc<Tweet>, focal: bool) -> Element {
                 .on_press(move |twitter: &mut Twitter| twitter.repost(id, !engaged.reposted)),
                 menu_item(tr!("twitter.post.quote"))
                     .icon(MaterialSymbol::EDIT)
+                    .enabled(shareable)
                     .on_press({
                         let quoting = Arc::clone(&quoting);
                         move |twitter: &mut Twitter| twitter.quote(Arc::clone(&quoting))
                     }),
             ]
-        },
-    )
-    .ghost()
-    .small()
-    .indicator(false)
-    .any();
+        })
+        .ghost()
+        .small()
+        .indicator(false)
+        .tooltip(tr!("twitter.post.repost"))
+        .any()
+    };
     let mut items = vec![
         stat(
             MaterialSymbol::CHAT_BUBBLE,
