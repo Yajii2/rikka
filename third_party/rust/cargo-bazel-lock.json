@@ -1,5 +1,5 @@
 {
-  "checksum": "bf2b70e79c2804afc69782cebc872f4344b8d448df9ff752bef1d758723a53df",
+  "checksum": "7eb3a0292af0f7a1e52e55dd2e0589830622e2f190c5482e05d6ff3564abefc1",
   "conditions": {
     "aarch64-linux-android": [],
     "aarch64-pc-windows-gnullvm": [],
@@ -3508,6 +3508,10 @@
     },
     "blake2 0.11.0": {
       "common_attrs": {
+        "crate_features": [
+          "alloc",
+          "default"
+        ],
         "deps": [
           {
             "id": "digest 0.11.3",
@@ -4619,6 +4623,7 @@
       "common_attrs": {
         "crate_features": [
           "cipher",
+          "default",
           "rng",
           "xchacha",
           "zeroize"
@@ -8859,6 +8864,10 @@
             "target": "bitflags"
           },
           {
+            "id": "blake2 0.11.0",
+            "target": "blake2"
+          },
+          {
             "id": "blocking 1.6.2",
             "target": "blocking"
           },
@@ -8889,6 +8898,10 @@
           {
             "id": "cc 1.2.67",
             "target": "cc"
+          },
+          {
+            "id": "chacha20 0.10.2",
+            "target": "chacha20"
           },
           {
             "id": "chacha20poly1305 0.11.0",
@@ -9108,6 +9121,10 @@
             "target": "png"
           },
           {
+            "id": "poly1305 0.9.1",
+            "target": "poly1305"
+          },
+          {
             "id": "proc-macro2 1.0.107",
             "target": "proc_macro2"
           },
@@ -9205,6 +9222,10 @@
             "target": "webpki"
           },
           {
+            "id": "salsa20 0.11.0",
+            "target": "salsa20"
+          },
+          {
             "id": "scrypt 0.12.0",
             "target": "scrypt"
           },
@@ -9247,6 +9268,10 @@
           {
             "id": "socket2 0.6.5",
             "target": "socket2"
+          },
+          {
+            "id": "subtle 2.6.1",
+            "target": "subtle"
           },
           {
             "id": "syn 2.0.119",
@@ -43226,6 +43251,7 @@
     "async-trait 0.1.92",
     "base64 0.23.1",
     "bitflags 2.13.1",
+    "blake2 0.11.0",
     "blocking 1.6.2",
     "brotli 8.0.4",
     "brotli-decompressor 5.0.3",
@@ -43234,6 +43260,7 @@
     "bzip2 0.6.1",
     "cbc 0.2.1",
     "cc 1.2.67",
+    "chacha20 0.10.2",
     "chacha20poly1305 0.11.0",
     "chardetng 0.1.17",
     "clap 4.6.7",
@@ -43288,6 +43315,7 @@
     "percent-encoding 2.3.2",
     "pipewire 0.10.1",
     "png 0.18.1",
+    "poly1305 0.9.1",
     "proc-macro2 1.0.107",
     "prost 0.14.4",
     "proton-rpgp 0.3.1",
@@ -43312,6 +43340,7 @@
     "rustls-native-certs 0.8.4",
     "rustls-pki-types 1.15.1",
     "rustls-webpki 0.103.15",
+    "salsa20 0.11.0",
     "scrypt 0.12.0",
     "serde 1.0.229",
     "serde_json 1.0.151",
@@ -43323,6 +43352,7 @@
     "slotmap 1.1.1",
     "smallvec 1.16.3",
     "socket2 0.6.5",
+    "subtle 2.6.1",
     "syn 2.0.119",
     "tar 0.4.46",
     "tempfile 3.27.0",

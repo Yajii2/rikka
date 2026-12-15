@@ -517,6 +517,7 @@ music = "Music"
 proton = "Proton"
 remote = "Remote Desktop"
 minecraft = "Minecraft"
+twitter = "X"
 other = "Other apps"
 
 [settings.lock-screen]

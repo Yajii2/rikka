@@ -7,5 +7,6 @@ pub const MUSIC: &str = "os.rikka.Music";
 pub const PROTON: &str = "os.rikka.Proton";
 pub const REMOTE: &str = "os.rikka.Remote";
 pub const MINECRAFT: &str = "os.rikka.Minecraft";
+pub const TWITTER: &str = "os.rikka.Twitter";
 
-pub const ALL: [&str; 7] = [LLM, MCP, DISCORD, MUSIC, PROTON, REMOTE, MINECRAFT];
+pub const ALL: [&str; 8] = [LLM, MCP, DISCORD, MUSIC, PROTON, REMOTE, MINECRAFT, TWITTER];

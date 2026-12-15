@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=X
+GenericName=X Client
+GenericName[ja]=X クライアント
+GenericName[zh_CN]=X 客户端
+Comment=Read and post on X with your accounts
+Comment[ja]=アカウントで X を読み、ポストします
+Comment[zh_CN]=使用你的账号在 X 上阅读和发帖
+Exec=rikka-twitter
+Icon=internet-news-reader
+Terminal=false
+Categories=Network;News;
+Keywords=x;twitter;tweet;post;timeline;social;
+Keywords[ja]=x;twitter;ツイッター;ポスト;タイムライン;ソーシャル;
+Keywords[zh_CN]=x;twitter;推特;帖子;时间线;社交;
+StartupNotify=true

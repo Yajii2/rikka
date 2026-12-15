@@ -181,6 +181,19 @@ pub(crate) const COMPONENTS: &[Component] = &[
         &[icon("rikka-discord", "forum")],
     ),
     application(
+        "twitter",
+        Offer::Offered,
+        &[named(
+            "//apps/system/twitter:rikka-twitter",
+            "rikka-twitter",
+        )],
+        &[data_file(
+            "apps/system/twitter/rikka-twitter.desktop",
+            APPLICATIONS_DIRECTORY,
+        )],
+        &[icon("rikka-twitter", "tag")],
+    ),
+    application(
         "proton",
         Offer::Offered,
         &[named("//apps/system/proton:rikka-proton", "rikka-proton")],
