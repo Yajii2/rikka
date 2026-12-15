@@ -9,15 +9,11 @@ impl<P> Desktop<P> {
         if window.unmanaged {
             return Err(Error::Unmanaged(id));
         }
-        if window.host.is_some() {
-            return Err(Error::Embedded(id));
-        }
         match window.visibility {
             Visibility::Exiting(_) => Err(Error::Exiting(id)),
             Visibility::Minimized => Ok(false),
-            Visibility::Shown | Visibility::Tucked | Visibility::OnHiddenWorkspace => {
+            Visibility::Shown | Visibility::OnHiddenWorkspace => {
                 window.visibility = Visibility::Minimized;
-                self.settle(id);
                 Ok(true)
             }
         }
@@ -25,9 +21,6 @@ impl<P> Desktop<P> {
 
     pub fn unminimize(&mut self, id: WindowId) -> Result<bool> {
         let window = self.known_mut(id)?;
-        if window.host.is_some() {
-            return Err(Error::Embedded(id));
-        }
         if window.visibility != Visibility::Minimized {
             return Ok(false);
         }
@@ -39,10 +32,7 @@ impl<P> Desktop<P> {
 
     pub fn exit_window(&mut self, id: WindowId, snapshot: SnapshotId) -> Result<bool> {
         let window = self.known(id)?;
-        if window.host.is_some() {
-            return Err(Error::Embedded(id));
-        }
-        if window.is_group() || !self.on_screen(window) || !window.visibility.shown() {
+        if !self.on_screen(window) || !window.visibility.shown() {
             self.remove_window(id);
             return Ok(false);
         }

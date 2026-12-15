@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::protocol::Protocol;
 
-pub const PROTOCOL: Protocol = Protocol::new("rikka.toplevels", Version::new(2, 3));
+pub const PROTOCOL: Protocol = Protocol::new("rikka.toplevels", Version::new(2, 2));
 pub const CAPABILITY: &str = PROTOCOL.capability();
 pub const VERSION: Version = PROTOCOL.version();
 
@@ -48,16 +48,6 @@ pub struct Toplevel {
     pub maximized: bool,
     #[serde(default)]
     pub tiled: bool,
-    #[serde(default)]
-    pub group: Option<Grouping>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Grouping {
-    pub id: u64,
-    pub bounds: Bounds,
-    pub shown: bool,
-    pub focused: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]

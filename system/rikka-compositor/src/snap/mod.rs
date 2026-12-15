@@ -6,7 +6,6 @@ mod paint;
 mod staged;
 mod state;
 
-pub(crate) use motion::{Fade, Shape};
 pub(crate) use rikka_compositor_snap::Divider;
 pub(crate) use state::Snapping;
 
@@ -158,11 +157,6 @@ impl WindowsCtx<'_> {
             gripped(from, snapped.restore.size, pointer),
             snapped.restore.size,
         );
-        if self.windows.is_group(window) {
-            self.travel(window, to);
-            self.windows.session_changed();
-            return Some(to.loc);
-        }
         if !self.stand(window, to) {
             return None;
         }
@@ -228,9 +222,7 @@ impl WindowsCtx<'_> {
             return true;
         };
         match hit.target() {
-            desktop::Target::Window(window) => {
-                group.windows.contains(&self.windows.unit_of(window))
-            }
+            desktop::Target::Window(window) => group.windows.contains(&window),
             desktop::Target::Layer(layer) => {
                 self.windows.desktop.layer(layer).is_some_and(|record| {
                     matches!(record.level(), Level::Background | Level::Bottom)

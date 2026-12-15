@@ -29,15 +29,7 @@ impl<P> Desktop<P> {
         if matches!(window.visibility, Visibility::Exiting(_)) {
             return Err(Error::Exiting(id));
         }
-        if window.host.is_some() {
-            return Err(Error::Embedded(id));
-        }
         let unmanaged = window.unmanaged;
-        if let Stack::Above(other) | Stack::Below(other) = to
-            && self.known(other)?.host.is_some()
-        {
-            return Err(Error::Embedded(other));
-        }
         if let Stack::Above(other) | Stack::Below(other) = to {
             if self.known(other)?.unmanaged != unmanaged {
                 return Err(Error::SeparateStacks { window: id, other });

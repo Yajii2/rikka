@@ -200,21 +200,6 @@ impl<T: Clone + PartialEq> Tree<T> {
 }
 
 impl<T: Clone + PartialEq> Tree<T> {
-    pub fn replace(&mut self, old: &T, new: T) -> bool {
-        if *old == new || !self.contains(old) || self.contains(&new) {
-            return false;
-        }
-        if let Some(preselection) = &mut self.preselection
-            && preselection.window == *old
-        {
-            preselection.window = new.clone();
-        }
-        if let Some(root) = &mut self.root {
-            root.swap(old, &new);
-        }
-        true
-    }
-
     pub fn swap(&mut self, one: &T, other: &T) -> bool {
         if one == other || !self.contains(one) || !self.contains(other) {
             return false;

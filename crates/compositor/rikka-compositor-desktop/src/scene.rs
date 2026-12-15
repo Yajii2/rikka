@@ -77,7 +77,7 @@ impl<P> Desktop<P> {
         output: OutputId,
     ) -> impl DoubleEndedIterator<Item = WindowId> + 'a {
         let area = self.output_record(output).map(|record| record.geometry());
-        self.stacked_windows().filter(move |id| {
+        self.stacking().filter(move |id| {
             area.is_some_and(|area| {
                 self.windows
                     .get(*id)
@@ -94,17 +94,8 @@ impl<P> Desktop<P> {
             })
         })?;
         let window = self.windows.get(topmost)?;
-        if !(window.placement == Placement::Fullscreen && window.geometry.contains_rect(area)) {
-            return None;
-        }
-        if !window.is_group() {
-            return Some(topmost);
-        }
-        self.members(topmost).iter().copied().find(|member| {
-            self.windows.get(*member).is_some_and(|member| {
-                member.visibility == Visibility::Shown && member.geometry.contains_rect(area)
-            })
-        })
+        (window.placement == Placement::Fullscreen && window.geometry.contains_rect(area))
+            .then_some(topmost)
     }
 
     pub(crate) fn drawn_on(
@@ -115,13 +106,9 @@ impl<P> Desktop<P> {
         area: Rect<i32, Logical>,
     ) -> bool {
         let own = window.output() == Some(output);
-        let confined = window
-            .host
-            .and_then(|host| self.windows.get(host))
-            .map_or(window.confined, |host| host.confined || window.confined);
         self.on_screen(window)
             && (own
-                || !confined
+                || !window.confined
                     && (window.geometry.overlaps(area) || bounds(trees, window).overlaps(area)))
     }
 

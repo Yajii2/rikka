@@ -3,7 +3,6 @@ mod common;
 mod decorations;
 mod desktop;
 mod frames;
-mod groups;
 mod hardware_keys;
 mod input;
 mod night_light;

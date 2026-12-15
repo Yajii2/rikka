@@ -1,7 +1,6 @@
 use rikka_seat::Grab;
 use rikka_types::{Point, ResizeEdge, Size};
 use rikka_wayland::Scaling;
-use rikka_wayland_client::rikka_window_member_v1::RikkaWindowMemberV1;
 use rikka_wayland_client::wl_surface::WlSurface;
 use rikka_wayland_client::xdg_dialog_v1::XdgDialogV1;
 use rikka_wayland_client::xdg_surface::XdgSurface;
@@ -31,7 +30,6 @@ pub(crate) struct ToplevelConfig<'a> {
     pub(crate) expected_scale: Option<f64>,
     pub(crate) parent: Option<ParentToplevel<'a>>,
     pub(crate) modal: bool,
-    pub(crate) claim: Option<&'a str>,
 }
 
 pub(crate) struct Toplevel {
@@ -42,7 +40,6 @@ pub(crate) struct Toplevel {
     dialog: Option<XdgDialogV1>,
     imported: Option<ZxdgImportedV2>,
     exported: Option<ZxdgExportedV2>,
-    member: Option<RikkaWindowMemberV1>,
     border: Option<Border>,
     scaling: Scaling,
     placed: Option<(u32, u32)>,
@@ -96,13 +93,6 @@ impl Toplevel {
             .exporter
             .as_ref()
             .map(|exporter| exporter.export_toplevel(&surface).with_key(id));
-        let member = globals
-            .groups
-            .as_ref()
-            .map(|groups| groups.get_member(&toplevel).with_key(id));
-        if let (Some(member), Some(token)) = (&member, config.claim) {
-            member.claim(token);
-        }
         let border = globals
             .border
             .as_ref()
@@ -120,15 +110,10 @@ impl Toplevel {
             dialog,
             imported,
             exported,
-            member,
             border,
             scaling,
             placed: None,
         }
-    }
-
-    pub(crate) fn member(&self) -> Option<&RikkaWindowMemberV1> {
-        self.member.as_ref()
     }
 
     pub(crate) fn surface(&self) -> &WlSurface {
@@ -254,9 +239,6 @@ impl Drop for Toplevel {
         }
         if let Some(exported) = self.exported.take() {
             exported.destroy();
-        }
-        if let Some(member) = self.member.take() {
-            member.destroy();
         }
         self.forget_parent();
         self.toplevel.destroy();

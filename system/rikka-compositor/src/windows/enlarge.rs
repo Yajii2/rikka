@@ -35,14 +35,6 @@ impl Windows {
 
 impl WindowsCtx<'_> {
     pub(crate) fn toggle(&mut self, window: WindowId, mode: Enlargement) {
-        if mode == Enlargement::Fullscreen && self.windows.group_of(window).is_some() {
-            let solo = self
-                .windows
-                .group_record(window)
-                .is_some_and(|record| record.solo == Some(window));
-            return self.toggle_solo(window, !solo);
-        }
-        let window = self.windows.unit_of(window);
         let modes = self.windows.enlargements(window);
         let enabled = match mode {
             Enlargement::Maximized => modes.maximized,
@@ -55,15 +47,6 @@ impl WindowsCtx<'_> {
     }
 
     pub(crate) fn enlarge(&mut self, window: WindowId, mode: Enlargement, onto: Option<OutputId>) {
-        if self.windows.group_of(window).is_some() {
-            return match mode {
-                Enlargement::Fullscreen => self.toggle_solo(window, true),
-                Enlargement::Maximized => {
-                    let group = self.windows.unit_of(window);
-                    self.enlarge(group, mode, onto);
-                }
-            };
-        }
         let Some(record) = self.windows.desktop.window(window) else {
             return;
         };
@@ -99,14 +82,12 @@ impl WindowsCtx<'_> {
     }
 
     pub(crate) fn toggle_maximized(&mut self, window: WindowId) {
-        let window = self.windows.unit_of(window);
-        let resizable = self.windows.is_group(window)
-            || self
-                .windows
-                .desktop
-                .policy(window)
-                .and_then(|policy| policy.decorated.as_ref())
-                .is_some_and(|decorated| decorated.resizable);
+        let resizable = self
+            .windows
+            .desktop
+            .policy(window)
+            .and_then(|policy| policy.decorated.as_ref())
+            .is_some_and(|decorated| decorated.resizable);
         if !resizable {
             return;
         }
@@ -117,15 +98,6 @@ impl WindowsCtx<'_> {
     }
 
     pub(crate) fn shrink(&mut self, window: WindowId, mode: Enlargement) {
-        if self.windows.group_of(window).is_some() {
-            return match mode {
-                Enlargement::Fullscreen => self.toggle_solo(window, false),
-                Enlargement::Maximized => {
-                    let group = self.windows.unit_of(window);
-                    self.shrink(group, mode);
-                }
-            };
-        }
         let Some(enlarged) = self.windows.mode_of(window).enlarged() else {
             return;
         };

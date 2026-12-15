@@ -1,6 +1,5 @@
 pub(crate) mod capture;
 pub(crate) mod client;
-pub(crate) mod group;
 pub(crate) mod input;
 pub(crate) mod shell;
 pub(crate) mod shortcuts;

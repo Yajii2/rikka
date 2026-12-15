@@ -56,9 +56,6 @@ impl<P> Desktop<P> {
         if window.unmanaged {
             return Err(Error::Unmanaged(id));
         }
-        if window.host.is_some() {
-            return Err(Error::Embedded(id));
-        }
         if matches!(window.visibility, Visibility::Exiting(_)) {
             return Err(Error::Exiting(id));
         }
@@ -70,10 +67,6 @@ impl<P> Desktop<P> {
 
     fn shown_on(&self, workspace: Workspace) -> Vec<WindowId> {
         self.stacked_on(workspace)
-            .flat_map(|id| match self.members.get(id) {
-                Some(members) => members.clone(),
-                None => vec![id],
-            })
             .filter(|id| {
                 self.windows
                     .get(*id)

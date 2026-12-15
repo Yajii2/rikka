@@ -122,11 +122,8 @@ fn arranges(windows: &Windows, group: Group) -> bool {
         Group::Tiling => windows.tiling_mode(),
         Group::Dwindle => windows.dwindle_mode(),
         Group::Columns => windows.scrolling_mode(),
-        Group::Session
-        | Group::Window
-        | Group::Grouping
-        | Group::Workspace
-        | Group::Desktop
-        | Group::Hardware => true,
+        Group::Session | Group::Window | Group::Workspace | Group::Desktop | Group::Hardware => {
+            true
+        }
     }
 }

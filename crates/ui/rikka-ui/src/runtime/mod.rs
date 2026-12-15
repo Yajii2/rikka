@@ -263,10 +263,6 @@ impl Ui {
         self.tree.shadow_casters()
     }
 
-    pub fn group_offer(&self) -> &crate::window::GroupOffer {
-        self.tree.group_offer()
-    }
-
     pub fn windows(&self) -> &[WindowView] {
         self.tree.windows()
     }

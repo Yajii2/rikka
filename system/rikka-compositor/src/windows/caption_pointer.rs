@@ -8,26 +8,6 @@ const DOUBLE_PRESS_INTERVAL: Duration = Duration::from_millis(500);
 
 const DOUBLE_PRESS_SLOP: f64 = 5.0;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(crate) enum Lit {
-    Button(Button),
-    Tab(usize),
-    Close(usize),
-    New,
-}
-
-impl Lit {
-    pub(crate) fn of(part: Part) -> Option<Self> {
-        match part {
-            Part::Button(button) => Some(Self::Button(button)),
-            Part::Tab(index) => Some(Self::Tab(index)),
-            Part::CloseTab(index) => Some(Self::Close(index)),
-            Part::NewTab => Some(Self::New),
-            Part::Title | Part::Edge(_) => None,
-        }
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct TitlePress {
     window: WindowId,
@@ -38,7 +18,7 @@ struct TitlePress {
 #[derive(Debug, Default)]
 pub(crate) struct CaptionPointer {
     hovered: Option<(WindowId, Part)>,
-    pressed: Option<(WindowId, Lit)>,
+    pressed: Option<(WindowId, Button)>,
     last_title: Option<TitlePress>,
 }
 
@@ -47,31 +27,31 @@ impl CaptionPointer {
         self.hovered = hovered;
     }
 
-    pub(crate) fn press(&mut self, pressed: Option<(WindowId, Lit)>) {
+    pub(crate) fn press(&mut self, pressed: Option<(WindowId, Button)>) {
         self.pressed = pressed;
     }
 
-    pub(crate) fn lights(&self) -> [Option<(WindowId, Lit)>; 2] {
+    pub(crate) fn lights(&self) -> [Option<(WindowId, Button)>; 2] {
         [self.lit(), self.pressed]
     }
 
-    pub(crate) fn pressed(&self) -> Option<(WindowId, Lit)> {
+    pub(crate) fn pressed(&self) -> Option<(WindowId, Button)> {
         self.pressed
     }
 
-    pub(crate) fn lit(&self) -> Option<(WindowId, Lit)> {
-        let hovered = self
-            .hovered
-            .and_then(|(window, part)| Some((window, Lit::of(part)?)));
-        match (self.pressed, hovered) {
-            (Some(pressed), Some(hovered)) => (pressed == hovered).then_some(pressed),
-            (Some(_), None) => None,
-            (None, hovered) => hovered,
+    pub(crate) fn lit(&self) -> Option<(WindowId, Button)> {
+        match (self.pressed, self.hovered) {
+            (Some(pressed), Some((window, Part::Button(button)))) => {
+                (pressed == (window, button)).then_some(pressed)
+            }
+            (Some(_), _) => None,
+            (None, Some((window, Part::Button(button)))) => Some((window, button)),
+            (None, _) => None,
         }
     }
 
-    pub(crate) fn is_held(&self, window: WindowId, lit: Lit) -> bool {
-        self.pressed == Some((window, lit)) && self.lit() == self.pressed
+    pub(crate) fn is_held(&self, window: WindowId, button: Button) -> bool {
+        self.pressed == Some((window, button)) && self.lit() == self.pressed
     }
 
     pub(crate) fn title_pressed(

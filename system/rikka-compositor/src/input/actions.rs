@@ -1,5 +1,4 @@
 use rikka_compositor_geometry::{Direction, Logical, Rect};
-use rikka_compositor_group::Step;
 use rikka_compositor_scrolling::Side;
 use rikka_session::shortcuts::{Activation, Shortcut};
 use rikka_xdg::Terminals;
@@ -85,13 +84,6 @@ impl InputCtx<'_> {
                 }
             }
             Shortcut::SwitchWindows | Shortcut::SwitchWindowsBack => {}
-            Shortcut::NextTab => windows_ctx!(self).step_tab(Step::Next),
-            Shortcut::PreviousTab => windows_ctx!(self).step_tab(Step::Previous),
-            Shortcut::JoinLeft => windows_ctx!(self).join_toward(Direction::Left),
-            Shortcut::JoinRight => windows_ctx!(self).join_toward(Direction::Right),
-            Shortcut::JoinUp => windows_ctx!(self).join_toward(Direction::Up),
-            Shortcut::JoinDown => windows_ctx!(self).join_toward(Direction::Down),
-            Shortcut::LeaveGroup => windows_ctx!(self).leave_focused_group(),
             Shortcut::FocusLeft => self.steer(TileCommand::Focus(Direction::Left)),
             Shortcut::FocusRight => self.steer(TileCommand::Focus(Direction::Right)),
             Shortcut::FocusUp => self.steer(TileCommand::Focus(Direction::Up)),

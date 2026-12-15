@@ -4,7 +4,7 @@ use rikka_compositor_surface::{SurfaceId, Surfaces};
 use rikka_types::{Point as ScenePoint, RoundedRect};
 use rustc_hash::FxHashMap;
 
-use super::{ButtonLight, CaptionFocus, Windows};
+use super::{ButtonLight, Windows, window_shape};
 use crate::policy::CaptionLook;
 use crate::render::{Moved, Portrayed, Visual, WindowShape};
 use crate::wayland::{Portal, portals};
@@ -69,16 +69,10 @@ fn view_portrayal(
             .look
             .clip
             .map(|clip| RoundedRect::new(clip.rect.translate(at), clip.radii)),
-        shape: windows.shape(window).map(|shape| WindowShape {
+        shape: window_shape(record).map(|shape| WindowShape {
             rounding: rounding(window).unwrap_or(shape.rounding),
             ..shape
         }),
-        caption: windows.caption_paint(
-            window,
-            look,
-            CaptionFocus::whole(focus),
-            |_| ButtonLight::default(),
-            None,
-        ),
+        caption: windows.caption_paint(window, look, focus, |_| ButtonLight::default()),
     })
 }

@@ -1,8 +1,7 @@
 use rikka_compositor_desktop::{Visibility, WindowId, WindowKind};
 use rikka_compositor_geometry::{Logical, Rect};
-use rikka_session::toplevels::{Bounds, Grouping, State, Toplevel};
+use rikka_session::toplevels::{Bounds, State, Toplevel};
 use rikka_session::workspaces::Show;
-use slotmap::Key;
 
 use super::Windows;
 use crate::context::{WindowsCtx, WindowsRef, windows_ref};
@@ -57,9 +56,9 @@ impl WindowsCtx<'_> {
                 .is_some_and(|record| record.visibility() == Visibility::Shown)
         };
         let ordered: Vec<WindowId> = desktop
-            .stacked_windows()
+            .stacking()
             .filter(shown)
-            .chain(desktop.stacked_windows().filter(|id| !shown(id)))
+            .chain(desktop.stacking().filter(|id| !shown(id)))
             .collect();
         State {
             toplevels: ordered
@@ -73,17 +72,6 @@ impl WindowsCtx<'_> {
         let (title, app_id) = self.names_of(id)?;
         let record = self.windows.desktop.window(id)?;
         let workspace = record.workspace()?;
-        let unit = self.windows.unit_of(id);
-        let group = record.host().and_then(|group| {
-            let outer = self.windows.desktop.window(group)?.geometry();
-            let tree = &self.windows.groups.get(group)?.tree;
-            Some(Grouping {
-                id: group.data().as_ffi(),
-                bounds: bounds_of(outer),
-                shown: tree.is_shown(id),
-                focused: tree.focus() == id,
-            })
-        });
         Some(Toplevel {
             id: self
                 .shell
@@ -98,8 +86,7 @@ impl WindowsCtx<'_> {
             on_screen: record.visibility() == Visibility::Shown,
             minimized: record.visibility() == Visibility::Minimized,
             maximized: self.windows.enlargements(id).maximized,
-            tiled: self.windows.is_tiled(unit),
-            group,
+            tiled: self.windows.is_tiled(id),
         })
     }
 
@@ -118,7 +105,7 @@ impl WindowsCtx<'_> {
                         )
                     })
             }
-            WindowKind::X11(_) | WindowKind::Group => Default::default(),
+            WindowKind::X11(_) => Default::default(),
         })
     }
 

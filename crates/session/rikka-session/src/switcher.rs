@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::protocol::Protocol;
 
-pub const PROTOCOL: Protocol = Protocol::new("rikka.switcher", Version::new(1, 1));
+pub const PROTOCOL: Protocol = Protocol::new("rikka.switcher", Version::new(1, 0));
 pub const CAPABILITY: &str = PROTOCOL.capability();
 pub const VERSION: Version = PROTOCOL.version();
 
@@ -29,17 +29,6 @@ pub struct Candidate {
     pub id: String,
     pub app_id: String,
     pub title: String,
-    pub width: i32,
-    pub height: i32,
-    #[serde(default)]
-    pub panes: Vec<CandidatePane>,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct CandidatePane {
-    pub id: String,
-    pub x: i32,
-    pub y: i32,
     pub width: i32,
     pub height: i32,
 }

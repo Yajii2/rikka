@@ -4,20 +4,14 @@ use rikka_compositor_scrolling::Sizing;
 use rikka_compositor_shell::ToplevelStates;
 use rikka_compositor_types::OutputId;
 
+use super::Enlargements;
 use super::Windows;
 use super::stretch::{Anchor, Stretch, gripped};
-use super::{Enlargements, Settle};
 use crate::animation::Animations;
 use crate::context::WindowsCtx;
 
 impl Windows {
     pub(crate) fn resizing(&mut self, window: WindowId, resizing: bool) {
-        if self.is_group(window) {
-            for member in self.desktop.members(window).to_vec() {
-                self.resizing(member, resizing);
-            }
-            return;
-        }
         let Some((record, policy)) = self.desktop.window_and_policy_mut(window) else {
             return;
         };
@@ -92,15 +86,6 @@ impl WindowsCtx<'_> {
         else {
             return false;
         };
-        if self.windows.is_group(window) {
-            self.frames.request_all();
-            if let Some(record) = self.windows.desktop.window_mut(window) {
-                record.set_geometry(to);
-            }
-            let settle = launch.map_or(Settle::Travel, Settle::Glide);
-            self.arrange_group(window, settle);
-            return true;
-        }
         if !self.stand(window, to) {
             return false;
         }
@@ -122,12 +107,6 @@ impl WindowsCtx<'_> {
                     return;
                 }
             }
-            WindowKind::Group => {
-                record.set_geometry(rect);
-                self.arrange_group(window, Settle::Stretch);
-                self.windows.snapped_zone_moved(window, rect);
-                return;
-            }
         }
         self.stretch_to(window, rect, Some(anchor));
         self.windows.snapped_zone_moved(window, rect);
@@ -146,9 +125,6 @@ impl WindowsCtx<'_> {
     }
 
     pub(crate) fn release_window(&mut self, window: WindowId) {
-        for member in self.windows.desktop.members(window).to_vec() {
-            self.release_window(member);
-        }
         if let Some(stretch) = self
             .windows
             .desktop
@@ -205,11 +181,6 @@ impl WindowsCtx<'_> {
         policy.mode = enlarged.shrunk(tiled);
         self.sync_x11_maximized(window, Enlargements::default());
         self.windows.tiling.enlarge(window, Sizing::Normal);
-        if self.windows.is_group(window) {
-            self.travel(window, to);
-            self.windows.session_changed();
-            return Some(to.loc);
-        }
         if !self.stand(window, to) {
             return None;
         }

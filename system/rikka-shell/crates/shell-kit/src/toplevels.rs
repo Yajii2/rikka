@@ -1,5 +1,5 @@
 use rikka_seam::SeamClient;
-use rikka_session::toplevels::{self, Bounds, State as Windows, Toplevel};
+use rikka_session::toplevels::{self, State as Windows, Toplevel};
 use rikka_types::{Point, Rect};
 use rikka_ui::{State, stream};
 
@@ -40,26 +40,10 @@ impl Toplevels {
 
 #[must_use]
 pub fn local(window: &Toplevel, place: &Placement) -> Rect {
-    local_bounds(window.bounds, place)
-}
-
-#[must_use]
-pub fn carried_into(part: Rect, whole: Rect, into: Rect) -> Rect {
-    let (width, height) = (whole.width().max(1.0), whole.height().max(1.0));
     Rect::new(
-        into.min_x() + (part.min_x() - whole.min_x()) / width * into.width(),
-        into.min_y() + (part.min_y() - whole.min_y()) / height * into.height(),
-        part.width() / width * into.width(),
-        part.height() / height * into.height(),
-    )
-}
-
-#[must_use]
-pub fn local_bounds(bounds: Bounds, place: &Placement) -> Rect {
-    Rect::new(
-        bounds.x as f32 - place.position.x,
-        bounds.y as f32 - place.position.y,
-        bounds.width as f32,
-        bounds.height as f32,
+        window.bounds.x as f32 - place.position.x,
+        window.bounds.y as f32 - place.position.y,
+        window.bounds.width as f32,
+        window.bounds.height as f32,
     )
 }

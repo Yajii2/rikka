@@ -197,7 +197,6 @@ impl World {
         match self.desktop.window(window).expect("a window").kind() {
             WindowKind::Xdg(toplevel) => toplevel,
             WindowKind::X11(_) => panic!("an X11 window has no toplevel"),
-            WindowKind::Group => panic!("a group has no toplevel"),
         }
     }
 

@@ -204,18 +204,3 @@ fn equalized_splits_return_to_halves() {
     assert_eq!(tile_of(&tree, TIGHT, 0), rect(0, 40, 960, 1040));
     assert_eq!(tile_of(&tree, TIGHT, 1), rect(960, 40, 960, 520));
 }
-
-#[test]
-fn a_replaced_window_takes_the_tile_and_its_preselection() {
-    let mut tree = grown(3);
-    let before = tile_of(&tree, TIGHT, 1);
-    assert!(tree.preselect(&1, Direction::Down));
-    assert!(tree.replace(&1, 9));
-    assert_eq!(tile_of(&tree, TIGHT, 9), before);
-    assert_eq!(
-        tree.preselection().map(|preselection| preselection.window),
-        Some(9)
-    );
-    assert!(!tree.replace(&1, 10));
-    assert!(!tree.replace(&9, 0));
-}

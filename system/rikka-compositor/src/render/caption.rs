@@ -6,16 +6,13 @@ use rikka_renderer::{Audience, Node, NodeId, Scene};
 use rikka_symbols::MaterialSymbol;
 use rikka_text::{IconSpec, TextLayout, TextPaint, TextSpec, Weight, Wrap};
 use rikka_theme::caption;
-use rikka_theme::tab::{CAPTION_GAP, CAPTION_ICON, CAPTION_RADIUS, SEPARATOR_HEIGHT};
 use rikka_types::{Color, Rect as SceneRect, RoundedRect};
 
 use super::depth::Depth;
 use super::tree::{Placement, physical};
 use crate::glass::pane_key;
 
-const FIXED_SLOTS: usize = 12;
-
-const SLOTS_PER_TAB: usize = 4;
+const SLOTS: usize = 9;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct ButtonPaint {
@@ -25,61 +22,20 @@ pub(crate) struct ButtonPaint {
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct TabPaint {
-    pub(crate) at: f64,
-    pub(crate) title: Arc<str>,
-    pub(crate) icon: Option<u32>,
-    pub(crate) ink: Color,
-    pub(crate) strong: bool,
-    pub(crate) close: Option<Color>,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct TabsPaint {
-    pub(crate) tabs: Vec<TabPaint>,
-    pub(crate) selection: Option<(f64, Color)>,
-    pub(crate) hover: Option<(f64, Color)>,
-    pub(crate) close_hover: Option<(usize, Color)>,
-    pub(crate) divider: Color,
-    pub(crate) new: Option<Color>,
-}
-
-impl TabsPaint {
-    fn emphasis(&self, index: usize) -> f32 {
-        let slot = self.tabs.get(index).map_or(index as f64, |tab| tab.at);
-        let near = |at: f64| (1.0 - (at - slot).abs()).max(0.0) as f32;
-        let selected = self.selection.map_or(0.0, |(at, _)| near(at));
-        let hovered = self.hover.map_or(0.0, |(at, _)| near(at));
-        selected.max(hovered)
-    }
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) enum CaptionContent {
-    Title(Arc<str>),
-    Tabs(TabsPaint),
-}
-
-#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct CaptionPaint {
     pub(crate) caption: Caption,
     pub(crate) geometry: Rect<i32, Logical>,
-    pub(crate) content: CaptionContent,
+    pub(crate) title: Arc<str>,
     pub(crate) title_colour: Color,
     pub(crate) title_size: f32,
-    pub(crate) fill: Option<Color>,
+    pub(crate) fill: Color,
     pub(crate) separator: Color,
     pub(crate) buttons: Vec<ButtonPaint>,
-    pub(crate) steady: bool,
 }
 
 impl CaptionPaint {
     pub(crate) fn translucent(&self) -> bool {
-        self.fill.is_some_and(|fill| fill.a < 1.0)
-    }
-
-    pub(crate) fn over_content(&self) -> bool {
-        !self.caption.is_framed()
+        self.fill.a < 1.0
     }
 
     pub(crate) fn band(&self, offset: Point<f64, Logical>) -> RoundedRect {
@@ -102,7 +58,7 @@ impl CaptionPaint {
             origin: placement.origin,
             scale: placement.scale,
             clip: placement.clip,
-            alpha: if self.steady { 1.0 } else { placement.alpha },
+            alpha: placement.alpha,
             paint: self,
         }
     }
@@ -156,7 +112,6 @@ impl PlacedCaption {
 #[derive(Clone, Debug, PartialEq)]
 enum Look {
     Fill,
-    Rounded(f32),
     Text(TextPaint),
     Icon(IconSpec),
 }
@@ -179,10 +134,6 @@ impl Piece {
         let rect = SceneRect::from(self.rect);
         let node = match &self.look {
             Look::Fill => Node::rect(rect),
-            Look::Rounded(radius) => {
-                let shape = RoundedRect::new(rect, *radius);
-                Node::rounded_rect(shape.rect, shape.radii)
-            }
             Look::Text(paint) => Node::text(rect, paint.clone()),
             Look::Icon(spec) => Node::icon(rect, *spec),
         };
@@ -206,18 +157,17 @@ struct Drawn {
 }
 
 #[derive(Debug)]
-struct LaidText {
-    text: Arc<str>,
+struct TitleLayout {
+    title: Arc<str>,
     size: f32,
     width: f32,
-    strong: bool,
     layout: Arc<TextLayout>,
 }
 
 #[derive(Debug, Default)]
 pub(crate) struct CaptionNodes {
     drawn: Option<Drawn>,
-    texts: Vec<LaidText>,
+    title: Option<TitleLayout>,
     changed: Vec<Rect<i32, Physical>>,
     key: Option<u64>,
 }
@@ -246,12 +196,8 @@ impl CaptionNodes {
         let Some(placed) = placed else {
             return self.clear(scene);
         };
-        let tabs = match &placed.paint.content {
-            CaptionContent::Tabs(tabs) => tabs.tabs.len(),
-            CaptionContent::Title(_) => 0,
-        };
         let layer = Layer {
-            z: depth.reserve(FIXED_SLOTS + tabs * SLOTS_PER_TAB),
+            z: depth.reserve(SLOTS),
             audience,
             clip: placed.clip,
             alpha: placed.alpha,
@@ -324,23 +270,6 @@ impl CaptionNodes {
             .zip(pieces)
             .zip(layer.z + 1..)
             .map(|(((node, old), new), z)| {
-                let reshaped = matches!(
-                    (&old.look, &new.look),
-                    (Look::Rounded(was), Look::Rounded(now)) if was != now
-                );
-                if reshaped {
-                    scene.remove(node);
-                    self.changed.extend([old.rect, new.rect]);
-                    let mut fresh = new
-                        .node()
-                        .z(z)
-                        .audience(layer.audience)
-                        .opacity(layer.alpha);
-                    if let Some(clip) = layer.clip {
-                        fresh = fresh.clip(clip);
-                    }
-                    return (scene.insert(fresh), new);
-                }
                 let mut edit = scene.edit(node);
                 if old.rect != new.rect {
                     edit.rect(SceneRect::from(new.rect));
@@ -355,7 +284,7 @@ impl CaptionNodes {
                     Look::Icon(spec) if old.look != new.look => {
                         edit.icon(*spec);
                     }
-                    Look::Fill | Look::Rounded(_) | Look::Text(_) | Look::Icon(_) => {}
+                    Look::Fill | Look::Text(_) | Look::Icon(_) => {}
                 }
                 if was.z != layer.z {
                     edit.z(z);
@@ -389,45 +318,33 @@ impl CaptionNodes {
         let paint = &placed.paint;
         let caption = &paint.caption;
         let zoom = placed.zoom();
-        let mut pieces = Vec::new();
-        if let Some(fill) = paint.fill {
-            pieces.push(Piece {
+        let mut pieces = vec![
+            Piece {
                 rect: placed.rect(caption.bar()),
-                colour: fill,
+                colour: paint.fill,
                 look: Look::Fill,
-            });
-        }
-        if let Some(separator) = caption.separator() {
-            pieces.push(Piece {
-                rect: placed.rect(separator),
+            },
+            Piece {
+                rect: placed.rect(caption.separator()),
                 colour: paint.separator,
                 look: Look::Fill,
+            },
+        ];
+        let title = caption.title();
+        if !paint.title.is_empty() && title.size.w > 0.0 {
+            let layout = self.title_layout(paint, title.size.w as f32);
+            let line = f64::from(layout.line_height());
+            let middle = title.loc.y + title.size.h / 2.0;
+            let row = Rect::new(
+                Point::new(title.loc.x, middle - line / 2.0),
+                Size::new(title.size.w, line),
+            );
+            pieces.push(Piece {
+                rect: placed.rect(row),
+                colour: paint.title_colour,
+                look: Look::Text(TextPaint::new(layout).scaled(zoom)),
             });
         }
-        let mut used = Vec::new();
-        match &paint.content {
-            CaptionContent::Title(title) => {
-                let area = caption.title();
-                if !title.is_empty() && area.size.w > 0.0 {
-                    let layout =
-                        self.text(title, paint.title_size, area.size.w as f32, true, &mut used);
-                    pieces.push(Piece {
-                        rect: placed.rect(text_row(area, &layout)),
-                        colour: paint.title_colour,
-                        look: Look::Text(TextPaint::new(layout).scaled(zoom)),
-                    });
-                }
-            }
-            CaptionContent::Tabs(tabs) => {
-                self.tab_pieces(placed, tabs, &mut pieces, &mut used);
-            }
-        }
-        let mut index = 0;
-        self.texts.retain(|_| {
-            let kept = used.contains(&index);
-            index += 1;
-            kept
-        });
         for ((button, rect), look) in caption.buttons().zip(&paint.buttons) {
             let shown = placed.rect(rect);
             let glyph = IconSpec::new(symbol(button).codepoint(), caption::GLYPH)
@@ -447,166 +364,27 @@ impl CaptionNodes {
         pieces
     }
 
-    fn tab_pieces(
-        &mut self,
-        placed: &PlacedCaption,
-        tabs: &TabsPaint,
-        pieces: &mut Vec<Piece>,
-        used: &mut Vec<usize>,
-    ) {
-        let paint = &placed.paint;
-        let caption = &paint.caption;
-        let zoom = placed.zoom();
-        let radius = CAPTION_RADIUS * zoom;
-        for (at, colour) in [tabs.hover, tabs.selection].into_iter().flatten() {
-            if let Some(rect) = caption.tab(at) {
-                pieces.push(Piece {
-                    rect: placed.rect(rect),
-                    colour,
-                    look: Look::Rounded(radius),
-                });
-            }
+    fn title_layout(&mut self, paint: &CaptionPaint, width: f32) -> Arc<TextLayout> {
+        if let Some(laid) = &self.title
+            && laid.title == paint.title
+            && laid.size == paint.title_size
+            && laid.width == width
+        {
+            return laid.layout.clone();
         }
-        let row = caption.tabs();
-        for index in 1..tabs.tabs.len() {
-            let starts_run = row
-                .and_then(|row| row.slots.get(index))
-                .is_some_and(|slot| slot.starts_run);
-            let clear = 1.0 - tabs.emphasis(index - 1).max(tabs.emphasis(index));
-            let Some(tab) = caption.tab(tabs.tabs[index].at) else {
-                continue;
-            };
-            if starts_run || clear <= 0.0 {
-                continue;
-            }
-            let height = tab.size.h * f64::from(SEPARATOR_HEIGHT);
-            let line = Rect::new(
-                Point::new(tab.loc.x, tab.loc.y + (tab.size.h - height) / 2.0),
-                Size::new(1.0, height),
-            );
-            pieces.push(Piece {
-                rect: placed.rect(line),
-                colour: tabs.divider.scale_alpha(clear),
-                look: Look::Fill,
-            });
-        }
-        let (gap, icon) = (f64::from(CAPTION_GAP), f64::from(CAPTION_ICON));
-        for (index, tab) in tabs.tabs.iter().enumerate() {
-            let (Some(rect), Some(resting)) = (caption.tab(tab.at), caption.tab(index as f64))
-            else {
-                continue;
-            };
-            let shift = rect.loc.x - resting.loc.x;
-            let mut x = rect.loc.x + gap;
-            let middle = rect.loc.y + rect.size.h / 2.0;
-            if let Some(codepoint) = tab.icon.and_then(char::from_u32) {
-                let glyph = Rect::new(Point::new(x, middle - icon / 2.0), Size::new(icon, icon));
-                pieces.push(Piece {
-                    rect: placed.rect(glyph),
-                    colour: tab.ink,
-                    look: Look::Icon(IconSpec::new(codepoint, CAPTION_ICON).scaled(zoom)),
-                });
-                x += icon + gap;
-            }
-            let close = caption
-                .close(index)
-                .map(|close| Rect::new(Point::new(close.loc.x + shift, close.loc.y), close.size));
-            if let (Some(target), Some(colour)) = (close, tab.close) {
-                if let Some((_, fill)) = tabs.close_hover.filter(|(lit, _)| *lit == index) {
-                    pieces.push(Piece {
-                        rect: placed.rect(target),
-                        colour: fill,
-                        look: Look::Rounded(target.size.w as f32 / 2.0 * zoom),
-                    });
-                }
-                let glyph = Rect::new(
-                    Point::new(
-                        target.loc.x + (target.size.w - icon) / 2.0,
-                        target.loc.y + (target.size.h - icon) / 2.0,
-                    ),
-                    Size::new(icon, icon),
-                );
-                pieces.push(Piece {
-                    rect: placed.rect(glyph),
-                    colour,
-                    look: Look::Icon(
-                        IconSpec::new(MaterialSymbol::CLOSE.codepoint(), CAPTION_ICON).scaled(zoom),
-                    ),
-                });
-            }
-            let end = close.map_or(rect.loc.x + rect.size.w - gap, |close| close.loc.x);
-            let width = (end - x).max(0.0);
-            if tab.title.is_empty() || width <= 0.0 {
-                continue;
-            }
-            let layout = self.text(&tab.title, paint.title_size, width as f32, tab.strong, used);
-            let area = Rect::new(Point::new(x, rect.loc.y), Size::new(width, rect.size.h));
-            pieces.push(Piece {
-                rect: placed.rect(text_row(area, &layout)),
-                colour: tab.ink,
-                look: Look::Text(TextPaint::new(layout).scaled(zoom)),
-            });
-        }
-        if let (Some(rect), Some(colour)) = (caption.new_tab(), tabs.new) {
-            let glyph = Rect::new(
-                Point::new(
-                    rect.loc.x + (rect.size.w - icon) / 2.0,
-                    rect.loc.y + (rect.size.h - icon) / 2.0,
-                ),
-                Size::new(icon, icon),
-            );
-            pieces.push(Piece {
-                rect: placed.rect(glyph),
-                colour,
-                look: Look::Icon(
-                    IconSpec::new(MaterialSymbol::ADD.codepoint(), CAPTION_ICON).scaled(zoom),
-                ),
-            });
-        }
-    }
-
-    fn text(
-        &mut self,
-        text: &Arc<str>,
-        size: f32,
-        width: f32,
-        strong: bool,
-        used: &mut Vec<usize>,
-    ) -> Arc<TextLayout> {
-        if let Some(at) = self.texts.iter().position(|laid| {
-            laid.text == *text && laid.size == size && laid.width == width && laid.strong == strong
-        }) {
-            used.push(at);
-            return self.texts[at].layout.clone();
-        }
-        let weight = match strong {
-            true => Weight::MEDIUM,
-            false => Weight::NORMAL,
-        };
-        let layout = TextSpec::new(text.clone(), size)
-            .weight(weight)
+        let layout = TextSpec::new(paint.title.clone(), paint.title_size)
+            .weight(Weight::MEDIUM)
             .wrap(Wrap::None)
             .ellipsize(true)
             .layout(Some(width));
-        used.push(self.texts.len());
-        self.texts.push(LaidText {
-            text: text.clone(),
-            size,
+        self.title = Some(TitleLayout {
+            title: paint.title.clone(),
+            size: paint.title_size,
             width,
-            strong,
             layout: layout.clone(),
         });
         layout
     }
-}
-
-fn text_row(area: Rect<f64, Logical>, layout: &TextLayout) -> Rect<f64, Logical> {
-    let line = f64::from(layout.line_height());
-    let middle = area.loc.y + area.size.h / 2.0;
-    Rect::new(
-        Point::new(area.loc.x, middle - line / 2.0),
-        Size::new(area.size.w, line),
-    )
 }
 
 fn symbol(button: Button) -> MaterialSymbol {

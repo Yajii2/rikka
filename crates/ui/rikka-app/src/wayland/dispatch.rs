@@ -1,4 +1,3 @@
-use rikka_wayland_client::rikka_window_member_v1::{self, RikkaWindowMemberV1};
 use rikka_wayland_client::wl_callback::{self, WlCallback};
 use rikka_wayland_client::wl_output::{self, WlOutput};
 use rikka_wayland_client::wl_registry::{self, WlRegistry};
@@ -30,7 +29,6 @@ pub(crate) fn listen(queue: &mut Queue<Runner>) {
     queue.on::<XdgSurface>(on_xdg_surface);
     queue.on::<XdgToplevel>(on_xdg_toplevel);
     queue.on::<ZxdgToplevelDecorationV1>(on_zxdg_toplevel_decoration_v1);
-    queue.on::<RikkaWindowMemberV1>(on_rikka_window_member_v1);
     queue.on::<WpFractionalScaleV1>(on_wp_fractional_scale_v1);
     queue.on::<WlSurface>(on_wl_surface);
     queue.on::<WlCallback>(on_wl_callback);
@@ -131,19 +129,6 @@ fn on_zxdg_toplevel_decoration_v1(
         && let Some(window) = runner.window_mut(id)
     {
         window.incoming.decorated(mode);
-    }
-}
-
-fn on_rikka_window_member_v1(
-    runner: &mut Runner,
-    proxy: RikkaWindowMemberV1,
-    event: rikka_window_member_v1::Event,
-) {
-    let Some(id) = proxy.key::<WindowId>() else {
-        return;
-    };
-    if let Some(window) = runner.window_mut(id) {
-        window.group.hear(event);
     }
 }
 

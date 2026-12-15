@@ -25,19 +25,16 @@ impl WindowsCtx<'_> {
     }
 
     fn raise_with_dialogs(&mut self, window: WindowId, depth: usize, moved: &mut Vec<WindowId>) {
-        let unit = self.windows.unit_of(window);
-        match self.windows.desktop.raise(unit) {
-            Ok(true) => moved.extend(self.windows.real_windows(unit)),
+        match self.windows.desktop.raise(window) {
+            Ok(true) => moved.push(window),
             Ok(false) => {}
             Err(error) => tracing::debug!("cannot raise window: {error}"),
         }
         if depth >= FAMILY_DEPTH {
             return;
         }
-        for owner in self.windows.real_windows(unit) {
-            for dialog in windows_ref!(self).dialogs_of(owner) {
-                self.raise_with_dialogs(dialog, depth + 1, moved);
-            }
+        for dialog in windows_ref!(self).dialogs_of(window) {
+            self.raise_with_dialogs(dialog, depth + 1, moved);
         }
     }
 
@@ -60,7 +57,7 @@ impl WindowsCtx<'_> {
             }
         };
         let (shown, hidden): (Vec<_>, Vec<_>) = desktop
-            .stacked_windows()
+            .stacking()
             .filter_map(|window| x11(&window))
             .partition(|(_, visibility)| *visibility == Visibility::Shown);
         let order: Vec<XWindowId> = hidden

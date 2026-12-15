@@ -5,9 +5,13 @@ use rikka_ui::scroll::bar;
 
 use crate::control::ControlSize;
 
-use rikka_theme::tab::{CLOSE_TARGET, MAX_WIDTH};
+pub(super) const PADDING: f32 = 4.0;
 
-pub(super) use rikka_theme::tab::PADDING;
+const MAX_WIDTH: f32 = 240.0;
+
+const MIN_RATIO: f32 = 3.0;
+
+const CLOSE_TARGET: f32 = 3.0;
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct TabEntrance {
@@ -187,7 +191,7 @@ fn occupied_width(count: usize, opening: Option<TabEntrance>) -> f32 {
 }
 
 fn min_width(step: ControlSize) -> f32 {
-    rikka_theme::tab::min_width(step.icon_size(), step.gap())
+    (step.icon_size() + step.gap() * 2.0) * MIN_RATIO
 }
 
 fn max_offset(tab: f32, taken: f32, lane: f32) -> f32 {

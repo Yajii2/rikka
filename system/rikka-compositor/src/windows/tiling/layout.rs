@@ -157,13 +157,6 @@ impl Layout {
         }
     }
 
-    pub(crate) fn replace(&mut self, old: WindowId, new: WindowId) -> bool {
-        match self {
-            Self::Dwindle(tree) => tree.replace(&old, new),
-            Self::Columns(strip) => strip.replace(&old, new),
-        }
-    }
-
     pub(crate) fn enlarge(&mut self, window: WindowId, sizing: Sizing) -> bool {
         match self {
             Self::Dwindle(_) => false,

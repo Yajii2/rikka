@@ -5,7 +5,6 @@ use rikka_compositor_types::OutputId;
 use rikka_compositor_types::XWindowId;
 
 use crate::frame::Frame;
-use crate::ids::WindowId;
 use crate::tags::Tags;
 use crate::visibility::Visibility;
 use crate::workspace::Workspace;
@@ -14,7 +13,6 @@ use crate::workspace::Workspace;
 pub enum WindowKind {
     Xdg(ToplevelId),
     X11(XWindowId),
-    Group,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -39,9 +37,6 @@ pub struct Window {
     pub(crate) workspace: Option<Workspace>,
     pub(crate) unmanaged: bool,
     pub(crate) confined: bool,
-    pub(crate) host: Option<WindowId>,
-    pub(crate) tucked: bool,
-    pub(crate) well: Option<Rect<i32, Logical>>,
 }
 
 impl Window {
@@ -63,9 +58,6 @@ impl Window {
             workspace: None,
             unmanaged,
             confined: false,
-            host: None,
-            tucked: false,
-            well: None,
         }
     }
 
@@ -119,26 +111,6 @@ impl Window {
 
     pub fn unmanaged(&self) -> bool {
         self.unmanaged
-    }
-
-    pub fn is_group(&self) -> bool {
-        self.kind == WindowKind::Group
-    }
-
-    pub fn host(&self) -> Option<WindowId> {
-        self.host
-    }
-
-    pub fn tucked(&self) -> bool {
-        self.tucked
-    }
-
-    pub fn well(&self) -> Option<Rect<i32, Logical>> {
-        self.well
-    }
-
-    pub fn set_well(&mut self, well: Option<Rect<i32, Logical>>) {
-        self.well = well.filter(|well| !well.is_empty());
     }
 
     pub fn set_geometry(&mut self, geometry: Rect<i32, Logical>) {

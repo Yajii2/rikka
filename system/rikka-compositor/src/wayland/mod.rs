@@ -1,6 +1,5 @@
 mod devices;
 mod effects;
-mod groups;
 mod leases;
 mod presence;
 mod sandboxes;
@@ -8,7 +7,6 @@ mod views;
 mod workspaces;
 
 pub(crate) use devices::{Tranches, enable as enable_gpu_protocols, primary_node, render_node};
-pub(crate) use groups::WindowGroupProtocol;
 pub(crate) use leases::{Leasing, connector as lease_connector};
 pub(crate) use presence::Presence;
 pub(crate) use sandboxes::{SandboxProtocol, Sandboxes};

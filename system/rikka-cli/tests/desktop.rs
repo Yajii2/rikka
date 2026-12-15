@@ -17,7 +17,6 @@ fn window(id: &str, title: &str, focused: bool) -> Toplevel {
         minimized: false,
         maximized: false,
         tiled: false,
-        group: None,
     }
 }
 

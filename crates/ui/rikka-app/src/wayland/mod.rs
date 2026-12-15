@@ -7,7 +7,6 @@ mod dispatch;
 mod drag;
 pub(crate) mod feedback;
 pub(crate) mod globals;
-mod group;
 mod hosting;
 pub(crate) mod inhibit;
 pub(crate) mod locked;

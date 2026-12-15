@@ -4,11 +4,11 @@ use rikka_compositor_shell::{ForeignToplevel, ToplevelConfigure, ToplevelId, Top
 use rikka_compositor_types::OutputId;
 use rikka_compositor_xwm::{WindowType, XWindowId, Xwm};
 
+use super::Windows;
 use super::arrange::is_tileable;
 use super::decoration::{Decoration, client_configure, frame_extents};
 use super::mode::{Enlarged, Mode, placement, states};
 use super::tiling::Layout;
-use super::{Departure, Windows};
 use super::{Enlargement, Enlargements};
 use crate::context::{WindowsCtx, WindowsRef, windows_ref};
 
@@ -42,7 +42,6 @@ fn foreign_toplevel(kind: WindowKind, xwm: Option<&Xwm>) -> Option<ForeignToplev
             title: Some(&state.title),
             app_id: Some(&state.class),
         }),
-        WindowKind::Group => None,
     }
 }
 
@@ -121,7 +120,7 @@ impl WindowsCtx<'_> {
         let tiles = self.windows.tiling_mode() && !dialog && dragged.is_none();
         let tile = tiles.then(|| {
             let workspace = self.windows.showing(output);
-            let next_to = windows_ref!(self).focused_unit();
+            let next_to = windows_ref!(self).focused_window();
             let frame = self.windows.frame(output);
             match workspace.and_then(|workspace| self.windows.tiling.layout(workspace)) {
                 Some(layout) => layout.arrival(frame, next_to),
@@ -359,14 +358,7 @@ impl WindowsCtx<'_> {
         {
             policy.foreign = Some(foreign);
         }
-        let claim = self
-            .windows
-            .toplevel_of(window)
-            .and_then(|toplevel| self.windows.members.get_mut(toplevel))
-            .and_then(|member| member.claim.take());
-        let split = claim.is_some_and(|token| self.arrive_split(window, &token));
-        if !split
-            && !self.windows.is_x11(window)
+        if !self.windows.is_x11(window)
             && !windows_ref!(self).is_dragged(window)
             && let Some(output) = self.tile_window(window)
         {
@@ -379,7 +371,6 @@ impl WindowsCtx<'_> {
     }
 
     pub(crate) fn depart(&mut self, window: WindowId) {
-        self.leave_group(window, Departure::Closed);
         let Some((record, policy)) = self.windows.desktop.window_and_policy_mut(window) else {
             return;
         };

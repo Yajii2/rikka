@@ -3,7 +3,7 @@ use rikka_compositor_geometry::{Logical, Point};
 use rikka_compositor_shell::ToplevelId;
 
 use crate::context::InputCtx;
-use crate::context::{WindowsCtx, WindowsRef, input_ref, windows_ctx};
+use crate::context::{WindowsCtx, WindowsRef, windows_ctx};
 use crate::input::GrabRequest;
 
 impl WindowsCtx<'_> {
@@ -16,23 +16,6 @@ impl WindowsCtx<'_> {
             window,
             location: at.to_i32_round(),
         });
-        let following = self
-            .windows
-            .joining
-            .as_ref()
-            .is_some_and(|joining| joining.dragged() == window);
-        if !following {
-            self.begin_joining(window);
-        }
-        let accepted = self.selection.drag_drop_target(self.input.seat) == Some(toplevel);
-        let pointer = self.cursor.position();
-        let guided = input_ref!(self).holds_shift();
-        match accepted {
-            true => self.aim_joining_nowhere(),
-            false => {
-                self.aim_joining(pointer, guided);
-            }
-        }
         self.frames.input_arrived();
     }
 
@@ -82,9 +65,6 @@ impl InputCtx<'_> {
         self.apply_grab_requests();
         match self.windows.desktop.window_for_toplevel(toplevel) {
             Some(window) => {
-                if windows_ctx!(self).joining_dropped() {
-                    return self.windows.session_changed();
-                }
                 if let Some(output) = windows_ctx!(self).tile_window(window) {
                     windows_ctx!(self).retile(output);
                 }

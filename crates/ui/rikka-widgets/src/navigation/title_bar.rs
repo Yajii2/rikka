@@ -2,8 +2,8 @@ use rikka_theme::{Theme, caption};
 use rikka_types::{Color, Point, PointerButton, Rect};
 use rikka_ui::text::{Label, TextRun};
 use rikka_ui::{
-    Align, Behavior, Element, Env, Event, EventCtx, Grouping, Inset, Justify, Layout, Length,
-    PaintCtx, Quad, Style, View, Widget, WindowChrome, WindowPart, WindowRequest, motion,
+    Align, Behavior, Element, Env, Event, EventCtx, Inset, Justify, Layout, Length, PaintCtx, Quad,
+    Style, View, Widget, WindowChrome, WindowPart, WindowRequest, motion,
 };
 
 use crate::navigation::caption_button::{CaptionKind, caption_button};
@@ -59,7 +59,6 @@ pub(crate) struct TitleBar {
     focused: bool,
     resizable: bool,
     maximized: bool,
-    grouping: Grouping,
     columns: Vec<(SplitRatios, Element)>,
 }
 
@@ -70,7 +69,6 @@ pub(crate) fn title_bar(chrome: &WindowChrome, caption: Option<CaptionBar>) -> T
         focused: chrome.focused,
         resizable: chrome.resizable,
         maximized: chrome.maximized,
-        grouping: chrome.grouping,
         columns,
     }
 }
@@ -87,7 +85,6 @@ impl TitleBar {
             (true, false) => Some(CaptionKind::Maximize),
             (true, true) => Some(CaptionKind::Restore),
         };
-        let shown = !self.grouping.is_grouped();
         [
             Some(CaptionKind::Minimize),
             maximize,
@@ -95,7 +92,6 @@ impl TitleBar {
         ]
         .into_iter()
         .flatten()
-        .filter(move |_| shown)
     }
 
     fn foreground(&self, theme: &Theme) -> Color {
@@ -103,15 +99,6 @@ impl TitleBar {
         match self.focused {
             true => palette.text,
             false => palette.text_muted,
-        }
-    }
-
-    fn kept_for_group(&self) -> f32 {
-        match self.grouping {
-            Grouping::Pane {
-                carries_buttons: true,
-            } => caption::BUTTON_ROW,
-            Grouping::Alone | Grouping::Tab | Grouping::Pane { .. } => 0.0,
         }
     }
 
@@ -134,7 +121,7 @@ impl Widget for TitleBar {
             .align_items(Align::Stretch)
             .justify(Justify::End)
             .size(Length::FILL, Length::px(caption::BAR))
-            .padding(Inset::edges(0.0, self.kept_for_group(), SEPARATOR, 0.0))
+            .padding(Inset::edges(0.0, 0.0, SEPARATOR, 0.0))
             .fixed()
     }
 
@@ -160,27 +147,6 @@ impl Widget for TitleBar {
             .fill(palette.outline),
         );
 
-        let kept = self.kept_for_group();
-        match self.grouping {
-            Grouping::Tab => {
-                if self.title.is_some() {
-                    ctx.offer_well(Rect::new(
-                        bounds.min_x(),
-                        bounds.min_y(),
-                        bounds.width(),
-                        bounds.height() - SEPARATOR,
-                    ));
-                }
-                return;
-            }
-            Grouping::Pane { .. } if kept > 0.0 => ctx.offer_well(Rect::new(
-                bounds.max_x() - kept,
-                bounds.min_y(),
-                kept,
-                bounds.height() - SEPARATOR,
-            )),
-            Grouping::Alone | Grouping::Pane { .. } => {}
-        }
         let Some(title) = self
             .title
             .as_ref()
@@ -191,7 +157,7 @@ impl Widget for TitleBar {
         let color = ctx.animate_curve("title", foreground, motion::COLOR);
         let size = caption::title_size(ctx.theme().typography());
         let run = TextRun::new(title.clone(), size).medium().no_wrap();
-        let buttons = self.captions().count() as f32 * caption::BUTTON_WIDTH + kept;
+        let buttons = self.captions().count() as f32 * caption::BUTTON_WIDTH;
         let area = self.title_area(bounds, buttons);
         rows::draw_cell(ctx, area, area.min_x(), area.width(), run, color);
     }

@@ -82,7 +82,7 @@ impl Windows {
                             .difference(ToplevelStates::ACTIVATED)
                             == policy.mode.states(true)
                 }),
-                WindowKind::X11(_) | WindowKind::Group => true,
+                WindowKind::X11(_) => true,
             })
     }
 
@@ -155,7 +155,7 @@ pub(crate) fn sizing(modes: Enlargements) -> Sizing {
 impl WindowsCtx<'_> {
     pub(crate) fn tile_window(&mut self, window: WindowId) -> Option<OutputId> {
         let focused = windows_ref!(self)
-            .focused_unit()
+            .focused_window()
             .filter(|focused| *focused != window);
         self.windows.tile_window_beside(window, focused)
     }
@@ -311,7 +311,7 @@ impl WindowsCtx<'_> {
     }
 
     fn rearrange_every_display(&mut self) {
-        if let Some(focused) = windows_ref!(self).focused_unit()
+        if let Some(focused) = windows_ref!(self).focused_window()
             && let Some(workspace) = self.windows.tiling.workspace_of(focused)
             && let Some(strip) = self.windows.tiling.strip_mut(workspace)
         {
@@ -328,7 +328,6 @@ impl WindowsCtx<'_> {
         if !self.windows.tiling_mode() {
             return;
         }
-        let window = self.windows.unit_of(window);
         let floated = self
             .windows
             .desktop

@@ -14,7 +14,6 @@ impl WindowsCtx<'_> {
                     self.scenes.thaw(snapshot);
                 }
                 Finished::Left(snapshot) => self.scenes.thaw(snapshot),
-                Finished::Turned { outgoing } => self.turned(outgoing),
             }
         }
         self.frames.request_all();

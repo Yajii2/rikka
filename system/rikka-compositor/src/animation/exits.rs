@@ -28,19 +28,6 @@ impl WindowsCtx<'_> {
     }
 
     pub(crate) fn animate_exit(&mut self, window: WindowId) {
-        if self.windows.is_group(window) {
-            for member in self.windows.desktop.members(window).to_vec() {
-                let tucked = self
-                    .windows
-                    .desktop
-                    .window(member)
-                    .is_some_and(|record| record.tucked());
-                if !tucked {
-                    self.animate_exit(member);
-                }
-            }
-            return;
-        }
         if let Some((snapshot, geometry)) = self.freeze_window(window) {
             self.animations.put_away(snapshot, geometry);
             self.frames.request_all();

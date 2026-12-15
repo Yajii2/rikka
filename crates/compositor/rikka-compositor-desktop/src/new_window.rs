@@ -25,10 +25,6 @@ impl NewWindow {
         Self::new(WindowKind::X11(window), None, geometry)
     }
 
-    pub fn group(geometry: Rect<i32, Logical>) -> Self {
-        Self::new(WindowKind::Group, None, geometry)
-    }
-
     fn new(kind: WindowKind, surface: Option<SurfaceId>, geometry: Rect<i32, Logical>) -> Self {
         Self {
             kind,

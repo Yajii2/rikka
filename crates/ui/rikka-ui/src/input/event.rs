@@ -4,7 +4,6 @@ use rikka_types::{
 };
 
 use crate::input::{DragEnd, DragOffer, PadInput};
-use crate::window::GroupEvent;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Event {
@@ -69,7 +68,6 @@ pub enum Event {
     DragWithin(bool),
     DragReclaimed,
     DragEnded(DragEnd),
-    Group(GroupEvent),
 }
 
 impl From<DeviceEvent> for Event {

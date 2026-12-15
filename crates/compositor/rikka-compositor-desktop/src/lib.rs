@@ -4,7 +4,6 @@ mod desktop;
 mod drawn;
 mod error;
 mod frame;
-mod groups;
 mod ids;
 mod layer;
 mod layer_order;

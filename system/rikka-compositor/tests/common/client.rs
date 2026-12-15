@@ -28,7 +28,6 @@ pub(crate) struct Recorded {
     pub(crate) captured: super::capture::Captured,
     pub(crate) shell: super::shell::ShellRecord,
     pub(crate) input: super::input::InputRecord,
-    pub(crate) group: super::group::GroupRecord,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -135,7 +134,6 @@ impl Client {
             super::capture::listen(queue);
             super::shell::listen(queue);
             super::input::listen(queue);
-            super::group::listen(queue);
         })
         .with_patience(PATIENCE);
         Self {

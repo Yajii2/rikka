@@ -3,7 +3,6 @@ mod duration;
 mod easing;
 mod frame_clock;
 mod motion;
-pub mod page_turn;
 mod presence;
 mod scheme;
 mod spring;

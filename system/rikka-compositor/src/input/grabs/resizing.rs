@@ -2,7 +2,7 @@ use rikka_compositor_desktop::WindowId;
 use rikka_compositor_geometry::{Logical, Point, Rect, Size};
 use rikka_compositor_seat::{Button, GrabFocus, Motion, PointerGrab, PointerHandle};
 
-use super::dividing::{Divide, PaneDivide};
+use super::dividing::Divide;
 use super::release;
 use super::request::GrabRequest;
 use crate::state::Compositor;
@@ -89,7 +89,6 @@ pub(crate) fn stretched(
 pub(crate) enum Reshape {
     Window(Resize),
     Divider(Divide),
-    Pane(PaneDivide),
 }
 
 impl Reshape {
@@ -97,7 +96,6 @@ impl Reshape {
         match self {
             Self::Window(resize) => resize.follow(state, at),
             Self::Divider(divide) => divide.follow(state, at),
-            Self::Pane(divide) => divide.follow(state, at),
         }
     }
 
@@ -105,7 +103,6 @@ impl Reshape {
         match self {
             Self::Window(resize) => resize.finish(state),
             Self::Divider(divide) => divide.finish(state),
-            Self::Pane(divide) => divide.finish(state),
         }
     }
 }
@@ -138,7 +135,6 @@ impl WindowsCtx<'_> {
         edges: Edges,
         from: Point<f64, Logical>,
     ) {
-        let window = self.windows.unit_of(window);
         if self.windows.is_tiled(window) && !edges.is_empty() {
             self.animations.finish_motion(window);
             return self.start_tile_resize(window, edges, from);
@@ -150,28 +146,12 @@ impl WindowsCtx<'_> {
         self.input.grabs.requests.begin();
     }
 
-    pub(crate) fn start_pane_divide(
-        &mut self,
-        group: WindowId,
-        divider: rikka_compositor_group::Divider,
-        from: Point<f64, Logical>,
-    ) {
-        for member in self.windows.desktop.members(group).to_vec() {
-            self.animations.finish_motion(member);
-        }
-        self.windows.resizing(group, true);
-        let divide = PaneDivide::new(group, divider, from);
-        person!(self).set_pointer_grab(ReshapeGrab(Reshape::Pane(divide)), GrabFocus::Clear);
-        self.input.grabs.requests.begin();
-    }
-
     pub(crate) fn begin_reshape(
         &mut self,
         window: WindowId,
         edges: Edges,
         from: Point<f64, Logical>,
     ) -> Option<Reshape> {
-        let window = self.windows.unit_of(window);
         if edges.is_empty() || self.windows.is_tiled(window) {
             return None;
         }

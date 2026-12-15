@@ -68,7 +68,6 @@ impl Frozen {
             .collect();
         let caption = tree.caption().map(|placed| CaptionPaint {
             geometry,
-            steady: false,
             ..placed.paint().clone()
         });
         let band = caption

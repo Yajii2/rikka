@@ -111,17 +111,6 @@ impl<W: Copy + PartialEq> Strip<W> {
         true
     }
 
-    pub fn replace(&mut self, old: &W, new: W) -> bool {
-        if self.locate(&new).is_some() {
-            return false;
-        }
-        let Some((column, cell)) = self.locate(old) else {
-            return false;
-        };
-        self.columns[column].cells[cell].window = new;
-        true
-    }
-
     pub fn swap(&mut self, one: &W, other: &W) -> bool {
         let (Some(first), Some(second)) = (self.locate(one), self.locate(other)) else {
             return false;

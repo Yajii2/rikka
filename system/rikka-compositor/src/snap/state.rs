@@ -154,18 +154,6 @@ impl Drag {
         changed
     }
 
-    fn withhold(&mut self) -> bool {
-        let aimed = self.aim.target.is_some() || self.aim.reveal != Reveal::Hidden;
-        self.aim.reveal = Reveal::Hidden;
-        self.aim.hit = None;
-        self.aim.target = None;
-        self.aim.layout = None;
-        self.shown.leave();
-        self.spread.aim(false);
-        self.preview.aim(None);
-        aimed
-    }
-
     fn step(&mut self, elapsed: Duration) -> bool {
         let mut moving = self.shown.step(elapsed);
         moving |= self.spread.step(elapsed);
@@ -206,10 +194,6 @@ impl Snapping {
             drag.aim = Aim::new(place);
         }
         drag.aim(at, rules) || moved
-    }
-
-    pub(crate) fn withhold(&mut self) -> bool {
-        self.drag.as_mut().is_some_and(Drag::withhold)
     }
 
     pub(crate) fn end(&mut self) {

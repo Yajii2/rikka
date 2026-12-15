@@ -55,7 +55,7 @@ impl<P> Desktop<P> {
                 if !around.windows {
                     return None;
                 }
-                self.stacked_windows().rev().find_map(|id| {
+                self.stacking().rev().find_map(|id| {
                     let window = self.windows.get(id)?;
                     if !self.drawn_on(trees, window, output, area) {
                         return None;

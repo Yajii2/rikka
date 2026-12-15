@@ -470,9 +470,6 @@ impl Walk<'_> {
         for pane in &mut instance.outputs.glass {
             pane.rect = pane.rect.translate(shift);
         }
-        if let Some(well) = &mut instance.outputs.well {
-            well.rect = well.rect.translate(shift);
-        }
         instance.outputs.opaque.retain_mut(|shape| {
             shape.rect = shape.rect.translate(shift);
             let Some(clip) = base else {

@@ -16,7 +16,6 @@ pub(crate) fn toplevel(id: &str, app_id: &str, workspace: usize) -> Toplevel {
         minimized: false,
         maximized: false,
         tiled: false,
-        group: None,
     }
 }
 

@@ -24,8 +24,6 @@ pub(crate) use closing::Closing;
 pub use parent::WindowParent;
 pub use requests::open_window;
 pub(crate) use requests::{accept_window_requests, take_requested_windows};
-#[cfg(unix)]
-pub(crate) use requests::{claim_next_window, take_claim};
 pub(crate) use shape::Shaping;
 pub use shape::WindowShape;
 pub(crate) use window_title::WindowTitle;
