@@ -33,7 +33,7 @@ impl WindowsCtx<'_> {
         if !self.windows.dwindle_mode() {
             return None;
         }
-        let focused = windows_ref!(self).focused_window()?;
+        let focused = windows_ref!(self).focused_unit()?;
         let workspace = self.windows.shown_workspace_of(focused)?;
         let tree = self.windows.tiling.tree_mut(workspace)?;
         let changed = match command {

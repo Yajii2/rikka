@@ -72,7 +72,10 @@ pub use view::{
     TooltipSide, Tracked, TrackedVec, Version, Versions, View, ViewFn, ViewWith, Widget, component,
     component_with, drop_panel, hash_of, local_state, point_panel, scope, side_panel,
 };
-pub use window::{WindowChrome, WindowPart, WindowRef, WindowRequest, window_identifier};
+pub use window::{
+    GroupEvent, GroupOffer, GroupTab, Grouping, WindowChrome, WindowPart, WindowRef, WindowRequest,
+    window_identifier,
+};
 
 pub use rikka_animation::{Channel, Curve, DurationToken, Easing, Motion, Property, Spring};
 

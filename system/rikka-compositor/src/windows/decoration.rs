@@ -6,7 +6,8 @@ use rikka_compositor_geometry::{Logical, Rect, Size};
 use rikka_compositor_shell::{DecorationMode, DecorationPreference, ToplevelConfigure};
 use rikka_compositor_xwm::{FrameExtents, WindowType, XWindow};
 
-use super::caption_pointer::CaptionPointer;
+use super::caption_pointer::{CaptionPointer, Lit};
+use super::group::Role;
 use crate::context::WindowsCtx;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -117,7 +118,35 @@ impl WindowsCtx<'_> {
                 .get()
                 .and_then(|xwm| xwm.window(x11))
                 .map_or(Decoration::Client, Decoration::of_x11),
+            WindowKind::Group => Decoration::Client,
         }
+    }
+
+    fn grouped_frame(&self, window: WindowId) -> Option<Frame> {
+        let record = self.windows.desktop.window(window)?;
+        if record.is_group() {
+            let reach = match record.placement() {
+                Placement::Floating => Caption::REACH,
+                Placement::Tiled | Placement::Maximized | Placement::Fullscreen => 0,
+            };
+            return Some(Frame { title: 0, reach });
+        }
+        let group = record.host()?;
+        let solo = self
+            .windows
+            .groups
+            .get(group)
+            .is_some_and(|record| record.solo == Some(window));
+        let client_drawn = self.decoration_of(record.kind()) == Decoration::Client;
+        let draws_own_title = self.windows.member(window).is_some_and(|member| {
+            member.well.is_some()
+                || client_drawn && matches!(member.role(), Some(Role::Pane { .. }))
+        });
+        let framed = !solo && !draws_own_title;
+        Some(Frame {
+            title: if framed { Caption::BAR } else { 0 },
+            reach: 0,
+        })
     }
 
     pub(crate) fn size_limits(
@@ -142,7 +171,9 @@ impl WindowsCtx<'_> {
         let (kind, placement) = (record.kind(), record.placement());
         let decoration = self.decoration_of(kind);
         let resizable = resizable(self.client_limits(window));
-        let frame = decoration.frame(placement, resizable);
+        let frame = self
+            .grouped_frame(window)
+            .unwrap_or_else(|| decoration.frame(placement, resizable));
         let known = self
             .windows
             .desktop
@@ -188,11 +219,13 @@ impl WindowsCtx<'_> {
                 let geometry = record.geometry();
                 self.configure_x11(window, geometry);
             }
+            WindowKind::Group => {}
         }
         self.desktop_changed();
     }
 
     pub(crate) fn retitle(&mut self, window: WindowId) {
+        self.rename_member(window);
         if !self.windows.is_decorated(window) {
             return;
         }
@@ -229,11 +262,21 @@ impl WindowsCtx<'_> {
         }
     }
 
-    pub(crate) fn caption_button_clicked(&mut self, window: WindowId, button: Button) {
+    pub(crate) fn caption_clicked(&mut self, window: WindowId, lit: Lit) {
+        match lit {
+            Lit::Button(button) => self.caption_button_clicked(window, button),
+            Lit::Tab(index) => self.activate_strip_tab(window, index),
+            Lit::Close(index) => self.close_strip_tab(window, index),
+            Lit::New => self.new_strip_tab(window),
+        }
+    }
+
+    fn caption_button_clicked(&mut self, window: WindowId, button: Button) {
+        let unit = self.windows.unit_of(window);
         match button {
-            Button::Minimize => self.minimize_window(window),
-            Button::Maximize | Button::Restore => self.toggle_maximized(window),
-            Button::Close => self.close_window(window),
+            Button::Minimize => self.minimize_window(unit),
+            Button::Maximize | Button::Restore => self.toggle_maximized(unit),
+            Button::Close => self.close_window(unit),
         }
     }
 

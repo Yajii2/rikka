@@ -429,7 +429,7 @@ impl WindowState {
             }
             WindowRequest::Activate(_) => bring_forward(window),
             WindowRequest::Raise(target) => self.raising.push(target),
-            WindowRequest::AskToClose | WindowRequest::Close => {}
+            WindowRequest::AskToClose | WindowRequest::Close | WindowRequest::Claim(_) => {}
         }
     }
 

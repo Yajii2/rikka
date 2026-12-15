@@ -58,15 +58,15 @@ fn buttons_follow_resizability_and_maximization() {
         |caption: Caption| -> Vec<Button> { caption.buttons().map(|(button, _)| button).collect() };
     let caption = Caption::new(Size::new(400, 300));
     assert_eq!(
-        buttons(caption),
+        buttons(caption.clone()),
         [Button::Minimize, Button::Maximize, Button::Close]
     );
     assert_eq!(
-        buttons(caption.with_maximized(true)),
+        buttons(caption.clone().with_maximized(true)),
         [Button::Minimize, Button::Restore, Button::Close]
     );
     assert_eq!(
-        buttons(caption.with_resizable(false)),
+        buttons(caption.clone().with_resizable(false)),
         [Button::Minimize, Button::Close]
     );
     assert_eq!(

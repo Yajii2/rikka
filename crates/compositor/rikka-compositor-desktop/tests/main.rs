@@ -1,5 +1,6 @@
 mod common;
 mod frames;
+mod groups;
 mod layers;
 mod popups;
 mod scene;

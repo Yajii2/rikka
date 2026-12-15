@@ -14,7 +14,7 @@ use shell_kit::{CLOSE, Placement, framed};
 use shell_wallpaper::{self as wallpaper, Choice, Media};
 
 use crate::CAPABILITY;
-use crate::deck::{Backdrop, Board, Cards, Drawn, Membership, Pane, Space};
+use crate::deck::{Backdrop, Board, Cards, Drawn, Membership, Pane, PaneMember, Space};
 use crate::shared::Shared;
 use crate::swipe::{SwipeState, Swipes};
 
@@ -162,6 +162,52 @@ impl Stage {
         self.windows.on(&self.place)
     }
 
+    fn panes(&self, number: usize) -> Vec<Pane> {
+        let on: Vec<&Toplevel> = self
+            .own_toplevels()
+            .filter(|window| window.workspace == number)
+            .collect();
+        let mut panes = Vec::new();
+        for window in &on {
+            let Some(group) = &window.group else {
+                let real = toplevels::local(window, &self.place);
+                panes.push(Pane {
+                    id: Arc::from(window.id.as_str()),
+                    real,
+                    minimized: window.minimized,
+                    members: vec![PaneMember {
+                        id: Arc::from(window.id.as_str()),
+                        real,
+                    }],
+                });
+                continue;
+            };
+            if !group.focused {
+                continue;
+            }
+            let members = on
+                .iter()
+                .filter(|member| {
+                    member
+                        .group
+                        .as_ref()
+                        .is_some_and(|grouping| grouping.id == group.id && grouping.shown)
+                })
+                .map(|member| PaneMember {
+                    id: Arc::from(member.id.as_str()),
+                    real: toplevels::local(member, &self.place),
+                })
+                .collect();
+            panes.push(Pane {
+                id: Arc::from(window.id.as_str()),
+                real: toplevels::local_bounds(group.bounds, &self.place),
+                minimized: window.minimized,
+                members,
+            });
+        }
+        panes
+    }
+
     fn showing(&self) -> usize {
         self.workspaces
             .display(&self.place.name)
@@ -196,15 +242,7 @@ impl Stage {
             .map(|(number, membership)| Space {
                 number,
                 membership,
-                panes: self
-                    .own_toplevels()
-                    .filter(|window| window.workspace == number)
-                    .map(|window| Pane {
-                        id: Arc::from(window.id.as_str()),
-                        real: toplevels::local(window, &self.place),
-                        minimized: window.minimized,
-                    })
-                    .collect(),
+                panes: self.panes(number),
             })
             .collect();
         let showing_at = spaces

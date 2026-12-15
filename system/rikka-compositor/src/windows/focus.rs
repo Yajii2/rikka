@@ -16,13 +16,17 @@ impl Windows {
         self.desktop
             .stacking()
             .rev()
+            .map(|unit| self.group_focus(unit))
             .filter(|window| {
                 self.desktop
                     .window(*window)
                     .is_some_and(|record| record.visibility().shown() && record.surface().is_some())
             })
             .find(|window| on.is_none_or(|on| self.output_of(*window) == Some(on)))
-            .map(|window| self.tiling.tiled_representative(window))
+            .map(|window| {
+                let unit = self.unit_of(window);
+                self.group_focus(self.tiling.tiled_representative(unit))
+            })
     }
 
     pub(crate) fn exclusive_layer_surface(&self) -> Option<SurfaceId> {
@@ -59,6 +63,11 @@ impl WindowsRef<'_> {
         }
     }
 
+    pub(crate) fn focused_unit(&self) -> Option<WindowId> {
+        self.focused_window()
+            .map(|window| self.windows.unit_of(window))
+    }
+
     pub(crate) fn layer_holds_focus(&self) -> bool {
         let Some(focus) = self.keyboard_focus() else {
             return false;
@@ -81,6 +90,9 @@ impl WindowsCtx<'_> {
         let focused = windows_ref!(self).focused_window();
         let previous = self.windows.recency.current();
         self.windows.recency.focused(focused, Instant::now());
+        if let Some(focused) = focused {
+            self.note_group_focus(focused);
+        }
         if previous != focused {
             self.redraw_outlines(previous, focused);
         }
@@ -125,12 +137,32 @@ impl WindowsCtx<'_> {
         if self.windows.desktop.locked() {
             return;
         }
+        let window = window.map(|window| self.windows.group_focus(window));
+        if let Some(window) = window
+            && self.windows.group_of(window).is_some()
+        {
+            self.activate_member(window);
+        }
         let window =
             window.map(|window| windows_ref!(self).modal_blocker(window).unwrap_or(window));
         if let Some(window) = window {
             self.raise_family(window);
         }
         self.give_keyboard(window);
+    }
+
+    fn note_group_focus(&mut self, focused: WindowId) {
+        let Some(group) = self.windows.group_of(focused) else {
+            return;
+        };
+        let Some(record) = self.windows.groups.get_mut(group) else {
+            return;
+        };
+        if !record.tree.is_shown(focused) || record.tree.focus() == focused {
+            return;
+        }
+        record.tree.activate(focused);
+        self.redraw_window(group);
     }
 
     pub(crate) fn set_keyboard_window(&mut self, window: Option<WindowId>) {
@@ -146,7 +178,7 @@ impl WindowsCtx<'_> {
         let record = window.and_then(|window| self.windows.desktop.window(window));
         let x11 = record.and_then(|record| match record.kind() {
             WindowKind::X11(x11) => Some(x11),
-            WindowKind::Xdg(_) => None,
+            WindowKind::Xdg(_) | WindowKind::Group => None,
         });
         let focus = record.and_then(|record| {
             let surface = record.surface()?;

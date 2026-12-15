@@ -5,7 +5,7 @@ use rikka_compositor_seat::{Button, GrabFocus, Motion, PointerGrab, PointerHandl
 use super::release;
 use super::request::GrabRequest;
 use crate::context::WindowsCtx;
-use crate::context::{input_ctx, person, windows_ctx};
+use crate::context::{input_ctx, input_ref, person, windows_ctx};
 use crate::state::Compositor;
 
 #[derive(Debug)]
@@ -24,12 +24,24 @@ impl Drag {
             window: self.window,
             location,
         });
-        windows_ctx!(state).snap_dragged(at);
+        let guided = input_ref!(state).holds_shift();
+        if windows_ctx!(state).aim_joining(at, guided) {
+            if state.snap.withhold() {
+                state.frames.request_all();
+            }
+        } else {
+            windows_ctx!(state).snap_dragged(at);
+        }
     }
 
     pub(crate) fn finish(&self, state: &mut Compositor) {
         input_ctx!(state).apply_grab_requests();
         state.input.grabs.requests.end();
+        if windows_ctx!(state).joining_dropped() {
+            state.snap.end();
+            state.frames.request_all();
+            return;
+        }
         if windows_ctx!(state).snap_dropped() {
             return;
         }
@@ -75,7 +87,10 @@ impl WindowsCtx<'_> {
         window: WindowId,
         from: Point<f64, Logical>,
     ) -> Option<Drag> {
-        self.animations.finish_motion(window);
+        let window = self.windows.unit_of(window);
+        for shown in self.windows.real_windows(window) {
+            self.animations.finish_motion(shown);
+        }
         self.windows.confine(window, false);
         let modes = self.windows.enlargements(window);
         let unfolded = (modes.maximized && !modes.fullscreen)
@@ -93,6 +108,7 @@ impl WindowsCtx<'_> {
                 .map(|record| record.geometry().loc)
         })?;
         self.snap_drag_started(window, from);
+        self.begin_joining(window);
         Some(Drag {
             window,
             from,

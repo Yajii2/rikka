@@ -3,6 +3,7 @@ use crate::ids::SnapshotId;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Visibility {
     Shown,
+    Tucked,
     OnHiddenWorkspace,
     Minimized,
     Exiting(SnapshotId),

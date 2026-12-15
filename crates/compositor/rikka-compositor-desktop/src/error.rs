@@ -34,6 +34,12 @@ pub enum Error {
     SeparateStacks { window: WindowId, other: WindowId },
     #[error("{0:?} is exiting")]
     Exiting(WindowId),
+    #[error("{0:?} is embedded in a group and moves with it")]
+    Embedded(WindowId),
+    #[error("{0:?} is not a group")]
+    NotGroup(WindowId),
+    #[error("{0:?} cannot join a group: only shown, managed, ungrouped windows can")]
+    NotEmbeddable(WindowId),
 }
 
 pub type Result<T, E = Error> = std::result::Result<T, E>;

@@ -16,6 +16,7 @@ mod family;
 mod focus;
 mod focus_loans;
 mod follow;
+mod group;
 mod hidden_pace;
 mod limits;
 mod minimize;
@@ -53,11 +54,13 @@ use rikka_session::workspaces::COUNT;
 
 pub(crate) use around::{around, drawn_on, fullscreen_surface, overviewed};
 pub(crate) use arrive::Arrival;
-pub(crate) use caption_paint::ButtonLight;
+pub(crate) use caption_paint::{ButtonLight, CaptionFocus, StripMotion};
+pub(crate) use caption_pointer::Lit;
 pub(crate) use columns::ColumnCommand;
 pub(crate) use decoration::{Decoration, frame_extents};
 pub(crate) use dwindle::DwindleCommand;
 pub(crate) use enlargement::{Enlargement, Enlargements};
+pub(crate) use group::{ClientTab, Departure, Member, Members, Settle, StripTabs, stage_joining};
 pub(crate) use hidden_pace::hidden_frame_pace;
 pub(crate) use mode::Snapped;
 pub(crate) use portrayed::portrayed;
@@ -68,21 +71,49 @@ pub(crate) use stretch::{Anchor, gripped};
 pub(crate) use tiling::{Dimension, Resize};
 
 use crate::policy::{LayoutMode, WindowRules};
-use crate::render::WindowShape;
+use crate::render::{Corners, WindowShape};
 use caption_pointer::CaptionPointer;
 use focus_loans::FocusLoans;
+use group::{Groups, Joining};
 use tiling::{Kind, Tiling};
 
 fn fallback_area() -> Rect<i32, Logical> {
     Rect::from_size(Size::new(800, 600))
 }
 
-fn window_shape(record: &Window) -> Option<WindowShape> {
+#[derive(Clone, Copy, Debug)]
+struct Docked {
+    outer: Rect<i32, Logical>,
+    pane: Rect<i32, Logical>,
+    stretched: bool,
+}
+
+fn window_shape(record: &Window, docked: Option<Docked>) -> Option<WindowShape> {
     let rounded = match record.placement() {
         Placement::Floating | Placement::Tiled => true,
         Placement::Maximized | Placement::Fullscreen => false,
     };
-    (!record.unmanaged()).then(|| WindowShape::at_rest(record.geometry(), rounded))
+    if record.unmanaged() || record.is_group() {
+        return None;
+    }
+    let Some(Docked {
+        outer,
+        pane,
+        stretched,
+    }) = docked
+    else {
+        return Some(WindowShape::at_rest(record.geometry(), rounded));
+    };
+    let geometry = record.geometry();
+    let shown = match stretched {
+        true => geometry,
+        false => geometry.intersection(pane).unwrap_or(pane),
+    };
+    Some(
+        WindowShape::at_rest(shown, rounded)
+            .with_corners(Corners::touching(pane, outer))
+            .bounded(),
+    )
 }
 
 pub(crate) struct Windows {
@@ -99,6 +130,9 @@ pub(crate) struct Windows {
     pub(crate) focus_loans: FocusLoans,
     pub(crate) recency: Recency<WindowId>,
     pub(crate) captions: CaptionPointer,
+    pub(crate) groups: Groups,
+    pub(crate) members: Members,
+    pub(crate) joining: Option<Joining>,
     rules: WindowRules,
 }
 
@@ -125,6 +159,9 @@ impl Windows {
             focus_loans: FocusLoans::default(),
             recency: Recency::default(),
             captions: CaptionPointer::default(),
+            groups: Groups::default(),
+            members: Members::default(),
+            joining: None,
             rules,
         }
     }
@@ -260,11 +297,28 @@ impl Windows {
             .desktop
             .window(window)
             .is_some_and(|record| record.visibility().shown());
-        (shown && self.is_tiled(window) && !self.enlargements(window).any()).then_some(window)
+        let unit = self.unit_of(window);
+        let ringed = self.is_tiled(unit) && !self.enlargements(unit).any();
+        (shown && ringed).then_some(window)
     }
 
     pub(crate) fn shape(&self, window: WindowId) -> Option<WindowShape> {
-        window_shape(self.desktop.window(window)?)
+        let docked = self.group_of(window).and_then(|group| {
+            let outer = self.desktop.window(group)?.geometry();
+            let pane = self.arrangement(group)?.pane_of(window)?.rect;
+            let geometry = self.desktop.window(window)?.geometry();
+            let stretched = self
+                .desktop
+                .policy(window)
+                .and_then(|policy| policy.stretch)
+                .is_some_and(|stretch| stretch.shown(geometry).is_some());
+            Some(Docked {
+                outer,
+                pane,
+                stretched,
+            })
+        });
+        window_shape(self.desktop.window(window)?, docked)
     }
 
     pub(crate) fn is_x11(&self, window: WindowId) -> bool {
@@ -281,8 +335,9 @@ impl Windows {
     }
 
     pub(crate) fn enlargements(&self, window: WindowId) -> Enlargements {
+        let unit = self.unit_of(window);
         self.desktop
-            .policy(window)
+            .policy(unit)
             .map_or_else(Enlargements::default, |policy| policy.mode.enlargements())
     }
 }

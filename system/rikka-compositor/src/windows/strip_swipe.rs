@@ -46,7 +46,7 @@ impl WindowsCtx<'_> {
         if self.windows.showing(workspace.output()) == Some(workspace) {
             self.lay_out(workspace.output(), Placing::Glide(-speed));
         }
-        if active.is_some() && active != windows_ref!(self).focused_window() {
+        if active.is_some() && active != windows_ref!(self).focused_unit() {
             self.focus_window(active);
         }
         self.windows.session_changed();

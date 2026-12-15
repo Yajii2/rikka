@@ -176,12 +176,12 @@ impl Tabs {
         self.settled(ctx);
     }
 
-    fn tearing_off(&self) -> Option<(&Handler<(usize,)>, &Handler)> {
+    pub(super) fn tearing_off(&self) -> Option<(&Handler<(usize,)>, &Handler)> {
         let transfer = self.moving.transfer()?;
         Some((&transfer.lift, transfer.tear_off.as_ref()?))
     }
 
-    fn settled(&self, ctx: &mut EventCtx<'_>) {
+    pub(super) fn settled(&self, ctx: &mut EventCtx<'_>) {
         if let Some(on_settled) = self.on_settled.handler() {
             ctx.call(on_settled, ());
         }

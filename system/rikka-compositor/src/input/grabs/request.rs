@@ -1,5 +1,6 @@
 use rikka_compositor_desktop::WindowId;
 use rikka_compositor_geometry::{Logical, Point, Rect};
+use rikka_compositor_group::DividerId;
 use rikka_compositor_types::OutputId;
 
 use rikka_compositor_tiling::Edges;
@@ -25,6 +26,11 @@ pub(crate) enum GrabRequest {
         delta: Point<f64, Logical>,
     },
     Divided(Vec<(WindowId, Rect<i32, Logical>)>),
+    Paned {
+        group: WindowId,
+        divider: DividerId,
+        to: f64,
+    },
 }
 
 impl GrabRequest {
@@ -107,6 +113,9 @@ impl InputCtx<'_> {
                 delta,
             } => windows_ctx!(self).resize_tile(output, window, edges, delta),
             GrabRequest::Divided(moved) => windows_ctx!(self).divide(moved),
+            GrabRequest::Paned { group, divider, to } => {
+                windows_ctx!(self).drag_pane_divider(group, &divider, to);
+            }
         }
     }
 }

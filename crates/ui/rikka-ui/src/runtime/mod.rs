@@ -259,6 +259,10 @@ impl Ui {
         self.tree.glass()
     }
 
+    pub fn group_offer(&self) -> &crate::window::GroupOffer {
+        self.tree.group_offer()
+    }
+
     pub fn windows(&self) -> &[WindowView] {
         self.tree.windows()
     }

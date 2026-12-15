@@ -1,4 +1,4 @@
-use rikka_animation::{Curve, DurationToken, Easing, Spring};
+use rikka_animation::{Curve, DurationToken, Easing, Spring, page_turn};
 
 const fn tween(easing: Easing, duration: DurationToken) -> Curve {
     Curve::Tween { easing, duration }
@@ -18,9 +18,13 @@ pub const ROLL_IN: Curve = tween(Easing::Emphasized, DurationToken::Medium2);
 
 pub const ROLL_OUT: Curve = tween(Easing::EmphasizedAccel, DurationToken::Short3);
 
-pub const TURN_IN_DELAY: DurationToken = DurationToken::Short2;
+pub const TURN_TRAVEL: f32 = page_turn::TRAVEL;
 
-pub const TURN_OUT: Curve = tween(Easing::EmphasizedAccel, DurationToken::Short3);
+pub const TURN_IN_DELAY: DurationToken = page_turn::IN_DELAY;
+
+pub const TURN_IN: Curve = page_turn::IN;
+
+pub const TURN_OUT: Curve = page_turn::OUT;
 
 pub const SLIDE_IN: Curve = tween(Easing::EmphasizedDecel, DurationToken::Medium4);
 

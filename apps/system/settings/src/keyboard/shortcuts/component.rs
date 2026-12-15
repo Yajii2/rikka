@@ -258,6 +258,7 @@ fn group_title(group: Option<Group>) -> Label {
     match group {
         Some(Group::Session) => tr!("settings.shortcuts.group.session"),
         Some(Group::Window) => tr!("settings.shortcuts.group.window"),
+        Some(Group::Grouping) => tr!("settings.shortcuts.group.grouping"),
         Some(Group::Tiling) => tr!("settings.shortcuts.group.tiling"),
         Some(Group::Dwindle) => tr!("settings.shortcuts.group.dwindle"),
         Some(Group::Columns) => tr!("settings.shortcuts.group.columns"),

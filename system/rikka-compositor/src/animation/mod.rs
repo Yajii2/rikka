@@ -3,6 +3,7 @@ mod closing;
 mod exits;
 mod fades;
 mod flight;
+mod grouping;
 mod lock_transition;
 mod motion;
 mod rounding;
@@ -15,6 +16,7 @@ mod track;
 
 pub(crate) use animations::Animations;
 pub(crate) use flight::Flight;
+pub(crate) use grouping::{GuideAim, PreviewAim};
 pub(crate) use lock_transition::{Lowered, recedes};
 pub(crate) use scrim::{Fader, Scrim};
 pub(crate) use slide::slide_apart;

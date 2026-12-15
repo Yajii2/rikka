@@ -30,6 +30,7 @@ pub struct Desktop<P = ()> {
     pub(crate) stack: Vec<WindowId>,
     pub(crate) unmanaged_stack: Vec<WindowId>,
     pub(crate) window_popups: SecondaryMap<WindowId, Vec<PopupId>>,
+    pub(crate) members: SecondaryMap<WindowId, Vec<WindowId>>,
     pub(crate) outputs: Vec<(OutputId, OutputState)>,
     pub(crate) layouts: LayoutView,
     pub(crate) levels: SecondaryMap<OutputId, Levels>,
@@ -54,6 +55,7 @@ impl<P> Desktop<P> {
             stack: Vec::new(),
             unmanaged_stack: Vec::new(),
             window_popups: SecondaryMap::new(),
+            members: SecondaryMap::new(),
             outputs: Vec::new(),
             layouts,
             levels: SecondaryMap::new(),
@@ -95,6 +97,9 @@ impl<P> Desktop<P> {
             WindowKind::X11(x11) => {
                 self.x11.insert(x11, id);
             }
+            WindowKind::Group => {
+                self.members.insert(id, Vec::new());
+            }
         }
         if let Some(surface) = new.surface {
             self.roots.insert(surface, id);
@@ -110,6 +115,17 @@ impl<P> Desktop<P> {
     }
 
     pub fn remove_window(&mut self, id: WindowId) -> Option<(Window, P)> {
+        for member in self.members.get(id).cloned().unwrap_or_default() {
+            if let Err(error) = self.release(member) {
+                debug_assert!(false, "releasing a member cannot fail: {error}");
+            }
+        }
+        self.members.remove(id);
+        if let Some(host) = self.windows.get(id).and_then(|window| window.host)
+            && let Some(members) = self.members.get_mut(host)
+        {
+            members.retain(|member| *member != id);
+        }
         let window = self.windows.remove(id)?;
         let policy = self.policies.remove(id)?;
         self.forget_kind(id, window.kind);
@@ -198,6 +214,7 @@ impl<P> Desktop<P> {
         match kind {
             WindowKind::Xdg(toplevel) => self.window_for_toplevel(toplevel),
             WindowKind::X11(x11) => self.window_for_x11(x11),
+            WindowKind::Group => None,
         }
     }
 
@@ -213,6 +230,7 @@ impl<P> Desktop<P> {
                     self.x11.remove(&x11);
                 }
             }
+            WindowKind::Group => {}
         }
     }
 
@@ -265,19 +283,44 @@ impl<P> Desktop<P> {
         let Some(window) = self.windows.get(id) else {
             return;
         };
-        if matches!(
+        if let Some(host) = window.host {
+            return self.settle_member(id, host);
+        }
+        if !matches!(
             window.visibility,
             Visibility::Minimized | Visibility::Exiting(_)
         ) {
+            let visibility = match window.workspace {
+                Some(workspace) if !self.is_showing(workspace) => Visibility::OnHiddenWorkspace,
+                _ => Visibility::Shown,
+            };
+            if let Some(window) = self.windows.get_mut(id) {
+                window.visibility = visibility;
+            }
+        }
+        for member in self.members.get(id).cloned().unwrap_or_default() {
+            self.settle_member(member, id);
+        }
+    }
+
+    fn settle_member(&mut self, member: WindowId, host: WindowId) {
+        let Some(host) = self.windows.get(host) else {
+            return;
+        };
+        let (hosted, workspace) = (host.visibility, host.workspace);
+        let Some(window) = self.windows.get_mut(member) else {
+            return;
+        };
+        window.workspace = workspace;
+        if matches!(window.visibility, Visibility::Exiting(_)) {
             return;
         }
-        let visibility = match window.workspace {
-            Some(workspace) if !self.is_showing(workspace) => Visibility::OnHiddenWorkspace,
-            _ => Visibility::Shown,
+        window.visibility = match hosted {
+            Visibility::Shown | Visibility::Tucked if window.tucked => Visibility::Tucked,
+            Visibility::Shown | Visibility::Tucked | Visibility::Exiting(_) => Visibility::Shown,
+            Visibility::OnHiddenWorkspace => Visibility::OnHiddenWorkspace,
+            Visibility::Minimized => Visibility::Minimized,
         };
-        if let Some(window) = self.windows.get_mut(id) {
-            window.visibility = visibility;
-        }
     }
 
     pub(crate) fn on_screen(&self, window: &Window) -> bool {

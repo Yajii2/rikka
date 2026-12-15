@@ -18,6 +18,7 @@ use crate::runtime::layout::{Layouts, Node};
 use crate::runtime::scene_sync::{Frame, Regrouping, Sink};
 use crate::runtime::table::{PENDING, Reach, TRACKS, TRACKS_BELOW, Table};
 use crate::runtime::tips::Bubble;
+use crate::window::OfferedTabs;
 use rikka_picture::Pulse;
 
 pub(crate) const BLEED: f32 = 64.0;
@@ -163,6 +164,8 @@ pub(crate) struct Outputs {
     pub(crate) glass: Vec<RoundedRect>,
     pub(crate) opaque: Vec<RoundedRect>,
     pub(crate) windows: Vec<WindowView>,
+    pub(crate) well: Option<RoundedRect>,
+    pub(crate) tabs: Option<OfferedTabs>,
     pub(crate) grounded: bool,
     pub(crate) reads: u8,
     pub(crate) volatile: bool,
@@ -180,6 +183,8 @@ impl Default for Outputs {
             glass: Vec::new(),
             opaque: Vec::new(),
             windows: Vec::new(),
+            well: None,
+            tabs: None,
             grounded: false,
             reads: 0,
             volatile: false,

@@ -167,6 +167,10 @@ impl UiTree {
                 self.deliver_to(origin, event, shared);
             }
             Event::DragReclaimed => self.broadcast(event, shared),
+            Event::Group(_) => {
+                let owner = self.group_owner;
+                self.deliver_to(owner, event, shared);
+            }
             Event::Command(command) => {
                 let command = *command;
                 self.deliver_to_focus(event, shared, None);

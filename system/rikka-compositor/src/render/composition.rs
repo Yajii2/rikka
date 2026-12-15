@@ -436,7 +436,16 @@ impl Composition {
                 depth,
             );
         }
-        tree.draw_caption(&mut self.scene, caption, depth);
+        let over_content = caption
+            .as_ref()
+            .is_some_and(|caption| caption.paint().over_content());
+        let (beneath, over) = match over_content {
+            true => (None, caption),
+            false => (caption, None),
+        };
+        if !over_content {
+            tree.draw_caption(&mut self.scene, beneath, depth);
+        }
         tree.draw(
             &mut self.scene,
             brush.surfaces,
@@ -444,6 +453,9 @@ impl Composition {
             placement,
             depth,
         );
+        if over_content {
+            tree.draw_caption(&mut self.scene, over, depth);
+        }
         let alpha = surface_alpha * placement.alpha;
         let edge = shaped
             .and_then(|shaped| shaped.edge(brush.decor.edge, alpha))

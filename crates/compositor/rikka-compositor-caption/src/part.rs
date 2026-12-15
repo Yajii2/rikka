@@ -7,4 +7,7 @@ pub enum Part {
     Title,
     Button(Button),
     Edge(Edges),
+    Tab(usize),
+    CloseTab(usize),
+    NewTab,
 }

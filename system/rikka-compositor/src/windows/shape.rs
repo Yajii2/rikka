@@ -2,6 +2,7 @@ use rikka_compositor_desktop::{WindowId, WindowKind};
 use rikka_compositor_geometry::{Logical, Point, Rect};
 use rikka_compositor_shell::ToplevelStates;
 
+use super::Settle;
 use crate::context::WindowsCtx;
 
 impl WindowsCtx<'_> {
@@ -11,7 +12,7 @@ impl WindowsCtx<'_> {
         let Some((record, policy)) = self.windows.desktop.window_and_policy_mut(window) else {
             return false;
         };
-        record.set_placement(policy.mode.placement(tiled));
+        record.set_placement(policy.placement(tiled));
         self.refresh_frame(window);
         let Some((record, policy)) = self.windows.desktop.window_and_policy_mut(window) else {
             return false;
@@ -21,14 +22,19 @@ impl WindowsCtx<'_> {
                 let mut geometry = record.geometry();
                 geometry.loc = rect.loc;
                 record.set_geometry(geometry);
+                let states = policy.states(tiled);
                 let configure = &mut policy.configure;
                 configure.size = Some(rect.size);
-                configure.states =
-                    (configure.states & ToplevelStates::ACTIVATED) | policy.mode.states(tiled);
+                configure.states = (configure.states & ToplevelStates::ACTIVATED) | states;
                 self.windows.queue_configure(window);
                 true
             }
             WindowKind::X11(_) => self.configure_x11(window, rect),
+            WindowKind::Group => {
+                record.set_geometry(rect);
+                self.arrange_group(window, Settle::Stand);
+                true
+            }
         }
     }
 
@@ -38,6 +44,7 @@ impl WindowsCtx<'_> {
             return;
         };
         let rect = Rect::new(to, record.geometry().size);
+        let delta = to - record.geometry().loc;
         match record.kind() {
             WindowKind::Xdg(_) => {
                 if let Some(record) = self.windows.desktop.window_mut(window) {
@@ -46,6 +53,21 @@ impl WindowsCtx<'_> {
             }
             WindowKind::X11(_) => {
                 self.configure_x11(window, rect);
+            }
+            WindowKind::Group => {
+                if let Some(record) = self.windows.desktop.window_mut(window) {
+                    record.set_geometry(rect);
+                }
+                for member in self.windows.desktop.members(window).to_vec() {
+                    let at = self
+                        .windows
+                        .desktop
+                        .window(member)
+                        .map(|record| record.geometry().loc + delta);
+                    if let Some(at) = at {
+                        self.move_window(member, at);
+                    }
+                }
             }
         }
     }
@@ -62,6 +84,11 @@ impl WindowsCtx<'_> {
         match kind {
             WindowKind::Xdg(toplevel) => self.shell.close_toplevel(toplevel),
             WindowKind::X11(x11) => self.x11.close(x11),
+            WindowKind::Group => {
+                for member in self.windows.desktop.members(window).to_vec() {
+                    self.close_window(member);
+                }
+            }
         }
     }
 }

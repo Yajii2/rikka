@@ -392,6 +392,7 @@ impl Runner {
                 .state
                 .glazing
                 .set_regions(drawing.ui.glass(), drawing.ui.opaque());
+            drawing.state.publish_group(drawing.ui);
         });
         for hosted in self.hosting.values_mut() {
             if !hosted.is_painting() {

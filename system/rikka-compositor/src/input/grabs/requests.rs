@@ -36,8 +36,13 @@ impl InputRef<'_> {
 
 impl WindowsCtx<'_> {
     pub(crate) fn move_requested(&mut self, window: WindowId, seat: &WlSeat, serial: u32) {
-        if let Some(from) = input_ref!(self).pressed_for(seat, serial) {
-            self.start_move(window, from);
+        let Some(from) = input_ref!(self).pressed_for(seat, serial) else {
+            return;
+        };
+        let tearing = self.windows.group_of(window).is_some() && input_ref!(self).holds_shift();
+        match tearing {
+            true => self.tear_member(window, from),
+            false => self.start_move(window, from),
         }
     }
 

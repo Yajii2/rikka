@@ -61,6 +61,12 @@ impl Tiling {
         Some(workspace)
     }
 
+    pub(crate) fn replace(&mut self, old: WindowId, new: WindowId) -> bool {
+        self.workspace_of(old)
+            .and_then(|workspace| self.layouts.get_mut(&workspace))
+            .is_some_and(|layout| layout.replace(old, new))
+    }
+
     pub(crate) fn enlarge(&mut self, window: WindowId, sizing: Sizing) -> bool {
         self.workspace_of(window)
             .and_then(|workspace| self.layouts.get_mut(&workspace))

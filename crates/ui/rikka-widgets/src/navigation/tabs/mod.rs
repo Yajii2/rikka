@@ -1,4 +1,5 @@
 mod drag;
+mod group;
 mod strip;
 mod transfer;
 
@@ -28,7 +29,7 @@ use transfer::{Dragging, PendingDrag, Places, TransferPolicy};
 pub use transfer::Transfer;
 pub(crate) use transfer::{mime as group_mime, payload_handler};
 
-const SEPARATOR_HEIGHT: f32 = 0.55;
+use rikka_theme::tab::SEPARATOR_HEIGHT;
 
 #[must_use]
 #[derive(Clone)]
@@ -568,6 +569,9 @@ impl Widget for Tabs {
     }
 
     fn paint(&self, state: &mut TabsState, ctx: &mut PaintCtx<'_>) {
+        if self.joins_group(ctx) {
+            return self.offer_group(ctx);
+        }
         if self.tabs.is_empty() && !self.on_new.is_set() && state.landing.is_none() {
             return;
         }
@@ -715,6 +719,7 @@ impl Widget for Tabs {
             Event::DragWithin(false) => self.went_outside(state, ctx),
             Event::DragReclaimed => self.reclaimed(ctx),
             Event::DragEnded(end) => self.drag_ended(state, ctx, *end),
+            Event::Group(event) => self.group_event(event, ctx),
             _ => {}
         }
     }

@@ -31,7 +31,11 @@ impl WindowsCtx<'_> {
 
     fn unminimize_one(&mut self, window: WindowId) -> bool {
         match self.windows.desktop.unminimize(window) {
-            Ok(true) => self.animations.open(window),
+            Ok(true) => {
+                for shown in self.windows.real_windows(window) {
+                    self.animations.open(shown);
+                }
+            }
             Ok(false) => return false,
             Err(error) => {
                 tracing::debug!("cannot restore window: {error}");
@@ -63,6 +67,12 @@ impl WindowsCtx<'_> {
     }
 
     fn sync_x11_minimized(&mut self, window: WindowId, minimized: bool) {
+        if self.windows.is_group(window) {
+            for member in self.windows.desktop.members(window).to_vec() {
+                self.sync_x11_minimized(member, minimized);
+            }
+            return;
+        }
         let Some(WindowKind::X11(x11)) = self
             .windows
             .desktop
@@ -78,10 +88,8 @@ impl WindowsCtx<'_> {
         if !self.policy.minimizes_windows() {
             return tracing::debug!("minimize ignored: taskbar is hidden");
         }
-        if self
-            .windows
-            .is_tiled(windows_ref!(self).family_root(window))
-        {
+        let root = windows_ref!(self).family_root(window);
+        if self.windows.is_tiled(self.windows.unit_of(root)) {
             return;
         }
         let output = self.windows.output_of(window);

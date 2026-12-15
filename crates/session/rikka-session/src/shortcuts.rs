@@ -26,6 +26,7 @@ pub const WORKSPACES: u8 = 10;
 pub enum Group {
     Session,
     Window,
+    Grouping,
     Tiling,
     Dwindle,
     Columns,
@@ -35,9 +36,10 @@ pub enum Group {
 }
 
 impl Group {
-    pub const ALL: [Group; 8] = [
+    pub const ALL: [Group; 9] = [
         Group::Session,
         Group::Window,
+        Group::Grouping,
         Group::Tiling,
         Group::Dwindle,
         Group::Columns,
@@ -64,6 +66,13 @@ pub enum Shortcut {
     ToggleFloating,
     SwitchWindows,
     SwitchWindowsBack,
+    NextTab,
+    PreviousTab,
+    JoinLeft,
+    JoinRight,
+    JoinUp,
+    JoinDown,
+    LeaveGroup,
     FocusLeft,
     FocusRight,
     FocusUp,
@@ -136,7 +145,7 @@ pub struct ShortcutInfo {
     pub group: Group,
 }
 
-const NAMED: [Shortcut; 69] = [
+const NAMED: [Shortcut; 76] = [
     Shortcut::Quit,
     Shortcut::StopDesktop,
     Shortcut::SpawnTerminal,
@@ -146,6 +155,13 @@ const NAMED: [Shortcut; 69] = [
     Shortcut::ToggleFloating,
     Shortcut::SwitchWindows,
     Shortcut::SwitchWindowsBack,
+    Shortcut::NextTab,
+    Shortcut::PreviousTab,
+    Shortcut::JoinLeft,
+    Shortcut::JoinRight,
+    Shortcut::JoinUp,
+    Shortcut::JoinDown,
+    Shortcut::LeaveGroup,
     Shortcut::FocusLeft,
     Shortcut::FocusRight,
     Shortcut::FocusUp,
@@ -240,6 +256,13 @@ impl Shortcut {
             | Self::ToggleFloating
             | Self::SwitchWindows
             | Self::SwitchWindowsBack => Group::Window,
+            Self::NextTab
+            | Self::PreviousTab
+            | Self::JoinLeft
+            | Self::JoinRight
+            | Self::JoinUp
+            | Self::JoinDown
+            | Self::LeaveGroup => Group::Grouping,
             Self::FocusLeft
             | Self::FocusRight
             | Self::FocusUp
@@ -500,6 +523,41 @@ impl Shortcut {
                 "Super+Alt+R",
                 "Widens the focused column to the next of a third, a half and two thirds of the \
                  display",
+            ),
+            Self::NextTab => (
+                "next-tab",
+                "Super+PageDown",
+                "Shows the next tab of the focused window group",
+            ),
+            Self::PreviousTab => (
+                "previous-tab",
+                "Super+PageUp",
+                "Shows the previous tab of the focused window group",
+            ),
+            Self::JoinLeft => (
+                "join-left",
+                "Super+Ctrl+Shift+Left",
+                "Puts the focused window into the window on its left as a tab",
+            ),
+            Self::JoinRight => (
+                "join-right",
+                "Super+Ctrl+Shift+Right",
+                "Puts the focused window into the window on its right as a tab",
+            ),
+            Self::JoinUp => (
+                "join-up",
+                "Super+Ctrl+Shift+Up",
+                "Puts the focused window into the window above it as a tab",
+            ),
+            Self::JoinDown => (
+                "join-down",
+                "Super+Ctrl+Shift+Down",
+                "Puts the focused window into the window below it as a tab",
+            ),
+            Self::LeaveGroup => (
+                "leave-group",
+                "Super+Shift+U",
+                "Takes the focused window out of its group into a window of its own",
             ),
             Self::ToggleOverview => (
                 "toggle-overview",
