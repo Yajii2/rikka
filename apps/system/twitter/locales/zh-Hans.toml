@@ -1,0 +1,217 @@
+[i18n]
+locale = "zh-Hans"
+name = "简体中文"
+
+[twitter]
+title = "X"
+post-action = "发帖"
+reply = "回复"
+back = "返回"
+cancel = "取消"
+close = "关闭"
+dismiss = "关闭"
+retry = "重试"
+connecting = "正在连接 @{name}…"
+
+[twitter.nav]
+home = "主页"
+explore = "探索"
+notifications = "通知"
+messages = "私信"
+bookmarks = "书签"
+lists = "列表"
+profile = "个人资料"
+
+[twitter.home]
+for-you = "为你推荐"
+following = "正在关注"
+
+[twitter.accounts]
+add = "添加已有账号"
+sign-out = "登出 @{handle}"
+expired = "@{name} 已登出。请重新登录。"
+
+[twitter.signing]
+headline = "正在发生"
+title = "登录 X"
+lead = "在 X 自己的页面上登录。Rikka 只把会话保存在你的钥匙环中。"
+browser = "使用 X 页面登录"
+hint = "请在此页面完成登录，完成后会自动关闭。"
+verifying = "正在验证你的账号…"
+page-closed = "登录页面意外关闭。"
+
+[twitter.time]
+seconds = "{count}秒"
+minutes = "{count}分钟"
+hours = "{count}小时"
+day = "{month}月{day}日"
+date = "{year}年{month}月{day}日"
+month-year = "{year}年{month}月"
+
+[twitter.poll]
+final = "最终结果"
+minutes-left = "剩余 {count} 分钟"
+hours-left = "剩余 {count} 小时"
+days-left = "剩余 {count} 天"
+votes = "{count} 票"
+votes-final = "{count} 票 · 最终结果"
+
+[twitter.feed]
+empty = "这里还没有内容。"
+show-more = "显示更多回复"
+
+[twitter.detail]
+title = "帖子"
+reply-prompt = "发布你的回复"
+
+[twitter.post]
+reposted = "{name} 已转帖"
+pinned = "已置顶"
+replying-to = "回复"
+community-note = "读者添加了背景信息"
+reply = "回复"
+repost = "转帖"
+undo-repost = "撤销转帖"
+quote = "引用"
+like = "喜欢"
+unlike = "取消喜欢"
+views = "查看帖子分析"
+bookmark = "书签"
+unbookmark = "从书签中移除"
+copy-link = "复制链接"
+delete = "删除"
+pin = "置顶到你的个人资料"
+unpin = "从个人资料取消置顶"
+liked-by = "查看喜欢"
+reposted-by = "查看转帖"
+open-in-browser = "在 x.com 上打开"
+edited = "已编辑"
+view-count = "{shown} 次查看"
+reposts = "次转帖"
+quotes = "次引用"
+likes = "次喜欢"
+bookmarks = "个书签"
+
+[twitter.media]
+save = "保存媒体"
+save-numbered = "保存媒体 {number}"
+unplayable = "无法播放此视频。"
+previous = "上一个"
+next = "下一个"
+
+[twitter.profile]
+verified = "认证账号"
+follows-you = "关注了你"
+follow = "关注"
+follow-back = "回关"
+following-button = "正在关注"
+pending = "待处理"
+edit = "编辑个人资料"
+blocked-button = "已屏蔽"
+unblock = "取消屏蔽"
+following = "正在关注"
+followers = "关注者"
+joined = "{date} 加入"
+posts-count = "{shown} 条帖子"
+empty = "还没有帖子。"
+protected = "这些帖子受保护。只有获准的关注者才能查看。"
+blocked = "你屏蔽了此账号，或此账号屏蔽了你。"
+follow-handle = "关注 @{handle}"
+unfollow-handle = "取消关注 @{handle}"
+mute-handle = "隐藏 @{handle}"
+unmute-handle = "取消隐藏 @{handle}"
+block-handle = "屏蔽 @{handle}"
+unblock-handle = "取消屏蔽 @{handle}"
+lists-of = "查看 @{handle} 的列表"
+
+[twitter.profile.tab]
+posts = "帖子"
+replies = "回复"
+photos = "照片"
+videos = "视频"
+likes = "喜欢"
+
+[twitter.notifications]
+all = "全部"
+verified = "已认证"
+mentions = "提及"
+
+[twitter.search]
+placeholder = "搜索"
+nothing = "试试搜索用户、列表或关键词。"
+no-results = "没有与“{query}”相关的结果。"
+top = "热门"
+latest = "最新"
+people = "用户"
+media = "媒体"
+lists = "列表"
+
+[twitter.trends]
+title = "有什么新鲜事"
+more = "显示更多"
+
+[twitter.engagers]
+title = "帖子互动"
+likes = "喜欢"
+reposts = "转帖"
+empty = "还没有人。"
+
+[twitter.lists]
+list = "列表"
+empty = "还没有列表。"
+no-posts = "此列表还没有帖子。"
+follow = "关注"
+unfollow = "取消关注"
+members = "成员"
+followers = "关注者"
+members-title = "列表成员"
+
+[twitter.composer]
+placeholder = "有什么新鲜事？！"
+reply-placeholder = "发布你的回复"
+media = "媒体"
+choose-media = "选择照片或视频"
+attach = "添加"
+poll = "投票"
+alt = "描述"
+remove = "移除"
+media-count = "{count} / {limit}"
+choice = "选项 {number}"
+add-choice = "添加选项"
+poll-length = "投票时长"
+remove-poll = "移除投票"
+minutes = "{count} 分钟"
+hours = "{count} 小时"
+days = "{count} 天"
+uploading = "正在上传媒体 {number}…"
+
+[twitter.composer.audience]
+everyone = "所有人都可以回复"
+following = "你关注的账号可以回复"
+verified = "已认证账号可以回复"
+mentioned = "只有你提及的账号可以回复"
+
+[twitter.confirm]
+delete-title = "删除帖子？"
+delete-body = "此操作无法撤销。帖子将从你的个人资料、关注你的账号的时间线以及搜索结果中移除。"
+delete = "删除"
+block-title = "屏蔽 @{handle}？"
+block-body = "对方仍能看到你的公开帖子，但无法再与之互动，也无法关注你或给你发私信。"
+block = "屏蔽"
+unfollow-title = "取消关注 @{handle}？"
+unfollow-body = "对方的帖子将不再出现在你的“正在关注”时间线中。"
+unfollow = "取消关注"
+
+[twitter.toast]
+sent = "你的帖子已发送。"
+deleted = "你的帖子已删除。"
+bookmarked = "已添加到书签。"
+unbookmarked = "已从书签中移除。"
+pinned = "帖子已置顶到你的个人资料。"
+unpinned = "帖子已从个人资料取消置顶。"
+copied = "已复制到剪贴板。"
+saved = "已保存。"
+blocked = "已屏蔽 @{handle}。"
+unblocked = "已取消屏蔽 @{handle}。"
+muted = "已隐藏 @{handle}。"
+unmuted = "已取消隐藏 @{handle}。"

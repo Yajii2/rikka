@@ -1,0 +1,217 @@
+[i18n]
+locale = "en"
+name = "English"
+
+[twitter]
+title = "X"
+post-action = "Post"
+reply = "Reply"
+back = "Back"
+cancel = "Cancel"
+close = "Close"
+dismiss = "Dismiss"
+retry = "Retry"
+connecting = "Connecting to @{name}…"
+
+[twitter.nav]
+home = "Home"
+explore = "Explore"
+notifications = "Notifications"
+messages = "Messages"
+bookmarks = "Bookmarks"
+lists = "Lists"
+profile = "Profile"
+
+[twitter.home]
+for-you = "For you"
+following = "Following"
+
+[twitter.accounts]
+add = "Add an existing account"
+sign-out = "Log out @{handle}"
+expired = "@{name} was signed out. Sign in again."
+
+[twitter.signing]
+headline = "Happening now"
+title = "Sign in to X"
+lead = "Sign in on X's own page. Rikka keeps only the session, in your keyring."
+browser = "Sign in with the X page"
+hint = "Finish signing in on this page; it closes by itself."
+verifying = "Checking your account…"
+page-closed = "The sign-in page closed unexpectedly."
+
+[twitter.time]
+seconds = "{count}s"
+minutes = "{count}m"
+hours = "{count}h"
+day = "{month}/{day}"
+date = "{month}/{day}/{year}"
+month-year = "{month}/{year}"
+
+[twitter.poll]
+final = "Final results"
+minutes-left = "{count, plural, one {# minute left} other {# minutes left}}"
+hours-left = "{count, plural, one {# hour left} other {# hours left}}"
+days-left = "{count, plural, one {# day left} other {# days left}}"
+votes = "{count, plural, one {# vote} other {# votes}}"
+votes-final = "{count, plural, one {# vote} other {# votes}} · Final results"
+
+[twitter.feed]
+empty = "Nothing to see here yet."
+show-more = "Show more replies"
+
+[twitter.detail]
+title = "Post"
+reply-prompt = "Post your reply"
+
+[twitter.post]
+reposted = "{name} reposted"
+pinned = "Pinned"
+replying-to = "Replying to"
+community-note = "Readers added context"
+reply = "Reply"
+repost = "Repost"
+undo-repost = "Undo repost"
+quote = "Quote"
+like = "Like"
+unlike = "Unlike"
+views = "View post analytics"
+bookmark = "Bookmark"
+unbookmark = "Remove from Bookmarks"
+copy-link = "Copy link"
+delete = "Delete"
+pin = "Pin to your profile"
+unpin = "Unpin from profile"
+liked-by = "View likes"
+reposted-by = "View reposts"
+open-in-browser = "Open on x.com"
+edited = "Edited"
+view-count = "{count, plural, one {{shown} View} other {{shown} Views}}"
+reposts = "{count, plural, one {Repost} other {Reposts}}"
+quotes = "{count, plural, one {Quote} other {Quotes}}"
+likes = "{count, plural, one {Like} other {Likes}}"
+bookmarks = "{count, plural, one {Bookmark} other {Bookmarks}}"
+
+[twitter.media]
+save = "Save media"
+save-numbered = "Save media {number}"
+unplayable = "This video can't be played."
+previous = "Previous"
+next = "Next"
+
+[twitter.profile]
+verified = "Verified account"
+follows-you = "Follows you"
+follow = "Follow"
+follow-back = "Follow back"
+following-button = "Following"
+pending = "Pending"
+edit = "Edit profile"
+blocked-button = "Blocked"
+unblock = "Unblock"
+following = "Following"
+followers = "Followers"
+joined = "Joined {date}"
+posts-count = "{count, plural, one {{shown} post} other {{shown} posts}}"
+empty = "No posts yet."
+protected = "These posts are protected. Only approved followers can see them."
+blocked = "You blocked this account, or it blocked you."
+follow-handle = "Follow @{handle}"
+unfollow-handle = "Unfollow @{handle}"
+mute-handle = "Mute @{handle}"
+unmute-handle = "Unmute @{handle}"
+block-handle = "Block @{handle}"
+unblock-handle = "Unblock @{handle}"
+lists-of = "View @{handle}'s lists"
+
+[twitter.profile.tab]
+posts = "Posts"
+replies = "Replies"
+photos = "Photos"
+videos = "Videos"
+likes = "Likes"
+
+[twitter.notifications]
+all = "All"
+verified = "Verified"
+mentions = "Mentions"
+
+[twitter.search]
+placeholder = "Search"
+nothing = "Try searching for people, lists, or keywords."
+no-results = "No results for “{query}”."
+top = "Top"
+latest = "Latest"
+people = "People"
+media = "Media"
+lists = "Lists"
+
+[twitter.trends]
+title = "What's happening"
+more = "Show more"
+
+[twitter.engagers]
+title = "Post engagements"
+likes = "Likes"
+reposts = "Reposts"
+empty = "No one yet."
+
+[twitter.lists]
+list = "List"
+empty = "No lists yet."
+no-posts = "This list has no posts yet."
+follow = "Follow"
+unfollow = "Unfollow"
+members = "{count, plural, one {Member} other {Members}}"
+followers = "{count, plural, one {Follower} other {Followers}}"
+members-title = "List members"
+
+[twitter.composer]
+placeholder = "What is happening?!"
+reply-placeholder = "Post your reply"
+media = "Media"
+choose-media = "Choose photos or a video"
+attach = "Attach"
+poll = "Poll"
+alt = "Description"
+remove = "Remove"
+media-count = "{count} of {limit}"
+choice = "Choice {number}"
+add-choice = "Add a choice"
+poll-length = "Poll length"
+remove-poll = "Remove poll"
+minutes = "{count, plural, one {# minute} other {# minutes}}"
+hours = "{count, plural, one {# hour} other {# hours}}"
+days = "{count, plural, one {# day} other {# days}}"
+uploading = "Uploading media {number}…"
+
+[twitter.composer.audience]
+everyone = "Everyone can reply"
+following = "Accounts you follow can reply"
+verified = "Verified accounts can reply"
+mentioned = "Only accounts you mention can reply"
+
+[twitter.confirm]
+delete-title = "Delete post?"
+delete-body = "This can't be undone and it will be removed from your profile, the timeline of any accounts that follow you, and from search results."
+delete = "Delete"
+block-title = "Block @{handle}?"
+block-body = "They will be able to see your public posts, but will no longer be able to engage with them. They also won't be able to follow or message you."
+block = "Block"
+unfollow-title = "Unfollow @{handle}?"
+unfollow-body = "Their posts will no longer show up in your Following timeline."
+unfollow = "Unfollow"
+
+[twitter.toast]
+sent = "Your post was sent."
+deleted = "Your post was deleted."
+bookmarked = "Added to your Bookmarks."
+unbookmarked = "Removed from your Bookmarks."
+pinned = "Your post was pinned to your profile."
+unpinned = "Your post was unpinned from your profile."
+copied = "Copied to clipboard."
+saved = "Saved."
+blocked = "@{handle} has been blocked."
+unblocked = "@{handle} has been unblocked."
+muted = "@{handle} has been muted."
+unmuted = "@{handle} has been unmuted."

@@ -1,0 +1,188 @@
+{
+  "data": {
+    "home": {
+      "home_timeline_urt": {
+        "id": "timeline",
+        "instructions": [
+          {
+            "__typename": "TimelineAddEntries",
+            "entries": [
+              {
+                "entry_id": "cursor-top-1",
+                "sort_index": "9",
+                "content": { "__typename": "TimelineTimelineCursor", "cursor_type": "Top", "value": "TOP" }
+              },
+              {
+                "entry_id": "tweet-100",
+                "sort_index": "8",
+                "content": {
+                  "__typename": "TimelineTimelineItem",
+                  "content": {
+                    "__typename": "TimelineTweet",
+                    "tweet_results": {
+                      "rest_id": "100",
+                      "result": {
+                        "__typename": "Tweet",
+                        "rest_id": "100",
+                        "core": {
+                          "user_results": {
+                            "result": {
+                              "__typename": "User",
+                              "rest_id": "1",
+                              "core": { "screen_name": "alice", "name": "Alice", "created_at_ms": 1300000000000 },
+                              "avatar": { "image_url": "https://pbs.twimg.com/profile_images/1/a_normal.jpg" },
+                              "verification": { "is_blue_verified": true, "verified_type": null },
+                              "privacy": { "protected": false },
+                              "profile_bio": { "description": "Hello &amp; welcome" },
+                              "relationship_counts": { "followers": 1200, "following": 30 },
+                              "tweet_counts": { "tweets": 99 },
+                              "relationship_perspectives": { "following": true, "followed_by": false }
+                            }
+                          }
+                        },
+                        "reply_to_results": { "rest_id": "90" },
+                        "reply_to_user_results": { "rest_id": "2", "result": { "__typename": "User", "rest_id": "2", "core": { "screen_name": "bob" } } },
+                        "counts": { "reply_count": 2, "retweet_count": 3, "favorite_count": 40, "quote_count": 1, "bookmark_count": 5 },
+                        "views": { "count": "1234" },
+                        "perspective": { "favorited": true, "retweeted": false, "bookmarked": false },
+                        "media_entities2": [
+                          {
+                            "id_str": "500",
+                            "type": "photo",
+                            "media_url_https": "https://pbs.twimg.com/media/Gphoto.jpg",
+                            "original_info": { "width": 1200, "height": 800 },
+                            "ext_alt_text": "a cat",
+                            "indices": [60, 78]
+                          }
+                        ],
+                        "legacy": {
+                          "lang": "en",
+                          "conversation_id_str": "90",
+                          "possibly_sensitive": false,
+                          "entities": {
+                            "media": [ { "url": "https://t.co/media", "indices": [60, 78] } ]
+                          }
+                        },
+                        "details": {
+                          "full_text": "@bob Look &amp; see #cats at https://t.co/abc with @carol 🐈 https://t.co/media",
+                          "display_text_range": [5, 59],
+                          "created_at_ms": 1700000000000,
+                          "hashtag_entities": [ { "indices": [20, 25], "text": "cats" } ]
+                        },
+                        "url_entities": [
+                          { "display_url": "example.com/x", "expanded_url": "https://example.com/x", "url": "https://t.co/abc", "indices": [29, 45] }
+                        ],
+                        "mention_entities": [
+                          { "id_str": "2", "screen_name": "bob", "indices": [0, 4] },
+                          { "id_str": "3", "screen_name": "carol", "indices": [51, 57] }
+                        ],
+                        "edit_control": { "__typename": "EditControlInitial", "edit_tweet_ids": ["100"], "editable_until_msecs": "1700003600000", "edits_remaining": "5" }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "entry_id": "tweet-200",
+                "sort_index": "7",
+                "content": {
+                  "__typename": "TimelineTimelineItem",
+                  "content": {
+                    "__typename": "TimelineTweet",
+                    "tweet_results": {
+                      "result": {
+                        "__typename": "Tweet",
+                        "rest_id": "200",
+                        "core": { "user_results": { "result": { "__typename": "User", "rest_id": "4", "core": { "screen_name": "dave", "name": "Dave" } } } },
+                        "details": { "full_text": "RT @erin: original", "created_at_ms": 1700000001000 },
+                        "legacy": {
+                          "retweeted_status_results": {
+                            "result": {
+                              "__typename": "TweetWithVisibilityResults",
+                              "tweet_interstitial": { "__typename": "ContextualTweetInterstitial", "text": { "text": "This post is limited" } },
+                              "tweet": {
+                                "rest_id": "150",
+                                "core": { "user_results": { "result": { "__typename": "User", "rest_id": "5", "core": { "screen_name": "erin", "name": "Erin" } } } },
+                                "details": { "full_text": "original https://t.co/q", "created_at_ms": 1690000000000 },
+                                "url_entities": [ { "display_url": "x.com/frank/status/77", "expanded_url": "https://x.com/frank/status/77", "url": "https://t.co/q", "indices": [9, 23] } ],
+                                "quoted_tweet_results": {
+                                  "rest_id": "77",
+                                  "result": { "__typename": "TweetTombstone", "tombstone": { "text": { "text": "This post was deleted by the author." } } }
+                                },
+                                "card": {
+                                  "legacy": {
+                                    "name": "poll2choice_text_only",
+                                    "url": "card://555",
+                                    "binding_values": [
+                                      { "key": "choice1_label", "value": { "type": "STRING", "string_value": "Yes" } },
+                                      { "key": "choice1_count", "value": { "type": "STRING", "string_value": "7" } },
+                                      { "key": "choice2_label", "value": { "type": "STRING", "string_value": "No" } },
+                                      { "key": "choice2_count", "value": { "type": "STRING", "string_value": "3" } },
+                                      { "key": "counts_are_final", "value": { "type": "BOOLEAN", "boolean_value": false } },
+                                      { "key": "end_datetime_utc", "value": { "type": "STRING", "string_value": "2026-12-20T10:00:00Z" } },
+                                      { "key": "selected_choice", "value": { "type": "STRING", "string_value": "2" } }
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "entry_id": "promoted-tweet-300",
+                "sort_index": "6",
+                "content": {
+                  "__typename": "TimelineTimelineItem",
+                  "content": {
+                    "__typename": "TimelineTweet",
+                    "promoted_metadata": { "disclosure_type": "Promoted" },
+                    "tweet_results": { "result": { "__typename": "Tweet", "rest_id": "300", "core": { "user_results": { "result": { "__typename": "User", "rest_id": "6", "core": { "screen_name": "brand", "name": "Brand" } } } }, "details": { "full_text": "buy" } } }
+                  }
+                }
+              },
+              {
+                "entry_id": "home-conversation-400",
+                "sort_index": "5",
+                "content": {
+                  "__typename": "TimelineTimelineModule",
+                  "display_type": "VerticalConversation",
+                  "items": [
+                    {
+                      "entry_id": "home-conversation-400-tweet-401",
+                      "item": { "content": { "__typename": "TimelineTweet", "tweet_results": { "result": { "__typename": "Tweet", "rest_id": "401", "core": { "user_results": { "result": { "__typename": "User", "rest_id": "7", "core": { "screen_name": "gina", "name": "Gina" } } } }, "details": { "full_text": "question?" } } } } }
+                    },
+                    {
+                      "entry_id": "home-conversation-400-tweet-402",
+                      "item": { "content": { "__typename": "TimelineTweet", "tweet_results": { "result": { "__typename": "Tweet", "rest_id": "402", "core": { "user_results": { "result": { "__typename": "User", "rest_id": "8", "core": { "screen_name": "hank", "name": "Hank" } } } }, "details": { "full_text": "answer" } } } } }
+                    }
+                  ]
+                }
+              },
+              {
+                "entry_id": "who-to-follow-1",
+                "sort_index": "4",
+                "content": {
+                  "__typename": "TimelineTimelineModule",
+                  "display_type": "Vertical",
+                  "items": [
+                    { "entry_id": "who-to-follow-1-user-9", "item": { "content": { "__typename": "TimelineUser", "user_results": { "result": { "__typename": "User", "rest_id": "9", "core": { "screen_name": "ivy", "name": "Ivy" } } } } } }
+                  ]
+                }
+              },
+              {
+                "entry_id": "cursor-bottom-1",
+                "sort_index": "1",
+                "content": { "__typename": "TimelineTimelineCursor", "cursor_type": "Bottom", "value": "BOTTOM" }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

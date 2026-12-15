@@ -64,6 +64,10 @@ crate.spec(
     version = "2",
 )
 crate.spec(
+    package = "blake2",
+    version = "0.11",
+)
+crate.spec(
     package = "blocking",
     version = "=1.6.2",
 )
@@ -359,6 +363,10 @@ crate.spec(
     version = "0.18",
 )
 crate.spec(
+    package = "poly1305",
+    version = "0.9",
+)
+crate.spec(
     package = "proc-macro2",
     version = "1",
 )
@@ -519,6 +527,10 @@ crate.spec(
     version = "0.103",
 )
 crate.spec(
+    package = "salsa20",
+    version = "0.11",
+)
+crate.spec(
     default_features = False,
     package = "scrypt",
     version = "0.12",
@@ -574,6 +586,10 @@ crate.spec(
 crate.spec(
     package = "socket2",
     version = "0.6",
+)
+crate.spec(
+    package = "subtle",
+    version = "2.6",
 )
 crate.spec(
     features = ["full"],
