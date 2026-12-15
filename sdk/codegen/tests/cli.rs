@@ -42,11 +42,23 @@ const JAVA_OUTPUTS: &[&str] = &[
     "src/main/java/os/sample/Trampolines.java",
 ];
 
+const RUST_OUTPUTS: &[&str] = &[
+    "Cargo.toml",
+    "sample-sys/Cargo.toml",
+    "sample-sys/build.rs",
+    "sample-sys/src/lib.rs",
+    "sample/Cargo.toml",
+    "sample/src/lib.rs",
+    "sample/src/runtime.rs",
+    "sample/src/trampolines.rs",
+];
+
 fn outputs(language: &str) -> &'static [&'static str] {
     match language {
         "c" => C_OUTPUTS,
         "cpp" => &["include/sample/sample.hpp"],
-        "rust" => &["ffi.rs"],
+        "native" => &["ffi.rs"],
+        "rust" => RUST_OUTPUTS,
         "python" => PYTHON_OUTPUTS,
         "go" => GO_OUTPUTS,
         "csharp" => CSHARP_OUTPUTS,
@@ -60,6 +72,8 @@ const FOLDERS: &[&str] = &[
     "cmake",
     "src/sample",
     "src/main/java/os/sample",
+    "sample-sys/src",
+    "sample/src",
 ];
 
 fn scratch(name: &str) -> PathBuf {
@@ -158,10 +172,34 @@ fn invalid_idl_is_reported_at_its_location() {
             "sample.ridl:2:24: error: this becomes the C++ member `release`",
         ),
         (
-            "rust_generated_constant",
-            "rust",
+            "native_generated_constant",
+            "native",
             "const version: u32 = 1;",
             "sample.ridl:2:7: error: this becomes the Rust constant `VERSION`, which is taken",
+        ),
+        (
+            "rust_interop_member",
+            "rust",
+            "owned class thing { fn into_raw(); }",
+            "sample.ridl:2:24: error: this becomes the Rust method `into_raw`",
+        ),
+        (
+            "rust_type_parameter",
+            "rust",
+            "callback done_fn();\nshared class f {}\nfn run(done: done_fn);",
+            "sample.ridl:4:4: error: the Rust binding needs the type parameter `F`, which names a type",
+        ),
+        (
+            "rust_open_error",
+            "rust",
+            "@thread_safe\nfn last_error() -> borrowed string;\n@open\n@error(success = ok, message = last_error)\nenum status { ok, failed }",
+            "sample.ridl:6:6: error: the Rust binding needs a closed `@error` enum",
+        ),
+        (
+            "rust_thread_safe_closure",
+            "rust",
+            "callback done_fn();\n@thread_safe\nfn run(done: done_fn);",
+            "sample.ridl:4:4: error: a thread-safe function takes only `@any_thread` closures",
         ),
         (
             "python_named_constructor",
@@ -251,6 +289,11 @@ fn every_language_projects_a_free_function() {
             "java",
             "src/main/java/os/sample/Sample.java",
             "public static int add(int left, int right) {",
+        ),
+        (
+            "rust",
+            "sample/src/lib.rs",
+            "pub fn add(left: u32, right: u32) -> u32 {",
         ),
     ];
     for (language, file, expected) in cases {

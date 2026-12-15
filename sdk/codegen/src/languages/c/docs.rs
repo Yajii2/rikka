@@ -1,11 +1,39 @@
 use crate::abi::{self, Function, Lifecycle, Origin, USERDATA};
 use crate::languages::c::spelling::Spelling;
 use crate::model::{
-    Callback, DeclarationKind, Input, Lifetime, Member, Output, Ownership, Param, Threading,
+    Callback, Class, DeclarationKind, Id, Input, Lifetime, Member, Output, Ownership, Param,
+    Threading,
 };
 use crate::names::spaced;
 
-pub(super) fn callback(spelling: &Spelling, callback: &Callback) -> Vec<String> {
+pub(crate) fn handle(spelling: &Spelling, id: Id<Class>) -> Vec<String> {
+    let class = &spelling.api[id];
+    let lifecycle = |lifecycle| spelling.function(Origin::Lifecycle(id, lifecycle));
+    let lifetime = match class.lifetime {
+        Lifetime::Owned => format!(
+            "Owned by whoever holds it until handed over; {}() destroys one that never was.",
+            lifecycle(Lifecycle::Free)
+        ),
+        Lifetime::Shared => format!(
+            "Reference-counted with {}() and {}(); usable from any thread.",
+            lifecycle(Lifecycle::Ref),
+            lifecycle(Lifecycle::Unref)
+        ),
+        Lifetime::Local => format!(
+            "Reference-counted with {}() and {}(); usable only on the thread that made it.",
+            lifecycle(Lifecycle::Ref),
+            lifecycle(Lifecycle::Unref)
+        ),
+        Lifetime::Scoped => {
+            "Borrowed for the duration of the callback that receives it.".to_owned()
+        }
+    };
+    let mut paragraphs = spelling.body(&class.doc.body);
+    paragraphs.push(lifetime);
+    paragraphs
+}
+
+pub(crate) fn callback(spelling: &Spelling, callback: &Callback) -> Vec<String> {
     let mut docs = spelling.body(&callback.doc.body);
     for param in &callback.params {
         let text = spelling.text(&param.doc);
@@ -19,7 +47,7 @@ pub(super) fn callback(spelling: &Spelling, callback: &Callback) -> Vec<String> 
     docs
 }
 
-pub(super) fn function(spelling: &Spelling, function: &Function) -> Vec<String> {
+pub(crate) fn function(spelling: &Spelling, function: &Function) -> Vec<String> {
     let api = spelling.api;
     let mut docs = spelling.body(function.description(api));
     if let Origin::Member(class, index) = function.origin

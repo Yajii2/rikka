@@ -536,7 +536,7 @@ const SDK: Component = Component {
     id: "sdk",
     about: About::Text {
         name: "Application SDK",
-        summary: "librikka with C and C++ headers and Go, C#, Java and Python bindings",
+        summary: "librikka with C and C++ headers and Go, C#, Java, Python and Rust bindings",
     },
     offer: Offer::Offered,
     windows: Some("//sdk:windows_zip"),
@@ -561,6 +561,7 @@ const SDK: Component = Component {
             package("//sdk/bindings/go:package", "share/rikka/sdk/go"),
             package("//sdk/bindings/java:package", "share/rikka/sdk/java"),
             package("//sdk/bindings/python:package", "share/rikka/sdk/python"),
+            package("//sdk/bindings/rust:package", "share/rikka/sdk/rust"),
         ],
         ..Contents::EMPTY
     },

@@ -1,13 +1,13 @@
-mod docs;
+pub(crate) mod docs;
 mod spelling;
 
 use askama::Template;
 
-use crate::abi::{self, Abi, Lifecycle, Origin};
+use crate::abi::{self, Abi};
 use crate::diagnostic::{Diagnostic, Span};
 use crate::language::{Error, Language, Output};
 use crate::languages::{doxygen, keywords, projection, unique};
-use crate::model::{Api, ConstantValue, Doc, Id, Lifetime, Primitive, Version};
+use crate::model::{Api, ConstantValue, Doc, Id, Primitive, Version};
 use crate::names::{pascal, screaming};
 
 pub(crate) use spelling::{Spelling, primitive};
@@ -287,31 +287,9 @@ impl Header {
             .collect();
         let handles = Id::all(&api.classes)
             .map(|id| {
-                let class = &api[id];
-                let name = spelling.type_name(&class.name);
-                let lifetime = match class.lifetime {
-                    Lifetime::Owned => format!(
-                        "Owned by whoever holds it until handed over; {}() destroys one that never was.",
-                        spelling.function(Origin::Lifecycle(id, Lifecycle::Free))
-                    ),
-                    Lifetime::Shared => format!(
-                        "Reference-counted with {}() and {}(); usable from any thread.",
-                        spelling.function(Origin::Lifecycle(id, Lifecycle::Ref)),
-                        spelling.function(Origin::Lifecycle(id, Lifecycle::Unref))
-                    ),
-                    Lifetime::Local => format!(
-                        "Reference-counted with {}() and {}(); usable only on the thread that made it.",
-                        spelling.function(Origin::Lifecycle(id, Lifecycle::Ref)),
-                        spelling.function(Origin::Lifecycle(id, Lifecycle::Unref))
-                    ),
-                    Lifetime::Scoped => {
-                        "Borrowed for the duration of the callback that receives it.".to_owned()
-                    }
-                };
-                let mut paragraphs = body(&class.doc);
-                paragraphs.push(lifetime);
+                let name = spelling.type_name(&api[id].name);
                 Declared {
-                    doc: doxygen::block("", &paragraphs),
+                    doc: doxygen::block("", &docs::handle(spelling, id)),
                     text: format!("typedef struct {name} {name};"),
                 }
             })

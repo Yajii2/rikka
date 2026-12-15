@@ -11,6 +11,7 @@ use rikka_ui::{Element, State, WindowRef};
 
 use crate::abi::{self, AnyThread, Closure};
 use crate::context::Context;
+use crate::error;
 use crate::ffi;
 use crate::handlers::Callback;
 use crate::view::View;
@@ -38,7 +39,7 @@ impl Window {
             .send(move |model: &mut Model| callback.call(&mut model.context()));
         match sent {
             Ok(()) => ffi::Status::Ok,
-            Err(SendError) => ffi::Status::Closed,
+            Err(SendError) => error::fail(ffi::Status::Closed, "the window is closed"),
         }
     }
 

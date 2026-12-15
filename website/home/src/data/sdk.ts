@@ -4,10 +4,11 @@ import csharp from "workspace:sdk/examples/csharp/Counter.cs";
 import go from "workspace:sdk/examples/go/counter/main.go";
 import java from "workspace:sdk/examples/java/Counter.java";
 import python from "workspace:sdk/examples/python/counter.py";
+import rust from "workspace:sdk/examples/rust/counter.rs";
 
 export interface Example {
   readonly language: string;
-  readonly grammar: "c" | "cpp" | "go" | "csharp" | "java" | "python";
+  readonly grammar: "c" | "cpp" | "go" | "csharp" | "java" | "python" | "rust";
   readonly path: string;
   readonly source: string;
 }
@@ -24,6 +25,12 @@ export const examples: readonly Example[] = [
     grammar: "cpp",
     path: "sdk/examples/cpp/counter.cpp",
     source: cpp,
+  },
+  {
+    language: "Rust",
+    grammar: "rust",
+    path: "sdk/examples/rust/counter.rs",
+    source: rust,
   },
   {
     language: "Go",
