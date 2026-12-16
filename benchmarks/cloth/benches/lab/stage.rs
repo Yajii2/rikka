@@ -4,7 +4,7 @@ use std::sync::Arc;
 use glam::{Mat4, Quat, Vec3};
 use rikka_humanoid::Anatomy;
 use rikka_mmd::{PmxImporter, Puppet, Vmd, VmdImporter};
-use rikka_model_core::{HumanBone, Import, Instance, Model, NodeId, Registry};
+use rikka_model_core::{HumanBone, Import, Instance, Model, NodeId, Pose, Registry};
 
 const STAND: f32 = 0.5;
 const SIT_DOWN: f32 = 1.0;
@@ -49,6 +49,7 @@ pub(crate) struct Stage {
     feet: [Option<NodeId>; 2],
     seat_drop: f32,
     rest_worlds: Vec<Mat4>,
+    rest_pose: Pose,
 }
 
 impl Stage {
@@ -100,6 +101,7 @@ impl Stage {
         }
         let mut stage = Stage {
             rest_worlds: model.world_transforms(),
+            rest_pose: Pose::rest(&model),
             thighs: [HumanBone::LeftUpperLeg, HumanBone::RightUpperLeg]
                 .map(|bone| anatomy.node(bone)),
             shins: [HumanBone::LeftLowerLeg, HumanBone::RightLowerLeg]
@@ -175,6 +177,13 @@ impl Stage {
                 self.instance.refresh();
             }
         }
+    }
+
+    pub(crate) fn go_home(&mut self, share: f32) {
+        self.instance
+            .pose_mut()
+            .blend(&self.rest_pose, smooth(share));
+        self.instance.refresh();
     }
 
     fn shift(&mut self, node: NodeId, by: Vec3) {

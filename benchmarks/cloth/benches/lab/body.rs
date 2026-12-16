@@ -24,24 +24,71 @@ pub(crate) fn palettes(asset: &ClothAsset, instance: &Instance) -> Vec<Mat4> {
         .collect()
 }
 
+pub(crate) fn targets(asset: &ClothAsset, palettes: &[Mat4]) -> Vec<Vec3> {
+    targets_on(asset, palettes, &skin(asset, palettes))
+}
+
+fn skin(asset: &ClothAsset, palettes: &[Mat4]) -> Vec<Vec3> {
+    asset
+        .body
+        .vertices
+        .iter()
+        .map(|vertex| {
+            vertex
+                .joints
+                .iter()
+                .zip(vertex.weights)
+                .filter(|(_, weight)| *weight > 0.0)
+                .map(|(joint, weight)| {
+                    palettes[joint.index()].transform_point3(vertex.rest) * weight
+                })
+                .sum()
+        })
+        .collect()
+}
+
+fn targets_on(asset: &ClothAsset, palettes: &[Mat4], vertices: &[Vec3]) -> Vec<Vec3> {
+    let body = &asset.body;
+    asset
+        .pieces
+        .iter()
+        .flat_map(|piece| piece.particles.iter())
+        .map(|particle| match particle.anchor {
+            Anchor::Skinned { joints, weights } => joints
+                .iter()
+                .zip(weights)
+                .filter(|(_, weight)| *weight > 0.0)
+                .map(|(joint, weight)| {
+                    palettes[joint.index()].transform_point3(particle.rest) * weight
+                })
+                .sum(),
+            Anchor::Surface {
+                triangle,
+                uv,
+                offset,
+            } => {
+                let triangle = triangle as usize;
+                let corners = body
+                    .triangles
+                    .get(triangle)
+                    .unwrap_or_else(|| &body.worn[triangle - body.triangles.len()]);
+                let [a, b, c] = corners.map(|at| vertices[at as usize]);
+                let normal = (b - a).cross(c - a).normalize_or_zero();
+                let tangent = (b - a - normal * normal.dot(b - a)).normalize_or_zero();
+                a * (1.0 - uv.x - uv.y)
+                    + b * uv.x
+                    + c * uv.y
+                    + tangent * offset.x
+                    + normal.cross(tangent) * offset.y
+                    + normal * offset.z
+            }
+        })
+        .collect()
+}
+
 impl PosedBody {
     pub(crate) fn new(asset: &ClothAsset, palettes: &[Mat4]) -> PosedBody {
-        let vertices: Vec<Vec3> = asset
-            .body
-            .vertices
-            .iter()
-            .map(|vertex| {
-                vertex
-                    .joints
-                    .iter()
-                    .zip(vertex.weights)
-                    .filter(|(_, weight)| *weight > 0.0)
-                    .map(|(joint, weight)| {
-                        palettes[joint.index()].transform_point3(vertex.rest) * weight
-                    })
-                    .sum()
-            })
-            .collect();
+        let vertices = skin(asset, palettes);
         let mut cells: HashMap<IVec3, Vec<u32>> = HashMap::new();
         for (index, triangle) in asset.body.surfaces().enumerate() {
             let corners = triangle.map(|corner| vertices[corner as usize]);
@@ -85,37 +132,7 @@ impl PosedBody {
     }
 
     pub(crate) fn targets(&self, asset: &ClothAsset) -> Vec<Vec3> {
-        asset
-            .pieces
-            .iter()
-            .flat_map(|piece| piece.particles.iter())
-            .map(|particle| match particle.anchor {
-                Anchor::Skinned { joints, weights } => joints
-                    .iter()
-                    .zip(weights)
-                    .filter(|(_, weight)| *weight > 0.0)
-                    .map(|(joint, weight)| {
-                        self.palettes[joint.index()].transform_point3(particle.rest) * weight
-                    })
-                    .sum(),
-                Anchor::Surface {
-                    triangle,
-                    uv,
-                    offset,
-                } => {
-                    let [a, b, c] =
-                        self.triangles[triangle as usize].map(|at| self.vertices[at as usize]);
-                    let normal = (b - a).cross(c - a).normalize_or_zero();
-                    let tangent = (b - a - normal * normal.dot(b - a)).normalize_or_zero();
-                    a * (1.0 - uv.x - uv.y)
-                        + b * uv.x
-                        + c * uv.y
-                        + tangent * offset.x
-                        + normal.cross(tangent) * offset.y
-                        + normal * offset.z
-                }
-            })
-            .collect()
+        targets_on(asset, &self.palettes, &self.vertices)
     }
 
     pub(crate) fn signed_distance(&self, point: Vec3) -> Option<f32> {

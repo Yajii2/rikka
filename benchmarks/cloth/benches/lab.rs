@@ -1,5 +1,7 @@
 #[path = "lab/body.rs"]
 mod body;
+#[path = "lab/bones.rs"]
+mod bones;
 #[path = "lab/measure.rs"]
 mod measure;
 #[path = "lab/picture.rs"]
@@ -12,6 +14,7 @@ mod stage;
 mod tangle;
 
 use std::collections::BTreeMap;
+use std::ops::Range;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Instant;
@@ -20,10 +23,11 @@ use glam::Vec3;
 use rikka_gpu::Gpu;
 use rikka_physics_cloth::{Cloth, Inputs};
 use rikka_physics_tailor::{
-    Anchor, Budget, ClothAsset, ClothSettings, Curve, PieceKind, Quality, Style,
+    Anchor, Budget, ClothAsset, ClothSettings, Curve, Piece, PieceKind, Quality, Style,
 };
 
 use body::{PosedBody, palettes};
+use bones::BoneReference;
 use measure::{FrameRecord, Measure};
 use picture::{Picture, Surface, View};
 use solids::Solids;
@@ -51,6 +55,7 @@ struct Options {
     zoom: f32,
     solids: bool,
     home: bool,
+    bones: bool,
     style: Vec<(String, f32)>,
     watch: Vec<(usize, usize)>,
     watch_span: (f32, f32),
@@ -73,6 +78,7 @@ impl Options {
             zoom: 1.0,
             solids: false,
             home: false,
+            bones: false,
             style: Vec::new(),
             watch: Vec::new(),
             watch_span: (0.0, f32::MAX),
@@ -87,6 +93,10 @@ impl Options {
             }
             if flag == "--home" {
                 options.home = true;
+                continue;
+            }
+            if flag == "--bones" {
+                options.bones = true;
                 continue;
             }
             let mut value = || arguments.next().unwrap_or_else(|| usage(&flag));
@@ -149,7 +159,7 @@ fn usage(flag: &str) -> ! {
         "bad or missing {flag}\n\
          usage: lab --model <pmx> [--motion <vmd>] [--scenario still|motion|sit|turn]\n\
          \x20          [--from <s>] [--seconds <s>] [--settle <s>] [--quality low|medium|high]\n\
-         \x20          [--out <folder>] [--every <frames>] [--zoom <factor>] [--solids] [--home]\n\
+         \x20          [--out <folder>] [--every <frames>] [--zoom <factor>] [--solids] [--home] [--bones]\n\
          \x20          [--style <field>=<value>,...] [--watch <piece>:<particle>,...]\n\
          \x20          [--watch-from <s>] [--watch-to <s>] [--look <piece>] [--out-from <s>]"
     );
@@ -182,8 +192,9 @@ fn main() {
         .expect("a Vulkan 1.3 device that can compute")
         .compute()
         .expect("compute");
+    let gravity = Vec3::new(0.0, -GRAVITY, 0.0);
     let mut cloth = Cloth::builder()
-        .gravity(Vec3::new(0.0, -GRAVITY, 0.0))
+        .gravity(gravity)
         .floor(0.0)
         .quality(options.quality)
         .build(&compute)
@@ -204,27 +215,31 @@ fn main() {
     if let Some(out) = &options.out {
         std::fs::create_dir_all(out).expect("the output folder");
     }
-    let rest_pose = rikka_model_core::Pose::rest(&stage.model);
     let mut home = Vec::new();
+    let mut reference = options.bones.then(|| {
+        BoneReference::new(
+            Stage::load(&options.model, options.motion.as_deref(), options.scenario),
+            Arc::clone(&asset),
+            RATE,
+            gravity,
+        )
+    });
     for frame in 0..frames {
         let elapsed = frame as f32 / RATE;
         let time = options.from + (elapsed - lead).clamp(0.0, moving);
+        let clock = f64::from(options.from + elapsed);
         stage.pose(time);
-        if options.home {
+        let homing = options.home.then(|| {
             let leaving = ((lead - elapsed) / HOMING).clamp(0.0, 1.0);
             let returning = ((elapsed - lead - moving) / HOMING).clamp(0.0, 1.0);
-            let share = leaving.max(returning);
-            stage
-                .instance
-                .pose_mut()
-                .blend(&rest_pose, share * share * (3.0 - 2.0 * share));
-            stage.instance.refresh();
+            leaving.max(returning)
+        });
+        if let Some(share) = homing {
+            stage.go_home(share);
         }
         let before = Instant::now();
         let inputs = Inputs::new().figure(figure, &stage.instance);
-        cloth
-            .advance(f64::from(options.from + elapsed), &inputs)
-            .expect("a step");
+        cloth.advance(clock, &inputs).expect("a step");
         let positions = cloth
             .read_positions(&[figure])
             .expect("positions")
@@ -241,17 +256,16 @@ fn main() {
         walls.push(before.elapsed().as_secs_f64() * 1000.0);
         let body = PosedBody::new(&asset, &palettes(&asset, &stage.instance));
         let targets = body.targets(&asset);
+        if let Some(reference) = &mut reference {
+            reference.observe(time, clock, homing, &targets);
+        }
         let sunk = measure.observe(elapsed, &positions, &body, &targets);
         if frame % TANGLE_EVERY == 0 || frame + 1 == frames {
             tangle.observe(elapsed, asset.pieces.len(), &positions);
         }
         if elapsed >= options.watch_span.0 && elapsed <= options.watch_span.1 {
             for &(piece, particle) in &options.watch {
-                let at = asset.pieces[..piece]
-                    .iter()
-                    .map(|piece| piece.particles.len())
-                    .sum::<usize>()
-                    + particle;
+                let at = piece_range(&asset, piece).start + particle;
                 let (now, target) = (positions[at], targets[at]);
                 let anchored = match asset.pieces[piece].particles[particle].anchor {
                     Anchor::Skinned { .. } => "skinned",
@@ -284,13 +298,9 @@ fn main() {
                 Some(solids) => (&solids.positions[..], &solids.triangles[..]),
                 None => (&body.vertices[..], &body.triangles[..]),
             };
-            let looked = options.look.map(|piece| {
-                let first: usize = asset.pieces[..piece]
-                    .iter()
-                    .map(|piece| piece.particles.len())
-                    .sum();
-                &positions[first..first + asset.pieces[piece].particles.len()]
-            });
+            let looked = options
+                .look
+                .map(|piece| &positions[piece_range(&asset, piece)]);
             let picture = draw(
                 &stage,
                 &asset,
@@ -306,6 +316,24 @@ fn main() {
     report(&measure, lead + moving, &spans, &walls);
     tangle.report(&asset, lead + moving);
     measure.culprits(&asset, CULPRITS);
+    if let Some(reference) = &reference {
+        reference.report();
+    }
+}
+
+pub(crate) fn piece_ranges(asset: &ClothAsset) -> impl Iterator<Item = (&Piece, Range<usize>)> {
+    asset.pieces.iter().scan(0, |first, piece| {
+        let range = *first..*first + piece.particles.len();
+        *first = range.end;
+        Some((piece, range))
+    })
+}
+
+fn piece_range(asset: &ClothAsset, piece: usize) -> Range<usize> {
+    piece_ranges(asset)
+        .nth(piece)
+        .unwrap_or_else(|| usage("--watch or --look"))
+        .1
 }
 
 fn astray(asset: &ClothAsset, home: &[Vec3], positions: &[Vec3]) {
@@ -313,12 +341,13 @@ fn astray(asset: &ClothAsset, home: &[Vec3], positions: &[Vec3]) {
         "\nastray from the settled rest pose after coming home    mean mm   over {:.0} mm",
         ASTRAY * 1000.0
     );
-    let mut first = 0;
-    for piece in &asset.pieces {
-        let count = piece.particles.len();
-        let apart: Vec<f32> = (first..first + count)
-            .filter(|at| !piece.particles[at - first].pinned)
-            .map(|at| home[at].distance(positions[at]))
+    for (piece, range) in piece_ranges(asset) {
+        let apart: Vec<f32> = piece
+            .particles
+            .iter()
+            .zip(range)
+            .filter(|(particle, _)| !particle.pinned)
+            .map(|(_, at)| home[at].distance(positions[at]))
             .collect();
         let mean = apart.iter().sum::<f32>() / apart.len().max(1) as f32;
         let far = apart.iter().filter(|apart| **apart > ASTRAY).count();
@@ -328,7 +357,6 @@ fn astray(asset: &ClothAsset, home: &[Vec3], positions: &[Vec3]) {
             mean * 1000.0,
             100.0 * far as f32 / apart.len().max(1) as f32
         );
-        first += count;
     }
 }
 
@@ -464,10 +492,8 @@ fn draw(
                 two_sided: true,
             },
         );
-        let mut base = 0;
-        for (index, piece) in asset.pieces.iter().enumerate() {
-            let own = &positions[base..base + piece.particles.len()];
-            base += piece.particles.len();
+        for (index, (piece, range)) in piece_ranges(asset).enumerate() {
+            let own = &positions[range];
             if piece.kind == PieceKind::Sheet {
                 picture.draw(
                     slot,
