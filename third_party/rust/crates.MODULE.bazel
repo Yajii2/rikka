@@ -175,6 +175,10 @@ crate.spec(
     version = "1.5",
 )
 crate.spec(
+    package = "fixed_decimal",
+    version = "0.7",
+)
+crate.spec(
     features = ["zlib-rs"],
     package = "flate2",
     version = "1.1",
@@ -275,6 +279,34 @@ crate.spec(
     ],
     package = "input",
     version = "0.10",
+)
+crate.spec(
+    package = "icu_calendar",
+    version = "2.4",
+)
+crate.spec(
+    package = "icu_datetime",
+    version = "2.4",
+)
+crate.spec(
+    package = "icu_decimal",
+    version = "2.4",
+)
+crate.spec(
+    package = "icu_experimental",
+    version = "0.7",
+)
+crate.spec(
+    package = "icu_list",
+    version = "2.4",
+)
+crate.spec(
+    package = "icu_locale_core",
+    version = "2.4",
+)
+crate.spec(
+    package = "icu_time",
+    version = "2.4",
 )
 crate.spec(
     package = "jiff",
@@ -852,6 +884,10 @@ crate.spec(
 crate.spec(
     package = "windows-core",
     version = "0.101",
+)
+crate.spec(
+    package = "writeable",
+    version = "0.6",
 )
 crate.spec(
     features = [
