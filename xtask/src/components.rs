@@ -134,17 +134,14 @@ pub(crate) const COMPONENTS: &[Component] = &[
         &[icon("rikka-music", "music_note")],
     ),
     application(
-        "youtube",
+        "social",
         Offer::Selected,
-        &[named(
-            "//apps/system/youtube:rikka-youtube",
-            "rikka-youtube",
-        )],
+        &[named("//apps/system/social:rikka-social", "rikka-social")],
         &[data_file(
-            "apps/system/youtube/rikka-youtube.desktop",
+            "apps/system/social/rikka-social.desktop",
             APPLICATIONS_DIRECTORY,
         )],
-        &[icon("rikka-youtube", "smart_display")],
+        &[icon("rikka-social", "forum")],
     ),
     application(
         "paint",
@@ -190,32 +187,6 @@ pub(crate) const COMPONENTS: &[Component] = &[
         &[icon("rikka-animator", "sprint")],
     )
     .on_windows("//apps/general/animator:rikka-animator_windows_zip"),
-    application(
-        "discord",
-        Offer::Offered,
-        &[named(
-            "//apps/system/discord:rikka-discord",
-            "rikka-discord",
-        )],
-        &[data_file(
-            "apps/system/discord/rikka-discord.desktop",
-            APPLICATIONS_DIRECTORY,
-        )],
-        &[icon("rikka-discord", "forum")],
-    ),
-    application(
-        "twitter",
-        Offer::Offered,
-        &[named(
-            "//apps/system/twitter:rikka-twitter",
-            "rikka-twitter",
-        )],
-        &[data_file(
-            "apps/system/twitter/rikka-twitter.desktop",
-            APPLICATIONS_DIRECTORY,
-        )],
-        &[icon("rikka-twitter", "tag")],
-    ),
     application(
         "proton",
         Offer::Offered,

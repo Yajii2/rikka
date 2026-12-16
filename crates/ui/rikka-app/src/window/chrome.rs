@@ -1,6 +1,6 @@
 use std::any::TypeId;
 
-use rikka_ui::{Element, State, StateRef, Ui, Update, View, WindowChrome};
+use rikka_ui::{Element, Share, State, StateRef, Ui, Update, View, WindowChrome};
 use rikka_widgets::{CaptionBar, window_frame};
 
 pub(crate) fn set_chrome(ui: &mut Ui, chrome: WindowChrome) {
@@ -73,6 +73,14 @@ impl<S: State> State for Decorated<S> {
             true => Some(StateRef::new(&mut self.framing, true)),
             false => self.inner.reach(target),
         }
+    }
+
+    fn as_shared(&self) -> Option<&dyn Share> {
+        self.inner.as_shared()
+    }
+
+    fn as_shared_mut(&mut self) -> Option<&mut dyn Share> {
+        self.inner.as_shared_mut()
     }
 }
 

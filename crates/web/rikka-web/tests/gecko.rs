@@ -5,6 +5,7 @@ use std::net::TcpListener;
 use std::time::{Duration, Instant};
 
 use futures_channel::mpsc::UnboundedReceiver;
+use futures_util::StreamExt;
 use rikka_renderer::Scene;
 use rikka_theme::Theme;
 use rikka_types::{Color, Modifiers, Point, PointerButton, Size};
@@ -17,7 +18,7 @@ use rikka_web::{
 };
 use serde_json::json;
 
-use crate::support::{block_on, next, next_matching, next_matching_within};
+use crate::support::{block_on, block_on_within, next, next_matching, next_matching_within};
 
 const STARTUP: Duration = Duration::from_secs(45);
 
@@ -356,6 +357,49 @@ fn window_open_distinguishes_popups_and_tabs() {
         assert_eq!(request.popup, popup, "{features}");
         request.deny();
     }
+}
+
+#[test]
+fn redirects_to_another_scheme_are_offered_as_load_requests() {
+    const TARGET: &str = "rikka-test://signed-in?code=granted";
+    let start = served(format!(
+        "HTTP/1.1 302 Found\r\nLocation: {TARGET}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+    ));
+    let (_runtime, session, mut events) = opened_with(
+        Preferences::new(),
+        SessionSettings::new().handle_load_requests(true),
+    );
+    session.load(Load::uri(start));
+    let mut seen = Vec::new();
+    let watched = async {
+        loop {
+            match events.next().await {
+                Some(Event::LoadRequest(request)) if request.uri == TARGET => {
+                    request.deny();
+                    return true;
+                }
+                Some(Event::LoadRequest(request)) => {
+                    seen.push(format!("request {}", request.uri));
+                    request.allow();
+                }
+                Some(Event::LoadError(error)) => {
+                    seen.push(format!("error {:?} {:?}", error.uri, error.error));
+                    error.show_nothing();
+                }
+                Some(Event::Prompt(prompt)) => seen.push(format!("prompt {prompt:?}")),
+                Some(Event::PageStarted(uri)) => seen.push(format!("started {uri}")),
+                Some(Event::PageStopped { success }) => seen.push(format!("stopped {success}")),
+                Some(_) => {}
+                None => return false,
+            }
+        }
+    };
+    let offered = block_on_within(Duration::from_secs(20), async {
+        tokio::time::timeout(Duration::from_secs(15), watched)
+            .await
+            .unwrap_or(false)
+    });
+    assert!(offered, "the redirect target is offered, saw {seen:?}");
 }
 
 #[test]

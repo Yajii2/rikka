@@ -17,7 +17,7 @@ pub use dragging::drag_chip;
 
 pub use blocks::animated_position::{AnimatedPosition, animated_position};
 pub use blocks::async_view::{AsyncView, async_view};
-pub use blocks::badge::{Badge, CountBadge, badge, count_badge};
+pub use blocks::badge::{Badge, CountBadge, badge, badged, count_badge};
 pub use blocks::banner::{Banner, banner};
 pub use blocks::collapsible::{Collapsible, collapsible};
 pub use blocks::container::{Container, container};
@@ -32,6 +32,7 @@ pub use blocks::lazy::{Lazy, lazy};
 pub use blocks::live::{Live, live, live_observed};
 pub use blocks::page::{Field, card, field, page, section};
 pub use blocks::popover::{Popover, popover};
+pub use blocks::press_within::{PressWithin, press_within};
 pub use blocks::rule::{rule, rule_upright};
 pub use blocks::scaled::{Scaled, scaled};
 pub use blocks::scrim::{Scrim, scrim};

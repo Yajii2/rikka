@@ -55,14 +55,24 @@ impl DiskCache {
     }
 
     pub fn get_or_fetch(&self, url: &str) -> Result<Arc<[u8]>> {
-        if let Some(cached) = self.read(url) {
+        self.get_or_fetch_with(url, || {
+            runtime::block_on_local(ops::shared().get_bytes(url))
+        })
+    }
+
+    pub fn get_or_fetch_with<B: AsRef<[u8]>, E>(
+        &self,
+        key: &str,
+        fetch: impl FnOnce() -> std::result::Result<B, E>,
+    ) -> std::result::Result<Arc<[u8]>, E> {
+        if let Some(cached) = self.read(key) {
             return Ok(cached.into());
         }
-        let fetched = runtime::block_on_local(ops::shared().get_bytes(url))?;
-        if let Err(error) = self.write(url, &fetched) {
-            tracing::debug!(%error, url, "failed to cache download");
+        let fetched = fetch()?;
+        if let Err(error) = self.write(key, fetched.as_ref()) {
+            tracing::debug!(%error, key, "failed to cache download");
         }
-        Ok(Arc::from(&fetched[..]))
+        Ok(Arc::from(fetched.as_ref()))
     }
 }
 

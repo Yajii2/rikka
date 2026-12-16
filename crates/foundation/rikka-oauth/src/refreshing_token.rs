@@ -66,10 +66,33 @@ impl<T: Refresh> RefreshingToken<T> {
             state.tokens.clone()
         };
 
-        if let Some(callback) = &self.callback {
-            callback(&refreshed);
-        }
+        self.announce(&refreshed);
         Ok(refreshed)
+    }
+
+    pub async fn renew(&self, rejected: &T) -> Result<T, T::Error>
+    where
+        T: PartialEq,
+    {
+        let refreshed = {
+            let mut state = self.state.write().await;
+            if state.tokens != *rejected {
+                return Ok(state.tokens.clone());
+            }
+
+            state.tokens = state.tokens.refresh().await?;
+            state.refreshed = true;
+            state.tokens.clone()
+        };
+
+        self.announce(&refreshed);
+        Ok(refreshed)
+    }
+
+    fn announce(&self, refreshed: &T) {
+        if let Some(callback) = &self.callback {
+            callback(refreshed);
+        }
     }
 }
 

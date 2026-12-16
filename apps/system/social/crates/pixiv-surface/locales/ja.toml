@@ -1,0 +1,204 @@
+[i18n]
+locale = "ja"
+name = "日本語"
+
+[pixiv]
+back = "戻る"
+cancel = "キャンセル"
+close = "閉じる"
+dismiss = "閉じる"
+retry = "再試行"
+refresh = "更新"
+copied = "リンクをコピーしました"
+connecting = "{name} に接続しています…"
+
+[pixiv.nav]
+home = "ホーム"
+following = "フォロー新着"
+ranking = "ランキング"
+discover = "見つける"
+bookmarks = "ブックマーク"
+notifications = "通知"
+profile = "プロフィール"
+
+[pixiv.accounts]
+add = "アカウントを追加"
+sign-out = "@{name} からログアウト"
+expired = "{name} はログアウトされました。もう一度ログインしてください。"
+fanbox = "FANBOX に接続"
+
+[pixiv.signing]
+title = "pixiv にログイン"
+lead = "pixiv 自身のページでログインします。Rikka はログイン用のトークンだけをキーリングに保管します。"
+start = "pixiv でログイン"
+verifying = "アカウントを確認しています…"
+page-closed = "ログインページが予期せず閉じました。"
+fanbox-title = "FANBOX に接続"
+fanbox-lead = "同じ pixiv アカウントで続けると FANBOX も使えます。"
+skip = "スキップ"
+
+[pixiv.home]
+ranking = "今日のランキング"
+picked = "あなたへのおすすめ"
+
+[pixiv.feed]
+empty = "まだ何もありません"
+following-empty = "フォローしたユーザーの作品がここに表示されます"
+bookmarks-empty = "ブックマークした作品がここに表示されます"
+
+[pixiv.work]
+title = "作品"
+illusts = "イラスト"
+manga = "マンガ"
+novels = "小説"
+ai = "AI"
+original = "オリジナル"
+reveal = "センシティブな内容です。クリックで表示"
+show-all = "全 {count} ページを見る"
+related = "関連作品"
+
+[pixiv.novel]
+title = "小説"
+stats = "{characters} 文字 · ブックマーク {bookmarks}"
+length = "{characters} 文字 · {pages} ページ"
+chapters = "目次"
+previous-page = "前のページ"
+next-page = "次のページ"
+previous-episode = "前の話"
+next-episode = "次の話"
+mark = "しおりをはさむ"
+marked = "{page} ページにしおりをはさみました"
+jump = "{page} ページへ"
+smaller = "文字を小さく"
+larger = "文字を大きく"
+
+[pixiv.series]
+title = "シリーズ"
+count = "{count} 作品"
+
+[pixiv.ugoira]
+play = "再生"
+pause = "一時停止"
+
+[pixiv.bookmark]
+add = "ブックマーク"
+done = "ブックマーク済み"
+remove = "ブックマークを解除"
+edit = "ブックマークの設定"
+tags = "タグ"
+no-tags = "タグはありません"
+save = "保存"
+
+[pixiv.bookmarks]
+all-tags = "すべてのタグ"
+
+[pixiv.visibility]
+all = "すべて"
+public = "公開"
+private = "非公開"
+
+[pixiv.chart]
+daily = "デイリー"
+weekly = "ウィークリー"
+monthly = "マンスリー"
+rookie = "ルーキー"
+original = "オリジナル"
+male = "男子に人気"
+female = "女子に人気"
+ai = "AI生成"
+daily-adult = "デイリー R-18"
+weekly-adult = "ウィークリー R-18"
+male-adult = "男子に人気 R-18"
+female-adult = "女子に人気 R-18"
+ai-adult = "AI生成 R-18"
+grotesque = "R-18G"
+
+[pixiv.ranking]
+earlier = "前の日"
+later = "次の日"
+
+[pixiv.discover]
+trending = "人気のタグ"
+users = "おすすめユーザー"
+
+[pixiv.search]
+placeholder = "pixiv を検索"
+users = "ユーザー"
+partial-tags = "タグ（部分一致）"
+exact-tags = "タグ（完全一致）"
+title-caption = "タイトル・キャプション"
+text = "本文"
+keyword = "キーワード"
+newest = "新しい順"
+oldest = "古い順"
+popular = "人気順（プレミアム）"
+any-time = "すべての期間"
+day = "1日以内"
+week = "1週間以内"
+month = "1か月以内"
+hide-ai = "AI作品を隠す"
+
+[pixiv.find]
+search = "pixiv で「{query}」を検索"
+
+[pixiv.user]
+title = "ユーザー"
+follow = "フォローする"
+following = "フォロー中"
+follow-public = "フォローする"
+follow-private = "非公開でフォロー"
+unfollow = "フォローを解除"
+followed = "フォロー"
+counts-illusts = "イラスト {count}"
+counts-manga = "マンガ {count}"
+counts-novels = "小説 {count}"
+counts-following = "フォロー {count}"
+
+[pixiv.comments]
+title = "コメント（{count}）"
+placeholder = "コメントする"
+send = "送信"
+stamps = "スタンプ"
+reply = "返信"
+replies = "返信を見る"
+replying = "{name} さんに返信"
+delete = "削除"
+more = "さらにコメントを見る"
+none = "まだコメントはありません"
+
+[pixiv.notifications]
+empty = "通知はありません"
+more = "以前の通知"
+
+[pixiv.save]
+title = "保存"
+first = "1ページ目を保存"
+all = "全 {count} ページを保存"
+page = "このページを保存"
+gif = "GIF で保存"
+text = "テキストで保存"
+started = "保存しています…"
+done = "{count} 個のファイルを {folder} に保存しました"
+nothing = "保存したものはありません"
+novel = "{path} に保存しました"
+
+[pixiv.share]
+title = "共有"
+copy = "リンクをコピー"
+browser = "ブラウザで開く"
+
+[pixiv.viewer]
+open = "原寸で見る"
+previous = "前のページ"
+next = "次のページ"
+
+[pixiv.preferences]
+reveal-adult = "センシティブな作品を常に表示"
+folder = "保存先フォルダーを選ぶ"
+
+[pixiv.time]
+now = "たった今"
+minutes = "{count}分前"
+hours = "{count}時間前"
+days = "{count}日前"
+date = "{year}年{month}月{day}日"

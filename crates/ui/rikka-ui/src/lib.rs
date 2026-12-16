@@ -57,10 +57,10 @@ pub use style::{
 pub use task::fetch;
 pub use task::fetch::{Fetch, fetch, fetch_blocking};
 pub use task::{
-    Action, Handler, IntoHandler, Job, JobResult, Output, RuntimeMessage, Update, Work, after,
-    after_keyed, cancel, every, every_keyed, in_background, request_frame, request_window,
-    send_command, skip_view, spawn, spawn_blocking, spawn_blocking_keyed, spawn_keyed, stream,
-    stream_keyed, with_animation, work_runtime,
+    Action, Handler, IntoHandler, Job, JobResult, Output, RuntimeMessage, Update, Work, act_keyed,
+    act_unscoped, after, after_keyed, cancel, every, every_keyed, in_background, request_frame,
+    request_window, send_command, skip_view, spawn, spawn_blocking, spawn_blocking_keyed,
+    spawn_keyed, stream, stream_keyed, unscoped, with_animation, work_runtime,
 };
 pub use text::{
     Counting, Label, LineEnding, Text, TextColor, TextDocument, TextRole, TextRun, TextShadow,
@@ -68,9 +68,10 @@ pub use text::{
 };
 pub use view::{
     Anchor, AnchorEdge, AnchorWidth, Arranged, Behavior, DropdownPlacement, Element, Env, Observed,
-    Observers, Reads, Revision, ScrollAnchor, Setter, State, StateAccess, StateLayer, StateRef,
-    Tooltip, TooltipSide, Tracked, TrackedVec, Version, Versions, View, ViewFn, ViewWith, Widget,
-    component, component_with, drop_panel, hash_of, local_state, point_panel, scope, side_panel,
+    Observers, Reads, Revision, ScrollAnchor, Setter, Share, Shared, State, StateAccess,
+    StateLayer, StateRef, Tooltip, TooltipSide, Tracked, TrackedVec, Version, Versions, View,
+    ViewFn, ViewWith, Widget, component, component_with, drop_panel, hash_of, local_state,
+    point_panel, scope, scope_key, scope_keyed, side_panel,
 };
 pub use window::{WindowChrome, WindowPart, WindowRef, WindowRequest, window_identifier};
 

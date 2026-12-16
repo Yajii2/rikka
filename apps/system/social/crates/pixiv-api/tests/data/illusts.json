@@ -1,0 +1,79 @@
+{
+  "illusts": [
+    {
+      "id": 101,
+      "title": "夏の空",
+      "type": "illust",
+      "image_urls": {
+        "square_medium": "https://i.pximg.net/c/360x360_70/img-master/img/2026/07/01/00/00/00/101_p0_square1200.jpg",
+        "medium": "https://i.pximg.net/c/540x540_70/img-master/img/2026/07/01/00/00/00/101_p0_master1200.jpg",
+        "large": "https://i.pximg.net/c/600x1200_90/img-master/img/2026/07/01/00/00/00/101_p0_master1200.jpg"
+      },
+      "caption": "夏の<strong>空</strong>です<br />続きは <a href=\"pixiv://illusts/102\" target=\"_blank\">illust/102</a>",
+      "restrict": 0,
+      "user": {
+        "id": 7,
+        "name": "画家",
+        "account": "painter",
+        "profile_image_urls": {"medium": "https://i.pximg.net/user-profile/img/7_170.jpg"},
+        "is_followed": true
+      },
+      "tags": [
+        {"name": "オリジナル", "translated_name": "original"},
+        {"name": "空", "translated_name": null}
+      ],
+      "tools": ["CLIP STUDIO PAINT"],
+      "create_date": "2026-07-01T00:00:00+09:00",
+      "page_count": 1,
+      "width": 1200,
+      "height": 1600,
+      "sanity_level": 2,
+      "x_restrict": 0,
+      "series": null,
+      "meta_single_page": {"original_image_url": "https://i.pximg.net/img-original/img/2026/07/01/00/00/00/101_p0.png"},
+      "meta_pages": [],
+      "total_view": 1500,
+      "total_bookmarks": 300,
+      "is_bookmarked": false,
+      "visible": true,
+      "is_muted": false,
+      "total_comments": 4,
+      "illust_ai_type": 1
+    },
+    {
+      "id": 102,
+      "title": "続き",
+      "type": "manga",
+      "image_urls": {"square_medium": "https://i.pximg.net/a.jpg", "medium": "https://i.pximg.net/b.jpg", "large": "https://i.pximg.net/c.jpg"},
+      "caption": "",
+      "user": {"id": 7, "name": "画家", "account": "painter", "profile_image_urls": {"medium": "https://i.pximg.net/u.jpg"}, "is_followed": true},
+      "tags": [],
+      "create_date": "2026-07-02T00:00:00+09:00",
+      "page_count": 2,
+      "width": 800,
+      "height": 1200,
+      "x_restrict": 1,
+      "series": {"id": 55, "title": "連載"},
+      "meta_single_page": {},
+      "meta_pages": [
+        {"image_urls": {"square_medium": "https://i.pximg.net/p0s.jpg", "medium": "https://i.pximg.net/p0m.jpg", "large": "https://i.pximg.net/p0l.jpg", "original": "https://i.pximg.net/p0.jpg"}},
+        {"image_urls": {"square_medium": "https://i.pximg.net/p1s.jpg", "medium": "https://i.pximg.net/p1m.jpg", "large": "https://i.pximg.net/p1l.jpg", "original": "https://i.pximg.net/p1.jpg"}}
+      ],
+      "total_view": 10,
+      "total_bookmarks": 2,
+      "is_bookmarked": true,
+      "visible": true,
+      "illust_ai_type": 2
+    },
+    {
+      "id": 103,
+      "title": "",
+      "type": "ugoira",
+      "image_urls": {"square_medium": "https://s.pximg.net/common/images/limit_unknown_360.png"},
+      "user": {"id": 8, "name": "", "account": ""},
+      "visible": false
+    },
+    {"title": "no id"}
+  ],
+  "next_url": "https://app-api.pixiv.net/v1/illust/recommended?offset=30"
+}

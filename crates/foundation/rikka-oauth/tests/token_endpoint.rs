@@ -41,7 +41,7 @@ async fn exchanges_code_with_verifier_and_secret() {
     assert_eq!(sent["client_secret"], "notasecret");
     assert_eq!(sent["code"], "thecode");
     assert_eq!(sent["redirect_uri"], redirect.uri());
-    assert_eq!(sent["code_verifier"].len(), 128);
+    assert_eq!(sent["code_verifier"].len(), 43);
     assert_eq!(token.access_token(), "fresh");
     assert_eq!(token.refresh_token(), Some("kept"));
 }

@@ -56,7 +56,7 @@ pub struct ErrorResponse {
     status: StatusCode,
     code: String,
     description: String,
-    body_excerpt: String,
+    body: Box<Value>,
 }
 
 impl ErrorResponse {
@@ -65,7 +65,7 @@ impl ErrorResponse {
             status,
             code: text(body, "error"),
             description: text(body, "error_description"),
-            body_excerpt: excerpt(body),
+            body: Box::new(body.clone()),
         }
     }
 
@@ -85,6 +85,11 @@ impl ErrorResponse {
     }
 
     #[must_use]
+    pub fn body(&self) -> &Value {
+        &self.body
+    }
+
+    #[must_use]
     pub fn is_expired(&self) -> bool {
         matches!(self.code.as_str(), "invalid_grant" | "refresh_token_reused")
     }
@@ -93,14 +98,14 @@ impl ErrorResponse {
 impl fmt::Display for ErrorResponse {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match (self.code.as_str(), self.description.as_str()) {
-            ("", "") if self.body_excerpt.is_empty() => {
-                write!(formatter, "authorization server returned {}", self.status)
-            }
-            ("", "") => write!(
-                formatter,
-                "authorization server returned {}: {}",
-                self.status, self.body_excerpt
-            ),
+            ("", "") => match excerpt(&self.body) {
+                Some(excerpt) => write!(
+                    formatter,
+                    "authorization server returned {}: {excerpt}",
+                    self.status
+                ),
+                None => write!(formatter, "authorization server returned {}", self.status),
+            },
             (code, "") => formatter.write_str(code),
             ("", description) => formatter.write_str(description),
             (code, description) => write!(formatter, "{code}: {description}"),
@@ -126,13 +131,13 @@ pub(crate) fn text(body: &Value, field: &str) -> String {
         .to_owned()
 }
 
-fn excerpt(body: &Value) -> String {
-    let Some(text) = body.as_str().map(str::trim).filter(|text| !text.is_empty()) else {
-        return String::new();
-    };
-
-    match text.char_indices().nth(MAX_EXCERPT_CHARS) {
+fn excerpt(body: &Value) -> Option<String> {
+    let text = body
+        .as_str()
+        .map(str::trim)
+        .filter(|text| !text.is_empty())?;
+    Some(match text.char_indices().nth(MAX_EXCERPT_CHARS) {
         Some((cut, _)) => format!("{}…", &text[..cut]),
         None => text.to_owned(),
-    }
+    })
 }

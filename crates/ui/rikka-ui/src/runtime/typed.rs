@@ -36,15 +36,25 @@ impl<S: State> TypedUi<S> {
 
     pub fn update(&mut self, update: impl FnOnce(&mut S)) {
         let _identified = self.ui.identified();
-        let plain = self.state().has_plain();
-        let ((), effects) = crate::task::collecting(|| {
-            match plain {
-                true => crate::task::changed(),
-                false => crate::task::acted(),
-            }
-            update(&mut self.root_mut().state);
+        self.ui.entered(|ui| {
+            let root: &mut RootState<S> = ui.content.as_any_mut().downcast_mut().expect(HELD);
+            let plain = root.state.has_plain();
+            let ((), effects) = crate::task::collecting(|| {
+                match plain {
+                    true => crate::task::changed(),
+                    false => crate::task::acted(),
+                }
+                update(&mut root.state);
+            });
+            ui.absorb(effects);
         });
-        self.ui.absorb(effects);
+    }
+
+    pub fn inspect<R>(&mut self, inspect: impl FnOnce(&S) -> R) -> R {
+        self.ui.entered(|ui| {
+            let root: &RootState<S> = ui.content.as_any().downcast_ref().expect(HELD);
+            inspect(&root.state)
+        })
     }
 
     pub fn into_ui(self) -> Ui {

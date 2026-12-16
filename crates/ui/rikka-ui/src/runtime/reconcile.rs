@@ -286,12 +286,20 @@ fn rebuild(cx: &mut ReconcileCx<'_>, instance: &mut Instance) {
 fn build(cx: &mut ReconcileCx<'_>, instance: &mut Instance, env: Env, keeps: bool) -> Vec<Element> {
     let stamp = log::now();
     let marks = cx.marks;
+    let chain: Vec<Rc<Scoped>> = cx
+        .chain
+        .iter()
+        .chain(instance.scopes.iter())
+        .cloned()
+        .collect();
     let (born, keys, replayed) = reads::dated(|| {
         serving(instance.id, marks, || {
             crate::ambient::keeping(keeps, || {
-                instance
-                    .widget
-                    .build(instance.state.as_mut(), cx.theme, env)
+                crate::view::within(&chain, || {
+                    instance
+                        .widget
+                        .build(instance.state.as_mut(), cx.theme, env)
+                })
             })
         })
     });
@@ -493,7 +501,7 @@ fn view_once(
     let (mut output, keys) = reads::recorded(|| {
         crate::stats::component_viewed();
         crate::ambient::with_env(theme, *parent_env, || {
-            source.view(&mut StateAccess::new(state, chain))
+            crate::view::within(chain, || source.view(&mut StateAccess::new(state, chain)))
         })
     });
     cx.chain.truncate(depth);

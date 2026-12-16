@@ -529,6 +529,7 @@ proton = "Proton"
 remote = "远程桌面"
 minecraft = "Minecraft"
 twitter = "X"
+pixiv = "pixiv"
 other = "其他应用"
 
 [settings.lock-screen]

@@ -1,0 +1,121 @@
+[i18n]
+locale = "en"
+name = "English"
+
+[fanbox]
+back = "Back"
+cancel = "Cancel"
+close = "Close"
+dismiss = "Dismiss"
+retry = "Try again"
+refresh = "Refresh"
+copied = "Link copied"
+connecting = "Connecting {name} to FANBOX…"
+
+[fanbox.nav]
+home = "Home"
+supporting = "Supporting"
+creators = "Creators"
+discover = "Find creators"
+notifications = "Notifications"
+
+[fanbox.accounts]
+add = "Add a pixiv account"
+sign-out = "Sign out of @{name}"
+
+[fanbox.signing]
+title = "Sign in to FANBOX"
+pixiv = "Sign in with your pixiv account"
+lead = "FANBOX uses your pixiv account. Sign in once and both pixiv and FANBOX are ready."
+start = "Sign in with pixiv"
+verifying = "Checking your account…"
+page-closed = "The sign-in page closed unexpectedly."
+
+[fanbox.connect]
+title = "Connect FANBOX"
+lead = "Sign in to FANBOX with {name}'s pixiv account."
+start = "Connect"
+check = "Check again"
+
+[fanbox.feed]
+empty = "No posts yet"
+
+[fanbox.post]
+title = "Post"
+free = "Free"
+fee = "¥{fee}+"
+locked = "Supporters only"
+locked-title = "For supporters of ¥{fee} or more"
+locked-lead = "Support this creator on FANBOX to see the whole post."
+see-plans = "See plans"
+support = "Support on FANBOX"
+reveal = "Sensitive content. Click to show"
+like = "Like"
+newer = "Newer post"
+older = "Older post"
+
+[fanbox.creator]
+title = "Creator"
+follow = "Follow"
+following = "Following"
+supporting = "Supporting"
+posts = "Posts"
+plans = "Plans"
+
+[fanbox.creators]
+plans = "Plans you support"
+following = "Creators you follow"
+none = "You follow no creators yet"
+no-plans = "You support no plans yet"
+
+[fanbox.plan]
+fee = "¥{fee} a month"
+manage = "Open"
+browser = "Payments happen on FANBOX in your browser"
+none = "This creator has no plans"
+
+[fanbox.discover]
+placeholder = "Search creators"
+recommended = "Recommended creators"
+results = "Creators matching “{query}”"
+nothing = "No creators found"
+
+[fanbox.find]
+search = "Search FANBOX for “{query}”"
+
+[fanbox.comments]
+title = "Comments ({count})"
+placeholder = "Add a comment"
+send = "Send"
+reply = "Reply"
+replying = "Replying to {name}"
+delete = "Delete"
+more = "More comments"
+none = "No comments yet"
+
+[fanbox.notifications]
+empty = "No notifications"
+
+[fanbox.save]
+all = "Save all ({count})"
+file = "Save the file"
+image = "Save the image"
+started = "Saving…"
+done = "Saved {count, plural, one {# file} other {# files}} to {folder}"
+
+[fanbox.share]
+title = "Share"
+copy = "Copy link"
+browser = "Open in browser"
+
+[fanbox.viewer]
+open = "View full size"
+previous = "Previous image"
+next = "Next image"
+
+[fanbox.time]
+now = "just now"
+minutes = "{count}m ago"
+hours = "{count}h ago"
+days = "{count}d ago"
+date = "{month}/{day}/{year}"

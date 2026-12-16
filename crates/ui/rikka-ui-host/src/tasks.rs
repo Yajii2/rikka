@@ -5,6 +5,7 @@ use rikka_ui::Job;
 use crate::runner::TaskRunner;
 
 struct Running {
+    id: u64,
     name: Option<u64>,
     handle: JoinHandle<()>,
 }
@@ -27,14 +28,15 @@ impl Tasks {
         self.running.retain(|running| !running.handle.is_finished());
         for job in jobs {
             match job {
-                Job::Cancel(name) => self.stop(name),
+                Job::Cancel(name) => self.stop(|running| running.name == Some(name)),
+                Job::Stop(id) => self.stop(|running| running.id == id),
                 Job::Start {
                     id,
                     key: name,
                     work,
                 } => {
                     let handle = runner.spawn(key.clone(), id, work);
-                    self.running.push(Running { name, handle });
+                    self.running.push(Running { id, name, handle });
                 }
             }
         }
@@ -44,9 +46,9 @@ impl Tasks {
         self.running.len()
     }
 
-    fn stop(&mut self, name: u64) {
+    fn stop(&mut self, stopped: impl Fn(&Running) -> bool) {
         self.running.retain(|running| {
-            if running.name != Some(name) {
+            if !stopped(running) {
                 return true;
             }
             running.handle.abort();

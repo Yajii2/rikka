@@ -1,0 +1,60 @@
+[i18n]
+locale = "zh-Hans"
+name = "简体中文"
+
+[social]
+title = "Social"
+
+[social.places]
+inbox = "收件箱"
+alerts = "通知"
+saved = "已保存"
+start = "新窗格"
+
+[social.pane]
+back = "返回"
+save = "保存"
+unsave = "从已保存中移除"
+share = "分享"
+split-right = "向右拆分"
+split-down = "向下拆分"
+close = "关闭窗格"
+pop-out = "在新窗口中打开"
+dock = "放回主窗口"
+
+[social.rail]
+open-beside = "在旁边打开"
+sign-out = "退出登录"
+add-account = "添加账号"
+quiet-on = "暂停通知"
+quiet-off = "恢复通知"
+
+[social.start]
+title = "在这里打开内容"
+add = "添加账号"
+
+[social.inbox]
+empty = "还没有对话。"
+pick = "选择一个对话。"
+
+[social.alerts]
+empty = "没有新内容。"
+
+[social.saved]
+empty = "还没有保存任何内容。"
+
+[social.finder]
+placeholder = "搜索全部"
+nothing = "没有匹配项。"
+
+[social.share]
+title = "分享"
+copy = "复制链接"
+search = "查找聊天或频道"
+nothing = "没有可分享的位置。"
+
+[social.time]
+now = "刚刚"
+minutes = "{count} 分钟"
+hours = "{count} 小时"
+days = "{count} 天"

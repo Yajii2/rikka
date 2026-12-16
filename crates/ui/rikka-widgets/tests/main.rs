@@ -1,3 +1,4 @@
+mod badges;
 mod common;
 mod editing;
 mod i18n;

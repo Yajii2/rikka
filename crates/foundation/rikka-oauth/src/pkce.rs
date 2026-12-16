@@ -4,6 +4,8 @@ use sha2::{Digest, Sha256};
 
 use crate::random;
 
+const VERIFIER_OCTETS: usize = 32;
+
 pub struct Pkce {
     verifier: String,
     challenge: String,
@@ -12,7 +14,7 @@ pub struct Pkce {
 impl Pkce {
     #[must_use]
     pub fn new() -> Pkce {
-        Pkce::from_verifier(URL_SAFE_NO_PAD.encode(random::bytes::<96>()))
+        Pkce::from_verifier(URL_SAFE_NO_PAD.encode(random::bytes::<VERIFIER_OCTETS>()))
     }
 
     fn from_verifier(verifier: String) -> Pkce {

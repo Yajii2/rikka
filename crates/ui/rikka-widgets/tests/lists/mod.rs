@@ -4,6 +4,7 @@ mod highlights;
 mod list;
 mod marquee;
 mod overflow;
+mod regrouping;
 mod scrolling;
 mod seats;
 mod typeahead;

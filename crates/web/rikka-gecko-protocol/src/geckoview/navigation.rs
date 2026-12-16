@@ -123,6 +123,7 @@ flags! {
         const NO_OPENER = 0x4;
         const NO_REFERRER = 0x8;
         const FORCE_ALLOW_DATA_URI = 0x10;
+        const REDIRECT = 0x80_0000;
     }
 }
 

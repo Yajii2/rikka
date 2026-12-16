@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Social
+GenericName=Social Networks
+GenericName[ja]=ソーシャル
+GenericName[zh_CN]=社交网络
+Comment=Discord, X and YouTube side by side with one inbox
+Comment[ja]=Discord、X、YouTube を並べて使い、受信箱をひとつにまとめます
+Comment[zh_CN]=并排使用 Discord、X 和 YouTube，并合并为一个收件箱
+Exec=rikka-social %U
+Icon=internet-chat
+Terminal=false
+Categories=Network;InstantMessaging;Chat;News;AudioVideo;
+Keywords=social;discord;x;twitter;youtube;chat;video;inbox;
+Keywords[ja]=ソーシャル;discord;x;twitter;youtube;チャット;動画;受信箱;
+Keywords[zh_CN]=社交;discord;x;twitter;youtube;聊天;视频;收件箱;
+StartupNotify=true

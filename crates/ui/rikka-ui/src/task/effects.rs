@@ -12,7 +12,7 @@ use rikka_animation::Motion;
 use rikka_input::Command;
 
 use crate::task::{Handler, IntoHandler};
-use crate::view::{Chain, Scoped, StateAccess, hash_of};
+use crate::view::{Chain, Scoped, State, StateAccess, hash_of, keyed_scope, keyed_within, within};
 use crate::window::WindowRequest;
 
 pub type Output = Box<dyn Any + Send>;
@@ -41,6 +41,7 @@ pub enum Job {
         work: Work,
     },
     Cancel(u64),
+    Stop(u64),
 }
 
 #[derive(Debug)]
@@ -79,6 +80,12 @@ impl std::fmt::Debug for Update {
 
 type Deliver = Rc<dyn Fn(&mut StateAccess<'_>, Output)>;
 
+pub(crate) struct Within {
+    pub(crate) outer: Vec<Rc<Scoped>>,
+    pub(crate) scoped: Option<Rc<Scoped>>,
+    pub(crate) handler: Handler<()>,
+}
+
 pub(crate) struct Pending {
     pub(crate) key: Option<u64>,
     pub(crate) lasting: bool,
@@ -97,6 +104,7 @@ pub(crate) struct Effects {
     pub(crate) pending: Vec<(u64, Pending)>,
     pub(crate) windows: Vec<WindowRequest>,
     pub(crate) commands: Vec<Command>,
+    pub(crate) within: Vec<Within>,
     chain: Vec<Rc<Scoped>>,
 }
 
@@ -135,7 +143,7 @@ pub(crate) fn acting<R>(chain: &Chain, acts: Acts, body: impl FnOnce() -> R) -> 
         skip_view: std::mem::take(&mut effects.skip_view),
         chain: std::mem::replace(&mut effects.chain, chain.to_vec()),
     });
-    let result = body();
+    let result = within(chain, body);
     if let Some(enclosing) = enclosing {
         with_effects(|effects| {
             let kept = !effects.skip_view;
@@ -144,6 +152,15 @@ pub(crate) fn acting<R>(chain: &Chain, acts: Acts, body: impl FnOnce() -> R) -> 
             effects.skip_view = enclosing.skip_view;
             effects.chain = enclosing.chain;
         });
+    }
+    result
+}
+
+pub(crate) fn scoped_to<R>(chain: &Chain, body: impl FnOnce() -> R) -> R {
+    let enclosing = with_effects(|effects| std::mem::replace(&mut effects.chain, chain.to_vec()));
+    let result = within(chain, body);
+    if let Some(enclosing) = enclosing {
+        with_effects(|effects| effects.chain = enclosing);
     }
     result
 }
@@ -204,9 +221,51 @@ pub fn send_command(command: Command) {
     effects("send_command", |effects| effects.commands.push(command));
 }
 
+pub fn act_keyed<P, K, C, M>(
+    key: K,
+    lens: fn(&mut P, K) -> Option<&mut C>,
+    handler: impl IntoHandler<(), (), M>,
+) where
+    P: 'static,
+    K: Copy + Hash + 'static,
+    C: State,
+{
+    let scoped = Rc::new(keyed_scope(key, lens));
+    let handler = handler.into_handler();
+    effects("act_keyed", |effects| {
+        let outer = effects.chain.clone();
+        effects.within.push(Within {
+            outer,
+            scoped: Some(scoped),
+            handler,
+        });
+    });
+}
+
+pub fn unscoped<R>(body: impl FnOnce() -> R) -> R {
+    let enclosing = effects("unscoped", |effects| std::mem::take(&mut effects.chain));
+    let result = within(&[], body);
+    with_effects(|effects| effects.chain = enclosing);
+    result
+}
+
+pub fn act_unscoped<M>(handler: impl IntoHandler<(), (), M>) {
+    let handler = handler.into_handler();
+    effects("act_unscoped", |effects| {
+        effects.within.push(Within {
+            outer: Vec::new(),
+            scoped: None,
+            handler,
+        });
+    });
+}
+
 pub fn cancel(key: impl Hash) {
     let key = hash_of(key);
-    effects("cancel", |effects| effects.jobs.push(Job::Cancel(key)));
+    effects("cancel", |effects| {
+        let key = keyed_within(key, &effects.chain);
+        effects.jobs.push(Job::Cancel(key));
+    });
 }
 
 pub fn spawn<T, M>(
@@ -324,6 +383,7 @@ fn start<T: 'static>(key: Option<u64>, work: Work, lasting: bool, done: Handler<
         done.call(reach, (*output,));
     });
     effects("spawn", |effects| {
+        let key = key.map(|key| keyed_within(key, &effects.chain));
         if let Some(key) = key {
             effects.jobs.push(Job::Cancel(key));
         }

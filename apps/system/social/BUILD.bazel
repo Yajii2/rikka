@@ -1,0 +1,30 @@
+load("//bazel/rust:defs.bzl", "rikka_binary")
+
+rikka_binary(
+    name = "rikka-social",
+    target_compatible_with = ["@platforms//os:linux"],
+    deps = [
+        "//apps/system/social/crates/discord-surface",
+        "//apps/system/social/crates/fanbox-surface",
+        "//apps/system/social/crates/pixiv-account",
+        "//apps/system/social/crates/pixiv-surface",
+        "//apps/system/social/crates/social-kit",
+        "//apps/system/social/crates/social-surface",
+        "//apps/system/social/crates/social-workspace",
+        "//apps/system/social/crates/twitter-surface",
+        "//apps/system/social/crates/youtube-surface",
+        "//crates/desktop/rikka-open",
+        "//crates/foundation/rikka-dirs",
+        "//crates/foundation/rikka-format",
+        "//crates/foundation/rikka-i18n",
+        "//crates/media/rikka-video",
+        "//crates/ui/rikka-app",
+        "//crates/ui/rikka-ui",
+        "//crates/ui/rikka-ui-video",
+        "//crates/ui/rikka-widgets",
+        "//crates/web/rikka-web",
+        "@crates//:futures-channel",
+        "@crates//:futures-util",
+        "@crates//:tracing",
+    ],
+)

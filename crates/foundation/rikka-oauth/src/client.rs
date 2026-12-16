@@ -6,6 +6,7 @@ use crate::device::DeviceRequest;
 use crate::error::{Error, Result};
 use crate::grant::Grant;
 use crate::http;
+use crate::pkce::Pkce;
 
 #[derive(Clone)]
 pub struct Client {
@@ -74,11 +75,15 @@ impl Client {
     }
 
     pub fn exchange(&self, code: &str, authorization: &Authorization) -> Grant<'_> {
+        self.exchange_code(code, authorization.redirect_uri(), authorization.pkce())
+    }
+
+    pub fn exchange_code(&self, code: &str, redirect_uri: &str, pkce: Option<&Pkce>) -> Grant<'_> {
         let mut grant = Grant::new(self, "authorization_code", None)
             .field("code", code)
-            .field("redirect_uri", authorization.redirect_uri());
-        if let Some(verifier) = authorization.verifier() {
-            grant = grant.field("code_verifier", verifier);
+            .field("redirect_uri", redirect_uri);
+        if let Some(pkce) = pkce {
+            grant = grant.field("code_verifier", pkce.verifier());
         }
         grant
     }

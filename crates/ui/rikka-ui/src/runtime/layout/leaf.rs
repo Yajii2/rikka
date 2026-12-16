@@ -104,15 +104,18 @@ impl Leaf {
             },
             MeasureSpec::Text { run, inset, least } => {
                 let inset = *inset;
-                let given = match least {
-                    Some(least) => Some(least.width),
+                let given = least.map(|least| least.width);
+                let mark = match given {
+                    Some(_) => None,
                     None => elide::least_width(run).map(|width| width + inset.width),
                 };
                 let (natural, laid) = self.measure(None);
-                let least = given.unwrap_or_else(|| {
-                    let content = laid.map_or(0.0, |laid| laid.min_content_width().ceil());
-                    content + inset.width
-                });
+                let least = given
+                    .or_else(|| mark.map(|mark| mark.min(natural.width)))
+                    .unwrap_or_else(|| {
+                        let content = laid.map_or(0.0, |laid| laid.min_content_width().ceil());
+                        content + inset.width
+                    });
                 Widths {
                     least,
                     most: natural.width,
