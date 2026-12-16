@@ -1,7 +1,9 @@
 name: runner
 
-# Keeps main's Remote Bazel runner snapshot warm (Nix, the Bazel shell, repositories, the Bazel
-# server) through the developers' own `bazel`, whose runner properties key that snapshot.
+# Builds, lints and tests main on every push through the developers' own `bazel`, which fills the
+# remote cache branches start from and keeps main's Remote Bazel runner snapshot warm (Nix, the
+# Bazel shell, repositories, the Bazel server and its analysis); the runner properties key that
+# snapshot.
 
 on:
   push:
@@ -15,10 +17,14 @@ concurrency:
   group: runner
   cancel-in-progress: true
 
+env:
+  # How often to look for executor images rbe-image.yml has yet to publish.
+  IMAGE_POLL_SECONDS: 30
+
 jobs:
   warm:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 240
     env:
       BUILDBUDDY_API_KEY: ${{ secrets.BUILDBUDDY_API_KEY }}
     steps:
@@ -26,5 +32,17 @@ jobs:
 
       - uses: ./.github/actions/nix
 
-      - name: Load and analyse every target on the runner
-        run: nix develop --command bazel build --nobuild //...
+      - name: Wait for the executor images this commit names
+        timeout-minutes: 120
+        run: |
+          images="$(nix eval --raw .#bazel.description --apply \
+            'd: builtins.concatStringsSep " " [ d.image d.cross_image d.languages_image d.graphics_image d.gecko_image ]')"
+          for image in $images; do
+            until nix run nixpkgs#skopeo -- inspect --raw "docker://$image" > /dev/null 2>&1; do
+              echo "waiting for $image"
+              sleep "$IMAGE_POLL_SECONDS"
+            done
+          done
+
+      - name: Build, lint and test every target on the runner
+        run: nix develop --command bazel test --config=check --keep_going //...

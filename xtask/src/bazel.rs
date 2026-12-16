@@ -5,6 +5,7 @@ use std::process::Command;
 
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
+use sha2::{Digest, Sha256};
 
 use crate::host;
 use crate::shipped::Program;
@@ -42,6 +43,12 @@ const MANIFEST: &str = "outputs.json";
 const QUERY_RESULT: &str = "query";
 
 const SCRATCH: &str = ".bazel/xtask";
+
+const ANSWERS: &str = ".bazel/xtask/answers";
+
+/// The files a query of the workspace's own targets reads, as `git ls-files` pathspecs: build
+/// files and the Starlark and module files they load.
+const BUILD_GRAPH: &[&str] = &["*BUILD", "*BUILD.bazel", "*.bzl", "*MODULE.bazel"];
 
 const REALISER: &str = "rikka-realise";
 
@@ -338,7 +345,7 @@ pub(crate) fn reached<'l>(
         libraries.join(" "),
         targets.join(" ")
     );
-    let printed = query(workspace, &["--output=label", &expression])?;
+    let printed = query_targets(workspace, &["--output=label", &expression])?;
     Ok(Reached(
         printed
             .lines()
@@ -347,6 +354,61 @@ pub(crate) fn reached<'l>(
             .map(key)
             .collect(),
     ))
+}
+
+/// Answers a query of the workspace's own targets, which only its build files decide, from the
+/// answer kept for the same query and build files when there is one.
+fn query_targets(workspace: &Path, arguments: &[&str]) -> Result<String> {
+    let answers = workspace.join(ANSWERS);
+    let graph = answers.join(build_graph_digest(workspace)?);
+    let answer = graph.join(digest(arguments.iter().map(|argument| argument.as_bytes())));
+    if answer.is_file() {
+        return host::read(&answer);
+    }
+    let printed = query(workspace, arguments)?;
+    if !graph.is_dir() {
+        host::reset_dir(&answers)?;
+    }
+    host::write(&answer, &printed)?;
+    Ok(printed)
+}
+
+fn build_graph_digest(workspace: &Path) -> Result<String> {
+    let listed = host::output(
+        Command::new(host::require("git")?)
+            .current_dir(workspace)
+            .args([
+                "ls-files",
+                "-z",
+                "--cached",
+                "--others",
+                "--exclude-standard",
+                "--",
+            ])
+            .args(BUILD_GRAPH),
+    )?;
+    let mut files = Vec::new();
+    for path in listed.split('\0').filter(|path| !path.is_empty()) {
+        let contents = match std::fs::read(workspace.join(path)) {
+            Ok(contents) => contents,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+            Err(error) => return Err(error).with_context(|| format!("failed to read {path}")),
+        };
+        files.push((path, contents));
+    }
+    Ok(digest(files.iter().flat_map(|(path, contents)| {
+        [path.as_bytes(), contents.as_slice()]
+    })))
+}
+
+/// Digests the parts, each kept apart from the next.
+fn digest<'p>(parts: impl IntoIterator<Item = &'p [u8]>) -> String {
+    let mut digest = Sha256::new();
+    for part in parts {
+        digest.update((part.len() as u64).to_le_bytes());
+        digest.update(part);
+    }
+    rikka_types::hex::encode(digest.finalize())
 }
 
 fn query(workspace: &Path, arguments: &[&str]) -> Result<String> {

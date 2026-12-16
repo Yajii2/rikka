@@ -4,7 +4,8 @@
 #
 # - In Rikka's Bazel shell (`nix develop .#bazel`, RIKKA_BAZEL=local) that Bazel runs as it is.
 # - On a BuildBuddy remote runner Bazel runs in that shell: Nix is installed once per runner, and
-#   the shell's environment is kept until the Nix files it comes from change.
+#   the shell's environment and the flake's `bazel.description` are kept until the files they come
+#   from change.
 # - Anywhere else Bazel does not run: this machine's `bazel` sends every command to BuildBuddy.
 set -euo pipefail
 
@@ -23,6 +24,9 @@ nix_installer_sha256=8388dfd4d3c3a0c2dc79f764d453eafcc244255f47c93c1958f4775af22
 workspace="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 state="$HOME/.cache/rikka-runner"
 profile="$HOME/.nix-profile/etc/profile.d/nix.sh"
+# Each branch keeps its own runner snapshot, but one branch moves between states of the flake's
+# files; this many of each kept file cover going back and forth.
+kept=4
 
 # The flake's own nixConfig names Rikka's binary cache.
 export NIX_CONFIG="experimental-features = nix-command flakes
@@ -41,18 +45,45 @@ set +u
 . "$profile"
 set -u
 
-# The runner applies local changes as patches, which leaves new files untracked and so out of the
-# flake; marking them keeps the flake the workspace's.
-git -C "$workspace" add --intent-to-add --all
+# Hashes the given workspace files and the files under the given folders.
+digest() {
+    (cd "$workspace" && find "$@" -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-32)
+}
 
-inputs="$(cd "$workspace" && find flake.nix flake.lock rust-toolchain.toml nix -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-32)"
-environment="$state/bazel-shell-$inputs.sh"
-if [ ! -s "$environment" ]; then
+# Makes the flake the workspace's before Nix evaluates it: the runner applies local changes as
+# patches, which leaves new files untracked and so out of the flake.
+track() {
+    git -C "$workspace" add --intent-to-add --all
+}
+
+# Writes what the given command prints to the given file once, keeping the newest files of its kind.
+keep() {
+    local file="$1"
+    shift
+    [ -s "$file" ] && return
     mkdir -p "$state"
-    rm -f "$state"/bazel-shell-*.sh
-    nix print-dev-env "$workspace#bazel" >"$environment.partial"
-    mv "$environment.partial" "$environment"
-fi
+    track
+    "$@" >"$file.partial"
+    mv "$file.partial" "$file"
+    find "$state" -maxdepth 1 -name "$(basename "${file%-*}")-*" -printf '%T@ %p\n' | sort -rn |
+        tail -n +$((kept + 1)) | cut -d' ' -f2- | xargs -r rm -f
+}
+
+# The files the shell and `bazel.description` come from, as `@nix` watches them.
+shell_inputs=(flake.nix flake.lock rust-toolchain.toml nix)
+description_inputs=("${shell_inputs[@]}" third_party/rust/Cargo.lock website/package.json website/package-lock.json)
+
+environment="$state/bazel-shell-$(digest "${shell_inputs[@]}").sh"
+keep "$environment" nix print-dev-env "$workspace#bazel"
+
+description="$state/bazel-description-$(digest "${description_inputs[@]}").json"
+describe() {
+    nix build --no-link "$workspace#bazel.bundles.host"
+    nix eval --json "$workspace#bazel.description"
+}
+keep "$description" describe
+export RIKKA_NIX_DESCRIPTION="$description"
+
 set +u
 # shellcheck source=/dev/null
 . "$environment"

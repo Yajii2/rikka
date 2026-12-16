@@ -1,12 +1,17 @@
 """Exposes the flake's Nix toolchains to Bazel.
 
 `@nix` names every toolchain store path, found by evaluating the flake's `bazel.description`;
-evaluation downloads nothing. A remote executor carries those paths in its image. When this
-machine runs a bundle's tools itself (`--config=realise`, which sets `RIKKA_NIX_REALISE`), the
-repository `@nix_<bundle>` builds or substitutes the bundle the first time a target needs it.
+evaluation downloads nothing. On a BuildBuddy runner `tools/bazel` evaluates it once per state of
+the flake's files and names the result in `RIKKA_NIX_DESCRIPTION`, which `@nix` reads instead.
+A remote executor carries those paths in its image. When this machine runs a bundle's tools itself
+(`--config=realise`, which sets `RIKKA_NIX_REALISE`), the repository `@nix_<bundle>` builds or
+substitutes the bundle the first time a target needs it.
 """
 
 _REALISE = "RIKKA_NIX_REALISE"
+
+# A file holding `bazel.description` for the flake's current files, `bundles.host` already built.
+_DESCRIPTION = "RIKKA_NIX_DESCRIPTION"
 
 _BUNDLES = ["core", "cross", "languages", "graphics", "gecko", "minecraft"]
 
@@ -79,10 +84,17 @@ def _build(rctx, flake, attribute):
 def _wrap(rctx, template, bash, name, target, sysroot = ""):
     rctx.file(name, template.format(bash = bash, target = target, sysroot = sysroot), executable = True)
 
-def _nix_repository_impl(rctx):
+def _description(rctx):
     flake = _flake(rctx)
-    nix = json.decode(_nix(rctx, ["eval", "--json", flake + "#bazel.description"]))
+    evaluated = rctx.getenv(_DESCRIPTION)
+    if evaluated:
+        return json.decode(rctx.read(evaluated, watch = "no"))
+    description = json.decode(_nix(rctx, ["eval", "--json", flake + "#bazel.description"]))
     _build(rctx, flake, "bundles.host")
+    return description
+
+def _nix_repository_impl(rctx):
+    nix = _description(rctx)
     bash = nix["bash"]
 
     for tool in _COMPILERS:
