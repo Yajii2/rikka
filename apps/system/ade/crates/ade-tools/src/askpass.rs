@@ -30,7 +30,11 @@ const PROMPT_BYTES: u64 = 1024;
 
 const RECENT: usize = 32;
 
-const FOLDER: [&str; 2] = ["rikka", "ade-askpass"];
+const ADMITTED: u8 = b'+';
+
+const REFUSED: u8 = b'-';
+
+const FOLDER: &str = "ade-askpass";
 
 const FOLDER_MODE: u32 = 0o700;
 
@@ -124,7 +128,7 @@ fn folder() -> std::io::Result<PathBuf> {
         .ok()
         .and_then(|paths| paths.runtime_dir().map(Path::to_path_buf))
         .ok_or_else(|| std::io::Error::other("there is no runtime folder"))?;
-    let folder = FOLDER.iter().fold(runtime, |at, part| at.join(part));
+    let folder = runtime.join(FOLDER);
     std::fs::DirBuilder::new()
         .recursive(true)
         .mode(FOLDER_MODE)
@@ -154,17 +158,22 @@ async fn serve(listener: UnixListener, inner: Weak<Inner>) {
 
 impl Inner {
     async fn answer(&self, mut stream: UnixStream) -> Result<(), String> {
-        let pid = stream
-            .peer_cred()
-            .map_err(|error| format!("failed to identify the caller: {error}"))?
-            .pid()
-            .and_then(|pid| u32::try_from(pid).ok())
-            .ok_or("the caller has no process id")?;
-        let helper = self.helper.clone();
-        let caller = tokio::task::spawn_blocking(move || Caller::inspect(pid, &helper))
-            .await
-            .map_err(|error| format!("failed to inspect the caller: {error}"))??;
         let prompt = read_prompt(&mut stream).await?;
+        let caller = match self.admit(&stream).await {
+            Ok(caller) => caller,
+            Err(refusal) => {
+                let mut verdict = vec![REFUSED];
+                verdict.extend_from_slice(refusal.as_bytes());
+                return match send(&mut stream, &verdict).await {
+                    Ok(()) => Err(refusal),
+                    Err(error) => Err(format!("{refusal}; {error}")),
+                };
+            }
+        };
+        stream
+            .write_all(&[ADMITTED])
+            .await
+            .map_err(|error| format!("failed to admit the helper: {error}"))?;
 
         if let Some(password) = self.recall(caller.sudo) {
             return reply(&mut stream, &password).await;
@@ -185,6 +194,19 @@ impl Inner {
             }
             _ => Ok(()),
         }
+    }
+
+    async fn admit(&self, stream: &UnixStream) -> Result<Caller, String> {
+        let pid = stream
+            .peer_cred()
+            .map_err(|error| format!("failed to identify the caller: {error}"))?
+            .pid()
+            .and_then(|pid| u32::try_from(pid).ok())
+            .ok_or("the caller has no process id")?;
+        let helper = self.helper.clone();
+        tokio::task::spawn_blocking(move || Caller::inspect(pid, &helper))
+            .await
+            .map_err(|error| format!("failed to inspect the caller: {error}"))?
     }
 
     fn recall(&self, sudo: u32) -> Option<Secret> {
@@ -235,14 +257,17 @@ async fn read_prompt(stream: &mut UnixStream) -> Result<String, String> {
 async fn reply(stream: &mut UnixStream, password: &Secret) -> Result<(), String> {
     let mut answer = zeroize::Zeroizing::new(password.expose().as_bytes().to_vec());
     answer.push(b'\n');
-    stream
-        .write_all(&answer)
-        .await
-        .map_err(|error| format!("failed to hand the password over: {error}"))?;
-    stream
-        .shutdown()
+    send(stream, &answer)
         .await
         .map_err(|error| format!("failed to hand the password over: {error}"))
+}
+
+async fn send(stream: &mut UnixStream, bytes: &[u8]) -> Result<(), String> {
+    stream
+        .write_all(bytes)
+        .await
+        .map_err(|error| error.to_string())?;
+    stream.shutdown().await.map_err(|error| error.to_string())
 }
 
 impl Drop for Listening {

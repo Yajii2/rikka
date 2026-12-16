@@ -44,6 +44,8 @@ rikka_library(
 
 rikka_test(
     name = "main",
+    data = ["//apps/system/ade/crates/ade-askpass:rikka-ade-askpass"],
+    env = {"RIKKA_ASKPASS_HELPER_PATH": "$(rootpath //apps/system/ade/crates/ade-askpass:rikka-ade-askpass)"},
     deps = [
         ":ade-tools",
         "//crates/ai/rikka-agent",

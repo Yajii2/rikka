@@ -1,3 +1,4 @@
+mod askpass;
 mod bash;
 mod dev_shell;
 mod files;

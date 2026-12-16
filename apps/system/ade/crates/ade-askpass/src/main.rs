@@ -13,11 +13,13 @@ const SOCKET: &str = "RIKKA_ADE_ASKPASS";
 
 const PROGRAM: &str = "rikka-ade-askpass";
 
+const ADMITTED: u8 = b'+';
+
+const REFUSED: u8 = b'-';
+
+const PASSWORD_BYTES: usize = 1024;
+
 fn main() -> ExitCode {
-    if let Err(error) = set_dumpable_behavior(DumpableBehavior::NotDumpable) {
-        eprintln!("{PROGRAM}: failed to shield its memory: {error}");
-        return ExitCode::FAILURE;
-    }
     let Some(socket) = std::env::var_os(SOCKET) else {
         eprintln!("{PROGRAM}: {SOCKET} is not set");
         return ExitCode::FAILURE;
@@ -56,9 +58,36 @@ fn ask(socket: &OsStr, prompt: &OsStr) -> std::io::Result<Option<Zeroizing<Vec<u
     if !answered(&stream)? {
         return Ok(None);
     }
-    let mut password = Zeroizing::new(Vec::new());
+    admitted(&mut stream)?;
+    set_dumpable_behavior(DumpableBehavior::NotDumpable)
+        .map_err(|error| std::io::Error::other(format!("failed to shield its memory: {error}")))?;
+
+    if !answered(&stream)? {
+        return Ok(None);
+    }
+    let mut password = Zeroizing::new(Vec::with_capacity(PASSWORD_BYTES));
     stream.read_to_end(&mut password)?;
     Ok((!password.is_empty()).then_some(password))
+}
+
+fn admitted(stream: &mut UnixStream) -> std::io::Result<()> {
+    let mut verdict = [0u8; 1];
+    stream.read_exact(&mut verdict)?;
+    match verdict[0] {
+        ADMITTED => Ok(()),
+        REFUSED => {
+            let mut reason = Vec::new();
+            stream.read_to_end(&mut reason)?;
+            Err(std::io::Error::other(format!(
+                "ADE refused: {}",
+                String::from_utf8_lossy(&reason)
+            )))
+        }
+        other => Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            format!("ADE answered with an unknown verdict {other:#04x}"),
+        )),
+    }
 }
 
 fn answered(stream: &UnixStream) -> std::io::Result<bool> {
