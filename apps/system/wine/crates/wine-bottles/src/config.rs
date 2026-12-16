@@ -44,6 +44,112 @@ impl WindowsVersion {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
+pub enum Language {
+    Indonesian,
+    Czech,
+    Danish,
+    German,
+    EnglishUnitedKingdom,
+    EnglishUnitedStates,
+    SpanishSpain,
+    SpanishMexico,
+    French,
+    Italian,
+    Hungarian,
+    Dutch,
+    Norwegian,
+    Polish,
+    PortugueseBrazil,
+    PortuguesePortugal,
+    Finnish,
+    Swedish,
+    Vietnamese,
+    Turkish,
+    Greek,
+    Russian,
+    Ukrainian,
+    Hebrew,
+    Arabic,
+    Thai,
+    Korean,
+    Japanese,
+    ChineseSimplified,
+    ChineseTraditional,
+}
+
+impl Language {
+    pub const ALL: [Language; 30] = [
+        Language::Indonesian,
+        Language::Czech,
+        Language::Danish,
+        Language::German,
+        Language::EnglishUnitedKingdom,
+        Language::EnglishUnitedStates,
+        Language::SpanishSpain,
+        Language::SpanishMexico,
+        Language::French,
+        Language::Italian,
+        Language::Hungarian,
+        Language::Dutch,
+        Language::Norwegian,
+        Language::Polish,
+        Language::PortugueseBrazil,
+        Language::PortuguesePortugal,
+        Language::Finnish,
+        Language::Swedish,
+        Language::Vietnamese,
+        Language::Turkish,
+        Language::Greek,
+        Language::Russian,
+        Language::Ukrainian,
+        Language::Hebrew,
+        Language::Arabic,
+        Language::Thai,
+        Language::Korean,
+        Language::Japanese,
+        Language::ChineseSimplified,
+        Language::ChineseTraditional,
+    ];
+
+    #[must_use]
+    pub fn locale(self) -> &'static str {
+        match self {
+            Language::Indonesian => "id_ID.UTF-8",
+            Language::Czech => "cs_CZ.UTF-8",
+            Language::Danish => "da_DK.UTF-8",
+            Language::German => "de_DE.UTF-8",
+            Language::EnglishUnitedKingdom => "en_GB.UTF-8",
+            Language::EnglishUnitedStates => "en_US.UTF-8",
+            Language::SpanishSpain => "es_ES.UTF-8",
+            Language::SpanishMexico => "es_MX.UTF-8",
+            Language::French => "fr_FR.UTF-8",
+            Language::Italian => "it_IT.UTF-8",
+            Language::Hungarian => "hu_HU.UTF-8",
+            Language::Dutch => "nl_NL.UTF-8",
+            Language::Norwegian => "nb_NO.UTF-8",
+            Language::Polish => "pl_PL.UTF-8",
+            Language::PortugueseBrazil => "pt_BR.UTF-8",
+            Language::PortuguesePortugal => "pt_PT.UTF-8",
+            Language::Finnish => "fi_FI.UTF-8",
+            Language::Swedish => "sv_SE.UTF-8",
+            Language::Vietnamese => "vi_VN.UTF-8",
+            Language::Turkish => "tr_TR.UTF-8",
+            Language::Greek => "el_GR.UTF-8",
+            Language::Russian => "ru_RU.UTF-8",
+            Language::Ukrainian => "uk_UA.UTF-8",
+            Language::Hebrew => "he_IL.UTF-8",
+            Language::Arabic => "ar_SA.UTF-8",
+            Language::Thai => "th_TH.UTF-8",
+            Language::Korean => "ko_KR.UTF-8",
+            Language::Japanese => "ja_JP.UTF-8",
+            Language::ChineseSimplified => "zh_CN.UTF-8",
+            Language::ChineseTraditional => "zh_TW.UTF-8",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum Overlay {
     Off,
     Frames,
@@ -108,6 +214,7 @@ pub struct Upscalers {
 pub struct Settings {
     pub display: Display,
     pub windows_version: WindowsVersion,
+    pub language: Option<Language>,
     pub performance_mode: bool,
     pub hdr: bool,
     pub frame_limit: Option<u32>,
@@ -124,6 +231,7 @@ impl Settings {
         Settings {
             display: Display::Wayland,
             windows_version: WindowsVersion::Windows11,
+            language: None,
             performance_mode: kind == Kind::Game,
             hdr: true,
             frame_limit: None,

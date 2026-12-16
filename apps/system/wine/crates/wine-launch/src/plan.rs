@@ -251,6 +251,12 @@ impl Plan {
         {
             env.set("PROTON_ENABLE_WAYLAND", "1");
         }
+        if let Some(language) = settings.language {
+            let locale = language.locale();
+            env.set("LANG", locale);
+            env.set("LC_ALL", locale);
+            env.set("HOST_LC_ALL", locale);
+        }
         if !settings.hdr {
             env.set("PROTON_ENABLE_HDR", "0");
             env.set("DXVK_NO_HDR", "1");

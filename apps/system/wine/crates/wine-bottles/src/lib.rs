@@ -10,8 +10,8 @@ mod registry;
 pub use bottle::Bottle;
 pub use bottles::{Bottles, Listing, sort_by_name};
 pub use config::{
-    BottleConfig, Display, DllMode, DllOverride, Kind, Overlay, Program, ProgramOrigin, Settings,
-    Upscalers, Variable, WindowsVersion,
+    BottleConfig, Display, DllMode, DllOverride, Kind, Language, Overlay, Program, ProgramOrigin,
+    Settings, Upscalers, Variable, WindowsVersion,
 };
 pub use dependencies::{Category, DEPENDENCIES, Dependency};
 pub use error::{Error, Result};

@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use wine_bottles::{Bottle, Bottles, Display, Kind, Overlay, Variable};
+use wine_bottles::{Bottle, Bottles, Display, Kind, Language, Overlay, Variable};
 use wine_launch::{
     Error, Host, Launch, Ntsync, Plan, Priorities, Purpose, RunRecord, Runs, Target, Tool,
     split_arguments, supervise,
@@ -62,6 +62,7 @@ fn bottle(root: &Path) -> Bottle {
             config.game_id = Some("umu-397540".to_owned());
             config.settings.frame_limit = Some(141);
             config.settings.overlay = Overlay::Frames;
+            config.settings.language = Some(Language::Japanese);
             config.settings.upscalers.fsr4 = true;
             config.settings.environment = vec![Variable {
                 name: "DXVK_FRAME_RATE".to_owned(),
@@ -135,6 +136,9 @@ fn plans_the_umu_launch_through_the_runtime() {
         ("DXVK_FRAME_RATE", "60"),
         ("MANGOHUD", "1"),
         ("MANGOHUD_CONFIG", "preset=1"),
+        ("LANG", "ja_JP.UTF-8"),
+        ("LC_ALL", "ja_JP.UTF-8"),
+        ("HOST_LC_ALL", "ja_JP.UTF-8"),
     ] {
         assert_eq!(variable(&plan, name), Some(value), "{name}");
     }
@@ -180,6 +184,7 @@ fn adapts_to_settings_targets_and_running_sessions() {
     assert_eq!(variable(&plan, "PROTON_ENABLE_WAYLAND"), None);
     assert_eq!(variable(&plan, "PROTON_NO_NTSYNC"), Some("1"));
     assert_eq!(variable(&plan, "DXVK_NO_HDR"), Some("1"));
+    assert_eq!(variable(&plan, "HOST_LC_ALL"), None);
 
     let winetricks = |runner: &Runner| {
         Plan::new(&Launch {

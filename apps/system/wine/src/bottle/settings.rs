@@ -4,7 +4,8 @@ use rikka_app::prelude::*;
 use rikka_ui::Element;
 use rikka_widgets::{column, row};
 use wine_bottles::{
-    Bottle, BottleConfig, Display, DllMode, DllOverride, Overlay, Variable, WindowsVersion,
+    Bottle, BottleConfig, Display, DllMode, DllOverride, Language, Overlay, Variable,
+    WindowsVersion,
 };
 use wine_launch::GpuVendor;
 use wine_runners::{GameDatabase, Runner};
@@ -164,6 +165,17 @@ pub(super) fn view(wine: &Wine, bottle: &Bottle) -> Element {
                     })
                     .width(Length::px(PICKER)),
             );
+            field(
+                tr!("wine.settings.language"),
+                combo(language_choices().position(|choice| choice == settings.language))
+                    .options(language_choices().map(language_label))
+                    .on_select(|wine: &mut Wine, at: usize| {
+                        if let Some(language) = language_choices().nth(at) {
+                            wine.change(move |config| config.settings.language = language);
+                        }
+                    })
+                    .width(Length::px(PICKER)),
+            );
             text(tr!("wine.settings.registry-hint")).caption().muted().fill_width();
         }
         .gap(Space::NORMAL)
@@ -314,6 +326,48 @@ fn windows_label(version: WindowsVersion) -> Label {
         WindowsVersion::Windows81 => tr!("wine.windows.81"),
         WindowsVersion::Windows7 => tr!("wine.windows.7"),
     }
+}
+
+fn language_choices() -> impl Iterator<Item = Option<Language>> {
+    std::iter::once(None).chain(Language::ALL.map(Some))
+}
+
+fn language_label(language: Option<Language>) -> Label {
+    let Some(language) = language else {
+        return tr!("wine.settings.language-system");
+    };
+    Label::from(match language {
+        Language::Indonesian => "Bahasa Indonesia",
+        Language::Czech => "Čeština",
+        Language::Danish => "Dansk",
+        Language::German => "Deutsch",
+        Language::EnglishUnitedKingdom => "English (United Kingdom)",
+        Language::EnglishUnitedStates => "English (United States)",
+        Language::SpanishSpain => "Español (España)",
+        Language::SpanishMexico => "Español (México)",
+        Language::French => "Français",
+        Language::Italian => "Italiano",
+        Language::Hungarian => "Magyar",
+        Language::Dutch => "Nederlands",
+        Language::Norwegian => "Norsk bokmål",
+        Language::Polish => "Polski",
+        Language::PortugueseBrazil => "Português (Brasil)",
+        Language::PortuguesePortugal => "Português (Portugal)",
+        Language::Finnish => "Suomi",
+        Language::Swedish => "Svenska",
+        Language::Vietnamese => "Tiếng Việt",
+        Language::Turkish => "Türkçe",
+        Language::Greek => "Ελληνικά",
+        Language::Russian => "Русский",
+        Language::Ukrainian => "Українська",
+        Language::Hebrew => "עברית",
+        Language::Arabic => "العربية",
+        Language::Thai => "ไทย",
+        Language::Korean => "한국어",
+        Language::Japanese => "日本語",
+        Language::ChineseSimplified => "简体中文",
+        Language::ChineseTraditional => "繁體中文",
+    })
 }
 
 fn mode_label(mode: DllMode) -> Label {
