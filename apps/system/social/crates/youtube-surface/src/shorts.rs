@@ -354,6 +354,7 @@ fn comments_panel(tube: &Tube, height: f32) -> Element {
     };
     let threads = discussion.threads.len();
     let count = threads + 2;
+    let video = discussion.video.clone();
     container(
         lazy_column(count, move |slot| match slot.index {
             0 => comments::header(&discussion),
@@ -364,6 +365,8 @@ fn comments_panel(tube: &Tube, height: f32) -> Element {
         })
         .estimate(80.0)
         .padding(Inset::all(Space::NORMAL))
+        .place(&tube.here().comments_place)
+        .shows(video)
         .on_visible(move |tube: &mut Tube, shown: Range<usize>| {
             if shown.end + 3 >= count {
                 tube.comments_more();

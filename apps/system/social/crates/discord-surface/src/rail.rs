@@ -104,6 +104,7 @@ pub(crate) fn view(chat: &Chat) -> Element {
     let spaces = lazy_column(lines.len(), move |slot| line_view(&lines[slot.index]))
         .uniform(PITCH)
         .named(move |index| named.get(index).map_or(0, |line| hash_of(line.target())))
+        .place(chat.rail_place())
         .shows(linked.key())
         .grow(1.0)
         .fill_width();

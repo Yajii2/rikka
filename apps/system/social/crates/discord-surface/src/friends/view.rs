@@ -32,7 +32,7 @@ pub(crate) fn view(chat: &Chat) -> Element {
     let tab = friends.tab();
     let body = match tab {
         Tab::Add => adding(friends),
-        listed => listing(linked, listed),
+        listed => listing(linked, listed, friends.place()),
     };
     let answered = friends.outcome().and_then(|outcome| answer(outcome, tab));
     column! {
@@ -95,7 +95,7 @@ fn answer(outcome: &Result<(), String>, tab: Tab) -> Option<Element> {
     )
 }
 
-fn listing(linked: &LinkedAccount, tab: Tab) -> Element {
+fn listing(linked: &LinkedAccount, tab: Tab, place: &Place) -> Element {
     let lines: Vec<Line> = linked
         .friends()
         .into_iter()
@@ -128,7 +128,8 @@ fn listing(linked: &LinkedAccount, tab: Tab) -> Element {
         lazy_column(lines.len(), move |slot| row_of_line(&lines[slot.index]))
             .named(move |index| hash_of(&names[index]))
             .padding(Inset::xy(Space::SNUG, Space::NONE))
-            .shows(tab)
+            .place(place)
+            .shows((linked.key(), tab))
             .grow(1.0)
             .fill_width();
     }

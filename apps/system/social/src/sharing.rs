@@ -2,7 +2,7 @@ use rikka_app::prelude::*;
 use social_kit::{ShareTarget, SharedLink};
 use social_workspace::PaneId;
 
-use crate::social::{Shown, Social};
+use crate::social::Social;
 
 #[derive(State)]
 pub(crate) struct Sharing {
@@ -54,16 +54,12 @@ impl std::fmt::Debug for Sharing {
 
 impl Social {
     pub(crate) fn shareable(&self, pane: PaneId) -> Option<SharedLink> {
-        let (service, view) = match self.shown(pane) {
-            Shown::Service { service, view } => (service, view),
-            Shown::Inbox(Some(pick)) => (pick.service, pick.view),
-            Shown::Start | Shown::Inbox(None) | Shown::Alerts | Shown::Saved => return None,
-        };
-        let surface = self.surface(service)?;
-        let address = surface.address(view)?;
+        let held = self.shown(pane).held()?;
+        let surface = self.surface(held.service)?;
+        let address = surface.address(held.view)?;
         Some(SharedLink {
             url: address.url,
-            title: surface.title(view),
+            title: surface.title(held.view),
         })
     }
 

@@ -22,6 +22,8 @@ pub(crate) struct Sidebar {
     search: TextDocument,
     query: Tracked<String>,
     menu_open: Tracked<bool>,
+    #[untracked]
+    place: Place,
 }
 
 impl Sidebar {
@@ -30,11 +32,16 @@ impl Sidebar {
             search: TextDocument::new(""),
             query: Tracked::new(String::new()),
             menu_open: Tracked::new(false),
+            place: Place::new(),
         }
     }
 
     pub(crate) fn search(&self) -> &TextDocument {
         &self.search
+    }
+
+    pub(crate) fn place(&self) -> &Place {
+        &self.place
     }
 
     pub(crate) fn query(&self) -> &str {

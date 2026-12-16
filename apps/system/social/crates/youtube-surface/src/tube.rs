@@ -6,6 +6,7 @@ use std::time::Duration;
 use futures_channel::mpsc::{UnboundedReceiver, UnboundedSender};
 use rikka_app::prelude::*;
 use rikka_innertube::{Innertube, Locale};
+use rikka_ui::Place as Scroll;
 use rikka_web::SignInPortal;
 use social_kit::ViewId;
 use social_surface::Opener;
@@ -60,6 +61,12 @@ pub(crate) struct TubeView {
     pub(crate) controls: bool,
     pub(crate) size: Tracked<Size>,
     pub(crate) shown: Tracked<bool>,
+    #[untracked]
+    pub(crate) page_place: Scroll,
+    #[untracked]
+    pub(crate) guide_place: Scroll,
+    #[untracked]
+    pub(crate) comments_place: Scroll,
 }
 
 impl TubeView {
@@ -77,6 +84,9 @@ impl TubeView {
             controls: true,
             size: Tracked::new(Size::new(WIDTH, HEIGHT)),
             shown: Tracked::new(true),
+            page_place: Scroll::new(),
+            guide_place: Scroll::new(),
+            comments_place: Scroll::new(),
         }
     }
 }

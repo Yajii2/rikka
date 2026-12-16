@@ -44,6 +44,8 @@ pub(crate) struct Friends {
     #[untracked]
     handle: TextDocument,
     outcome: Tracked<Option<Result<(), String>>>,
+    #[untracked]
+    place: Place,
 }
 
 impl Friends {
@@ -52,11 +54,16 @@ impl Friends {
             tab: Tracked::new(Tab::default()),
             handle: TextDocument::new(""),
             outcome: Tracked::new(None),
+            place: Place::new(),
         }
     }
 
     pub(crate) fn tab(&self) -> Tab {
         *self.tab
+    }
+
+    pub(crate) fn place(&self) -> &Place {
+        &self.place
     }
 
     pub(crate) fn outcome(&self) -> Option<&Result<(), String>> {

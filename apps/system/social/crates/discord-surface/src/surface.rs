@@ -279,6 +279,10 @@ impl Surface for Chat {
         Some(Address::new(Some(key), location_url(&location)))
     }
 
+    fn account(&self, view: ViewId) -> Option<String> {
+        (*self.views.get(&view)?.current).clone()
+    }
+
     fn keepable(&self, view: ViewId) -> Option<Saved> {
         let shown = self.views.get(&view)?;
         let (key, location) = self.view_location(shown)?;

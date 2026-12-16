@@ -231,6 +231,7 @@ fn full(tube: &Tube) -> Element {
     })
     .estimate(LINE)
     .padding(Inset::xy(Space::SNUG, Space::SNUG))
+    .place(&tube.here().guide_place)
     .selected(selected)
     .lit(true)
     .named(move |at| names[at])

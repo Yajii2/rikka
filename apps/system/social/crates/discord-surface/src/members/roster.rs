@@ -34,7 +34,7 @@ struct MemberLine {
     activity: Option<String>,
 }
 
-pub(crate) fn view(linked: &LinkedAccount, channel: &Channel) -> Element {
+pub(crate) fn view(linked: &LinkedAccount, channel: &Channel, place: &Place) -> Element {
     let Some(roster) = linked.roster(&channel.id) else {
         return motion::swap("loading", container(spinner()).center().fill());
     };
@@ -62,6 +62,7 @@ pub(crate) fn view(linked: &LinkedAccount, channel: &Channel) -> Element {
             line(known.get(&slot.index).unwrap_or(&Line::Unknown))
         })
         .padding(Inset::xy(Space::SNUG, Space::SNUG))
+        .place(place)
         .shows((linked.key().to_owned(), channel.id))
         .on_visible(move |chat: &mut Chat, shown: Range<usize>| {
             chat.view_roster(&channel_id, shown)
@@ -70,7 +71,7 @@ pub(crate) fn view(linked: &LinkedAccount, channel: &Channel) -> Element {
     )
 }
 
-pub(crate) fn recipients(linked: &LinkedAccount, channel: &Channel) -> Element {
+pub(crate) fn recipients(linked: &LinkedAccount, channel: &Channel, place: &Place) -> Element {
     let mut users: Vec<UserId> = channel.recipients.clone();
     if let Some(me) = linked.me() {
         users.push(me.id);
@@ -87,6 +88,7 @@ pub(crate) fn recipients(linked: &LinkedAccount, channel: &Channel) -> Element {
     );
     lazy_column(lines.len(), move |slot| line(&lines[slot.index]))
         .padding(Inset::xy(Space::SNUG, Space::SNUG))
+        .place(place)
         .shows((linked.key().to_owned(), channel.id))
         .fill()
         .any()

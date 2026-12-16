@@ -85,6 +85,7 @@ pub(crate) fn view(chat: &Chat, space: &SpaceId) -> Element {
         .selected(chosen)
         .lit(true)
         .named(move |index| names[index])
+        .place(chat.sidebar().place())
         .shows(*space)
         .fill_width()
         .grow(1.0)

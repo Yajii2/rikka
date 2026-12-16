@@ -59,11 +59,8 @@ fn view(social: &Social, pane: PaneId) -> Element {
     if !social.is_detached(pane) {
         return Element::empty();
     }
-    if let Some((service, view)) = social.takes_over_in(pane) {
-        return match social.surface(service) {
-            Some(surface) => container(surface.view(view)).fill().any(),
-            None => Element::empty(),
-        };
+    if let Some(held) = social.takes_over_in(pane) {
+        return desk::whole(social, held);
     }
     column! {
         header::view(social, pane, false);

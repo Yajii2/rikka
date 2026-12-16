@@ -7,7 +7,7 @@ use rikka_ui::Element;
 use rikka_widgets::{column, row};
 
 use super::card::Card;
-use super::{Forum, Posts, compose, menus, tags};
+use super::{Forum, compose, menus, tags};
 use crate::account::LinkedAccount;
 use crate::chat::Chat;
 use crate::conversation::Conversation;
@@ -83,7 +83,8 @@ fn listing(chat: &Chat, forum: &ChannelId) -> Element {
     cards.sort_by_key(|card| !card.is_pinned());
     let narrowed = !state.searched.is_empty() || !state.filter.is_empty();
     column_of([posts_view(
-        &state.posts,
+        state,
+        forum,
         cards,
         state.view.layout_in(settings),
         narrowed,
@@ -148,7 +149,14 @@ fn controls(chat: &Chat, forum: &ChannelId) -> Element {
     .any()
 }
 
-fn posts_view(posts: &Posts, cards: Vec<Card>, layout: PostLayout, narrowed: bool) -> Element {
+fn posts_view(
+    state: &Forum,
+    forum: &ChannelId,
+    cards: Vec<Card>,
+    layout: PostLayout,
+    narrowed: bool,
+) -> Element {
+    let posts = &state.posts;
     match (&posts.error_message, cards.is_empty(), posts.loading) {
         (Some(error_message), true, _) => {
             return motion::swap(
@@ -213,6 +221,8 @@ fn posts_view(posts: &Posts, cards: Vec<Card>, layout: PostLayout, narrowed: boo
                 Space::ROOMY,
             ))
             .on_visible(|chat: &mut Chat, shown: Range<usize>| chat.posts_shown(shown))
+            .place(&state.place)
+            .shows((forum, layout))
             .grow(1.0)
             .fill_width(),
     )

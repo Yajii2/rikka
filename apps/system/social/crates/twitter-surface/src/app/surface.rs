@@ -367,6 +367,10 @@ impl Surface for Twitter {
         Some(Address::new(account, url))
     }
 
+    fn account(&self, view: ViewId) -> Option<String> {
+        (*self.views.get(&view)?.current).clone()
+    }
+
     fn keepable(&self, view: ViewId) -> Option<Saved> {
         let shown = self.views.get(&view)?;
         let account = shown.current.as_deref()?;

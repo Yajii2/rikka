@@ -83,6 +83,10 @@ pub(crate) struct DiscordView {
     #[untracked]
     pub(crate) places: HashMap<String, Navigation>,
     moved: Revision,
+    #[untracked]
+    rail_place: Place,
+    #[untracked]
+    members_place: Place,
     #[state]
     signing: Signing,
     #[state]
@@ -119,6 +123,8 @@ impl DiscordView {
             breadth: Tracked::new(Breadth::Wide),
             places: HashMap::new(),
             moved: Revision::new(),
+            rail_place: Place::new(),
+            members_place: Place::new(),
             signing: Signing::new(),
             sidebar: Sidebar::new(),
             conversation: Conversation::new(),
@@ -482,6 +488,14 @@ impl Chat {
 
     pub(crate) fn sidebar(&self) -> &Sidebar {
         &self.here().sidebar
+    }
+
+    pub(crate) fn rail_place(&self) -> &Place {
+        &self.here().rail_place
+    }
+
+    pub(crate) fn members_place(&self) -> &Place {
+        &self.here().members_place
     }
 
     pub(crate) fn conversation(&self) -> &Conversation {

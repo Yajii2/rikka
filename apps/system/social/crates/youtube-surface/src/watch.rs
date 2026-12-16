@@ -72,6 +72,7 @@ pub(crate) fn view(tube: &Tube, video: &VideoId, playlist: Option<&PlaylistId>) 
     };
     let related_key = FeedKey::Related(video.clone());
     scrollable(page)
+        .place(&tube.here().page_place)
         .shows(video.clone())
         .on_approach_end(move |tube: &mut Tube| tube.approach_watch_end(&related_key))
         .fill()

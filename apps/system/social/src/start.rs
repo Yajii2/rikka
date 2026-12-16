@@ -1,8 +1,8 @@
 use rikka_app::prelude::*;
 use rikka_widgets::{column, row};
-use social_workspace::PaneId;
+use social_workspace::{PaneId, Shown};
 
-use crate::social::{Shown, Social};
+use crate::social::Social;
 
 const WIDTH: f32 = 520.0;
 const FACE: f32 = 32.0;

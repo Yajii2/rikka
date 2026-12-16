@@ -4,7 +4,7 @@ use rikka_app::prelude::*;
 use social_kit::{Alert, Saved, Thread, newest_first};
 use social_workspace::PaneId;
 
-use crate::social::{Shown, Social};
+use crate::social::Social;
 
 pub(crate) fn now_ms() -> i64 {
     SystemTime::now()
@@ -77,11 +77,8 @@ impl Social {
     }
 
     pub(crate) fn keepable(&self, pane: PaneId) -> Option<Saved> {
-        match self.shown(pane) {
-            Shown::Service { service, view } => self.surface(service)?.keepable(view),
-            Shown::Inbox(Some(pick)) => self.surface(pick.service)?.keepable(pick.view),
-            Shown::Start | Shown::Inbox(None) | Shown::Alerts | Shown::Saved => None,
-        }
+        let held = self.shown(pane).held()?;
+        self.surface(held.service)?.keepable(held.view)
     }
 
     pub(crate) fn is_kept(&self, saved: &Saved) -> bool {

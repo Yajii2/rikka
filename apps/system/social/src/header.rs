@@ -1,8 +1,8 @@
 use rikka_app::prelude::*;
 use rikka_widgets::row;
-use social_workspace::{PaneId, Side};
+use social_workspace::{PaneId, Shown, Side};
 
-use crate::social::{HEADER, Shown, Social};
+use crate::social::{HEADER, Social};
 
 const GLYPH: f32 = 18.0;
 

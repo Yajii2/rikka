@@ -31,7 +31,7 @@ struct Line {
     fresh: bool,
 }
 
-pub(crate) fn view(social: &Social) -> Element {
+pub(crate) fn view(social: &Social, place: &Place) -> Element {
     let seen = *social.seen_before;
     let lines: Rc<Vec<Line>> = Rc::new(
         social
@@ -58,6 +58,7 @@ pub(crate) fn view(social: &Social) -> Element {
     container(
         lazy_column(lines.len(), move |slot| line(&shown[slot.index]))
             .uniform(Length::px(ROW))
+            .place(place)
             .named(move |index| {
                 named.get(index).map_or(0, |line| {
                     rikka_ui::hash_of((line.alert.service, &line.alert.account, &line.alert.id))

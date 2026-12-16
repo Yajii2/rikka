@@ -129,6 +129,8 @@ fn local_history(tube: &Tube) -> Element {
         })
         .estimate(ROW_THUMB * 9.0 / 16.0 + 8.0)
         .gap(Space::SNUG)
+        .place(&tube.here().page_place)
+        .shows("history")
         .grow(1.0)
         .fill_width();
     }

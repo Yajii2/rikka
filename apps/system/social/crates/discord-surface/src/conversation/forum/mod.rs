@@ -55,6 +55,8 @@ pub(crate) struct Forum {
     uploads: Tracked<Vec<Pending>>,
     posting: Tracked<bool>,
     refused: Tracked<Option<String>>,
+    #[untracked]
+    place: Place,
 }
 
 impl Forum {
@@ -76,6 +78,7 @@ impl Forum {
             uploads: Tracked::new(Vec::new()),
             posting: Tracked::new(false),
             refused: Tracked::new(None),
+            place: Place::new(),
         }
     }
 

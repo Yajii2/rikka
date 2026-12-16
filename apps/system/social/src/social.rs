@@ -6,13 +6,14 @@ use rikka_app::WindowShape;
 use rikka_app::prelude::*;
 use social_kit::{Address, Opening, Saves, ViewId};
 use social_surface::{Opener, Request, Room, Surface};
-use social_workspace::{Half, Layouts, Opened, PaneId, Side, Tree, Workspace};
+use social_workspace::{
+    Half, Held, Layouts, Opened, PaneId, Pick, Shown, Side, Trail, Tree, Workspace,
+};
 
 use crate::finder::Finder;
 use crate::naming::Naming;
 use crate::sharing::Sharing;
 
-const TRAIL: usize = 8;
 const SAVING: &str = "social-save-layouts";
 const SAVE_PAUSE: Duration = Duration::from_secs(1);
 pub(crate) const RAIL: f32 = 72.0;
@@ -20,61 +21,39 @@ pub(crate) const CAPTION: f32 = 40.0;
 pub(crate) const HEADER: f32 = 40.0;
 pub(crate) const GUTTER: f32 = 6.0;
 
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub(crate) struct Pick {
-    pub(crate) service: &'static str,
-    pub(crate) account: String,
-    pub(crate) id: String,
-    pub(crate) view: ViewId,
+#[derive(Debug, Default)]
+pub(crate) struct Scrolls {
+    pub(crate) inbox: Place,
+    pub(crate) alerts: Place,
+    pub(crate) saved: Place,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub(crate) enum Shown {
-    Start,
-    Service { service: &'static str, view: ViewId },
-    Inbox(Option<Pick>),
-    Alerts,
-    Saved,
-}
-
-impl Shown {
-    fn view(&self) -> Option<(&'static str, ViewId)> {
-        match self {
-            Shown::Service { service, view } => Some((service, *view)),
-            Shown::Inbox(Some(pick)) => Some((pick.service, pick.view)),
-            Shown::Start | Shown::Inbox(None) | Shown::Alerts | Shown::Saved => None,
-        }
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Debug)]
 pub(crate) struct Pane {
-    trail: Vec<Shown>,
+    pub(crate) trail: Trail,
+    pub(crate) scrolls: Scrolls,
 }
 
 impl Pane {
     fn new(shown: Shown) -> Pane {
-        Pane { trail: vec![shown] }
+        Pane {
+            trail: Trail::new(shown),
+            scrolls: Scrolls::default(),
+        }
     }
 
     pub(crate) fn shown(&self) -> &Shown {
-        self.trail.last().unwrap_or(&Shown::Start)
+        self.trail.shown()
     }
 
-    fn views(&self) -> impl Iterator<Item = (&'static str, ViewId)> + '_ {
-        self.trail.iter().filter_map(Shown::view)
-    }
-
-    fn rooms(&self, shown: Size) -> impl Iterator<Item = (&'static str, ViewId, Room)> + '_ {
-        let last = self.trail.len().saturating_sub(1);
-        self.trail.iter().enumerate().filter_map(move |(at, held)| {
-            let (service, view) = held.view()?;
-            let room = match at == last {
-                true => Room::Shown(shown),
-                false => Room::Hidden,
-            };
-            Some((service, view, room))
-        })
+    fn rooms(&self, shown: Size) -> impl Iterator<Item = (Held, Room)> + '_ {
+        let showing = self.trail.shown().held();
+        self.trail
+            .held()
+            .map(move |held| match Some(held) == showing {
+                true => (held, Room::Shown(shown)),
+                false => (held, Room::Hidden),
+            })
     }
 }
 
@@ -274,9 +253,11 @@ impl Social {
         }
     }
 
-    fn close_view(&mut self, service: &str, view: ViewId) {
-        if let Some(surface) = self.surface_mut(service) {
-            surface.close(view);
+    fn close_views(&mut self, closed: impl IntoIterator<Item = Held>) {
+        for held in closed {
+            if let Some(surface) = self.surface_mut(held.service) {
+                surface.close(held.view);
+            }
         }
     }
 
@@ -320,17 +301,11 @@ impl Social {
         let Some(entry) = self.panes.get_mut(&pane) else {
             return;
         };
-        if entry.shown() == &shown {
+        let Some(closed) = entry.trail.show(shown) else {
             return;
-        }
-        entry.trail.push(shown.clone());
-        let evicted: Vec<(&'static str, ViewId)> = match entry.trail.len() > TRAIL {
-            true => entry.trail.remove(0).view().into_iter().collect(),
-            false => Vec::new(),
         };
-        for (service, view) in evicted {
-            self.close_view(service, view);
-        }
+        let shown = entry.shown().clone();
+        self.close_views(closed);
         self.arrived(pane, &shown);
     }
 
@@ -351,36 +326,41 @@ impl Social {
     }
 
     pub(crate) fn open_service(&mut self, pane: PaneId, service: &'static str, opening: Opening) {
-        let account = match &opening {
-            Opening::Account(account) => account.clone(),
-            Opening::Address(address) => address.account.clone(),
-            Opening::Thread { .. } | Opening::SignIn => None,
-        };
-        if let Shown::Service {
-            service: shown,
-            view,
-        } = self.shown(pane)
-            && shown == service
-            && !matches!(opening, Opening::SignIn | Opening::Thread { .. })
-        {
-            let same = self
-                .surface(service)
-                .and_then(|surface| surface.address(view))
-                .is_none_or(|address| account.is_none() || address.account == account);
-            if same {
-                if let Some(surface) = self.surface_mut(service) {
-                    surface.open(view, opening);
-                }
-                self.focus_on(pane);
-                self.save_soon();
-                return;
+        let Some(view) = self.kept_view(pane, service, &opening) else {
+            let view = ViewId::next();
+            if let Some(surface) = self.surface_mut(service) {
+                surface.open(view, opening);
             }
-        }
-        let view = ViewId::next();
-        if let Some(surface) = self.surface_mut(service) {
+            self.show(pane, Shown::Service { service, view });
+            return;
+        };
+        let shown = Shown::Service { service, view };
+        let showing = self.shown(pane) == shown;
+        let leads_elsewhere = matches!(opening, Opening::Address(_));
+        if (showing || leads_elsewhere)
+            && let Some(surface) = self.surface_mut(service)
+        {
             surface.open(view, opening);
         }
-        self.show(pane, Shown::Service { service, view });
+        match showing {
+            true => {
+                self.focus_on(pane);
+                self.save_soon();
+            }
+            false => self.show(pane, shown),
+        }
+    }
+
+    fn kept_view(&self, pane: PaneId, service: &str, opening: &Opening) -> Option<ViewId> {
+        let account = match opening {
+            Opening::Account(account) => account.as_deref(),
+            Opening::Address(address) => address.account.as_deref(),
+            Opening::Thread { .. } | Opening::SignIn => return None,
+        };
+        let surface = self.surface(service)?;
+        self.panes.get(&pane)?.trail.find(service, |view| {
+            account.is_none() || surface.account(view).as_deref() == account
+        })
     }
 
     pub(crate) fn open_address(&mut self, service: &'static str, address: Address, beside: bool) {
@@ -447,11 +427,11 @@ impl Social {
         account: String,
         id: String,
     ) {
-        if let Shown::Inbox(Some(old)) = self.shown(pane) {
-            if old.service == service && old.account == account && old.id == id {
-                return;
-            }
-            self.close_view(old.service, old.view);
+        let Shown::Inbox(old) = self.shown(pane) else {
+            return;
+        };
+        if old.is_some_and(|old| old.service == service && old.account == account && old.id == id) {
+            return;
         }
         let view = ViewId::next();
         if let Some(surface) = self.surface_mut(service) {
@@ -463,16 +443,17 @@ impl Social {
                 },
             );
         }
-        if let Some(entry) = self.panes.get_mut(&pane)
-            && let Some(last) = entry.trail.last_mut()
-        {
-            *last = Shown::Inbox(Some(Pick {
-                service,
-                account,
-                id,
-                view,
-            }));
-        }
+        let picked = Pick {
+            service,
+            account,
+            id,
+            view,
+        };
+        let replaced = match self.panes.get_mut(&pane) {
+            Some(entry) => entry.trail.pick(picked),
+            None => Some(picked.held()),
+        };
+        self.close_views(replaced);
         self.focus_on(pane);
         self.reshaped();
     }
@@ -487,7 +468,7 @@ impl Social {
                 .is_some_and(|surface| surface.can_go_back(*view)),
             _ => false,
         };
-        inner || entry.trail.len() > 1
+        inner || entry.trail.can_go_back()
     }
 
     pub(crate) fn back(&mut self, pane: PaneId) {
@@ -506,14 +487,11 @@ impl Social {
         let Some(entry) = self.panes.get_mut(&pane) else {
             return;
         };
-        if entry.trail.len() < 2 {
+        let Some(closed) = entry.trail.back() else {
             return;
-        }
-        let left = entry.trail.pop();
+        };
         let shown = entry.shown().clone();
-        if let Some((service, view)) = left.as_ref().and_then(Shown::view) {
-            self.close_view(service, view);
-        }
+        self.close_views(closed);
         self.arrived(pane, &shown);
     }
 
@@ -545,10 +523,7 @@ impl Social {
     pub(crate) fn forget_pane(&mut self, pane: PaneId) {
         self.satellite_sizes.remove(&pane);
         if let Some(closed) = self.panes.remove(&pane) {
-            let views: Vec<(&'static str, ViewId)> = closed.views().collect();
-            for (service, view) in views {
-                self.close_view(service, view);
-            }
+            self.close_views(closed.trail.held());
         }
     }
 
@@ -574,13 +549,9 @@ impl Social {
 
     pub(crate) fn pane_title(&self, pane: PaneId) -> String {
         match self.shown(pane) {
-            Shown::Service { service, view } => self
-                .surface(service)
-                .map(|surface| surface.title(view))
-                .unwrap_or_default(),
-            Shown::Inbox(Some(pick)) => self
-                .surface(pick.service)
-                .map(|surface| surface.title(pick.view))
+            shown @ (Shown::Service { .. } | Shown::Inbox(Some(_))) => shown
+                .held()
+                .and_then(|held| Some(self.surface(held.service)?.title(held.view)))
                 .unwrap_or_default(),
             Shown::Inbox(None) => tr!("social.places.inbox").to_string(),
             Shown::Alerts => tr!("social.places.alerts").to_string(),
@@ -641,53 +612,54 @@ impl Social {
                     .iter()
                     .map(|(pane, size)| (*pane, size.width, size.height - CAPTION)),
             );
-        let mut fitted: Vec<(&'static str, ViewId, Room)> = Vec::new();
+        let mut fitted: Vec<(Held, Room)> = Vec::new();
         for (pane, width, height) in extents {
             let room = Size::new(width, (height - HEADER).max(0.0));
             if let Some(entry) = self.panes.get(&pane) {
                 fitted.extend(entry.rooms(room));
             }
         }
-        if let Some((service, view)) = self.takes_over() {
-            fitted.push((service, view, Room::Shown(self.size)));
+        if let Some(held) = self.takes_over() {
+            fitted.push((held, Room::Shown(self.size)));
         }
         for (pane, size) in &self.satellite_sizes {
-            if let Some((service, view)) = self.takes_over_in(*pane) {
-                fitted.push((service, view, Room::Shown(*size)));
+            if let Some(held) = self.takes_over_in(*pane) {
+                fitted.push((held, Room::Shown(*size)));
             }
         }
-        for (service, view, room) in fitted {
-            if let Some(surface) = self.surface_mut(service) {
-                surface.arrange(view, room);
+        for (held, room) in fitted {
+            if let Some(surface) = self.surface_mut(held.service) {
+                surface.arrange(held.view, room);
             }
         }
     }
 
-    fn taking_over(&self) -> Option<(&'static str, ViewId)> {
+    fn taking_over(&self) -> Option<Held> {
         self.services.iter().find_map(|surface| {
-            surface
-                .takes_over()
-                .map(|view| (surface.service().slug, view))
+            surface.takes_over().map(|view| Held {
+                service: surface.service().slug,
+                view,
+            })
         })
     }
 
-    fn pane_of(&self, service: &str, view: ViewId) -> Option<PaneId> {
+    fn pane_of(&self, held: Held) -> Option<PaneId> {
         self.panes
             .iter()
-            .find(|(_, entry)| entry.views().any(|held| held == (service, view)))
+            .find(|(_, entry)| entry.trail.held().any(|kept| kept == held))
             .map(|(pane, _)| *pane)
     }
 
-    pub(crate) fn takes_over(&self) -> Option<(&'static str, ViewId)> {
-        self.taking_over().filter(|(service, view)| {
-            self.pane_of(service, *view)
+    pub(crate) fn takes_over(&self) -> Option<Held> {
+        self.taking_over().filter(|held| {
+            self.pane_of(*held)
                 .is_some_and(|pane| !self.is_detached(pane))
         })
     }
 
-    pub(crate) fn takes_over_in(&self, pane: PaneId) -> Option<(&'static str, ViewId)> {
+    pub(crate) fn takes_over_in(&self, pane: PaneId) -> Option<Held> {
         self.taking_over()
-            .filter(|(service, view)| self.pane_of(service, *view) == Some(pane))
+            .filter(|held| self.pane_of(*held) == Some(pane))
     }
 
     pub(crate) fn focused(&mut self, focused: bool) {

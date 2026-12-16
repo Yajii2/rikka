@@ -34,6 +34,8 @@ pub trait Surface: State {
 
     fn address(&self, view: ViewId) -> Option<Address>;
 
+    fn account(&self, view: ViewId) -> Option<String>;
+
     fn keepable(&self, view: ViewId) -> Option<Saved>;
 
     fn can_go_back(&self, view: ViewId) -> bool;

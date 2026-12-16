@@ -19,10 +19,11 @@ pub(crate) fn view(chat: &Chat, channel: &ChannelId) -> Element {
             ("profile", *peer),
             profile::panel(chat, linked.key(), peer, WIDTH).unwrap_or_else(|| spacer().any()),
         ),
-        (ChannelKind::Group, _) => {
-            motion::swap("recipients", roster::recipients(linked, channel_info))
-        }
-        _ => roster::view(linked, channel_info),
+        (ChannelKind::Group, _) => motion::swap(
+            "recipients",
+            roster::recipients(linked, channel_info, chat.members_place()),
+        ),
+        _ => roster::view(linked, channel_info, chat.members_place()),
     };
     container(body)
         .background(palette().surface)

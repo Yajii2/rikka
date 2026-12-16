@@ -53,6 +53,8 @@ pub(crate) fn view(tube: &Tube, id: &PlaylistId) -> Element {
     })
     .estimate(ROW_THUMB * 9.0 / 16.0 + 8.0)
     .gap(Space::SNUG)
+    .place(&tube.here().page_place)
+    .shows(&key)
     .on_visible(move |tube: &mut Tube, shown: Range<usize>| {
         if shown.end + 3 >= count {
             tube.grow(&grown);

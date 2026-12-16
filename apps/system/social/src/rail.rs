@@ -3,8 +3,9 @@ use std::rc::Rc;
 use rikka_app::prelude::*;
 use rikka_widgets::column;
 use social_kit::{Connection, Presence, Service};
+use social_workspace::Shown;
 
-use crate::social::{RAIL, Shown, Social};
+use crate::social::{RAIL, Social};
 
 const ITEM: f32 = 52.0;
 const FACE: f32 = 36.0;
@@ -45,12 +46,7 @@ impl Place {
     }
 
     fn holds(self, shown: &Shown) -> bool {
-        matches!(
-            (self, shown),
-            (Place::Inbox, Shown::Inbox(_))
-                | (Place::Alerts, Shown::Alerts)
-                | (Place::Saved, Shown::Saved)
-        )
+        self.shown().is_place_of(shown)
     }
 }
 
@@ -145,8 +141,7 @@ fn seat_shown(social: &Social, seats: &[Seat], shown: &Shown) -> Option<usize> {
     };
     let account = social
         .surface(service)
-        .and_then(|surface| surface.address(*view))
-        .and_then(|address| address.account);
+        .and_then(|surface| surface.account(*view));
     seats.iter().position(|seat| {
         seat.service.slug == *service
             && (seat.presence.account == account || seat.presence.account.is_none())

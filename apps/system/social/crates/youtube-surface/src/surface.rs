@@ -190,6 +190,10 @@ impl Surface for Tube {
         Some(Address::new(None, shown.nav.current().url()))
     }
 
+    fn account(&self, _: ViewId) -> Option<String> {
+        None
+    }
+
     fn keepable(&self, view: ViewId) -> Option<Saved> {
         let shown = self.views.get(&view)?;
         let Place::Watch { video, .. } = shown.nav.current() else {

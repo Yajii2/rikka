@@ -1,9 +1,9 @@
 use rikka_app::prelude::*;
 use rikka_ui::hash_of;
 use rikka_widgets::{column, row};
-use social_workspace::{Axis as Along, Half, PaneId, Tree};
+use social_workspace::{Axis as Along, Half, Held, PaneId, Shown, Tree};
 
-use crate::social::{GUTTER, Shown, Social};
+use crate::social::{GUTTER, Social};
 use crate::{
     alerts, finder_view, header, inbox, naming_view, rail, saved, sharing_view, start, strip,
 };
@@ -42,11 +42,8 @@ pub(crate) fn caption_bar(_: &Social) -> Option<CaptionBar> {
 }
 
 pub(crate) fn view(social: &Social) -> Element {
-    if let Some((service, view)) = social.takes_over() {
-        return match social.surface(service) {
-            Some(surface) => container(surface.view(view)).fill().any(),
-            None => Element::empty(),
-        };
+    if let Some(held) = social.takes_over() {
+        return whole(social, held);
     }
     let body = row! {
         component(|social: &Social| social, rail::view).fill_height();
@@ -66,6 +63,13 @@ pub(crate) fn view(social: &Social) -> Element {
         .fill()
         .background(palette().background)
         .any()
+}
+
+pub(crate) fn whole(social: &Social, held: Held) -> Element {
+    match social.surface(held.service) {
+        Some(surface) => container(surface.view(held.view)).fill().any(),
+        None => Element::empty(),
+    }
 }
 
 fn workspace(social: &Social) -> Element {
@@ -115,23 +119,24 @@ fn shown_key(shown: &Shown) -> u64 {
 }
 
 pub(crate) fn pane_content(social: &Social, pane: PaneId) -> Element {
-    let shown = social.shown(pane);
-    let depth = social
-        .panes
-        .get(&pane)
-        .map_or(0, |entry| usize::from(entry.shown() != &Shown::Start));
-    let content = match &shown {
+    let Some(entry) = social.panes.get(&pane) else {
+        return Element::empty();
+    };
+    let shown = entry.shown();
+    let depth = usize::from(shown != &Shown::Start);
+    let scrolls = &entry.scrolls;
+    let content = match shown {
         Shown::Start => start::view(social, pane),
         Shown::Service { service, view } => match social.surface(service) {
             Some(surface) => surface.view(*view),
             None => Element::empty(),
         },
-        Shown::Inbox(pick) => inbox::view(social, pane, pick.as_ref()),
-        Shown::Alerts => alerts::view(social),
-        Shown::Saved => saved::view(social),
+        Shown::Inbox(pick) => inbox::view(social, pane, pick.as_ref(), &scrolls.inbox),
+        Shown::Alerts => alerts::view(social, &scrolls.alerts),
+        Shown::Saved => saved::view(social, &scrolls.saved),
     };
     page_stack(depth, content.fill())
-        .named(shown_key(&shown))
+        .named(shown_key(shown))
         .any()
 }
 

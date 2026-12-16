@@ -17,7 +17,7 @@ struct Line {
     accent: Color,
 }
 
-pub(crate) fn view(social: &Social) -> Element {
+pub(crate) fn view(social: &Social, place: &Place) -> Element {
     let lines: Rc<Vec<Line>> = Rc::new(
         social
             .saved_items()
@@ -43,6 +43,7 @@ pub(crate) fn view(social: &Social) -> Element {
     container(
         lazy_column(lines.len(), move |slot| line(&shown[slot.index]))
             .uniform(Length::px(ROW))
+            .place(place)
             .named(move |index| {
                 named
                     .get(index)

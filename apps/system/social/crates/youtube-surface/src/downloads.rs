@@ -218,6 +218,8 @@ pub(crate) fn view(tube: &Tube) -> Element {
         lazy_column(count, move |slot| line(&items[slot.index]))
             .estimate(THUMB * 9.0 / 16.0 + 16.0)
             .gap(Space::NORMAL)
+            .place(&tube.here().page_place)
+            .shows("downloads")
             .grow(1.0)
             .fill_width();
     }

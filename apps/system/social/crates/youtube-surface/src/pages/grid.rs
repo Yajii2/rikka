@@ -129,6 +129,8 @@ pub(crate) fn feed(
         Grid::List => GAP,
     })
     .padding(Inset::all(PADDING))
+    .place(&tube.here().page_place)
+    .shows((key, (grid == Grid::Tiles).then_some(columns)))
     .on_visible(move |tube: &mut Tube, shown: Range<usize>| {
         if shown.end + 2 >= count {
             tube.grow(&grown);

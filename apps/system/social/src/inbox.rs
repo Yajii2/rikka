@@ -3,9 +3,9 @@ use std::rc::Rc;
 use rikka_app::prelude::*;
 use rikka_widgets::{column, row};
 use social_kit::{Service, Thread};
-use social_workspace::PaneId;
+use social_workspace::{PaneId, Pick};
 
-use crate::social::{Pick, Social};
+use crate::social::Social;
 use crate::wording::ago;
 
 const LIST: f32 = 320.0;
@@ -17,7 +17,7 @@ struct Line {
     service: &'static Service,
 }
 
-pub(crate) fn view(social: &Social, pane: PaneId, pick: Option<&Pick>) -> Element {
+pub(crate) fn view(social: &Social, pane: PaneId, pick: Option<&Pick>, place: &Place) -> Element {
     let threads = Rc::new(social.threads());
     let lines: Rc<Vec<Line>> = Rc::new(
         threads
@@ -45,6 +45,7 @@ pub(crate) fn view(social: &Social, pane: PaneId, pick: Option<&Pick>) -> Elemen
             let picked = Rc::clone(&lines);
             lazy_column(lines.len(), move |slot| line(&shown[slot.index]))
                 .uniform(Length::px(ROW))
+                .place(place)
                 .selected(chosen)
                 .lit(true)
                 .named(move |index| {

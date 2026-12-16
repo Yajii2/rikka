@@ -92,6 +92,10 @@ pub(crate) struct Chats {
     query: TextDocument,
     found: Tracked<Vec<Arc<User>>>,
     starting: Tracked<bool>,
+    #[untracked]
+    inbox_place: Place,
+    #[untracked]
+    messages_place: Place,
 }
 
 impl std::fmt::Debug for Chats {
@@ -118,6 +122,8 @@ impl Chats {
             query: TextDocument::new(""),
             found: Tracked::new(Vec::new()),
             starting: Tracked::new(false),
+            inbox_place: Place::new(),
+            messages_place: Place::new(),
         }
     }
 
@@ -140,6 +146,14 @@ impl Chats {
 
     pub(crate) fn draft(&self) -> &TextDocument {
         &self.draft
+    }
+
+    pub(crate) fn inbox_place(&self) -> &Place {
+        &self.inbox_place
+    }
+
+    pub(crate) fn messages_place(&self) -> &Place {
+        &self.messages_place
     }
 
     pub(crate) fn can_send(&self) -> bool {
