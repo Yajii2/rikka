@@ -44,11 +44,22 @@ fn glass_theme_translucent_fills_opaque_text() {
 #[test]
 fn glass_diff_rows_stay_as_clear_as_the_surface() {
     for spec in solid_specs() {
-        let theme = Theme::from_spec(&spec.clone().glass());
-        let surface = theme.palette().surface;
+        let solid = Theme::from_spec(&spec);
+        let glazed = Theme::from_spec(&spec.clone().glass());
+        let surface = glazed.palette().surface;
         for color in [EditorColor::Inserted, EditorColor::Removed] {
-            let fill = theme.editor().color(color);
-            assert!(fill.a <= surface.a, "{} {color:?}", spec.slug);
+            let fill = solid.editor().color(color);
+            let expected = if fill.a < 1.0 {
+                fill
+            } else {
+                fill.with_alpha(surface.a)
+            };
+            assert_eq!(
+                glazed.editor().color(color),
+                expected,
+                "{} {color:?}",
+                spec.slug
+            );
         }
     }
 }
