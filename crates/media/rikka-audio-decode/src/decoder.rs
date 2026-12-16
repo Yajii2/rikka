@@ -32,10 +32,10 @@ impl Decoder {
     pub fn open(locator: &Locator) -> Result<Decoder> {
         match locator {
             Locator::File(path) => read(path).decoder(),
-            Locator::Remote(url) => {
+            Locator::Remote(remote) => {
                 let interrupt = Interrupt::new();
                 Ok(Decoder {
-                    inner: Pipeline::open_remote(url.clone(), interrupt.clone())?,
+                    inner: Pipeline::open_remote(remote.clone(), interrupt.clone())?,
                     interrupt: Some(interrupt),
                 })
             }

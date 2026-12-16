@@ -23,9 +23,9 @@ pub(crate) fn open(input: Input) -> Result<Opened> {
     })
 }
 
-pub(crate) fn open_remote(url: String, interrupt: Interrupt) -> Result<Opened> {
+pub(crate) fn open_remote(remote: rikka_types::Remote, interrupt: Interrupt) -> Result<Opened> {
     if rikka_ffmpeg::load().is_err() {
         return Err(Error::NeedsFfmpeg(Codec::Other("sound")));
     }
-    ffmpeg::open(Location::Remote { url, interrupt })
+    ffmpeg::open(Location::Remote { remote, interrupt })
 }

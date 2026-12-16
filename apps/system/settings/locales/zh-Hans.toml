@@ -530,6 +530,7 @@ remote = "远程桌面"
 minecraft = "Minecraft"
 twitter = "X"
 pixiv = "pixiv"
+bilibili = "哔哩哔哩"
 other = "其他应用"
 
 [settings.lock-screen]

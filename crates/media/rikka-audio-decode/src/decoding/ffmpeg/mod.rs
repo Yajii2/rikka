@@ -31,7 +31,7 @@ pub(crate) enum Location {
         sniffed: Option<Encoding>,
     },
     Remote {
-        url: String,
+        remote: rikka_types::Remote,
         interrupt: Interrupt,
     },
 }
@@ -43,9 +43,10 @@ impl Location {
                 InputContext::open_source(Box::new(source.clone()), name.as_deref())?,
                 source.len().is_some(),
             ),
-            Location::Remote { url, interrupt } => {
-                (InputContext::open_remote(url, interrupt)?, true)
-            }
+            Location::Remote { remote, interrupt } => (
+                InputContext::open_remote(remote.url(), remote.headers(), interrupt)?,
+                true,
+            ),
         })
     }
 

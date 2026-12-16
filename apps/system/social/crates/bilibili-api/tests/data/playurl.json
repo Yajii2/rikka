@@ -1,0 +1,58 @@
+{
+  "code": 0,
+  "message": "0",
+  "data": {
+    "quality": 80,
+    "timelength": 215000,
+    "last_play_time": 42000,
+    "last_play_cid": 279786,
+    "support_formats": [
+      { "quality": 120, "need_vip": true, "need_login": true },
+      { "quality": 80, "need_login": true },
+      { "quality": 64, "need_login": true },
+      { "quality": 32 }
+    ],
+    "dash": {
+      "duration": 215,
+      "video": [
+        {
+          "id": 80,
+          "base_url": "https://xy1x2x3x4xy.mcdn.bilivideo.cn:4483/upgcxcode/80-avc.m4s?deadline=1",
+          "backup_url": ["https://upos-sz-mirrorcos.bilivideo.com/upgcxcode/80-avc.m4s?deadline=1"],
+          "bandwidth": 2000000,
+          "codecs": "avc1.640032",
+          "width": 1920,
+          "height": 1080,
+          "frame_rate": "30.000",
+          "codecid": 7
+        },
+        {
+          "id": 80,
+          "baseUrl": "https://upos-sz-mirrorcos.bilivideo.com/upgcxcode/80-hevc.m4s",
+          "bandwidth": 1500000,
+          "codecs": "hev1.1.6.L150.90",
+          "width": 1920,
+          "height": 1080,
+          "frame_rate": "30.000",
+          "codecid": 12
+        },
+        {
+          "id": 64,
+          "base_url": "https://upos-sz-mirrorcos.bilivideo.com/upgcxcode/64-avc.m4s",
+          "bandwidth": 1000000,
+          "codecs": "avc1.640028",
+          "width": 1280,
+          "height": 720,
+          "frame_rate": "30.000",
+          "codecid": 7
+        }
+      ],
+      "audio": [
+        { "id": 30216, "base_url": "https://upos-sz-mirrorcos.bilivideo.com/upgcxcode/30216.m4s", "bandwidth": 67000, "codecs": "mp4a.40.2" },
+        { "id": 30280, "base_url": "https://upos-sz-mirrorcos.bilivideo.com/upgcxcode/30280.m4s", "bandwidth": 320000, "codecs": "mp4a.40.2" }
+      ],
+      "dolby": { "type": 0, "audio": null },
+      "flac": null
+    }
+  }
+}

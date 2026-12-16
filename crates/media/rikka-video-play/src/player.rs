@@ -444,7 +444,9 @@ fn prepare(
     init::ensure()?;
     let demuxer = match locator {
         Locator::File(path) => Demuxer::open(path)?,
-        Locator::Remote(url) => Demuxer::open_remote(url, &interrupt)?,
+        Locator::Remote(remote) => {
+            Demuxer::open_remote(remote.url(), remote.headers(), &interrupt)?
+        }
     };
     let info = VideoInfo::from_demuxer(&demuxer)?;
 

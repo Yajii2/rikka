@@ -20,8 +20,11 @@ impl Pipeline {
         Ok(Pipeline::from_opened(open::open(input)?))
     }
 
-    pub(crate) fn open_remote(url: String, interrupt: rikka_ffmpeg::Interrupt) -> Result<Pipeline> {
-        Ok(Pipeline::from_opened(open::open_remote(url, interrupt)?))
+    pub(crate) fn open_remote(
+        remote: rikka_types::Remote,
+        interrupt: rikka_ffmpeg::Interrupt,
+    ) -> Result<Pipeline> {
+        Ok(Pipeline::from_opened(open::open_remote(remote, interrupt)?))
     }
 
     fn from_opened(opened: Opened) -> Pipeline {

@@ -24,7 +24,9 @@ impl Source {
     fn open(locator: &Locator, kind: AVMediaType, interrupt: &Interrupt) -> Result<Source> {
         let input = match locator {
             Locator::File(path) => InputContext::open(path)?,
-            Locator::Remote(url) => InputContext::open_remote(url, interrupt)?,
+            Locator::Remote(remote) => {
+                InputContext::open_remote(remote.url(), remote.headers(), interrupt)?
+            }
         };
         let found = unsafe { avformat::avformat_find_stream_info(input.as_ptr(), ptr::null_mut()) };
         check("avformat_find_stream_info", found)?;

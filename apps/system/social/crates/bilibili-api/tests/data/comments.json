@@ -1,0 +1,47 @@
+{
+  "code": 0,
+  "message": "0",
+  "data": {
+    "cursor": {
+      "is_begin": true,
+      "is_end": false,
+      "mode": 3,
+      "all_count": 1290,
+      "pagination_reply": { "next_offset": "{\"type\":1,\"direction\":1,\"data\":{\"pn\":2}}" }
+    },
+    "top_replies": [
+      {
+        "rpid": 1001, "oid": 170001, "type": 1, "root": 0, "parent": 0, "like": 50, "action": 0, "ctime": 1700000000, "rcount": 0,
+        "member": { "mid": "2", "uname": "up", "avatar": "http://i0.hdslb.com/bfs/face/up.jpg", "level_info": { "current_level": 6 }, "vip": { "vipStatus": 1 } },
+        "content": { "message": "pinned" },
+        "up_action": { "like": false, "reply": false }
+      }
+    ],
+    "replies": [
+      {
+        "rpid": 1001, "oid": 170001, "type": 1, "root": 0, "parent": 0, "like": 50, "action": 0, "ctime": 1700000000, "rcount": 0,
+        "member": { "mid": "2", "uname": "up", "avatar": "", "level_info": { "current_level": 6 } },
+        "content": { "message": "pinned" }
+      },
+      {
+        "rpid": 1002, "oid": 170001, "type": 1, "root": 0, "parent": 0, "like": 3, "action": 1, "ctime": 1700000100, "rcount": 2,
+        "member": { "mid": "7", "uname": "alice", "avatar": "//i0.hdslb.com/bfs/face/a.jpg", "level_info": { "current_level": 4 } },
+        "content": {
+          "message": "@bob see 原神 [doge]",
+          "at_name_to_mid": { "bob": 8 },
+          "jump_url": { "原神": { "title": "原神", "pc_url": "" } },
+          "emote": { "[doge]": { "text": "[doge]", "url": "http://i0.hdslb.com/bfs/emote/doge.png", "meta": { "size": 1 } } }
+        },
+        "reply_control": { "location": "IP属地：上海" },
+        "up_action": { "like": true, "reply": false },
+        "replies": [
+          {
+            "rpid": 1003, "oid": 170001, "type": 1, "root": 1002, "parent": 1002, "like": 0, "ctime": 1700000200,
+            "member": { "mid": "8", "uname": "bob", "avatar": "" },
+            "content": { "message": "ok" }
+          }
+        ]
+      }
+    ]
+  }
+}

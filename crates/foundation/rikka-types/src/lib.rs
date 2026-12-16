@@ -44,7 +44,7 @@ pub use input::{Key, KeyCode, KeyLocation, Modifiers, PointerButton, SCROLL_LINE
 pub use keyboard_state::KeyboardState;
 pub use lens::{Lens, RefractionExtent, RefractionProfile};
 pub use locale::{LocaleCategory, PosixLocale};
-pub use locator::Locator;
+pub use locator::{Locator, Remote};
 pub use mica::Mica;
 pub use overwrite::Overwrite;
 pub use pixel_size::PixelSize;

@@ -1,0 +1,65 @@
+{
+  "code": 0,
+  "message": "0",
+  "data": {
+    "has_more": true,
+    "offset": "915341342331797504",
+    "items": [
+      {
+        "id_str": "915341342331797505",
+        "type": "DYNAMIC_TYPE_FORWARD",
+        "basic": { "comment_id_str": "915341342331797505", "comment_type": 17 },
+        "modules": {
+          "module_author": { "mid": 7, "name": "alice", "face": "https://i0.hdslb.com/bfs/face/a.jpg", "pub_ts": 1700000000, "pub_action": "" },
+          "module_dynamic": {
+            "desc": {
+              "text": "look @bob",
+              "rich_text_nodes": [
+                { "type": "RICH_TEXT_NODE_TYPE_TEXT", "text": "look " },
+                { "type": "RICH_TEXT_NODE_TYPE_AT", "text": "@bob", "rid": "8" }
+              ]
+            },
+            "major": null
+          },
+          "module_stat": { "comment": { "count": 4 }, "forward": { "count": 1 }, "like": { "count": 9, "status": true } }
+        },
+        "orig": {
+          "id_str": "915341342331797504",
+          "type": "DYNAMIC_TYPE_AV",
+          "basic": { "comment_id_str": "170001", "comment_type": 1 },
+          "modules": {
+            "module_author": { "mid": 2, "name": "up", "face": "", "pub_ts": 1699999000, "pub_action": "投稿了视频" },
+            "module_dynamic": {
+              "desc": null,
+              "major": {
+                "type": "MAJOR_TYPE_ARCHIVE",
+                "archive": { "aid": "170001", "bvid": "BV17x411w7KC", "title": "video", "cover": "http://i0.hdslb.com/bfs/archive/c.jpg", "duration_text": "03:35", "stat": { "play": "1.2万", "danmaku": "33" } }
+              }
+            },
+            "module_stat": { "comment": { "count": 0 }, "forward": { "count": 0 }, "like": { "count": 0, "status": false } }
+          }
+        }
+      },
+      {
+        "id_str": "915341342331797503",
+        "type": "DYNAMIC_TYPE_DRAW",
+        "basic": { "comment_id_str": "300", "comment_type": 11 },
+        "modules": {
+          "module_author": { "mid": 7, "name": "alice", "face": "", "pub_ts": 1699990000 },
+          "module_dynamic": {
+            "desc": null,
+            "major": {
+              "type": "MAJOR_TYPE_OPUS",
+              "opus": {
+                "title": "",
+                "summary": { "text": "pictures", "rich_text_nodes": [] },
+                "pics": [ { "url": "http://i0.hdslb.com/bfs/new_dyn/p.jpg", "width": 1080, "height": 1440 } ]
+              }
+            }
+          },
+          "module_stat": { "comment": { "count": 0 }, "forward": { "count": 0 }, "like": { "count": 2, "status": false } }
+        }
+      }
+    ]
+  }
+}

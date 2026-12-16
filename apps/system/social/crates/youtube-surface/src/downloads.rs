@@ -154,7 +154,7 @@ impl Tube {
             return;
         };
         download.state = match error {
-            youtube_download::Error::Cancelled => State::Cancelled,
+            youtube_download::Error::Save(social_download::Error::Cancelled) => State::Cancelled,
             other => {
                 tracing::warn!("download of {} failed: {other}", download.video.id);
                 State::Failed(other.to_string())

@@ -35,8 +35,12 @@ impl Demuxer {
         Self::from_input(InputContext::open(path)?)
     }
 
-    pub fn open_remote(url: &str, interrupt: &Interrupt) -> Result<Self> {
-        Self::from_input(InputContext::open_remote(url, interrupt)?)
+    pub fn open_remote(
+        url: &str,
+        headers: &[(String, String)],
+        interrupt: &Interrupt,
+    ) -> Result<Self> {
+        Self::from_input(InputContext::open_remote(url, headers, interrupt)?)
     }
 
     fn from_input(ctx: InputContext) -> Result<Self> {

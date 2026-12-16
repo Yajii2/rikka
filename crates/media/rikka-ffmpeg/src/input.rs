@@ -42,8 +42,13 @@ impl InputContext {
         })
     }
 
-    pub fn open_remote(url: &str, interrupt: &Interrupt) -> Result<Self> {
+    pub fn open_remote(
+        url: &str,
+        headers: &[(String, String)],
+        interrupt: &Interrupt,
+    ) -> Result<Self> {
         let url = CString::new(url).map_err(|_| Error::Unsupported("url contains NUL".into()))?;
+        let headers = header_block(headers)?;
         let mut ctx = unsafe { avformat::avformat_alloc_context() };
         if ctx.is_null() {
             return Err(Error::Unsupported("avformat_alloc_context failed".into()));
@@ -52,6 +57,9 @@ impl InputContext {
         let mut options: *mut AVDictionary = ptr::null_mut();
         for (key, value) in NETWORK {
             unsafe { avutil::av_dict_set(&mut options, key.as_ptr(), value.as_ptr(), 0) };
+        }
+        if let Some(headers) = &headers {
+            unsafe { avutil::av_dict_set(&mut options, c"headers".as_ptr(), headers.as_ptr(), 0) };
         }
         let status = unsafe {
             avformat::avformat_open_input(&mut ctx, url.as_ptr(), ptr::null(), &mut options)
@@ -94,6 +102,26 @@ impl InputContext {
     pub fn as_ptr(&self) -> *mut AVFormatContext {
         self.ctx
     }
+}
+
+fn header_block(headers: &[(String, String)]) -> Result<Option<CString>> {
+    if headers.is_empty() {
+        return Ok(None);
+    }
+    let mut block = String::new();
+    for (name, value) in headers {
+        let unsafe_text = |text: &str| text.contains(['\r', '\n', '\0']);
+        if name.is_empty() || name.contains(':') || unsafe_text(name) || unsafe_text(value) {
+            return Err(Error::Unsupported(format!("invalid HTTP header {name:?}")));
+        }
+        block.push_str(name);
+        block.push_str(": ");
+        block.push_str(value);
+        block.push_str("\r\n");
+    }
+    CString::new(block)
+        .map(Some)
+        .map_err(|_| Error::Unsupported("header contains NUL".into()))
 }
 
 impl std::fmt::Debug for InputContext {

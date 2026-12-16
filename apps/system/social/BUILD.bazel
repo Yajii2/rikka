@@ -4,6 +4,7 @@ rikka_binary(
     name = "rikka-social",
     target_compatible_with = ["@platforms//os:linux"],
     deps = [
+        "//apps/system/social/crates/bilibili-surface",
         "//apps/system/social/crates/discord-surface",
         "//apps/system/social/crates/fanbox-surface",
         "//apps/system/social/crates/pixiv-account",

@@ -16,6 +16,7 @@ pub(crate) fn open(
         Box::new(youtube_surface::open(state, opener.clone())?),
         Box::new(pixiv_surface::open(state, pixiv.clone(), opener.clone())),
         Box::new(fanbox_surface::open(pixiv, opener.clone())),
+        Box::new(bilibili_surface::open(state, opener.clone())?),
     ])
 }
 
@@ -26,4 +27,5 @@ pub(crate) fn catalogs(builder: I18nBuilder) -> I18nBuilder {
         .embedded(youtube_surface::CATALOGS)
         .embedded(pixiv_surface::CATALOGS)
         .embedded(fanbox_surface::CATALOGS)
+        .embedded(bilibili_surface::CATALOGS)
 }
