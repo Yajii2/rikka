@@ -25,8 +25,6 @@ dock = "メインウィンドウに戻します"
 [social.rail]
 open-beside = "隣に開きます"
 sign-out = "サインアウトします"
-forget-layout = "レイアウトを削除します"
-save-layout = "このレイアウトを保存します"
 add-account = "アカウントを追加します"
 quiet-on = "通知を一時停止します"
 quiet-off = "通知を再開します"
@@ -54,12 +52,6 @@ title = "共有"
 copy = "リンクをコピーします"
 search = "チャットやチャンネルを探します"
 nothing = "共有できる場所はありません。"
-
-[social.layouts]
-title = "レイアウトを保存"
-placeholder = "名前"
-cancel = "キャンセル"
-save = "保存します"
 
 [social.time]
 now = "たった今"

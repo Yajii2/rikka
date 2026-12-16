@@ -8,6 +8,7 @@ pub struct Service {
     pub name: &'static str,
     pub mark: IconGlyph,
     pub accent: u32,
+    pub mark_background: u32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]

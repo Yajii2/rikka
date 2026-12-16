@@ -61,7 +61,7 @@ pub fn marked_face(service: &Service, url: Option<&str>, name: &str, side: f32) 
             .color(Color::WHITE),
     )
     .center()
-    .background(crate::accent(service))
+    .background(crate::mark_background(service))
     .radius(MARK / 2.0)
     .size(Length::px(MARK), Length::px(MARK))
     .pinned(rikka_ui::Pin::BottomEnd, -MARK_OVERHANG, -MARK_OVERHANG);

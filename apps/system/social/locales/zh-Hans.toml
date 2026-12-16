@@ -25,8 +25,6 @@ dock = "放回主窗口"
 [social.rail]
 open-beside = "在旁边打开"
 sign-out = "退出登录"
-forget-layout = "删除布局"
-save-layout = "保存此布局"
 add-account = "添加账号"
 quiet-on = "暂停通知"
 quiet-off = "恢复通知"
@@ -54,12 +52,6 @@ title = "分享"
 copy = "复制链接"
 search = "查找聊天或频道"
 nothing = "没有可分享的位置。"
-
-[social.layouts]
-title = "保存布局"
-placeholder = "名称"
-cancel = "取消"
-save = "保存"
 
 [social.time]
 now = "刚刚"

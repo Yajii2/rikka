@@ -18,3 +18,8 @@ pub fn mark(service: &Service) -> IconSource {
 pub fn accent(service: &Service) -> Color {
     Color::hex(service.accent)
 }
+
+#[must_use]
+pub fn mark_background(service: &Service) -> Color {
+    Color::hex(service.mark_background)
+}

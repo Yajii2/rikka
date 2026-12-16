@@ -22,16 +22,9 @@ pub enum Opened {
     Saved,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Named {
-    pub name: String,
-    pub tree: Tree<Opened>,
-}
-
 #[derive(Debug, Default, Serialize, Deserialize)]
 struct Stored {
     last: Option<Tree<Opened>>,
-    named: Vec<Named>,
     seen: i64,
     quiet: bool,
 }
@@ -79,30 +72,6 @@ impl Layouts {
 
     pub fn remember(&mut self, tree: Tree<Opened>) {
         self.stored.last = Some(tree);
-    }
-
-    #[must_use]
-    pub fn named(&self) -> &[Named] {
-        &self.stored.named
-    }
-
-    pub fn name(&mut self, name: &str, tree: Tree<Opened>) {
-        let name = name.trim().to_owned();
-        match self
-            .stored
-            .named
-            .iter_mut()
-            .find(|named| named.name == name)
-        {
-            Some(named) => named.tree = tree,
-            None => self.stored.named.push(Named { name, tree }),
-        }
-    }
-
-    pub fn forget(&mut self, name: &str) -> bool {
-        let before = self.stored.named.len();
-        self.stored.named.retain(|named| named.name != name);
-        self.stored.named.len() != before
     }
 
     #[must_use]

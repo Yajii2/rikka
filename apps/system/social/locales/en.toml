@@ -25,8 +25,6 @@ dock = "Return to main window"
 [social.rail]
 open-beside = "Open beside"
 sign-out = "Sign out"
-forget-layout = "Delete layout"
-save-layout = "Save this layout"
 add-account = "Add account"
 quiet-on = "Pause notifications"
 quiet-off = "Resume notifications"
@@ -54,12 +52,6 @@ title = "Share"
 copy = "Copy link"
 search = "Find a chat or channel"
 nothing = "No place to share to."
-
-[social.layouts]
-title = "Save layout"
-placeholder = "Name"
-cancel = "Cancel"
-save = "Save"
 
 [social.time]
 now = "now"

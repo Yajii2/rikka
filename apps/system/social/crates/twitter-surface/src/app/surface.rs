@@ -25,6 +25,7 @@ pub static SERVICE: Service = Service {
         BrandSymbol::X_TWITTER.codepoint(),
     ),
     accent: 0x1D9BF0,
+    mark_background: 0x000000,
 };
 
 const POST: &str = "post";

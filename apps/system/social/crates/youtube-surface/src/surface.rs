@@ -19,6 +19,7 @@ pub static SERVICE: Service = Service {
         BrandSymbol::YOUTUBE.codepoint(),
     ),
     accent: 0xFF0033,
+    mark_background: 0xFF0033,
 };
 
 const PICTURE: u32 = 320;

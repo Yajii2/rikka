@@ -20,6 +20,7 @@ pub static SERVICE: Service = Service {
         BrandSymbol::DISCORD.codepoint(),
     ),
     accent: 0x5865F2,
+    mark_background: 0x5865F2,
 };
 
 pub(crate) const PICTURE: u32 = 96;

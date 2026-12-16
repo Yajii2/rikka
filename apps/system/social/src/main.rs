@@ -4,8 +4,6 @@ mod finder;
 mod finder_view;
 mod header;
 mod inbox;
-mod naming;
-mod naming_view;
 mod places;
 mod rail;
 mod satellite;

@@ -120,8 +120,6 @@ pub(crate) fn view(social: &Social) -> Element {
     column! {
         places;
         divider();
-        workspaces(social);
-        divider();
         accounts;
         add_account(social);
         quiet(social);
@@ -221,53 +219,6 @@ fn seat_tile(seat: &Seat) -> Element {
         Tooltip::new(format!("{} \u{b7} {}", presence.name, seat.service.name))
             .side(TooltipSide::After),
     )
-    .any()
-}
-
-fn workspaces(social: &Social) -> Element {
-    let named: Vec<String> = social.named.to_vec();
-    column_of(
-        named
-            .into_iter()
-            .map(|name| {
-                let key = rikka_ui::hash_of(("social-layout", &name));
-                let restored = name.clone();
-                let forgotten = name.clone();
-                let initial = name.chars().next().map(String::from).unwrap_or_default();
-                context_area(
-                    button(text(initial).label().bold())
-                        .secondary()
-                        .icon_only()
-                        .on_press(move |social: &mut Social| social.restore_workspace(&restored)),
-                    move || {
-                        let forgotten = forgotten.clone();
-                        vec![
-                            menu_item(tr!("social.rail.forget-layout"))
-                                .icon(MaterialSymbol::DELETE)
-                                .on_press(move |social: &mut Social| {
-                                    social.forget_workspace(&forgotten)
-                                }),
-                        ]
-                    },
-                )
-                .tooltip(Tooltip::new(name).side(TooltipSide::After))
-                .build()
-                .keyed(key)
-                .transition(pop())
-            })
-            .chain(std::iter::once(
-                button(icon(MaterialSymbol::DASHBOARD_CUSTOMIZE).extent(Length::px(GLYPH)))
-                    .ghost()
-                    .icon_only()
-                    .on_press(Social::ask_name)
-                    .tooltip(Tooltip::new(tr!("social.rail.save-layout")).side(TooltipSide::After))
-                    .build()
-                    .keyed("social-save-layout"),
-            ))
-            .collect::<Vec<_>>(),
-    )
-    .gap(Space::TIGHT)
-    .align_items(Align::Center)
     .any()
 }
 

@@ -4,9 +4,7 @@ use rikka_widgets::{column, row};
 use social_workspace::{Axis as Along, Half, Held, PaneId, Shown, Tree};
 
 use crate::social::{GUTTER, Social};
-use crate::{
-    alerts, finder_view, header, inbox, naming_view, rail, saved, sharing_view, start, strip,
-};
+use crate::{alerts, finder_view, header, inbox, rail, saved, sharing_view, start, strip};
 
 pub(crate) const BODY: &str = "social-desk";
 const SEARCH_WIDTH: f32 = 420.0;
@@ -58,7 +56,6 @@ pub(crate) fn view(social: &Social) -> Element {
     let mut layers = vec![body.build().keyed(BODY)];
     layers.extend(finder_view::view(social));
     layers.extend(sharing_view::view(social));
-    layers.extend(naming_view::view(social));
     column_of(layers)
         .fill()
         .background(palette().background)

@@ -11,7 +11,6 @@ use social_workspace::{
 };
 
 use crate::finder::Finder;
-use crate::naming::Naming;
 use crate::sharing::Sharing;
 
 const SAVING: &str = "social-save-layouts";
@@ -67,7 +66,6 @@ pub(crate) struct Social {
     requests: Option<UnboundedReceiver<Request>>,
     #[untracked]
     pub(crate) layouts: Layouts,
-    pub(crate) named: Tracked<Vec<String>>,
     #[untracked]
     pub(crate) saves: Saves,
     pub(crate) saved: Revision,
@@ -89,8 +87,6 @@ pub(crate) struct Social {
     pub(crate) finder: Finder,
     #[state]
     pub(crate) sharing: Sharing,
-    #[state]
-    pub(crate) naming: Naming,
 }
 
 impl Social {
@@ -107,13 +103,6 @@ impl Social {
             services,
             opener,
             requests: Some(requests),
-            named: Tracked::new(
-                layouts
-                    .named()
-                    .iter()
-                    .map(|named| named.name.clone())
-                    .collect(),
-            ),
             seen: Tracked::new(layouts.seen()),
             seen_before: Tracked::new(layouts.seen()),
             quiet: Tracked::new(layouts.is_quiet()),
@@ -129,7 +118,6 @@ impl Social {
             focused_before: None,
             finder: Finder::new(),
             sharing: Sharing::new(),
-            naming: Naming::new(),
         }
     }
 
@@ -200,7 +188,7 @@ impl Social {
         }
     }
 
-    pub(crate) fn arrange(&mut self, tree: &Tree<Opened>) -> bool {
+    fn arrange(&mut self, tree: &Tree<Opened>) -> bool {
         let mut workspace = (*self.workspace).clone();
         let Some(panes) = workspace.arrange(tree) else {
             return false;
@@ -261,7 +249,7 @@ impl Social {
         }
     }
 
-    pub(crate) fn tree(&self) -> Tree<Opened> {
+    fn tree(&self) -> Tree<Opened> {
         self.workspace.tree().map(|pane| self.opened(*pane))
     }
 
