@@ -1,0 +1,178 @@
+[i18n]
+locale = "ja"
+name = "日本語"
+
+[youtube]
+title = "YouTube"
+
+[youtube.nav]
+menu = "メニュー"
+home = "ホーム"
+shorts = "ショート"
+subscriptions = "登録チャンネル"
+you = "マイページ"
+history = "履歴"
+playlists = "再生リスト"
+watch-later = "後で見る"
+liked = "高く評価した動画"
+downloads = "ダウンロード"
+explore = "探索"
+settings = "設定"
+sign-in-hint = "ログインすると、動画の評価、コメント、チャンネル登録ができます。"
+
+[youtube.explore]
+music = "音楽"
+live = "ライブ"
+gaming = "ゲーム"
+news = "ニュース"
+sports = "スポーツ"
+
+[youtube.home]
+all = "すべて"
+for-you = "あなたへのおすすめ"
+popular = "人気"
+empty = "まだ表示できる動画がありません"
+
+[youtube.search]
+placeholder = "検索"
+forget = "削除"
+filters = "フィルタ"
+clear-filters = "フィルタを解除"
+none = "「{query}」の検索結果はありません"
+showing = "「{query}」の検索結果を表示しています"
+
+[youtube.page]
+failed = "このページを読み込めませんでした"
+retry = "再試行"
+
+[youtube.video]
+live = "ライブ"
+upcoming = "公開予定"
+
+[youtube.watch]
+like = "高評価"
+dislike = "低評価"
+share = "共有"
+download = "ダウンロード"
+more = "もっと見る"
+less = "一部を表示"
+chapters = "チャプター"
+
+[youtube.channel]
+subscribe = "チャンネル登録"
+subscribed = "登録済み"
+empty = "このチャンネルにはまだ何もありません"
+
+[youtube.playlist]
+play-all = "すべて再生"
+
+[youtube.comments]
+title = "コメント"
+sort = "並べ替え"
+replies = "{count} 件の返信"
+more-replies = "他の返信を表示"
+pinned = "固定"
+none = "コメントはまだありません"
+failed = "コメントを読み込めませんでした: {reason}"
+
+[youtube.shorts]
+previous = "前のショート"
+next = "次のショート"
+
+[youtube.player]
+play = "再生"
+pause = "一時停止"
+next = "次へ"
+mute = "ミュート"
+captions = "字幕"
+captions-off = "オフ"
+automatic = "{name}（自動生成）"
+no-captions = "この動画には字幕がありません"
+settings = "設定"
+autoplay = "自動再生"
+quality = "画質"
+quality-now = "画質 · {tier}p"
+quality-auto = "自動"
+quality-auto-at = "自動（{tier}p）"
+audio-track = "音声トラック"
+theater = "シアターモード"
+fullscreen = "全画面"
+close = "プレーヤーを閉じる"
+failed = "この動画は再生できません"
+no-stream = "この動画には再生できるストリームがありません"
+
+[youtube.sponsorblock]
+sponsor = "スポンサー"
+selfpromo = "無償・自己宣伝"
+interaction = "高評価・登録の呼びかけ"
+intro = "幕間・イントロ"
+outro = "エンドカード・クレジット"
+preview = "プレビュー・振り返り"
+filler = "脱線"
+music = "音楽以外の部分"
+highlight = "ハイライト"
+skipped = "スキップしました: {category}"
+undo = "元に戻す"
+
+[youtube.downloads]
+title = "ダウンロード"
+empty = "ダウンロードした動画がここに表示されます"
+open-folder = "フォルダを開く"
+preparing = "準備中…"
+cancelled = "キャンセルしました"
+cancel = "キャンセル"
+play = "再生"
+started = "「{title}」をダウンロードしています"
+saved = "「{title}」を保存しました"
+
+[youtube.library]
+subscriptions-prompt = "ログインすると、登録チャンネルの最新動画が表示されます"
+subscriptions-empty = "登録チャンネルの新しい動画はありません"
+playlists-prompt = "ログインすると、再生リストが表示されます"
+playlists-empty = "再生リストはまだありません"
+history-empty = "視聴した動画がここに表示されます"
+clear-history = "再生履歴を削除"
+forget = "履歴から削除"
+
+[youtube.account]
+sign-in = "ログイン"
+sign-out = "ログアウト"
+guest = "ログインしていません"
+page = "Google アカウントでログイン"
+cancel = "キャンセル"
+page-closed = "ログインページが予期せず閉じました。"
+failed = "ログインできませんでした: {reason}"
+expired = "YouTube のログインが切れました。もう一度ログインしてください。"
+switch = "アカウントを切り替える"
+channels = "この Google アカウントのチャンネル"
+switched = "{name} に切り替えました"
+switch-failed = "アカウントを切り替えられませんでした: {reason}"
+channel-unavailable = "選択したチャンネルを利用できないため、Google アカウントのチャンネルを使用しています。"
+
+[youtube.notice]
+sign-in = "この操作にはログインが必要です"
+copied = "リンクをコピーしました"
+rating-failed = "評価を保存できませんでした: {reason}"
+subscribe-failed = "チャンネル登録を変更できませんでした: {reason}"
+
+[youtube.settings]
+account = "アカウント"
+playback = "再生"
+quality = "最高画質"
+quality-highest = "利用できる最高画質"
+autoplay = "次の動画を自動再生"
+captions = "字幕を表示"
+theater = "シアターモード"
+sponsorblock = "SponsorBlock"
+sponsorblock-on = "SponsorBlock コミュニティが登録した区間を表示"
+sponsorblock-about = "オンにした区間は自動でスキップし、それ以外はシークバーに表示だけします。"
+history = "履歴"
+history-on = "視聴した動画と検索をこのコンピュータに記録"
+clear-searches = "検索履歴を削除"
+cleared = "削除しました"
+downloads = "ダウンロード先"
+downloads-default = "ビデオ/YouTube"
+choose = "選択…"
+
+[youtube.find]
+search = "YouTube で「{query}」を検索"

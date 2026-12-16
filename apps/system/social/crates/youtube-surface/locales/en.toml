@@ -1,0 +1,178 @@
+[i18n]
+locale = "en"
+name = "English"
+
+[youtube]
+title = "YouTube"
+
+[youtube.nav]
+menu = "Menu"
+home = "Home"
+shorts = "Shorts"
+subscriptions = "Subscriptions"
+you = "You"
+history = "History"
+playlists = "Playlists"
+watch-later = "Watch later"
+liked = "Liked videos"
+downloads = "Downloads"
+explore = "Explore"
+settings = "Settings"
+sign-in-hint = "Sign in to like videos, comment and subscribe."
+
+[youtube.explore]
+music = "Music"
+live = "Live"
+gaming = "Gaming"
+news = "News"
+sports = "Sports"
+
+[youtube.home]
+all = "All"
+for-you = "For you"
+popular = "Popular"
+empty = "Nothing to watch here yet"
+
+[youtube.search]
+placeholder = "Search"
+forget = "Remove"
+filters = "Filters"
+clear-filters = "Clear filters"
+none = "No results for “{query}”"
+showing = "Showing results for “{query}”"
+
+[youtube.page]
+failed = "This page could not be loaded"
+retry = "Try again"
+
+[youtube.video]
+live = "LIVE"
+upcoming = "UPCOMING"
+
+[youtube.watch]
+like = "Like"
+dislike = "Dislike"
+share = "Share"
+download = "Download"
+more = "Show more"
+less = "Show less"
+chapters = "Chapters"
+
+[youtube.channel]
+subscribe = "Subscribe"
+subscribed = "Subscribed"
+empty = "This channel has nothing here"
+
+[youtube.playlist]
+play-all = "Play all"
+
+[youtube.comments]
+title = "Comments"
+sort = "Sort by"
+replies = "{count} replies"
+more-replies = "Show more replies"
+pinned = "Pinned"
+none = "No comments yet"
+failed = "Comments could not be loaded: {reason}"
+
+[youtube.shorts]
+previous = "Previous Short"
+next = "Next Short"
+
+[youtube.player]
+play = "Play"
+pause = "Pause"
+next = "Next"
+mute = "Mute"
+captions = "Subtitles/CC"
+captions-off = "Off"
+automatic = "{name} (auto-generated)"
+no-captions = "This video has no subtitles"
+settings = "Settings"
+autoplay = "Autoplay"
+quality = "Quality"
+quality-now = "Quality · {tier}p"
+quality-auto = "Auto"
+quality-auto-at = "Auto ({tier}p)"
+audio-track = "Audio track"
+theater = "Theater mode"
+fullscreen = "Full screen"
+close = "Close player"
+failed = "This video cannot be played"
+no-stream = "This video has no playable stream"
+
+[youtube.sponsorblock]
+sponsor = "Sponsor"
+selfpromo = "Unpaid/self promotion"
+interaction = "Interaction reminder"
+intro = "Intermission/intro"
+outro = "Endcards/credits"
+preview = "Preview/recap"
+filler = "Filler tangent"
+music = "Non-music section"
+highlight = "Highlight"
+skipped = "Skipped: {category}"
+undo = "Undo"
+
+[youtube.downloads]
+title = "Downloads"
+empty = "Videos you download appear here"
+open-folder = "Open folder"
+preparing = "Preparing…"
+cancelled = "Cancelled"
+cancel = "Cancel"
+play = "Play"
+started = "Downloading “{title}”"
+saved = "Saved “{title}”"
+
+[youtube.library]
+subscriptions-prompt = "Sign in to see the latest videos from your subscriptions"
+subscriptions-empty = "No new videos from your subscriptions"
+playlists-prompt = "Sign in to see your playlists"
+playlists-empty = "You have no playlists yet"
+history-empty = "Videos you watch appear here"
+clear-history = "Clear watch history"
+forget = "Remove from history"
+
+[youtube.account]
+sign-in = "Sign in"
+sign-out = "Sign out"
+guest = "Not signed in"
+page = "Sign in with your Google account"
+cancel = "Cancel"
+page-closed = "The sign-in page closed unexpectedly."
+failed = "Signing in failed: {reason}"
+expired = "Your YouTube sign-in has expired. Sign in again."
+switch = "Switch account"
+channels = "Channels on this Google account"
+switched = "Now using {name}"
+switch-failed = "Switching accounts failed: {reason}"
+channel-unavailable = "The channel you chose is unavailable, so your Google account's own channel is used."
+
+[youtube.notice]
+sign-in = "Sign in to do this"
+copied = "Link copied"
+rating-failed = "The rating was not saved: {reason}"
+subscribe-failed = "The subscription was not changed: {reason}"
+
+[youtube.settings]
+account = "Account"
+playback = "Playback"
+quality = "Highest quality"
+quality-highest = "Best available"
+autoplay = "Play the next video automatically"
+captions = "Show subtitles"
+theater = "Theater mode"
+sponsorblock = "SponsorBlock"
+sponsorblock-on = "Mark segments submitted by the SponsorBlock community"
+sponsorblock-about = "Switched-on categories are skipped automatically; the others are only marked on the seek bar."
+history = "History"
+history-on = "Remember watched videos and searches on this computer"
+clear-searches = "Clear search history"
+cleared = "Cleared"
+downloads = "Download folder"
+downloads-default = "Videos/YouTube"
+choose = "Choose…"
+
+[youtube.find]
+search = "Search YouTube for “{query}”"

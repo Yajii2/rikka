@@ -80,6 +80,8 @@ pub struct Ui {
     pending: FxHashMap<u64, Pending>,
     sent: Vec<Command>,
     identifier: Option<Rc<WindowIdentifier>>,
+    generation: u64,
+    entered: usize,
     _wake: Option<Waking>,
 }
 
@@ -100,6 +102,8 @@ impl Ui {
             pending: FxHashMap::default(),
             sent: Vec::new(),
             identifier: None,
+            generation: 0,
+            entered: 0,
             _wake: None,
         }
     }
@@ -112,22 +116,58 @@ impl Ui {
         crate::window::identified(self.identifier.clone())
     }
 
+    fn check_out(&mut self) {
+        if self.entered == 0
+            && let Some(share) = self.content.state().as_shared_mut()
+        {
+            share.enter();
+        }
+        self.entered += 1;
+    }
+
+    fn check_in(&mut self) {
+        self.entered -= 1;
+        if self.entered == 0
+            && let Some(share) = self.content.state().as_shared_mut()
+        {
+            share.leave();
+        }
+    }
+
+    fn entered<R>(&mut self, body: impl FnOnce(&mut Ui) -> R) -> R {
+        self.check_out();
+        let result = body(self);
+        self.check_in();
+        result
+    }
+
+    fn share_moved(&self) -> bool {
+        self.content
+            .state_ref()
+            .as_shared()
+            .is_some_and(|share| share.generation() != self.generation)
+    }
+
     pub fn start<M>(&mut self, start: impl IntoHandler<(), (), M>) {
         let _identified = self.identified();
         let start = start.into_handler();
-        let effects = self.acting(|reach| {
-            start.call(reach, ());
+        self.entered(|ui| {
+            let effects = ui.acting(|reach| {
+                start.call(reach, ());
+            });
+            ui.absorb(effects);
         });
-        self.absorb(effects);
     }
 
     pub fn send(&mut self, update: Update) {
         let _identified = self.identified();
-        let effects = self.acting(|reach| {
-            crate::task::acted();
-            update.apply(reach);
+        self.entered(|ui| {
+            let effects = ui.acting(|reach| {
+                crate::task::acted();
+                update.apply(reach);
+            });
+            ui.absorb(effects);
         });
-        self.absorb(effects);
     }
 
     pub fn receive(&mut self, inbound: RuntimeMessage) {
@@ -139,6 +179,10 @@ impl Ui {
 
     pub fn complete_job(&mut self, result: JobResult) {
         let _identified = self.identified();
+        self.entered(|ui| ui.deliver(result));
+    }
+
+    fn deliver(&mut self, result: JobResult) {
         let Some(pending) = self.pending.get(&result.job) else {
             return;
         };
@@ -149,6 +193,13 @@ impl Ui {
             self.pending.remove(&result.job);
             return;
         };
+        if crate::view::is_gone(self.content.state(), &chain) {
+            self.pending.remove(&result.job);
+            if lasting {
+                self.jobs.push(Job::Stop(result.job));
+            }
+            return;
+        }
         if !lasting {
             self.pending.remove(&result.job);
         }
@@ -171,6 +222,10 @@ impl Ui {
         if effects.wants_view() {
             self.needs_view = true;
             self.everything = true;
+            if let Some(share) = self.content.state().as_shared_mut() {
+                share.note_plain();
+                self.generation = share.generation();
+            }
         }
         if effects.frame {
             self.tree.repaint_everything();
@@ -184,6 +239,9 @@ impl Ui {
         for job in effects.jobs {
             match &job {
                 Job::Cancel(key) => self.pending.retain(|_, pending| pending.key != Some(*key)),
+                Job::Stop(id) => {
+                    self.pending.remove(id);
+                }
                 Job::Start { id, .. } => {
                     if let Some(pending) = started.remove(id) {
                         self.pending.insert(*id, pending);
@@ -191,6 +249,17 @@ impl Ui {
                 }
             }
             self.jobs.push(job);
+        }
+        for within in effects.within {
+            let chain = match within.scoped {
+                Some(scoped) => crate::view::rooted(self.content.state(), &within.outer, scoped),
+                None => within.outer,
+            };
+            let ((), nested) = crate::task::collecting(|| {
+                let mut reach = StateAccess::new(self.content.state(), &chain);
+                within.handler.call(&mut reach, ());
+            });
+            self.absorb(nested);
         }
     }
 
@@ -281,12 +350,14 @@ impl Ui {
 
     pub fn handle_input(&mut self, event: Event, stylus: Option<Stylus>) -> bool {
         let _identified = self.identified();
-        let (handled, effects) = crate::task::collecting(|| {
-            self.tree
-                .dispatch(&event, stylus.as_ref(), self.content.state())
-        });
-        self.absorb(effects);
-        handled
+        self.entered(|ui| {
+            let (handled, effects) = crate::task::collecting(|| {
+                ui.tree
+                    .dispatch(&event, stylus.as_ref(), ui.content.state())
+            });
+            ui.absorb(effects);
+            handled
+        })
     }
 
     pub fn set_viewport(&mut self, size: Size, scale_factor: f32) {
@@ -363,10 +434,12 @@ impl Ui {
             return;
         }
         let _identified = self.identified();
-        let Self { tree, content, .. } = self;
-        let ((), effects) =
-            crate::task::collecting(|| tree.prefetch(scene, content.state(), until));
-        self.absorb(effects);
+        self.entered(|ui| {
+            let Ui { tree, content, .. } = ui;
+            let ((), effects) =
+                crate::task::collecting(|| tree.prefetch(scene, content.state(), until));
+            ui.absorb(effects);
+        });
     }
 
     fn woken(&self, now: Instant) -> bool {
@@ -384,12 +457,20 @@ impl Ui {
             || self.tree.wants_build
             || self.tree.marks.pending()
             || self.reader.pending(|key| self.tree.reads(key))
+            || self.share_moved()
     }
 
     fn take_changes(&mut self) {
         let changed = self.tree.take_changes(self.reader.take());
         self.needs_view |= changed.root || changed.everything;
         self.everything |= changed.everything;
+        if self.share_moved() {
+            self.needs_view = true;
+            self.everything = true;
+            if let Some(share) = self.content.state_ref().as_shared() {
+                self.generation = share.generation();
+            }
+        }
     }
 
     pub fn request_frame(&mut self) {
@@ -415,6 +496,10 @@ impl Ui {
     pub fn render<'a>(&mut self, rendering: impl Into<Rendering<'a>>) {
         let _identified = self.identified();
         let rendering = rendering.into();
+        self.entered(|ui| ui.render_entered(rendering));
+    }
+
+    fn render_entered(&mut self, rendering: Rendering<'_>) {
         let clock = rendering.clock();
         let Rendering {
             scene, resources, ..

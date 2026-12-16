@@ -1,0 +1,20 @@
+load("//bazel/rust:defs.bzl", "rikka_library")
+
+rikka_library(
+    name = "social-surface",
+    target_compatible_with = ["@platforms//os:linux"],
+    visibility = [
+        "//apps/system/social:__subpackages__",
+    ],
+    deps = [
+        "//apps/system/social/crates/social-kit",
+        "//crates/foundation/rikka-dirs",
+        "//crates/foundation/rikka-net",
+        "//crates/foundation/rikka-types",
+        "//crates/ui/rikka-ui",
+        "//crates/ui/rikka-widgets",
+        "@crates//:futures-channel",
+        "@crates//:futures-util",
+        "@crates//:tracing",
+    ],
+)

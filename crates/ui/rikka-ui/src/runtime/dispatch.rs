@@ -1019,7 +1019,9 @@ fn deliver(node: Node, event: &Event, cx: &mut DispatchCx<'_>) {
         marks: cx.marks,
         stylus: delivered.stylus.as_deref(),
     };
-    instance.widget.event(instance.state.as_mut(), event, raw);
+    crate::task::scoped_to(&cx.chain, || {
+        instance.widget.event(instance.state.as_mut(), event, raw);
+    });
     if unhandled && cx.shared.handled {
         cx.handler = Some(id);
     }

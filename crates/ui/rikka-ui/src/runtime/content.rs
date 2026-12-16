@@ -11,6 +11,8 @@ type ThemeFn<S> = Box<dyn Fn(&S) -> Option<Theme>>;
 pub(super) trait Content {
     fn state(&mut self) -> &mut dyn State;
 
+    fn state_ref(&self) -> &dyn State;
+
     fn view(&self) -> Element;
 
     fn theme(&self) -> Option<Theme>;
@@ -41,6 +43,10 @@ impl<S: State> RootState<S> {
 impl<S: State> Content for RootState<S> {
     fn state(&mut self) -> &mut dyn State {
         &mut self.state
+    }
+
+    fn state_ref(&self) -> &dyn State {
+        &self.state
     }
 
     fn view(&self) -> Element {

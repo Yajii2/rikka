@@ -1,0 +1,262 @@
+[i18n]
+locale = "ja"
+name = "日本語"
+
+[twitter]
+title = "X"
+post-action = "ポストする"
+reply = "返信"
+back = "戻る"
+cancel = "キャンセル"
+close = "閉じる"
+dismiss = "閉じる"
+retry = "再試行"
+connecting = "@{name} に接続しています…"
+
+[twitter.nav]
+home = "ホーム"
+explore = "話題を検索"
+notifications = "通知"
+messages = "メッセージ"
+bookmarks = "ブックマーク"
+lists = "リスト"
+profile = "プロフィール"
+
+[twitter.home]
+for-you = "おすすめ"
+following = "フォロー中"
+
+[twitter.accounts]
+add = "既存のアカウントを追加"
+sign-out = "@{handle} からログアウト"
+expired = "@{name} はログアウトされました。もう一度ログインしてください。"
+
+[twitter.signing]
+headline = "すべての話題が、ここに。"
+title = "X にログイン"
+lead = "X 自身のページでログインします。Rikka はセッションだけをキーリングに保管します。"
+browser = "X のページでログイン"
+verifying = "アカウントを確認しています…"
+page-closed = "ログインページが予期せず閉じました。"
+
+[twitter.time]
+seconds = "{count}秒"
+minutes = "{count}分"
+hours = "{count}時間"
+day = "{month}月{day}日"
+date = "{year}年{month}月{day}日"
+month-year = "{year}年{month}月"
+
+[twitter.poll]
+final = "最終結果"
+minutes-left = "残り{count}分"
+hours-left = "残り{count}時間"
+days-left = "残り{count}日"
+votes = "{count}票"
+votes-final = "{count}票 · 最終結果"
+
+[twitter.feed]
+empty = "まだ何もありません。"
+show-more = "さらに返信を表示"
+
+[twitter.detail]
+title = "ポスト"
+reply-prompt = "返信をポスト"
+
+[twitter.post]
+reposted = "{name}さんがリポスト"
+pinned = "固定"
+replying-to = "返信先:"
+community-note = "読者が背景情報を追加しました"
+reply = "返信"
+repost = "リポスト"
+undo-repost = "リポストを取り消す"
+quote = "引用"
+protected = "非公開アカウントのポストはリポストできません"
+like = "いいね"
+unlike = "いいねを取り消す"
+views = "ポストのアナリティクスを表示"
+bookmark = "ブックマーク"
+unbookmark = "ブックマークから削除"
+copy-link = "リンクをコピー"
+delete = "削除"
+pin = "プロフィールに固定する"
+unpin = "プロフィールへの固定を解除"
+liked-by = "いいねを表示"
+reposted-by = "リポストを表示"
+open-in-browser = "x.com で開く"
+edited = "編集済み"
+view-count = "{shown}件の表示"
+reposts = "件のリポスト"
+quotes = "件の引用"
+likes = "件のいいね"
+bookmarks = "件のブックマーク"
+
+[twitter.media]
+save = "メディアを保存"
+save-numbered = "メディア {number} を保存"
+unplayable = "この動画は再生できません。"
+previous = "前へ"
+next = "次へ"
+
+[twitter.profile]
+verified = "認証済みアカウント"
+follows-you = "フォローされています"
+follow = "フォロー"
+follow-back = "フォローバック"
+following-button = "フォロー中"
+pending = "保留中"
+edit = "プロフィールを編集"
+blocked-button = "ブロック中"
+unblock = "ブロック解除"
+following = "フォロー"
+followers = "フォロワー"
+joined = "{date}からXを利用しています"
+posts-count = "{shown}件のポスト"
+empty = "まだポストがありません。"
+protected = "このアカウントのポストは非公開です。承認されたフォロワーのみが表示できます。"
+blocked = "このアカウントをブロックしているか、ブロックされています。"
+follow-handle = "@{handle}さんをフォロー"
+unfollow-handle = "@{handle}さんのフォローを解除"
+mute-handle = "@{handle}さんをミュート"
+unmute-handle = "@{handle}さんのミュートを解除"
+block-handle = "@{handle}さんをブロック"
+unblock-handle = "@{handle}さんのブロックを解除"
+lists-of = "@{handle}さんのリストを表示"
+
+[twitter.profile.tab]
+posts = "ポスト"
+replies = "返信"
+photos = "画像"
+videos = "動画"
+likes = "いいね"
+
+[twitter.notifications]
+all = "すべて"
+verified = "認証済み"
+mentions = "@ツイート"
+
+[twitter.search]
+placeholder = "検索"
+nothing = "ユーザー、リスト、キーワードを検索してみましょう。"
+no-results = "「{query}」の検索結果はありません。"
+top = "話題のツイート"
+latest = "最新"
+people = "アカウント"
+media = "メディア"
+lists = "リスト"
+
+[twitter.trends]
+title = "いまどうしてる？"
+more = "さらに表示"
+
+[twitter.engagers]
+title = "ポストのエンゲージメント"
+likes = "いいね"
+reposts = "リポスト"
+empty = "まだいません。"
+
+[twitter.lists]
+list = "リスト"
+empty = "まだリストがありません。"
+no-posts = "このリストにはまだポストがありません。"
+follow = "フォロー"
+unfollow = "フォロー解除"
+members = "メンバー"
+followers = "フォロワー"
+members-title = "リストのメンバー"
+
+[twitter.composer]
+placeholder = "いまどうしてる？"
+reply-placeholder = "返信をポスト"
+media = "メディア"
+choose-media = "画像または動画を選択"
+attach = "添付"
+poll = "投票"
+alt = "画像の説明"
+remove = "削除"
+media-count = "{count} / {limit}"
+choice = "選択肢 {number}"
+add-choice = "選択肢を追加"
+poll-length = "投票期間"
+remove-poll = "投票を削除"
+minutes = "{count}分"
+hours = "{count}時間"
+days = "{count}日"
+uploading = "メディア {number} をアップロードしています…"
+
+[twitter.composer.audience]
+everyone = "すべてのアカウントが返信できます"
+following = "フォローしているアカウントが返信できます"
+verified = "認証済みアカウントが返信できます"
+mentioned = "@ポストしたアカウントのみが返信できます"
+
+[twitter.confirm]
+delete-title = "ポストを削除しますか？"
+delete-body = "この操作は取り消せません。プロフィール、あなたをフォローしているアカウントのタイムライン、検索結果からポストが削除されます。"
+delete = "削除"
+block-title = "@{handle}さんをブロックしますか？"
+block-body = "このアカウントはあなたの公開ポストを表示できますが、エンゲージメントはできなくなります。また、あなたをフォローしたりメッセージを送ったりすることもできなくなります。"
+block = "ブロック"
+unfollow-title = "@{handle}さんのフォローを解除しますか？"
+unfollow-body = "このアカウントのポストはフォロー中タイムラインに表示されなくなります。"
+unfollow = "フォロー解除"
+
+[twitter.toast]
+sent = "ポストを送信しました。"
+deleted = "ポストを削除しました。"
+bookmarked = "ブックマークに追加しました。"
+unbookmarked = "ブックマークから削除しました。"
+pinned = "ポストをプロフィールに固定しました。"
+unpinned = "ポストのプロフィールへの固定を解除しました。"
+copied = "クリップボードにコピーしました。"
+saved = "保存しました。"
+blocked = "@{handle}さんをブロックしました。"
+unblocked = "@{handle}さんのブロックを解除しました。"
+muted = "@{handle}さんをミュートしました。"
+unmuted = "@{handle}さんのミュートを解除しました。"
+
+[twitter.chats]
+title = "チャット"
+new = "新しいチャット"
+message = "メッセージ"
+empty = "まだチャットはありません。Xの誰かとプライベートな会話を始めましょう。"
+select-title = "チャットを選択"
+select-detail = "会話を選ぶか、新しい会話を始めてください。"
+passcode-title = "パスコードを入力"
+passcode-detail = "Xのチャットはエンドツーエンドで暗号化されています。チャットの設定時に決めたパスコードを入力すると、このデバイスで閲覧できるようになります。"
+passcode = "パスコード"
+unlock = "ロックを解除"
+wrong-passcode = "{count, plural, =0 {パスコードが違います。残りの試行回数はありません。} other {パスコードが違います。あと#回試せます。}}"
+unlock-first = "先にチャットのロックを解除してから会話を始めてください。"
+unavailable = "このアカウントではまだチャットが設定されていません。Xで設定すると暗号鍵とパスコードが作成されます。"
+set-up = "Xでチャットを設定"
+unknown = "不明なアカウント"
+shared-post = "ポストを共有しました"
+encrypted = "暗号化されたメッセージ"
+encrypted-note = "メッセージはエンドツーエンドで暗号化されています。"
+deleted = "このメッセージは削除されました"
+you = "あなた: {text}"
+photo = "写真"
+gif = "GIF"
+video = "動画"
+audio = "ボイスメッセージ"
+file = "ファイル"
+members = "メンバー{count}人"
+profile = "プロフィールを表示"
+followers = "フォロワー{followers}人"
+seen = "既読"
+sent = "送信済み"
+edited = "編集済み"
+react = "リアクション"
+copy = "テキストをコピー"
+replying = "返信先: {text}"
+placeholder = "新しいメッセージを作成"
+send = "送信"
+search-people = "ユーザーを検索"
+
+[twitter.find]
+search = "X で「{query}」を検索"
+
+[twitter.share]
+post = "X にポスト"

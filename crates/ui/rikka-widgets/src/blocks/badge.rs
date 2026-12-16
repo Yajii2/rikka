@@ -1,11 +1,11 @@
 use rikka_types::Color;
 use rikka_ui::text::{Label, TextStyled, text};
 use rikka_ui::{
-    Align, Corner, Element, IconSource, Inset, Length, Space, Style, Styled, View, palette,
+    Align, Corner, Element, IconSource, Inset, Length, Pin, Space, Style, Styled, View, palette,
 };
 
 use crate::blocks::container::container;
-use crate::blocks::flex::row_of;
+use crate::blocks::flex::{column_of, row_of};
 use crate::media::icon::icon;
 
 pub(crate) const TONE: f32 = 0.14;
@@ -15,6 +15,21 @@ const GLYPH: f32 = 12.0;
 const COUNT_HEIGHT: f32 = 16.0;
 const COUNT_TEXT: f32 = 11.0;
 const MOST: u32 = 99;
+const OVERHANG: f32 = 4.0;
+
+fn sized(mut style: Style) -> Style {
+    style.min_width.get_or_insert(Length::px(COUNT_HEIGHT));
+    style.height.get_or_insert(Length::px(COUNT_HEIGHT));
+    style
+}
+
+pub fn badged(content: impl View, badge: impl View + Styled) -> Element {
+    column_of([
+        content.build(),
+        badge.pinned(Pin::TopEnd, -OVERHANG, -OVERHANG).build(),
+    ])
+    .build()
+}
 
 #[must_use]
 pub struct Badge {
@@ -127,9 +142,7 @@ impl View for CountBadge {
         .padding(Inset::xy(Space::TIGHT, Space::NONE))
         .background(fill)
         .radius(COUNT_HEIGHT / 2.0)
-        .min_width(COUNT_HEIGHT)
-        .height(COUNT_HEIGHT)
-        .styled(self.style)
+        .styled(sized(self.style))
         .build()
     }
 }
