@@ -2,6 +2,7 @@ mod abi;
 mod diagnostic;
 mod language;
 mod languages;
+mod license;
 mod model;
 mod names;
 mod syntax;

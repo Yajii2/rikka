@@ -557,6 +557,9 @@ const SDK: Component = Component {
                 "sdk/bindings/c/cmake/RikkaConfigVersion.cmake",
                 "lib/cmake/Rikka",
             ),
+            data_file("LICENSE", "share/licenses/rikka"),
+            data_file("sdk/LICENSE", "share/licenses/rikka/sdk"),
+            data_file("sdk/native/LICENSE", "share/licenses/rikka/sdk/native"),
         ],
         templates: &[data_file("sdk/bindings/c/rikka.pc.in", "lib/pkgconfig")],
         libraries: &[Library {

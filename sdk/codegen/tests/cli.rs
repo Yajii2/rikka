@@ -16,6 +16,7 @@ const PYTHON_OUTPUTS: &[&str] = &[
     "src/sample/_runtime.py",
     "src/sample/_native.py",
     "src/sample/__init__.py",
+    "LICENSE",
 ];
 
 const GO_OUTPUTS: &[&str] = &[
@@ -24,6 +25,7 @@ const GO_OUTPUTS: &[&str] = &[
     "runtime.go",
     "callbacks.go",
     "sample.go",
+    "LICENSE",
 ];
 
 const CSHARP_OUTPUTS: &[&str] = &[
@@ -31,6 +33,7 @@ const CSHARP_OUTPUTS: &[&str] = &[
     "src/Runtime.cs",
     "src/Native.cs",
     "src/Sample.cs",
+    "LICENSE",
 ];
 
 const JAVA_OUTPUTS: &[&str] = &[
@@ -40,6 +43,7 @@ const JAVA_OUTPUTS: &[&str] = &[
     "src/main/java/os/sample/Native.java",
     "src/main/java/os/sample/Handle.java",
     "src/main/java/os/sample/Trampolines.java",
+    "LICENSE",
 ];
 
 const RUST_OUTPUTS: &[&str] = &[
@@ -51,6 +55,8 @@ const RUST_OUTPUTS: &[&str] = &[
     "sample/src/lib.rs",
     "sample/src/runtime.rs",
     "sample/src/trampolines.rs",
+    "sample-sys/LICENSE",
+    "sample/LICENSE",
 ];
 
 fn outputs(language: &str) -> &'static [&'static str] {

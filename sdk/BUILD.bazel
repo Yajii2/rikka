@@ -2,21 +2,11 @@ load("@bazel_skylib//rules:expand_template.bzl", "expand_template")
 load("//bazel/windows:defs.bzl", "windows_zip")
 
 exports_files(
-    ["rikka.ridl"],
-    visibility = ["//sdk:__subpackages__"],
-)
-
-filegroup(
-    name = "bindings",
-    srcs = [
-        "//sdk/bindings/c:generated",
-        "//sdk/bindings/cpp:generated",
-        "//sdk/bindings/csharp:generated",
-        "//sdk/bindings/go:generated",
-        "//sdk/bindings/java:generated",
-        "//sdk/bindings/python:generated",
-        "//sdk/bindings/rust:generated",
+    [
+        "LICENSE",
+        "rikka.ridl",
     ],
+    visibility = ["//sdk:__subpackages__"],
 )
 
 expand_template(
@@ -30,7 +20,9 @@ windows_zip(
     name = "windows_zip",
     out = "rikka-sdk-windows-x86_64.zip",
     files = {
+        ":LICENSE": "licenses/rikka/sdk/LICENSE",
         ":relocatable_pkgconfig": "lib/pkgconfig/rikka.pc",
+        "//sdk/native:LICENSE": "licenses/rikka/sdk/native/LICENSE",
         "//sdk/bindings/c:cmake/RikkaConfig.cmake": "lib/cmake/Rikka/RikkaConfig.cmake",
         "//sdk/bindings/c:cmake/RikkaConfigVersion.cmake": "lib/cmake/Rikka/RikkaConfigVersion.cmake",
         "//sdk/bindings/c:include/rikka/rikka.h": "include/rikka/rikka.h",

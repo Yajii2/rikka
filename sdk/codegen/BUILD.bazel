@@ -2,7 +2,10 @@ load("//bazel/rust:defs.bzl", "rikka_binary", "rikka_test")
 
 rikka_binary(
     name = "rikka-sdk-codegen",
-    compile_data = glob(["templates/**"]) + ["askama.toml"],
+    compile_data = glob(["templates/**"]) + [
+        "askama.toml",
+        "//sdk:LICENSE",
+    ],
     visibility = ["//sdk:__subpackages__"],
     deps = [
         "@crates//:askama",

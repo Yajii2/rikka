@@ -7,5 +7,5 @@ use crate::committed;
 const PALETTES: &str = "//crates/graphics/rikka-theme:palettes";
 
 pub(crate) fn regenerate(workspace: &Path) -> Result<()> {
-    committed::refresh(workspace, PALETTES)
+    committed::refresh(workspace, &[PALETTES])
 }

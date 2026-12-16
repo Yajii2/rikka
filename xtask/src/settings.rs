@@ -7,5 +7,5 @@ use crate::committed;
 const CATALOG: &str = "//:settings_catalog";
 
 pub(crate) fn regenerate(workspace: &Path) -> Result<()> {
-    committed::refresh(workspace, CATALOG)
+    committed::refresh(workspace, &[CATALOG])
 }

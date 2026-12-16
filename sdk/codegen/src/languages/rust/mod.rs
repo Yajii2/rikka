@@ -16,6 +16,7 @@ use crate::languages::keywords::RUST_UNESCAPABLE;
 use crate::languages::projection::{self, Linker, Naming, Vocabulary};
 use crate::languages::rust_names::{escapable, validate_escapable};
 use crate::languages::{rustdoc, unique};
+use crate::license;
 use crate::model::{
     Api, Callback, Class, DeclarationKind, Element, Enum, Flags, Id, Input, Lifetime, Member,
     Openness, Threading, Value,
@@ -129,6 +130,8 @@ impl Language for Rust {
                 format!("{library}/src/trampolines.rs"),
                 &TrampolineModule::new(&spelling, trampolines),
             )?,
+            license::BINDINGS.file(format!("{sys}/LICENSE")),
+            license::BINDINGS.file(format!("{library}/LICENSE")),
         ])
     }
 }

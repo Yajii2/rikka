@@ -4,9 +4,11 @@ load("//sdk/codegen:defs.bzl", "rikka_bindings")
 OUTS = [
     "Cargo.toml",
     "rikka-sys/Cargo.toml",
+    "rikka-sys/LICENSE",
     "rikka-sys/build.rs",
     "rikka-sys/src/lib.rs",
     "rikka/Cargo.toml",
+    "rikka/LICENSE",
     "rikka/src/lib.rs",
     "rikka/src/runtime.rs",
     "rikka/src/trampolines.rs",

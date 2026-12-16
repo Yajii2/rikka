@@ -72,6 +72,7 @@ TYPES = [
 ]
 
 OUTS = [
+    "LICENSE",
     "pom.xml",
     "src/main/java/module-info.java",
 ] + ["src/main/java/os/rikka/%s.java" % name for name in TYPES]

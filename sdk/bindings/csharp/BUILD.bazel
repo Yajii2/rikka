@@ -2,6 +2,7 @@ load("//bazel/csharp:defs.bzl", "rikka_csharp_library")
 load("//sdk/codegen:defs.bzl", "rikka_bindings")
 
 OUTS = [
+    "LICENSE",
     "Rikka.csproj",
     "src/Native.cs",
     "src/Rikka.cs",

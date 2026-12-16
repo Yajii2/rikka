@@ -2,6 +2,7 @@ load("//bazel/python:defs.bzl", "rikka_py_library")
 load("//sdk/codegen:defs.bzl", "rikka_bindings")
 
 OUTS = [
+    "LICENSE",
     "pyproject.toml",
     "src/rikka/__init__.py",
     "src/rikka/_native.py",

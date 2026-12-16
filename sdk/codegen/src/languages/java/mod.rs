@@ -7,6 +7,7 @@ use crate::diagnostic::Diagnostic;
 use crate::language::{Error, Language, Output};
 use crate::languages::doxygen;
 use crate::languages::projection::{self, Item, Linker, Literal, Naming, Trampoline, Vocabulary};
+use crate::license;
 use crate::model::{
     Access, Api, Callback, Class, DeclarationKind, Element, Flags, Id, Input, Lifetime, Member,
     Openness, Output as Result, Ownership, Primitive, Value,
@@ -198,6 +199,7 @@ impl Language for Java {
                 )?);
             }
         }
+        outputs.push(license::BINDINGS.file("LICENSE"));
         Ok(outputs)
     }
 }

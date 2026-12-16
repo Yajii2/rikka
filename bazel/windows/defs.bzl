@@ -24,6 +24,8 @@ _IMPORT_LIBRARY_EXTENSION = ".dll.lib"
 
 _DEVELOPMENT_VERSION = "0.0.0"
 
+_LICENSE = "Licensed under the GNU General Public License version 3 or later"
+
 def _version_numbers(version):
     numbers = version.split(".")
     if not all([int(number) <= 65535 for number in numbers]):
@@ -65,6 +67,7 @@ def _windows_resource_impl(ctx):
             "@FILE_NAME@": _rc_string(ctx.attr.file_name),
             "@FILE_TYPE@": _LIBRARY_TYPE if ctx.attr.library else _EXECUTABLE_TYPE,
             "@INTERNAL_NAME@": _rc_string(paths.split_extension(ctx.attr.file_name)[0]),
+            "@LICENSE@": _rc_string(ctx.attr.license),
             "@MANIFEST@": manifest_line,
             "@VERSION@": version,
             "@VERSION_COMMAS@": ",".join(numbers),
@@ -96,6 +99,7 @@ windows_resource = rule(
     attrs = VERSION_ATTRS | realising(REALISED.cross) | {
         "file_name": attr.string(mandatory = True, doc = "the built file's name, such as `rikka-paint.exe`"),
         "library": attr.bool(doc = "the file is a DLL, which carries no application manifest"),
+        "license": attr.string(default = _LICENSE, doc = "the licence statement recorded as LegalCopyright"),
         "product": attr.string(mandatory = True, doc = "the product's name after `Rikka`"),
         "_manifest": attr.label(
             default = Label("//bazel/windows:application.manifest.in"),
@@ -108,12 +112,13 @@ windows_resource = rule(
     },
 )
 
-def _linked_resource(name, file_name, product, library, kwargs):
+def _linked_resource(name, file_name, product, library, kwargs, license = _LICENSE):
     resource = name + "_windows_resource"
     windows_resource(
         name = resource,
         file_name = file_name,
         library = library,
+        license = license,
         product = product,
         target_compatible_with = [_WINDOWS],
         visibility = ["//visibility:private"],
@@ -147,17 +152,19 @@ def rikka_application(name, product, **kwargs):
         tags = ["manual"],
     )
 
-def rikka_native_library(name, product, soname, **kwargs):
+def rikka_native_library(name, product, soname, license = _LICENSE, **kwargs):
     """A C-ABI shared library that programs in other languages load; on Windows it carries its version.
 
     Args:
         name: target name; the crate name replaces `-` with `_` unless `crate_name` says otherwise.
         product: the library's name after `Rikka`, such as `SDK`.
         soname: the ELF `DT_SONAME` the library is loaded by on Linux.
+        license: the licence statement the DLL records, when it differs from Rikka's.
         **kwargs: passed to `rikka_shared_library`.
     """
     file_name = kwargs.get("crate_name", name.replace("-", "_")) + _LIBRARY_EXTENSION
-    rikka_shared_library(name = name, soname = soname, **_linked_resource(name, file_name, product, True, kwargs))
+    resourced = _linked_resource(name, file_name, product, True, kwargs, license)
+    rikka_shared_library(name = name, soname = soname, **resourced)
 
 WindowsRuntimeInfo = provider(
     doc = "Parts of the Windows runtime that a library loads or embeds.",

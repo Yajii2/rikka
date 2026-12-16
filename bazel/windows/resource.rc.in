@@ -16,7 +16,7 @@ BEGIN
       VALUE "FileDescription", "@DESCRIPTION@"
       VALUE "FileVersion", "@VERSION@"
       VALUE "InternalName", "@INTERNAL_NAME@"
-      VALUE "LegalCopyright", "Licensed under the GNU General Public License version 3 or later"
+      VALUE "LegalCopyright", "@LICENSE@"
       VALUE "OriginalFilename", "@FILE_NAME@"
       VALUE "ProductName", "Rikka"
       VALUE "ProductVersion", "@VERSION@"

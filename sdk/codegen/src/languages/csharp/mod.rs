@@ -7,6 +7,7 @@ use crate::diagnostic::Diagnostic;
 use crate::language::{Error, Language, Output};
 use crate::languages::projection::{self, Item, Linker, Literal, Naming, Trampoline, Vocabulary};
 use crate::languages::wrap;
+use crate::license;
 use crate::model::{
     Api, Callback, Class, DeclarationKind, Doc, Element, Flags, Id, Input, Lifetime, Member,
     Openness, Output as Result, Ownership, Primitive, Value,
@@ -56,6 +57,7 @@ impl Language for CSharp {
             )?,
             Output::render("src/Native.cs".to_owned(), &Native::new(&spelling, &abi))?,
             Output::render(format!("src/{namespace}.cs"), &Public::new(&spelling, &abi))?,
+            license::BINDINGS.file("LICENSE"),
         ])
     }
 }

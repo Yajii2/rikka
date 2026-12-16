@@ -7,6 +7,7 @@ use crate::diagnostic::{Diagnostic, Span};
 use crate::language::{Error, Language, Output};
 use crate::languages::projection::{self, Item, Linker, Literal, Trampoline};
 use crate::languages::{c, unique, wrap};
+use crate::license;
 use crate::model::{
     Api, Class, DeclarationKind, Doc, Element, Id, Input, Lifetime, Openness, Output as Result,
     Ownership, Primitive, Value,
@@ -65,6 +66,7 @@ impl Language for Go {
                 format!("{}.go", api.name),
                 &Api_::new(&spelling, &abi, &trampolines),
             )?,
+            license::BINDINGS.file("LICENSE"),
         ])
     }
 }

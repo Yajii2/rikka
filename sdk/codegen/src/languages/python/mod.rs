@@ -7,6 +7,7 @@ use crate::diagnostic::Diagnostic;
 use crate::language::{Error, Language, Output};
 use crate::languages::projection::{self, Item, Linker, Literal, Naming, Trampoline, Vocabulary};
 use crate::languages::wrap;
+use crate::license;
 use crate::model::{
     Api, Callback, Class, DeclarationKind, Doc, Element, Flags, Id, Input, Lifetime, Openness,
     Output as Result, Ownership, Primitive, Value,
@@ -59,6 +60,7 @@ impl Language for Python {
                 format!("{package}/__init__.py"),
                 &Module::new(&spelling, &abi),
             )?,
+            license::BINDINGS.file("LICENSE"),
         ])
     }
 }

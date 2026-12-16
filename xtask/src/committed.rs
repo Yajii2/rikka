@@ -7,13 +7,15 @@ use crate::host;
 
 const GENERATED: &str = "generated";
 
-pub(crate) fn refresh(workspace: &Path, target: &str) -> Result<()> {
-    let built = bazel::build(workspace, Profile::Dev, [target])?;
-    for output in built.files(target)? {
-        let destination = workspace.join(committed(&output.name)?);
-        host::copy(&output.path, &destination)?;
-        host::set_mode(&destination, 0o644)?;
-        println!("wrote {}", destination.display());
+pub(crate) fn refresh(workspace: &Path, targets: &[&str]) -> Result<()> {
+    let built = bazel::build(workspace, Profile::Dev, targets.iter().copied())?;
+    for target in targets {
+        for output in built.files(target)? {
+            let destination = workspace.join(committed(&output.name)?);
+            host::copy(&output.path, &destination)?;
+            host::set_mode(&destination, 0o644)?;
+            println!("wrote {}", destination.display());
+        }
     }
     Ok(())
 }
