@@ -20,7 +20,7 @@ pub use behavior::Behavior;
 pub use build::{View, ViewFn};
 pub use component::{ViewWith, component, component_with};
 pub use element::{Element, hash_of};
-pub use env::Env;
+pub use env::{Env, StateLayer};
 pub use local::{Setter, local_state};
 pub use observe::{Observed, Observers, Reads, Revision, Tracked, TrackedVec, Version, Versions};
 pub use state::{State, StateAccess, StateRef, scope};

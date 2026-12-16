@@ -1,6 +1,6 @@
 use rikka_types::{Color, CornerRadii, Gradient, Key, Modifiers, RoundedRect, ScrollDelta};
 use rikka_ui::{
-    Action, Align, Behavior, Command, Corner, Element, Event, EventCtx, Handler, Inset,
+    Action, Align, Behavior, Command, Corner, Element, Env, Event, EventCtx, Handler, Inset,
     IntoHandler, Layout, PaintCtx, Quad, Reveal, Shadow, Style, Styled, View, Widget, motion,
 };
 
@@ -277,6 +277,12 @@ impl Widget for Container {
         self.resizing.and(state.shown)
     }
 
+    fn surroundings(&self, env: &mut Env) {
+        if self.press.is_set() {
+            env.state_layer = env.state_layer.take();
+        }
+    }
+
     fn paint(&self, state: &mut ContainerState, ctx: &mut PaintCtx<'_>) {
         if let Some(reveal) = self.reveal
             && !state.revealed
@@ -343,9 +349,13 @@ impl Widget for Container {
             }
         }
         if self.press.is_set() {
-            state
-                .ripple
-                .paint(ctx, &state.press, RoundedRect::new(bounds, radius), true);
+            let own_layer = !ctx.env().state_layer.is_taken();
+            state.ripple.paint(
+                ctx,
+                &state.press,
+                RoundedRect::new(bounds, radius),
+                own_layer,
+            );
         }
     }
 

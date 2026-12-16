@@ -11,8 +11,9 @@ mod walk;
 
 use rikka_theme::Theme;
 use rikka_ui::{
-    Action, Arranged, Axis, Behavior, DRAG_SLOP, DragStart, Element, Event, EventCtx, Inset,
-    Layout, Length, PaintCtx, Reveal, ScrollAnchor, Style, Version, View, Widget, hash_of,
+    Action, Arranged, Axis, Behavior, DRAG_SLOP, DragStart, Element, Env, Event, EventCtx, Inset,
+    Layout, Length, PaintCtx, Reveal, ScrollAnchor, StateLayer, Style, Version, View, Widget,
+    hash_of,
 };
 use rustc_hash::FxHashSet;
 use std::ops::Range;
@@ -709,6 +710,13 @@ impl Widget for Collection {
             | Behavior::FOCUSABLE.when(self.props.focusable)
             | Behavior::AUTOFOCUS.when(self.props.autofocus)
             | Behavior::TAKES_TAB.when(self.props.takes_tab)
+    }
+
+    fn surroundings(&self, env: &mut Env) {
+        env.state_layer = match self.props.lit {
+            true => StateLayer::Offered,
+            false => StateLayer::Own,
+        };
     }
 
     fn build(&self, state: &mut CollectionState) -> Vec<Element> {
