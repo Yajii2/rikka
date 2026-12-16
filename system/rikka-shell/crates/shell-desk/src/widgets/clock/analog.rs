@@ -2,7 +2,7 @@ use desk_layout::Size;
 use rikka_ui::{
     Align, Element, Justify, Space, Styled, Text, TextAlign, TextStyled, View, palette, text,
 };
-use rikka_widgets::{column, container, row, spacer};
+use rikka_widgets::{column, container, row};
 
 use crate::widgets::card::padded;
 use crate::widgets::clock::Reading;
@@ -66,7 +66,6 @@ fn beside(reading: &Reading, diameter: f32, time: f32) -> Element {
             face(reading, diameter);
             column! {
                 reading.eyebrow();
-                spacer().grow(1.0);
                 reading.time(time, 0.0);
                 reading.date(match big {
                     true => Text::subheading,
@@ -74,6 +73,7 @@ fn beside(reading: &Reading, diameter: f32, time: f32) -> Element {
                 });
             }
             .gap(LINE)
+            .justify(Justify::Center)
             .grow(1.0)
             .min_width(0.0)
             .fill_height();

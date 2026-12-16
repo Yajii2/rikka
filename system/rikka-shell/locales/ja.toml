@@ -509,7 +509,7 @@ unavailable = "天気を取得できません"
 high-low = "最高 {high} · 最低 {low}"
 now = "現在"
 hour = "{hour}時"
-today = "今日"
+feels = "{condition} · 体感 {feels}"
 air-index = "AQI {index} · {quality}"
 
 [shell.desk.widget.weather.quality]
@@ -535,13 +535,6 @@ network = "ネットワーク"
 disk = "ディスク"
 free = "空き {free} · 読込 {read} · 書込 {write}"
 summary = "稼働 {up} · 負荷 {load}"
-
-[shell.desk.widget.monitor.short]
-cpu = "CPU"
-memory = "MEM"
-gpu = "GPU"
-network = "NET"
-disk = "DISK"
 
 [shell.desk.widget.power]
 name = "バッテリー"

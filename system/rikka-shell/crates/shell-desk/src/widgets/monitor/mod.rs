@@ -4,15 +4,15 @@ use desk_layout::{Meter, Monitor, Size};
 pub(crate) use meters::named;
 use rikka_sysmon::Vitals;
 use rikka_ui::{
-    Align, Element, Justify, Length, MaterialSymbol, Space, Styled, Text, TextAlign, TextStyled,
-    View, motion, palette, text, tr,
+    Align, Element, Justify, Length, MaterialSymbol, Space, Styled, TextAlign, TextStyled, View,
+    motion, palette, text, tr,
 };
-use rikka_widgets::{column, column_of, container, row, row_of, spacer, sparkline};
+use rikka_widgets::{column, column_of, container, icon, row, spacer, sparkline};
 use shell_feeds::marks::{columns, span};
 use shell_feeds::vitals::{SAMPLES, uptime};
 
 use crate::widgets::card::padded;
-use crate::widgets::kit::{CONTENT, Eyebrow, LINE, eyebrow, figures};
+use crate::widgets::kit::{CONTENT, Eyebrow, eyebrow, figures, gauge, paired, section};
 use crate::widgets::live::Live;
 use crate::widgets::monitor::meters::{MeterReading, gauged};
 use crate::widgets::quiet::quiet;
@@ -20,10 +20,9 @@ use crate::widgets::sources::Sources;
 
 const TASK_MANAGER: &str = "rikka-task-manager";
 
-const BAR: f32 = 3.0;
-const TILE_VALUE: f32 = 18.0;
-const TILE_CHART: f32 = 30.0;
 const CAPACITY: f32 = 4.0;
+const SYMBOL: f32 = 16.0;
+const SMALL_SHOWN: usize = 3;
 const CORES_WIDTH: f32 = 112.0;
 const CORE_PITCH: f32 = 5.0;
 
@@ -66,56 +65,13 @@ impl MeterSample {
         .build()
     }
 
-    fn name(&self) -> Text {
-        text(self.gauged.short())
-            .caption()
-            .semibold()
-            .muted()
-            .no_wrap()
-    }
-
-    fn bar(&self) -> Element {
-        column! {
-            row! {
-                self.name();
-                spacer().grow(1.0).min_width(Space::TIGHT.px());
-                figures(self.gauged.brief()).caption().medium().no_wrap();
-            }
-            .align_items(Align::Center)
-            .fill_width();
-            span(0.0, self.level(), palette().accent)
-                .height(Length::px(BAR))
-                .fill_width();
+    fn gauge(&self) -> Element {
+        let gauged = &self.gauged;
+        let shown = gauge(gauged.symbol(), gauged.brief(), self.level());
+        match &gauged.aside {
+            Some(aside) => shown.aside(aside.clone()),
+            None => shown,
         }
-        .gap(Space::TIGHT)
-        .justify(Justify::Center)
-        .grow(1.0)
-        .fill_width()
-        .build()
-    }
-
-    fn tile(&self) -> Element {
-        row! {
-            column! {
-                self.name();
-                figures(self.gauged.headline())
-                    .text_size(TILE_VALUE)
-                    .medium()
-                    .no_wrap();
-            }
-            .gap(LINE)
-            .justify(Justify::Center)
-            .fill_height();
-            container(self.graph(false))
-                .height(Length::px(TILE_CHART))
-                .grow(1.0)
-                .min_width(0.0);
-        }
-        .gap(Space::SNUG)
-        .align_items(Align::Center)
-        .grow(1.0)
-        .min_width(0.0)
-        .fill_height()
         .build()
     }
 
@@ -129,6 +85,10 @@ impl MeterSample {
         });
         column! {
             row! {
+                icon(gauged.symbol())
+                    .extent(Length::px(SYMBOL))
+                    .filled()
+                    .color(palette().accent);
                 text(gauged.label()).label().semibold().no_wrap().shrink(0.0);
                 if let Some(detail) = &gauged.detail {
                     figures(detail.clone())
@@ -211,26 +171,21 @@ fn heading(vitals: &Vitals) -> Eyebrow {
 
 fn small(meters: &[MeterSample]) -> Element {
     padded(
-        column_of(meters.iter().map(MeterSample::bar))
+        column_of(meters.iter().take(SMALL_SHOWN).map(MeterSample::gauge))
             .gap(Space::SNUG)
+            .justify(Justify::Center)
             .fill(),
     )
 }
 
 fn medium(meters: &[MeterSample]) -> Element {
-    let rows = match meters.len() {
-        0..=2 => 1,
-        _ => 2,
-    };
-    let across = meters.len().div_ceil(rows).max(1);
     padded(
-        column_of(meters.chunks(across).map(|line| {
-            row_of(line.iter().map(MeterSample::tile))
-                .gap(Space::ROOMY)
-                .grow(1.0)
-                .fill_width()
-        }))
+        column! {
+            section(tr!("shell.desk.widget.monitor.title"));
+            paired(meters.iter().map(MeterSample::gauge));
+        }
         .gap(Space::SNUG)
+        .justify(Justify::Center)
         .fill(),
     )
 }

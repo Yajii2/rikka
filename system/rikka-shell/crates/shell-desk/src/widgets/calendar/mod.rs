@@ -9,7 +9,7 @@ use rikka_ui::{
     TextStyled, View, motion, palette, text,
 };
 use rikka_widgets::{
-    ControlSize, button, column, column_of, icon, page_stack, row, row_of, spacer,
+    ControlSize, button, column, column_of, icon, page_stack, row, row_of, rule_upright, spacer,
 };
 use shell_feeds::{NameLength, dates, weekday};
 
@@ -41,7 +41,9 @@ pub(crate) fn view(id: WidgetId, calendar: &Calendar, size: Size, sources: &Sour
 }
 
 fn weekday_of(today: Date) -> Eyebrow {
-    eyebrow(weekday(today.weekday(), NameLength::Long)).accent()
+    eyebrow(weekday(today.weekday(), NameLength::Long))
+        .accent()
+        .centered()
 }
 
 fn small(today: Date, week: Week) -> Element {
@@ -70,11 +72,12 @@ fn small(today: Date, week: Week) -> Element {
         column! {
             weekday_of(today);
             motion::roll(today.day(), display(today.day().to_string(), SMALL_DAY));
-            rolled(dates::month_of_year(today), |month| month.label().muted().no_wrap());
+            rolled(dates::month_of_year(today), |month| month.caption().muted().no_wrap());
             spacer().grow(1.0);
             row_of(strip).fill_width();
         }
         .gap(LINE)
+        .align_items(Align::Center)
         .fill(),
     )
 }
@@ -103,8 +106,11 @@ fn medium(today: Date, week: Week) -> Element {
                 rolled(dates::month(today), |month| month.label().muted().no_wrap());
             }
             .gap(LINE)
+            .align_items(Align::Center)
+            .justify(Justify::Center)
             .width(Length::px(MEDIUM_SIDE))
             .fill_height();
+            rule_upright();
             column_of(std::iter::once(initials(week).fill_width().build()).chain(rows))
                 .grow(1.0)
                 .min_width(0.0)
@@ -140,12 +146,13 @@ fn large(id: WidgetId, today: Date, week: Week, page: i32) -> Element {
     padded(
         column! {
             row! {
+                turn(MaterialSymbol::CHEVRON_LEFT, id, -1);
+                spacer().grow(1.0);
                 button(page_stack(index, title))
                     .ghost()
                     .control_size(ControlSize::Small)
                     .on_press(move |live: &mut Live| live.back_to_today(id));
                 spacer().grow(1.0);
-                turn(MaterialSymbol::CHEVRON_LEFT, id, -1);
                 turn(MaterialSymbol::CHEVRON_RIGHT, id, 1);
             }
             .gap(Space::HAIR)

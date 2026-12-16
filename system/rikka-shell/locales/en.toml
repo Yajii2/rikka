@@ -493,13 +493,13 @@ month = "{month, plural, =1 {January} =2 {February} =3 {March} =4 {April} =5 {Ma
 month-year = "{month, plural, =1 {January} =2 {February} =3 {March} =4 {April} =5 {May} =6 {June} =7 {July} =8 {August} =9 {September} =10 {October} =11 {November} =12 {December} other {}} {year}"
 
 [shell.desk.widget.date.initial]
-mon = "M"
-tue = "T"
-wed = "W"
-thu = "T"
-fri = "F"
-sat = "S"
-sun = "S"
+mon = "Mo"
+tue = "Tu"
+wed = "We"
+thu = "Th"
+fri = "Fr"
+sat = "Sa"
+sun = "Su"
 
 [shell.desk.widget.weather]
 name = "Weather"
@@ -509,7 +509,7 @@ unavailable = "Weather unavailable"
 high-low = "H {high} · L {low}"
 now = "Now"
 hour = "{hour}"
-today = "Today"
+feels = "{condition} · feels {feels}"
 air-index = "AQI {index} · {quality}"
 
 [shell.desk.widget.weather.quality]
@@ -535,13 +535,6 @@ network = "Network"
 disk = "Disk"
 free = "{free} free · R {read} · W {write}"
 summary = "up {up} · load {load}"
-
-[shell.desk.widget.monitor.short]
-cpu = "CPU"
-memory = "MEM"
-gpu = "GPU"
-network = "NET"
-disk = "DISK"
 
 [shell.desk.widget.power]
 name = "Batteries"

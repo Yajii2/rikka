@@ -1,4 +1,5 @@
 mod air;
+mod beacon;
 mod cache;
 mod condition;
 mod error;
@@ -21,6 +22,6 @@ pub use jiff::civil::{Date, DateTime};
 pub use jiff::tz::Offset;
 pub use place::{Place, Spot};
 pub use quantity::{Distance, Precipitation, Pressure, Speed, Temperature};
-pub use report::{ATTRIBUTION, Day, Hour, Now, Report, Wind};
+pub use report::{Day, Hour, Now, Report, Wind};
 pub use units::{DistanceUnit, PrecipitationUnit, PressureUnit, SpeedUnit, TemperatureUnit, Units};
 pub use weather::{State, Weather, WeatherBuilder, WeatherError};
