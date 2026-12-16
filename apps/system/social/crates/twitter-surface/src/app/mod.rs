@@ -14,7 +14,7 @@ use twitter_client::{BadgeCounts, Client, Link};
 use twitter_core::{SavedAccount, User};
 
 use crate::chats::{Chats, Mail};
-use crate::composer::Composer;
+use crate::composer::Composers;
 use crate::feeds::Feeds;
 use crate::gallery::Gallery;
 use crate::navigation::Navigation;
@@ -95,7 +95,7 @@ pub(crate) struct XView {
     #[state]
     pub(crate) feeds: Feeds,
     #[state]
-    pub(crate) composer: Composer,
+    pub(crate) composers: Composers,
     #[state]
     pub(crate) gallery: Gallery,
     #[state]
@@ -115,7 +115,7 @@ impl XView {
             signing: Signing::new(),
             nav: Navigation::new(),
             feeds: Feeds::new(),
-            composer: Composer::new(),
+            composers: Composers::new(),
             gallery: Gallery::new(),
             chats: Chats::new(),
             search: Search::new(),
@@ -297,10 +297,6 @@ impl Twitter {
 
     pub(crate) fn feeds(&self) -> &Feeds {
         &self.here().feeds
-    }
-
-    pub(crate) fn composer(&self) -> &Composer {
-        &self.here().composer
     }
 
     pub(crate) fn gallery(&self) -> &Gallery {

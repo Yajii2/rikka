@@ -33,7 +33,7 @@ impl Twitter {
     pub(crate) fn escape(&mut self) {
         if self.gallery().viewing().is_some() {
             self.close_overlays();
-        } else if self.composer().is_open() {
+        } else if self.composers().is_sheet_open() {
             self.close_composer();
         } else if self.confirm().is_some() {
             self.answer(false);
@@ -138,7 +138,7 @@ fn center(twitter: &Twitter) -> Element {
 
 fn overlays(twitter: &Twitter) -> Element {
     let mut layers: Vec<Element> = Vec::new();
-    if twitter.composer().is_open() {
+    if twitter.composers().is_sheet_open() {
         layers.extend(composer::view());
     }
     if twitter.chats().is_finding() {

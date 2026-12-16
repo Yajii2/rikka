@@ -49,6 +49,39 @@ fn laid(dump: &str, name: &str) -> Option<(f32, f32, f32, f32)> {
     Some((x, y, width.parse().ok()?, height.parse().ok()?))
 }
 
+#[derive(State)]
+struct Count {
+    count: u32,
+}
+
+fn count_view(count: &Count) -> Element {
+    container(count_badge(count.count)).position(AT, AT).build()
+}
+
+#[test]
+fn count_badges_hug_their_digits() {
+    for (count, round) in [(1, true), (7, true), (12, false), (100, false)] {
+        let mut ui = TypedUi::new(Count { count }, count_view, Theme::dark());
+        ui.set_viewport(VIEW, 1.0);
+        ui.render(Rendering::new(&mut Scene::new()).with_time(Instant::now()));
+        let dump = ui.dump();
+        let badge = laid(&dump, "Container").expect("the badge is laid out");
+        let digits = laid(&dump, "Text").expect("the digits are laid out");
+        assert_eq!(badge.3, BADGE_HEIGHT, "{count}: badge height");
+        assert_eq!(
+            badge.2 == BADGE_HEIGHT,
+            round,
+            "{count}: badge width {} in\n{dump}",
+            badge.2
+        );
+        let (badge_middle, digits_middle) = (badge.0 + badge.2 / 2.0, digits.0 + digits.2 / 2.0);
+        assert!(
+            (badge_middle - digits_middle).abs() <= 0.5,
+            "{count}: digits centred at {digits_middle}, badge at {badge_middle}\n{dump}"
+        );
+    }
+}
+
 #[test]
 fn badges_sit_on_the_top_end_corner_of_any_size() {
     for side in [24.0, 36.0] {

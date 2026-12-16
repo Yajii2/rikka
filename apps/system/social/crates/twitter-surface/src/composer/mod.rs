@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use rikka_app::prelude::*;
 use rikka_dialog::{Chooser, ChooserResponse, Filter};
-use twitter_client::Upload;
+use twitter_client::{Feed, Upload};
 use twitter_core::{
     Attachment, Draft, MEDIA_LIMIT, POLL_CHOICES, PollDraft, Post, ReplyAudience, Tweet,
 };
@@ -13,7 +13,7 @@ use twitter_core::{
 use crate::app::Twitter;
 use crate::feeds::FeedKey;
 
-pub(crate) use view::view;
+pub(crate) use view::{inline, view};
 
 const SEND: &str = "twitter-compose-send";
 const PROGRESS: &str = "twitter-compose-progress";
@@ -27,6 +27,12 @@ const MEDIA_TYPES: [&str; 6] = [
 ];
 pub(crate) const POLL_LENGTHS: [u32; 5] = [60, 6 * 60, 24 * 60, 3 * 24 * 60, 7 * 24 * 60];
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) enum Spot {
+    Home,
+    Sheet,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Picked {
     pub(crate) path: PathBuf,
@@ -34,8 +40,55 @@ pub(crate) struct Picked {
 }
 
 #[derive(State)]
+pub(crate) struct Composers {
+    sheet_open: Tracked<bool>,
+    #[state]
+    home: Composer,
+    #[state]
+    sheet: Composer,
+}
+
+impl Composers {
+    pub(crate) fn new() -> Composers {
+        Composers {
+            sheet_open: Tracked::new(false),
+            home: Composer::new(),
+            sheet: Composer::new(),
+        }
+    }
+
+    pub(crate) fn is_sheet_open(&self) -> bool {
+        *self.sheet_open
+    }
+
+    pub(crate) fn get(&self, spot: Spot) -> &Composer {
+        match spot {
+            Spot::Home => &self.home,
+            Spot::Sheet => &self.sheet,
+        }
+    }
+
+    fn get_mut(&mut self, spot: Spot) -> &mut Composer {
+        match spot {
+            Spot::Home => &mut self.home,
+            Spot::Sheet => &mut self.sheet,
+        }
+    }
+}
+
+impl std::fmt::Debug for Composers {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("Composers")
+            .field("sheet_open", &*self.sheet_open)
+            .field("home", &self.home)
+            .field("sheet", &self.sheet)
+            .finish()
+    }
+}
+
+#[derive(State)]
 pub(crate) struct Composer {
-    open: Tracked<bool>,
     #[untracked]
     draft: TextDocument,
     length: Tracked<usize>,
@@ -56,9 +109,8 @@ pub(crate) struct Composer {
 }
 
 impl Composer {
-    pub(crate) fn new() -> Composer {
+    fn new() -> Composer {
         Composer {
-            open: Tracked::new(false),
             draft: TextDocument::new(""),
             length: Tracked::new(0),
             reply_to: Tracked::new(None),
@@ -76,10 +128,6 @@ impl Composer {
             progress: Tracked::new(None),
             error_message: Tracked::new(None),
         }
-    }
-
-    pub(crate) fn is_open(&self) -> bool {
-        *self.open
     }
 
     pub(crate) fn draft(&self) -> &TextDocument {
@@ -126,6 +174,10 @@ impl Composer {
         *self.sending
     }
 
+    pub(crate) fn is_blank(&self) -> bool {
+        *self.length == 0 && self.media.is_empty() && !*self.poll
+    }
+
     pub(crate) fn progress(&self) -> Option<Upload> {
         *self.progress
     }
@@ -134,7 +186,7 @@ impl Composer {
         self.error_message.as_deref()
     }
 
-    pub(crate) fn typed(&mut self) {
+    fn typed(&mut self) {
         let length = twitter_core::weighted_length(&self.draft.text());
         if length != *self.length {
             self.length.set(length);
@@ -170,7 +222,7 @@ impl Composer {
             && !self.media.iter().any(|picked| picked.video)
     }
 
-    pub(crate) fn attach(&mut self, picked: Vec<PathBuf>) {
+    fn attach(&mut self, picked: Vec<PathBuf>) {
         for path in picked {
             if !self.can_attach() {
                 break;
@@ -185,14 +237,14 @@ impl Composer {
         }
     }
 
-    pub(crate) fn detach(&mut self, index: usize) {
+    fn detach(&mut self, index: usize) {
         if index < self.media.len() {
             self.media.remove(index);
             self.alts.remove(index);
         }
     }
 
-    pub(crate) fn toggle_poll(&mut self) {
+    fn toggle_poll(&mut self) {
         let shown = !*self.poll;
         if shown && !self.media.is_empty() {
             return;
@@ -200,22 +252,21 @@ impl Composer {
         self.poll.set(shown);
     }
 
-    pub(crate) fn add_choice(&mut self) {
+    fn add_choice(&mut self) {
         if *self.choice_count < *POLL_CHOICES.end() {
             *self.choice_count += 1;
         }
     }
 
-    pub(crate) fn set_poll_minutes(&mut self, minutes: u32) {
+    fn set_poll_minutes(&mut self, minutes: u32) {
         self.poll_minutes.set(minutes);
     }
 
-    pub(crate) fn set_audience(&mut self, audience: ReplyAudience) {
+    fn set_audience(&mut self, audience: ReplyAudience) {
         self.audience.set(audience);
     }
 
     fn reset(&mut self) {
-        self.open.set(false);
         self.draft.clear();
         self.length.set(0);
         self.reply_to.set(None);
@@ -238,31 +289,43 @@ impl std::fmt::Debug for Composer {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter
             .debug_struct("Composer")
-            .field("open", &*self.open)
             .field("sending", &*self.sending)
             .finish_non_exhaustive()
     }
 }
 
 impl Twitter {
+    pub(crate) fn composers(&self) -> &Composers {
+        &self.here().composers
+    }
+
+    pub(crate) fn composer(&self, spot: Spot) -> &Composer {
+        self.composers().get(spot)
+    }
+
+    fn composer_mut(&mut self, spot: Spot) -> &mut Composer {
+        self.here_mut().composers.get_mut(spot)
+    }
+
     pub(crate) fn compose(&mut self) {
         self.close_overlays();
-        if !self.here_mut().composer.is_sending() {
-            self.here_mut().composer.reset();
+        let sheet = self.composer_mut(Spot::Sheet);
+        if !sheet.is_sending() {
+            sheet.reset();
         }
-        self.here_mut().composer.open.set(true);
+        self.here_mut().composers.sheet_open.set(true);
     }
 
     pub(crate) fn compose_with(&mut self, text: &str) {
         self.compose();
-        let composer = &mut self.here_mut().composer;
-        composer.draft.set_text(text);
-        composer.typed();
+        let sheet = self.composer_mut(Spot::Sheet);
+        sheet.draft.set_text(text);
+        sheet.typed();
     }
 
     pub(crate) fn reply(&mut self, tweet: Arc<Tweet>) {
         self.compose();
-        self.here_mut().composer.reply_to.set(Some(tweet));
+        self.composer_mut(Spot::Sheet).reply_to.set(Some(tweet));
     }
 
     pub(crate) fn quote(&mut self, tweet: Arc<Tweet>) {
@@ -270,7 +333,7 @@ impl Twitter {
             return;
         }
         self.compose();
-        self.here_mut().composer.quote.set(Some(tweet));
+        self.composer_mut(Spot::Sheet).quote.set(Some(tweet));
     }
 
     pub(crate) fn post_limit(&self) -> usize {
@@ -285,18 +348,22 @@ impl Twitter {
     }
 
     pub(crate) fn close_composer(&mut self) {
-        if self.here_mut().composer.is_sending() {
+        if self.composer(Spot::Sheet).is_sending() {
             return;
         }
-        self.here_mut().composer.open.set(false);
+        self.here_mut().composers.sheet_open.set(false);
     }
 
     pub(crate) fn composer_reset(&mut self) {
-        cancel(SEND);
-        self.here_mut().composer.reset();
+        for spot in [Spot::Home, Spot::Sheet] {
+            cancel((SEND, spot));
+            cancel((PROGRESS, spot));
+            self.composer_mut(spot).reset();
+        }
+        self.here_mut().composers.sheet_open.set(false);
     }
 
-    pub(crate) fn pick_media(&mut self) {
+    fn pick_media(&mut self, spot: Spot) {
         let parent = window_identifier();
         spawn_blocking(
             move || {
@@ -311,40 +378,38 @@ impl Twitter {
                     .filter(filter)
                     .run()
             },
-            |twitter: &mut Twitter, chosen: rikka_dialog::Result<ChooserResponse>| match chosen {
-                Ok(ChooserResponse::Files(paths)) => twitter.here_mut().composer.attach(paths),
+            move |twitter: &mut Twitter, chosen: rikka_dialog::Result<ChooserResponse>| match chosen
+            {
+                Ok(ChooserResponse::Files(paths)) => twitter.composer_mut(spot).attach(paths),
                 Ok(ChooserResponse::Cancelled) => {}
                 Err(error) => twitter.show_toast(error.to_string()),
             },
         );
     }
 
-    pub(crate) fn send(&mut self) {
+    fn send(&mut self, spot: Spot) {
         let Some(client) = self.client() else {
             return;
         };
-        let draft = self.here_mut().composer.draft_value();
-        if self.here_mut().composer.is_sending() || !draft.is_sendable(self.post_limit()) {
+        let limit = self.post_limit();
+        let composer = self.composer_mut(spot);
+        let draft = composer.draft_value();
+        if composer.is_sending() || !draft.is_sendable(limit) {
             return;
         }
-        let reply_to = self
-            .here_mut()
-            .composer
-            .reply_to
-            .as_ref()
-            .map(|tweet| tweet.id);
-        self.here_mut().composer.sending.set(true);
-        self.here_mut().composer.error_message.set(None);
+        let reply_to = composer.reply_to.as_ref().map(|tweet| tweet.id);
+        composer.sending.set(true);
+        composer.error_message.set(None);
         let (progress, uploads) = futures_channel::mpsc::unbounded::<Upload>();
         stream_keyed(
-            PROGRESS,
+            (PROGRESS, spot),
             uploads,
-            |composer: &mut Composer, upload: Upload| {
-                composer.progress.set(Some(upload));
+            move |twitter: &mut Twitter, upload: Upload| {
+                twitter.composer_mut(spot).progress.set(Some(upload));
             },
         );
         spawn_keyed(
-            SEND,
+            (SEND, spot),
             async move {
                 client
                     .post(draft, move |upload: Upload| {
@@ -355,27 +420,37 @@ impl Twitter {
                     .await
             },
             move |twitter: &mut Twitter, sent: twitter_core::Result<Post>| {
-                twitter.sent(reply_to, sent)
+                twitter.sent(spot, reply_to, sent)
             },
         );
     }
 
-    fn sent(&mut self, reply_to: Option<twitter_core::TweetId>, sent: twitter_core::Result<Post>) {
-        self.here_mut().composer.sending.set(false);
-        self.here_mut().composer.progress.set(None);
+    fn sent(
+        &mut self,
+        spot: Spot,
+        reply_to: Option<twitter_core::TweetId>,
+        sent: twitter_core::Result<Post>,
+    ) {
+        let composer = self.composer_mut(spot);
+        composer.sending.set(false);
+        composer.progress.set(None);
         match sent {
             Ok(post) => {
-                self.here_mut().composer.reset();
+                composer.reset();
+                if spot == Spot::Sheet {
+                    self.here_mut().composers.sheet_open.set(false);
+                }
                 self.show_toast(tr!("twitter.toast.sent").to_string());
                 match reply_to {
                     Some(focal) => {
                         self.here_mut().feeds.add_reply(focal, post);
                     }
                     None => {
-                        self.here_mut().feeds.prepend_post(
-                            &FeedKey::Home(twitter_client::Feed::Following),
-                            post.clone(),
-                        );
+                        for feed in [Feed::ForYou, Feed::Following] {
+                            self.here_mut()
+                                .feeds
+                                .prepend_post(&FeedKey::Home(feed), post.clone());
+                        }
                         if let Some(me) = self.me().cloned() {
                             self.here_mut().feeds.invalidate(&FeedKey::Profile {
                                 user: me.id,
@@ -390,8 +465,7 @@ impl Twitter {
                 if error.is_signed_out() {
                     self.signed_out_here();
                 }
-                self.here_mut()
-                    .composer
+                self.composer_mut(spot)
                     .error_message
                     .set(Some(error.to_string()));
             }

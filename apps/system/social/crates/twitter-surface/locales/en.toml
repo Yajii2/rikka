@@ -167,7 +167,7 @@ followers = "{count, plural, one {Follower} other {Followers}}"
 members-title = "List members"
 
 [twitter.composer]
-placeholder = "What is happening?!"
+placeholder = "What is happening?"
 reply-placeholder = "Post your reply"
 media = "Media"
 choose-media = "Choose photos or a video"

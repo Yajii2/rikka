@@ -7,14 +7,16 @@ mod notifications;
 mod people;
 mod profile;
 
+use std::rc::Rc;
+
 use rikka_app::prelude::*;
 use twitter_client::{Feed, People, SearchTab};
 use twitter_core::NotificationTab;
 
 use crate::app::Twitter;
-use crate::chats;
 use crate::feeds::FeedKey;
 use crate::navigation::{Destination, Route};
+use crate::{chats, composer};
 use feed::Surroundings;
 
 pub(crate) fn view(twitter: &Twitter) -> Element {
@@ -53,7 +55,11 @@ fn page(twitter: &Twitter, route: &Route) -> Element {
                 FeedKey::Home(*feed),
                 header::bar(twitter, tr!("twitter.nav.home"), None).any(),
                 Some(tabs),
-                Surroundings::default(),
+                Surroundings {
+                    lead: Some(Rc::new(composer::inline)),
+                    empty: Some(tr!("twitter.feed.empty")),
+                    after: None,
+                },
             )
         }
         Route::Explore => explore::view(twitter),
