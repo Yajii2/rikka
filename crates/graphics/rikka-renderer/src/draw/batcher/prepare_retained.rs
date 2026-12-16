@@ -639,7 +639,7 @@ impl Batcher {
             {
                 continue;
             }
-            if !retained.place(scene, id) {
+            if !retained.place(scene, id, &mut self.stale) {
                 return Placing::Unplaceable;
             }
         }

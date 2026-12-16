@@ -61,7 +61,6 @@ struct Edits {
     insertions: Vec<Edit>,
     root_removals: Vec<Entry>,
     root_insertions: Vec<Entry>,
-    merged: Vec<Entry>,
     touched: Vec<u32>,
 }
 
@@ -83,7 +82,6 @@ impl Edits {
             insertions,
             root_removals,
             root_insertions,
-            merged,
             touched,
         } = self;
         let (mut gone, mut fresh) = (removals.as_slice(), insertions.as_slice());
@@ -110,7 +108,7 @@ impl Edits {
                     let held = &mut buckets[bucket as usize];
                     let leave: SmallVec<[Entry; 8]> = leave.collect();
                     let arrive: SmallVec<[Entry; 8]> = arrive.collect();
-                    splice(held, &leave, &arrive, merged);
+                    splice(held, &leave, &arrive);
                     touched.push(bucket - 1);
                 }
             }
@@ -122,12 +120,7 @@ impl Edits {
     fn settle_root(&mut self, root: &mut Vec<Entry>) {
         self.root_removals.sort_unstable_by_key(|(rank, _)| *rank);
         self.root_insertions.sort_unstable_by_key(|(rank, _)| *rank);
-        splice(
-            root,
-            &self.root_removals,
-            &self.root_insertions,
-            &mut self.merged,
-        );
+        splice(root, &self.root_removals, &self.root_insertions);
         self.root_removals.clear();
         self.root_insertions.clear();
     }
@@ -468,29 +461,50 @@ fn lowest_per_plane(planes: &mut Vec<(LayerId, Rank)>) {
     planes.dedup_by(|later, first| later.0 == first.0 && plane_of(later.1) == plane_of(first.1));
 }
 
-fn splice(bucket: &mut Vec<Entry>, leave: &[Entry], arrive: &[Entry], merged: &mut Vec<Entry>) {
-    let first = |entries: &[Entry]| {
-        entries.first().map_or(bucket.len(), |(rank, _)| {
-            bucket.partition_point(|(other, _)| other < rank)
-        })
-    };
-    let start = first(leave).min(first(arrive));
-    merged.clear();
-    let mut leave = leave.iter().peekable();
-    let mut arrive = arrive.iter().peekable();
-    for entry in &bucket[start..] {
-        while leave.next_if(|(rank, _)| *rank < entry.0).is_some() {}
-        if leave.next_if(|gone| *gone == entry).is_some() {
+fn splice(bucket: &mut Vec<Entry>, leave: &[Entry], arrive: &[Entry]) {
+    lift_out(bucket, leave);
+    splice_in(bucket, arrive);
+}
+
+fn lift_out(bucket: &mut Vec<Entry>, leave: &[Entry]) {
+    let mut kept: Option<usize> = None;
+    let mut read = 0;
+    for gone in leave {
+        let rest = &bucket[read..];
+        let from = rest.partition_point(|(rank, _)| *rank < gone.0);
+        let Some(offset) = rest[from..]
+            .iter()
+            .take_while(|(rank, _)| *rank == gone.0)
+            .position(|entry| entry == gone)
+        else {
             continue;
-        }
-        while let Some(fresh) = arrive.next_if(|(rank, _)| *rank < entry.0) {
-            merged.push(*fresh);
-        }
-        merged.push(*entry);
+        };
+        let at = read + from + offset;
+        kept = Some(match kept {
+            None => at,
+            Some(write) => {
+                bucket.copy_within(read..at, write);
+                write + at - read
+            }
+        });
+        read = at + 1;
     }
-    merged.extend(arrive);
-    bucket.truncate(start);
-    bucket.extend_from_slice(merged);
+    if let Some(write) = kept {
+        let len = bucket.len();
+        bucket.copy_within(read..len, write);
+        bucket.truncate(write + len - read);
+    }
+}
+
+fn splice_in(bucket: &mut Vec<Entry>, arrive: &[Entry]) {
+    let mut end = bucket.len();
+    bucket.extend_from_slice(arrive);
+    for (arrival, entry) in arrive.iter().enumerate().rev() {
+        let gap = bucket[..end].partition_point(|(rank, _)| *rank <= entry.0);
+        bucket.copy_within(gap..end, gap + arrival + 1);
+        bucket[gap + arrival] = *entry;
+        end = gap;
+    }
 }
 
 fn flatten(
