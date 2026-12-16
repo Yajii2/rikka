@@ -7,7 +7,7 @@ use crate::scene::{INVISIBLE, Node, NodeId, Scene};
 const LOOK_BACK: usize = 64;
 
 impl RetainedBatch {
-    pub(crate) fn place(&mut self, scene: &Scene, id: NodeId) -> bool {
+    pub(crate) fn place(&mut self, scene: &Scene, id: NodeId, stale: &mut Vec<u32>) -> bool {
         let Some(node) = scene.get(id) else {
             return true;
         };
@@ -23,7 +23,7 @@ impl RetainedBatch {
         let bounds = drawn_bounds(scene, node);
         let textured = node.is_textured() && node.paints();
         let after = match before {
-            Some(earlier) => match self.split_after(scene, earlier) {
+            Some(earlier) => match self.split_after(earlier, stale) {
                 Some(at) => Some(at),
                 None => return false,
             },
@@ -83,7 +83,7 @@ impl RetainedBatch {
         (at <= LOOK_BACK && node.layer.is_none()).then_some(None)
     }
 
-    fn split_after(&mut self, scene: &Scene, earlier: NodeId) -> Option<usize> {
+    fn split_after(&mut self, earlier: NodeId, stale: &mut Vec<u32>) -> Option<usize> {
         let span = self.tracked_slot(earlier)?.span;
         let owner = self.tracked_slot(earlier)?.chunk;
         let at = self.chunk_index(owner)?;
@@ -121,12 +121,7 @@ impl RetainedBatch {
         if !self.insert_chunk(Some(at), right) {
             return None;
         }
-        let (left_bounds, left_textured) = self.chunk_summary(scene, at);
-        self.chunks[at].bounds = left_bounds;
-        self.chunks[at].has_textured = left_textured;
-        let (right_bounds, right_textured) = self.chunk_summary(scene, at + 1);
-        self.chunks[at + 1].bounds = right_bounds;
-        self.chunks[at + 1].has_textured = right_textured;
+        stale.extend([owner, right.id]);
         Some(at)
     }
 

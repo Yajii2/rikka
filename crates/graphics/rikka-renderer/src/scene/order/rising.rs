@@ -25,6 +25,19 @@ impl Rising {
             before,
             stays,
         } = self;
+        let head = old
+            .iter()
+            .zip(new)
+            .take_while(|(was, is)| was == is)
+            .count();
+        let tail = old[head..]
+            .iter()
+            .rev()
+            .zip(new[head..].iter().rev())
+            .take_while(|(was, is)| was == is)
+            .count();
+        let old = &old[head..old.len() - tail];
+        let new = &new[head..new.len() - tail];
         if stood.len() < places {
             stood.resize(places, ABSENT);
         }
