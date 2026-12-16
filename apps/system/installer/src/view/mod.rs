@@ -121,15 +121,15 @@ fn heading(installer: &Installer) -> impl View {
     let (title, summary, phase) = match (step, installer.progress().outcome()) {
         (Step::Install, Some(Outcome::Finished)) => (
             tr!("installer.install.finished"),
-            match installer.mode().is_live() {
+            Some(match installer.mode().is_live() {
                 true => tr!("installer.install.finished-detail"),
                 false => tr!("installer.install.finished-pretend"),
-            },
+            }),
             1,
         ),
         (Step::Install, Some(Outcome::Failed(_))) => (
             tr!("installer.install.failed"),
-            tr!("installer.install.transcript", path = TRANSCRIPT),
+            Some(tr!("installer.install.transcript", path = TRANSCRIPT)),
             2,
         ),
         _ => (wording::step_title(step), wording::step_summary(step), 0),
@@ -138,7 +138,7 @@ fn heading(installer: &Installer) -> impl View {
         (HEADING, step.index(), phase),
         column! {
             text(title).title();
-            text(summary).muted();
+            summary.map(|summary| text(summary).muted());
         }
         .gap(Space::TIGHT)
         .fill_width(),

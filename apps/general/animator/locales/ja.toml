@@ -131,7 +131,7 @@ skip = "スキップ"
 
 [animator.package]
 title = "{file} から追加"
-summary = "このパッケージには {count} 体のモデルがあります。追加するモデルを選んでください。"
+summary = "このパッケージには {count} 体のモデルがあります。"
 accept = "追加"
 skip = "スキップ"
 
@@ -298,8 +298,8 @@ kind_video = "参考動画"
 
 [animator.recovery]
 title = "保存していない作業を復元しますか？"
-body = "シーンに保存していない変更があるまま Animator が予期せず終了しました。復元しますか？"
-body_named = "{name} に保存していない変更があるまま Animator が予期せず終了しました。復元しますか？"
+body = "シーンに保存していない変更があるまま Animator が予期せず終了しました。"
+body_named = "{name} に保存していない変更があるまま Animator が予期せず終了しました。"
 restore = "復元"
 discard = "破棄"
 later = "あとで"

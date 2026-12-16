@@ -56,7 +56,7 @@ pub(crate) fn scrim() -> Element {
 
 fn choose() -> Element {
     column! {
-        header(tr!("discord.space-sheet.create-title"), tr!("discord.space-sheet.create-hint"));
+        header(tr!("discord.space-sheet.create-title"));
         choice(SpaceTemplate::Blank);
         text(tr!("discord.space-sheet.templates")).caption().semibold().muted().fill_width();
         column_of(STARTERS.map(choice)).gap(Space::SNUG).fill_width();
@@ -80,10 +80,7 @@ fn choose() -> Element {
 fn customize(state: &SpaceSheet, template: SpaceTemplate) -> Element {
     let busy = state.is_busy();
     column! {
-        header(
-            tr!("discord.space-sheet.customize-title"),
-            tr!("discord.space-sheet.customize-hint"),
-        );
+        header(tr!("discord.space-sheet.customize-title"));
         container(icon_picker(state, busy)).center().fill_width();
         column! {
             text(tr!("discord.space-sheet.name")).caption().semibold().muted();
@@ -117,7 +114,7 @@ fn customize(state: &SpaceSheet, template: SpaceTemplate) -> Element {
 fn join(state: &SpaceSheet) -> Element {
     let busy = state.is_busy();
     column! {
-        header(tr!("discord.space-sheet.join-title"), tr!("discord.space-sheet.join-hint"));
+        header(tr!("discord.space-sheet.join-title"));
         column! {
             text(tr!("discord.space-sheet.invite")).caption().semibold().muted();
             text_field(state.invite_field())
@@ -154,12 +151,14 @@ fn join(state: &SpaceSheet) -> Element {
     .any()
 }
 
-fn header(title: Label, hint: Label) -> impl View {
-    column! {
-        text(title).title().bold().align(TextAlign::Center).fill_width();
-        text(hint).body().muted().align(TextAlign::Center).fill_width();
-    }
-    .gap(Space::SNUG)
+fn header(title: Label) -> impl View {
+    container(
+        text(title)
+            .title()
+            .bold()
+            .align(TextAlign::Center)
+            .fill_width(),
+    )
     .padding(Inset::edges(
         Space::NONE,
         Space::NONE,

@@ -6,7 +6,7 @@ description: Set up Intel, AMD and NVIDIA graphics for Rikka.
 ## Intel and AMD
 
 These GPUs work out of the box with NixOS defaults. Rikka enables
-`hardware.graphics.enable` for you and draws with its own Mesa; see
+`hardware.graphics.enable` for you and draws with its own Mesa. See
 [Choosing nixpkgs](/configuration/nixpkgs/).
 
 ## NVIDIA

@@ -59,11 +59,10 @@ catalog = "无法读取 Rikka 应用列表：{reason}"
 
 [installer.welcome]
 title = "欢迎使用 RikkaOS"
-summary = "请选择语言和开始方式。"
 language = "语言"
 start = "开始方式"
 fresh = "全新安装"
-fresh-detail = "根据接下来的选择安装一个全新的 RikkaOS。"
+fresh-detail = "从 RikkaOS 的默认设置开始。"
 backup = "从 Rikka 备份"
 backup-detail = "从备份文件迁移设置、应用和登录信息。"
 repository = "从配置仓库"
@@ -71,7 +70,6 @@ repository-detail = "从 Git 仓库中的 NixOS 配置开始。"
 
 [installer.restore]
 title = "恢复"
-summary = "请选择要迁移的内容。"
 found = "这台电脑的驱动器上的备份"
 searching = "正在搜索已连接的驱动器…"
 none-found = "已连接的驱动器上没有找到备份。"
@@ -81,7 +79,7 @@ path = "备份文件"
 passphrase = "密码短语"
 demo-passphrase = "此演示的备份可用“{passphrase}”打开。"
 repository = "仓库"
-repository-detail = "将通过网络克隆，其中的 Rikka 模块会作为后续回答的初始值。"
+repository-detail = "其中的 Rikka 模块会作为后续步骤的初始值。"
 read = "已读取 {modules} 个配置模块。"
 
 [installer.network]
@@ -105,11 +103,10 @@ demo-refused = "密码太短"
 
 [installer.region]
 title = "区域"
-summary = "请选择键盘和时区。"
 keyboard = "键盘"
 try = "在这里输入试试"
 latin = "启动时解锁磁盘和文本控制台也会使用它。"
-native = "解锁磁盘和文本控制台使用英语 (US) 布局；桌面中也可以输入 {keyboard}。"
+native = "解锁磁盘和文本控制台使用英语 (US) 布局，桌面中也可以输入 {keyboard}。"
 keyboard-trouble = "未能切换本会话的键盘：{reason}"
 input-methods = "输入法"
 timezone = "时区 · {zone}"
@@ -119,7 +116,6 @@ english-detail = "日期、数字和货币仍按区域格式显示。"
 
 [installer.storage]
 title = "安装位置"
-summary = "请选择磁盘以及 RikkaOS 使用它的方式。"
 method = "方式"
 erase = "清除磁盘"
 alongside = "使用空闲空间"
@@ -203,7 +199,6 @@ mount-subvolume = "将 {node} 的子卷 {subvolume} 挂载到 {point}"
 
 [installer.account]
 title = "创建账户"
-summary = "这是登录 RikkaOS 的用户。"
 full-name = "姓名"
 full-name-placeholder = "六花"
 username = "用户名"
@@ -238,13 +233,11 @@ reserved = "“{name}”是系统使用的名称。"
 
 [installer.apps]
 title = "应用"
-summary = "请选择随 RikkaOS 一起安装的应用。"
 required = "始终安装：{apps}"
 later = "之后随时可以在“软件包”中更改。"
 
 [installer.system]
 title = "系统"
-summary = "驱动和服务。"
 graphics = "显卡"
 intel = "Mesa 与 Intel 媒体加速"
 mesa = "Mesa"
@@ -254,7 +247,6 @@ nvidia-legacy = "NVIDIA 驱动（专有内核模块 580）"
 nvidia = "NVIDIA 驱动"
 nvidia-detail = "速度更快，大多数 NVIDIA 功能都需要它。它是非自由软件。"
 unfree = "允许非自由软件"
-unfree-detail = "允许安装许可证不自由的软件。"
 ssh = "OpenSSH 服务器"
 ssh-detail = "允许从其他电脑登录这台电脑。"
 ssh-passwords = "允许通过 SSH 使用密码登录"
@@ -264,7 +256,7 @@ sudo-rs-detail = "内存安全的 sudo 替代品。"
 
 [installer.summary]
 title = "准备安装"
-summary = "请检查您的选择。在开始安装之前不会写入任何内容。"
+summary = "开始安装之前不会写入任何内容。"
 change = "更改"
 encrypted = "使用 LUKS2 加密"
 root-password = "单独的 root 密码"
@@ -282,7 +274,7 @@ erase-and-install = "清除并安装"
 
 [installer.install]
 title = "正在安装 RikkaOS"
-summary = "这需要一些时间。可以在下方查看详细信息。"
+summary = "这需要一些时间。"
 preparing = "正在准备"
 keep-on = "请不要关闭电脑。"
 finished = "RikkaOS 已安装完成"

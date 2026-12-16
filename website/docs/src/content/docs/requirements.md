@@ -15,7 +15,7 @@ A GPU with Vulkan 1.3 and a kernel modesetting (KMS) driver:
 - AMD
 - NVIDIA Turing (GTX 16xx / RTX 20xx) or newer
 
-NVIDIA cards need the open kernel modules; see
+NVIDIA cards need the open kernel modules. See
 [Graphics drivers](/hardware/graphics/).
 
 :::caution[Virtual machines]

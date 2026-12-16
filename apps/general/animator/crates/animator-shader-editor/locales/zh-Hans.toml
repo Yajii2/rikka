@@ -224,22 +224,22 @@ parts = "作用部位"
 call = { doc = "运行一个节点组。" }
 parameter = { doc = "按材质设置的值。" }
 swizzle = { title = "混排 {mask}", doc = "选取并重排分量。" }
-function_input = { title = "输入 {name}", doc = "传入组的值。" }
-function_output = { title = "输出 {name}", doc = "组返回的值。" }
+function_input = { title = "输入 {name}" }
+function_output = { title = "输出 {name}" }
 color_ramp = { title = "颜色渐变", doc = "把值变成颜色。" }
 curve = { title = "曲线", doc = "用曲线重塑数值。" }
-lighting = { title = "自定义光照", doc = "自己搭建的光照。" }
+lighting = { title = "自定义光照" }
 emission = { title = "自发光", doc = "表面自身发出的光。" }
 transparent = { title = "透明", doc = "透出后方的景物。" }
-mix_shader = { title = "混合着色器", doc = "混合两个着色器。" }
-add_shader = { title = "相加着色器", doc = "叠加两个着色器。" }
+mix_shader = { title = "混合着色器" }
+add_shader = { title = "相加着色器" }
 shader_to_rgb = { title = "着色器转颜色", doc = "把受光结果作为颜色。" }
 sample = { title = "采样图像", doc = "在任意 uv 读取图像。" }
-output = { title = "输出", doc = "图的结果。" }
+output = { title = "输出" }
 
 [animator.node.constant]
-number = { title = "数值", doc = "固定的数值。" }
-vector = { title = "向量 {width}", doc = "固定的向量。" }
+number = { title = "数值" }
+vector = { title = "向量 {width}" }
 
 [animator.node.blend]
 title = "混合：{mode}"
@@ -267,36 +267,36 @@ color = "颜色"
 value = "明度"
 
 [animator.node.input]
-position_world = { title = "位置（世界）", doc = "世界空间中的位置。" }
+position_world = { title = "位置（世界）" }
 position_object = { title = "位置（物体）", doc = "网格自身空间中的位置。" }
 position_view = { title = "位置（视图）", doc = "相对相机的位置。" }
-normal_world = { title = "法线（世界）", doc = "表面法线。" }
-normal_view = { title = "法线（视图）", doc = "表面法线。" }
-tangent_world = { title = "切线（世界）", doc = "表面切线。" }
-tangent_view = { title = "切线（视图）", doc = "表面切线。" }
+normal_world = { title = "法线（世界）" }
+normal_view = { title = "法线（视图）" }
+tangent_world = { title = "切线（世界）" }
+tangent_view = { title = "切线（视图）" }
 view_direction_world = { title = "视线方向（世界）", doc = "指向相机的方向。" }
 view_direction_view = { title = "视线方向（视图）", doc = "指向相机的方向。" }
 view_direction_tangent = { title = "视线方向（切线空间）", doc = "指向相机的方向。" }
 uv = { title = "UV", doc = "纹理坐标。" }
-vertex_color = { title = "顶点颜色", doc = "网格的顶点颜色。" }
+vertex_color = { title = "顶点颜色" }
 time = { title = "时间", doc = "以秒为单位的时间。" }
-screen_position = { title = "屏幕位置", doc = "像素在屏幕上的位置。" }
+screen_position = { title = "屏幕位置" }
 view_depth = { title = "视线深度", doc = "离相机的距离。" }
-vertex_index = { title = "顶点编号", doc = "顶点的编号。" }
+vertex_index = { title = "顶点编号" }
 front_facing = { title = "正面", doc = "正面为 1，背面为 0。" }
 smoothed_normal = { title = "平滑法线", doc = "用于干净描边的法线。" }
 light_direction = { title = "光照方向", doc = "指向光源的方向。" }
-light_color = { title = "灯光颜色", doc = "灯光的颜色和强度。" }
+light_color = { title = "灯光颜色" }
 light_attenuation = { title = "光照衰减", doc = "光的衰减。" }
 shadow = { title = "阴影", doc = "完全阴影处为 0。" }
-ambient = { title = "环境光", doc = "环境光颜色。" }
+ambient = { title = "环境光" }
 ambient_occlusion = { title = "环境光遮蔽", doc = "被遮挡处为 0。" }
 size = { title = "尺寸", doc = "图像的像素尺寸。" }
 
 [animator.node.texture_map]
-colour = { title = "颜色纹理", doc = "颜色图像。" }
+colour = { title = "颜色纹理" }
 data = { title = "数据纹理", doc = "遮罩或粗糙度图像。" }
-normal = { title = "法线纹理", doc = "法线贴图图像。" }
+normal = { title = "法线纹理" }
 ramp = { title = "渐变纹理", doc = "渐变条图像。" }
 
 [animator.node.fbm]
@@ -304,14 +304,14 @@ value = { title = "值 fBm", doc = "叠加的值噪波。" }
 gradient = { title = "梯度 fBm", doc = "叠加的梯度噪波。" }
 
 [animator.node.layer]
-image = { title = "场景图像", doc = "渲染出的场景。" }
-depth = { title = "场景深度层", doc = "每个像素的深度。" }
-normals = { title = "场景法线", doc = "每个像素的表面朝向。" }
+image = { title = "场景图像" }
+depth = { title = "场景深度层" }
+normals = { title = "场景法线" }
 velocity = { title = "场景运动", doc = "每个像素的屏幕运动。" }
 layers = { title = "物体图层", doc = "每个像素显示的物体。" }
-emission = { title = "场景自发光", doc = "仅自发光。" }
+emission = { title = "场景自发光" }
 occlusion = { title = "场景遮蔽", doc = "环境光遮蔽。" }
-previous = { title = "上一帧", doc = "上一帧的结果。" }
+previous = { title = "上一帧" }
 
 [animator.node.op]
 add = { title = "相加", doc = "a + b" }
@@ -319,11 +319,11 @@ subtract = { title = "相减", doc = "a − b" }
 multiply = { title = "相乘", doc = "a × b" }
 divide = { title = "相除", doc = "a ÷ b" }
 power = { title = "幂", doc = "base 的 exponent 次方。" }
-minimum = { title = "最小值", doc = "a 和 b 中较小的。" }
-maximum = { title = "最大值", doc = "a 和 b 中较大的。" }
+minimum = { title = "最小值" }
+maximum = { title = "最大值" }
 modulo = { title = "取余", doc = "a ÷ b 的余数。" }
 clamp = { title = "限制范围", doc = "限制在 low…high 内。" }
-saturate = { title = "限制到 0…1", doc = "限制在 0…1 内。" }
+saturate = { title = "限制到 0…1" }
 negate = { title = "取负", doc = "翻转符号。" }
 absolute = { title = "绝对值", doc = "去掉符号。" }
 floor = { title = "向下取整", doc = "舍去小数。" }
@@ -350,10 +350,10 @@ arc_tangent = { title = "反正切", doc = "atan，弧度。" }
 arc_tangent2 = { title = "反正切 2", doc = "(x, y) 的角度。" }
 radians = { title = "转弧度", doc = "角度转弧度。" }
 degrees = { title = "转角度", doc = "弧度转角度。" }
-dot = { title = "点积", doc = "a 与 b 的点积。" }
-cross = { title = "叉积", doc = "a 与 b 的叉积。" }
-length = { title = "长度", doc = "向量的长度。" }
-distance = { title = "距离", doc = "a 与 b 的距离。" }
+dot = { title = "点积" }
+cross = { title = "叉积" }
+length = { title = "长度" }
+distance = { title = "距离" }
 normalize = { title = "归一化", doc = "使向量长度为 1。" }
 reflect = { title = "反射", doc = "把方向从表面弹回。" }
 refract = { title = "折射", doc = "让方向穿过表面时弯折。" }
@@ -366,30 +366,30 @@ value_noise = { title = "值噪波", doc = "平滑的随机值。" }
 gradient_noise = { title = "梯度噪波", doc = "Perlin 风格的平滑噪波。" }
 voronoi = { title = "Voronoi", doc = "细胞图案。" }
 fresnel = { title = "菲涅尔", doc = "视角越斜越亮。" }
-normal_map = { title = "法线贴图", doc = "应用法线贴图。" }
-rgb_to_hsv = { title = "RGB 转 HSV", doc = "把颜色转为色相、饱和度和明度。" }
-hsv_to_rgb = { title = "HSV 转 RGB", doc = "把色相、饱和度和明度转为颜色。" }
+normal_map = { title = "法线贴图" }
+rgb_to_hsv = { title = "RGB 转 HSV" }
+hsv_to_rgb = { title = "HSV 转 RGB" }
 luminance = { title = "亮度", doc = "颜色的亮度。" }
-saturation = { title = "饱和度", doc = "改变饱和度。" }
+saturation = { title = "饱和度" }
 sky_irradiance = { title = "天空辐照度", doc = "来自天空的柔和光。" }
 sky_reflection = { title = "天空反射", doc = "某个方向上反射的天空。" }
 indirect_diffuse = { title = "间接漫射", doc = "场景中反弹的光。" }
-map_range = { title = "映射范围", doc = "把一个范围映射到另一个。" }
+map_range = { title = "映射范围" }
 compare = { title = "比较", doc = "比较成立时为 1。" }
 switch = { title = "切换", doc = "按条件选 a 或 b。" }
-component_min = { title = "最小分量", doc = "最小的分量。" }
-component_max = { title = "最大分量", doc = "最大的分量。" }
+component_min = { title = "最小分量" }
+component_max = { title = "最大分量" }
 white_noise = { title = "白噪声", doc = "每个位置的随机值。" }
-checker = { title = "棋盘格纹理", doc = "棋盘格。" }
-brick = { title = "砖块纹理", doc = "砖块图案。" }
+checker = { title = "棋盘格纹理" }
+brick = { title = "砖块纹理" }
 wave = { title = "波纹纹理", doc = "条带或圆环。" }
-gradient = { title = "渐变纹理", doc = "渐变图案。" }
+gradient = { title = "渐变纹理" }
 mapping = { title = "映射", doc = "移动、旋转和缩放向量。" }
-vector_rotate = { title = "向量旋转", doc = "旋转向量。" }
-hue_saturation = { title = "色相/饱和度/明度", doc = "调整色相、饱和度和明度。" }
-brightness_contrast = { title = "亮度/对比度", doc = "调整亮度和对比度。" }
-gamma = { title = "伽马", doc = "应用伽马曲线。" }
-invert = { title = "反相", doc = "反转颜色。" }
+vector_rotate = { title = "向量旋转" }
+hue_saturation = { title = "色相/饱和度/明度" }
+brightness_contrast = { title = "亮度/对比度" }
+gamma = { title = "伽马" }
+invert = { title = "反相" }
 blackbody = { title = "黑体", doc = "温度对应的颜色。" }
 wavelength = { title = "波长", doc = "光波长对应的颜色。" }
 
@@ -412,7 +412,7 @@ tone_curve = { title = "色调曲线", doc = "胶片风格的色调曲线。" }
 
 [animator.node.light]
 sample = { title = "光源采样", doc = "正在叠加的光。" }
-shadow = { title = "光源阴影", doc = "该光源的阴影。" }
+shadow = { title = "光源阴影" }
 indirect = { title = "间接光", doc = "来自周围的光。" }
 environment = { title = "环境色调", doc = "游戏风格的环境光。" }
 
@@ -431,18 +431,18 @@ eye_parallax = { title = "眼睛视差", doc = "让瞳孔有深度。" }
 cast_gate = { title = "投影门控", doc = "混入投射阴影。" }
 light_scale = { title = "赛璐珞光缩放", doc = "保持卡通亮度一致。" }
 head_light = { title = "头部平面光", doc = "头部周围的光方向。" }
-outline_width = { title = "描边宽度", doc = "描边的粗细。" }
+outline_width = { title = "描边宽度" }
 outline_direction = { title = "描边方向", doc = "描边外扩的方向。" }
 outline_depth = { title = "描边深度偏移", doc = "把描边向后推。" }
 outline_fade = { title = "侧脸描边渐隐", doc = "只在侧脸时显示线条。" }
-flatten = { title = "透视压平", doc = "减弱透视。" }
+flatten = { title = "透视压平" }
 depth_rim = { title = "深度边缘光", doc = "由深度边缘产生的边缘光。" }
 fresnel_rim = { title = "菲涅尔边缘光", doc = "边缘的轮廓光。" }
 split_rim = { title = "前后边缘光", doc = "按受光侧分开的边缘光。" }
 light_side = { title = "受光侧遮罩", doc = "把边缘光限制在受光侧。" }
 rim_shadow = { title = "边缘暗部", doc = "压暗边缘。" }
 rim_combine = { title = "边缘光合成", doc = "把边缘光叠加到颜色上。" }
-screen = { title = "屏幕位置", doc = "此像素在屏幕上的位置。" }
+screen = { title = "屏幕位置" }
 scene_depth = { title = "场景深度", doc = "附近场景的深度。" }
 wrap = { title = "包裹光", doc = "柔和包裹的光。" }
 threshold = { title = "阈值偏移", doc = "移动卡通明暗边界。" }
@@ -459,14 +459,14 @@ brush = { title = "笔刷阈值抖动", doc = "笔触般的卡通边缘。" }
 emission = { title = "自发光与泛光权重", doc = "自发光和泛光增强。" }
 expression = { title = "表情遮罩", doc = "脸红等表情色调。" }
 sdf_line = { title = "SDF 内线", doc = "由 SDF 生成的内侧线条。" }
-channel = { title = "选取通道", doc = "取出一个通道。" }
+channel = { title = "选取通道" }
 scatter_bands = { title = "皮肤散射带", doc = "明暗边界处的暖色带。" }
 wet = { title = "湿润表面", doc = "加深并加上水膜。" }
 wet_glint = { title = "湿润闪光", doc = "水膜上的高光。" }
 wet_film = { title = "水膜反射", doc = "水膜上的反射。" }
 stepped_specular = { title = "阶梯高光", doc = "手绘式高光。" }
 toon_ggx = { title = "卡通 GGX", doc = "锐利的卡通高光。" }
-matcap_uv = { title = "Matcap uv", doc = "Matcap 用的 uv。" }
+matcap_uv = { title = "Matcap uv" }
 matcap = { title = "Matcap", doc = "叠加 Matcap。" }
 metal = { title = "金属 Matcap", doc = "卡通金属。" }
 packed_matcap = { title = "打包 Matcap", doc = "四合一 Matcap。" }
@@ -474,13 +474,13 @@ kajiya_kay = { title = "Kajiya-Kay", doc = "头发高光。" }
 strand_band = { title = "发丝光带", doc = "头发高光带。" }
 sphere_band = { title = "头球光带", doc = "头发高光带。" }
 mask_band = { title = "遮罩阈值光带", doc = "由遮罩生成的头发高光。" }
-ring_uv = { title = "天使环 uv", doc = "天使环用的 uv。" }
+ring_uv = { title = "天使环 uv" }
 stocking = { title = "丝袜", doc = "覆在皮肤上的薄丝袜。" }
 
 [animator.node.vector]
 bump = { title = "凹凸", doc = "按高度让法线凹凸。" }
-from_tangent = { title = "切线空间转世界", doc = "把切线空间向量转到世界。" }
-to_tangent = { title = "世界转切线空间", doc = "把世界向量转到切线空间。" }
+from_tangent = { title = "切线空间转世界" }
+to_tangent = { title = "世界转切线空间" }
 curvature = { title = "曲率", doc = "凸起与凹陷。" }
 uv_transform = { title = "UV 变换", doc = "移动、旋转和缩放 uv。" }
 view_transform = { title = "视图变换", doc = "在世界与视图空间之间转换。" }

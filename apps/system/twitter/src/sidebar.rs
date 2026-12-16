@@ -89,9 +89,7 @@ fn suggestions(users: &[Arc<User>], queries: &[String]) -> Element {
         .any()
     }));
     if rows.is_empty() {
-        return container(text(tr!("twitter.search.nothing")).caption().muted())
-            .padding(Inset::all(Space::NORMAL))
-            .any();
+        return column_of(Vec::<Element>::new()).any();
     }
     container(column_of(rows).fill_width())
         .background(palette().surface)

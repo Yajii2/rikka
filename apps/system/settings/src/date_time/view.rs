@@ -19,7 +19,6 @@ const YEAR: f32 = 88.0;
 const PART: f32 = 64.0;
 const SERVERS_FIELD: &str = "settings-date-servers";
 const MANUAL_HINT: &str = "settings-date-manual-hint";
-const ZONE_HINT: &str = "settings-date-zone-hint";
 const CHOOSER: &str = "settings-date-chooser";
 const NOTHING: &str = "settings-date-nothing";
 const ZONE_LIST: &str = "settings-date-zone-list";
@@ -195,9 +194,6 @@ fn zone(page: &DateTimePage, pending: &Pending) -> impl View {
                 .align_items(Align::Center),
             )
             .dimmed(automatic);
-            if automatic {
-                motion::unfold(ZONE_HINT, text(tr!("settings.date-time.automatic-zone-hint")).caption().muted());
-            }
             if let Some(typed) = page.choosing().filter(|_| !automatic) {
                 motion::unfold(CHOOSER, chooser(page, typed));
             }

@@ -58,7 +58,6 @@ pub(super) fn view(admin: &SpaceAdmin, linked: &LinkedAccount, space: &SpaceId) 
             .filter(|rule| rule.trigger == RuleTrigger::Keyword)
             .collect();
         column! {
-            hint(tr!("discord.automod.hint"));
             column_of(SINGLETONS.map(|trigger| {
                 let rule = rules.iter().find(|rule| rule.trigger == trigger);
                 rule_card(trigger, rule)

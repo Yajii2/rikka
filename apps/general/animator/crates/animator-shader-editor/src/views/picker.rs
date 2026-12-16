@@ -4,6 +4,7 @@ use rikka_app::prelude::*;
 use rikka_fuzzy::{Haystack, Needle, Score};
 use rikka_widgets::column;
 
+use crate::node_wording::recipe_summary;
 use crate::traits::{Desk, Reach};
 use crate::views::stack::family_icon;
 
@@ -41,22 +42,16 @@ fn offered(at: &GraphRef, family: Option<Family>, query: &str) -> Vec<&'static R
 }
 
 fn row(reach: Reach, recipe: &'static Recipe) -> Element {
+    let mut words = vec![text(tr!(&recipe.title_key())).no_wrap().any()];
+    if let Some(summary) = recipe_summary(recipe) {
+        words.push(text(summary).caption().muted().no_wrap().any());
+    }
     container(
         row_of([
             icon(family_icon(Some(recipe.family)))
                 .extent(Length::px(GLYPH))
                 .any(),
-            column_of([
-                text(tr!(&recipe.title_key())).no_wrap().any(),
-                text(tr!(&recipe.summary_key()))
-                    .caption()
-                    .muted()
-                    .no_wrap()
-                    .any(),
-            ])
-            .gap(Space::NONE)
-            .grow(1.0)
-            .any(),
+            column_of(words).gap(Space::NONE).grow(1.0).any(),
         ])
         .gap(Space::SNUG)
         .align_items(Align::Center)

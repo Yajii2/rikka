@@ -54,7 +54,7 @@ runner = "Runner"
 no-runner = "No runner installed"
 install-recommended = "Install GE-Proton"
 installing-runner = "Installing GE-Proton…"
-fetching = "Looking up GE-Proton, try again in a moment."
+fetching = "Looking up GE-Proton. Try again in a moment."
 
 [wine.bottle]
 none = "Choose a bottle"

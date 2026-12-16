@@ -15,7 +15,7 @@ Installs and enables the Rikka desktop.
 ## `rikka.apps.<id>.enable`
 
 Installs the optional app `<id>`. There is one such option for every optional app
-in Rikka's catalog; see [Choosing apps](/configuration/apps/).
+in Rikka's catalog. See [Choosing apps](/configuration/apps/).
 
 - **Type:** boolean
 - **Default:** `false`

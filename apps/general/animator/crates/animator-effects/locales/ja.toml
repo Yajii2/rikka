@@ -35,7 +35,6 @@ title = "ブリーチバイパス"
 summary = "強いコントラストと沈んだ色。"
 [animator.effect.composite.bokeh_blur]
 title = "玉ボケ"
-summary = "玉ボケのあるぼかし。"
 [animator.effect.composite.cdl]
 title = "カラーデシジョン"
 summary = "スロープ・オフセット・パワーで色調整。"
@@ -53,7 +52,6 @@ title = "カラーキー"
 summary = "一色を残す・置換・削除。"
 [animator.effect.composite.color_lookup]
 title = "LUT"
-summary = "LUT ファイルを適用。"
 [animator.effect.composite.crt]
 title = "ブラウン管"
 summary = "古いテレビ風。"
@@ -68,19 +66,15 @@ title = "膨張・収縮"
 summary = "明るい部分を広げる・削る。"
 [animator.effect.composite.directional_blur]
 title = "方向ぼかし"
-summary = "一方向のぼかし。"
 [animator.effect.composite.edge_detect]
 title = "輪郭抽出"
-summary = "輪郭を抽出して描きます。"
 [animator.effect.composite.emission_bloom]
 title = "発光ブルーム"
 summary = "発光部分だけを輝かせます。"
 [animator.effect.composite.exposure]
 title = "露出"
-summary = "シーンの明るさ。"
 [animator.effect.composite.film_grain]
 title = "フィルム粒子"
-summary = "フィルムの粒子。"
 [animator.effect.composite.fog_glow]
 title = "ソフトヘイズ"
 summary = "光のまわりのもや。"
@@ -92,7 +86,6 @@ title = "映写ゆれ"
 summary = "映写機のゆらぎとちらつき。"
 [animator.effect.composite.gaussian_blur]
 title = "ぼかし"
-summary = "均一なぼかし。"
 [animator.effect.composite.glow]
 title = "ブルーム"
 summary = "明るい部分からあふれる光。"
@@ -107,34 +100,26 @@ title = "グラデーションマップ"
 summary = "階調を三色で塗り替え。"
 [animator.effect.composite.gradient_overlay]
 title = "グラデーション重ね"
-summary = "二色グラデーションを重ねます。"
 [animator.effect.composite.halation]
 title = "ハレーション"
 summary = "ハイライトのまわりの赤い光輪。"
 [animator.effect.composite.halftone]
 title = "網点印刷"
-summary = "印刷の網点や線。"
 [animator.effect.composite.heat_distortion]
 title = "陽炎"
-summary = "ゆらめく陽炎。"
 [animator.effect.composite.hsl]
 title = "色ごとの調整"
-summary = "色の範囲ごとに調整。"
 [animator.effect.composite.invert]
 title = "反転"
-summary = "ネガにします。"
 [animator.effect.composite.kuwahara]
 title = "油絵"
 summary = "絵筆のタッチ。"
 [animator.effect.composite.layer_bloom]
 title = "フィギュアのブルーム"
-summary = "フィギュアだけを輝かせます。"
 [animator.effect.composite.layer_glow]
 title = "フィギュアのオーラ"
-summary = "フィギュアのまわりのオーラ。"
 [animator.effect.composite.layer_tint]
 title = "フィギュアの色味"
-summary = "フィギュアに色を重ねます。"
 [animator.effect.composite.lens]
 title = "レンズ仕上げ"
 summary = "色収差・周辺減光・粒子・シャープ。"
@@ -146,10 +131,8 @@ title = "レンズのゆがみ"
 summary = "たる型・糸巻き型のゆがみ。"
 [animator.effect.composite.lens_flare]
 title = "レンズフレア"
-summary = "強い光のレンズフレア。"
 [animator.effect.composite.frame_overlay]
 title = "フレーム"
-summary = "フレーム画像を重ねます。"
 [animator.effect.composite.letterbox]
 title = "レターボックス"
 summary = "映画風の黒帯。"
@@ -158,70 +141,55 @@ title = "光漏れ"
 summary = "端からにじむ暖かい光。"
 [animator.effect.composite.median]
 title = "ノイズ除去"
-summary = "細かなノイズを除去。"
 [animator.effect.composite.monochrome]
 title = "モノクロ"
 summary = "白黒または単色。"
 [animator.effect.composite.motion_blur]
 title = "モーションブラー"
-summary = "動きに沿ったぶれ。"
 [animator.effect.composite.night_vision]
 title = "暗視スコープ"
-summary = "暗視ゴーグル風。"
 [animator.effect.composite.old_film]
 title = "古いフィルム"
-summary = "色あせた古い映画。"
 [animator.effect.composite.outline]
 title = "主線"
-summary = "インクの輪郭線。"
 [animator.effect.composite.panini]
 title = "広角補正"
 summary = "広角を自然に見せます。"
 [animator.effect.composite.paper]
 title = "紙"
-summary = "紙の質感。"
 [animator.effect.composite.pixelate]
 title = "モザイク"
-summary = "大きなドット。"
 [animator.effect.composite.posterize]
 title = "ポスタリゼーション"
 summary = "色の段階を減らします。"
 [animator.effect.composite.radial_blur]
 title = "ズーム・回転ぼかし"
-summary = "放射状・回転のぼかし。"
 [animator.effect.composite.rgb_split]
 title = "RGBずらし"
 summary = "赤と青をずらします。"
 [animator.effect.composite.screentone]
 title = "スクリーントーン"
-summary = "漫画のスクリーントーン。"
 [animator.effect.composite.sharpen]
 title = "シャープ"
-summary = "細部をくっきり。"
 [animator.effect.composite.sketch]
 title = "鉛筆スケッチ"
-summary = "鉛筆画風。"
 [animator.effect.composite.soft_focus]
 title = "ソフトフォーカス"
 summary = "夢のような柔らかい光。"
 [animator.effect.composite.speed_lines]
 title = "集中線"
-summary = "漫画の集中線。"
 [animator.effect.composite.split_toning]
 title = "スプリットトーン"
 summary = "影と明部に別の色。"
 [animator.effect.composite.streaks]
 title = "光条"
-summary = "光から伸びる光条。"
 [animator.effect.composite.tilt_shift]
 title = "ミニチュア風"
-summary = "ミニチュア風。"
 [animator.effect.composite.tonemap]
 title = "トーンマップ"
 summary = "シーンの光を画面の色に変換。"
 [animator.effect.composite.trails]
 title = "残像"
-summary = "動くものの残像。"
 [animator.effect.composite.unsharp_mask]
 title = "アンシャープマスク"
 summary = "定番のシャープ。"
@@ -230,14 +198,12 @@ title = "周辺減光"
 summary = "四隅を暗く。"
 [animator.effect.composite.watercolor]
 title = "水彩"
-summary = "水彩画風。"
 [animator.effect.composite.white_balance]
 title = "ホワイトバランス"
 summary = "暖かく・冷たく。"
 
 [animator.effect.world.backdrop]
 title = "単色の背景"
-summary = "背景の色。"
 [animator.effect.world.camera]
 title = "カメラ"
 summary = "オートフォーカスなどのカメラ設定。"
@@ -249,52 +215,38 @@ title = "ノイズ除去"
 summary = "レイトレースの光をなめらかに。"
 [animator.effect.world.emitter]
 title = "カスタムパーティクル"
-summary = "自由に作るパーティクル。"
 [animator.effect.world.emitter.confetti]
 title = "紙吹雪"
-summary = "舞い落ちる紙吹雪。"
 [animator.effect.world.emitter.dust]
 title = "ほこり"
-summary = "ただようほこり。"
 [animator.effect.world.emitter.embers]
 title = "火の粉"
-summary = "舞い上がる火の粉。"
 [animator.effect.world.emitter.fireflies]
 title = "ホタル"
-summary = "ただよう光。"
 [animator.effect.world.emitter.leaves]
 title = "落ち葉"
-summary = "舞い落ちる葉。"
 [animator.effect.world.emitter.magic]
 title = "魔法のきらめき"
-summary = "うずまくきらめき。"
 [animator.effect.world.emitter.petals]
 title = "花びら"
-summary = "舞い落ちる花びら。"
 [animator.effect.world.emitter.rain]
 title = "雨"
-summary = "降る雨。"
 [animator.effect.world.emitter.snow]
 title = "雪"
-summary = "降る雪。"
 [animator.effect.world.emitter.sparks]
 title = "火花"
-summary = "飛び散る火花。"
 [animator.effect.world.floor]
 title = "床"
-summary = "フィギュアが立つ床。"
 [animator.effect.world.fog]
 title = "霧"
 summary = "遠くのもや。"
 [animator.effect.world.illumination]
 title = "照り返し"
-summary = "面から跳ね返る光。"
 [animator.effect.world.light]
 title = "ライト"
 summary = "太陽・電球・スポット・面光源。"
 [animator.effect.world.lines]
 title = "線画"
-summary = "形のまわりのインク線。"
 [animator.effect.world.occlusion]
 title = "アンビエントオクルージョン"
 summary = "くぼみや隅を暗く。"
@@ -309,7 +261,6 @@ title = "ただよう粒"
 summary = "カメラのまわりの粒子。"
 [animator.effect.world.reflections]
 title = "映り込み"
-summary = "鏡のような反射。"
 [animator.effect.world.rig]
 title = "フィギュア専用ライト"
 summary = "フィギュアについていくライト。"
@@ -337,13 +288,11 @@ title = "溶解"
 summary = "光る縁で消えていきます。"
 [animator.effect.material.glow]
 title = "発光"
-summary = "表面がみずから光ります。"
 [animator.effect.material.gradient]
 title = "高さグラデーション"
 summary = "足元から頭への二色グラデーション。"
 [animator.effect.material.grime]
 title = "汚れ"
-summary = "まだらな汚れ。"
 [animator.effect.material.halftone]
 title = "網点"
 summary = "影に網点。"
@@ -364,7 +313,6 @@ title = "マットキャップ"
 summary = "金属やサテンのつや。"
 [animator.effect.material.outline]
 title = "輪郭線"
-summary = "フィギュアの輪郭線。"
 [animator.effect.material.posterize]
 title = "ポスタリゼーション"
 summary = "陰影をくっきり段階に。"
@@ -376,7 +324,6 @@ title = "アニメ風リム"
 summary = "光の側に一定幅のふち光。"
 [animator.effect.material.wet]
 title = "濡れ"
-summary = "濡れてつやのある表面。"
 
 [animator.effect.control]
 adaptation = "順応の速さ"

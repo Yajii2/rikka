@@ -41,12 +41,12 @@ unsupported_version = "{format} version {version} is not supported."
 required_extensions = "This file needs extensions the viewer does not support: {extensions}"
 
 [viewer.figure.limit]
-file_bytes = "This file is too large to open ({actual}; at most {allowed})."
-resource_bytes = "A file this model uses is too large to open ({actual}; at most {allowed})."
-total_bytes = "This model and its files are too large to open ({actual}; at most {allowed})."
-vertices = "This model has too many vertices to open ({actual}; at most {allowed})."
-indices = "This model has too many triangle indices to open ({actual}; at most {allowed})."
-keyframes = "This motion has too many keyframes to open ({actual}; at most {allowed})."
+file_bytes = "This file is too large to open ({actual}, at most {allowed})."
+resource_bytes = "A file this model uses is too large to open ({actual}, at most {allowed})."
+total_bytes = "This model and its files are too large to open ({actual}, at most {allowed})."
+vertices = "This model has too many vertices to open ({actual}, at most {allowed})."
+indices = "This model has too many triangle indices to open ({actual}, at most {allowed})."
+keyframes = "This motion has too many keyframes to open ({actual}, at most {allowed})."
 
 [viewer.status]
 unsupported = "Unsupported file type."

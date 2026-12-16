@@ -101,7 +101,7 @@ offline = "Modrinth に接続できないため、プロジェクト名を表示
 [launcher.worlds]
 worlds = "ワールド"
 servers = "サーバー"
-no-worlds = "ワールドはまだありません。ゲーム内で作成したワールドがここに表示されます。"
+no-worlds = "ワールドはまだありません。"
 no-servers = "保存されたサーバーはありません。"
 join = "参加"
 server-name = "サーバー名"
@@ -189,7 +189,7 @@ no-gallery = "このプロジェクトには画像がありません。"
 [launcher.accounts]
 sign-in = "サインイン"
 sign-in-title = "Microsoft でサインイン"
-sign-in-body = "Minecraft アカウントは Microsoft 経由でサインインします。パスワードがランチャーを通ることはありません。"
+sign-in-body = "Minecraft アカウントは Microsoft 経由でサインインします。"
 contacting = "Microsoft に接続中…"
 step-open = "ブラウザーで {url} を開いてください。"
 open-link = "サインインページを開く"

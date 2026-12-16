@@ -301,7 +301,6 @@ fn mic_test(settings: &Settings) -> impl View {
             ((level - FLOOR_DB) / -FLOOR_DB).clamp(0.0, 1.0)
         });
     column! {
-        text(tr!("discord.settings.mic-test-hint")).caption().muted().fill_width();
         row! {
             match testing {
                 true => motion::swap(

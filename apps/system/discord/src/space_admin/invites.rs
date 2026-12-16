@@ -2,7 +2,7 @@ use discord_core::{SpaceId, SpaceInvite};
 use rikka_app::prelude::*;
 use rikka_widgets::{column, row};
 
-use super::{Section, SpaceAdmin, hint, loading};
+use super::{Section, SpaceAdmin, loading};
 use crate::account::LinkedAccount;
 use crate::chat::Chat;
 use crate::conversation::time::sent_at;
@@ -12,7 +12,6 @@ pub(super) fn view(admin: &SpaceAdmin, linked: &LinkedAccount, space: &SpaceId) 
     let (key, space) = (linked.key().to_owned(), *space);
     loading(&admin.invites, |invites| {
         column! {
-            hint(tr!("discord.admin.invites-hint"));
             button(text(tr!("discord.menu.invite")))
                 .primary()
                 .small()

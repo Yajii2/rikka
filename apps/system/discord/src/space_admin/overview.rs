@@ -130,9 +130,6 @@ fn identity(admin: &SpaceAdmin, settings: &SpaceSettings) -> Element {
     row! {
         column! {
             pictures::face(shown, &settings.name, ICON);
-            if marker == Some(true) {
-                text(tr!("discord.admin.picture-pending")).caption().muted();
-            }
             row! {
                 button(text(tr!("discord.admin.upload")))
                     .secondary()

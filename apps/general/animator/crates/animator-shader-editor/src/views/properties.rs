@@ -87,14 +87,10 @@ fn node_section(
     let Some(node) = graph.scope(scope).and_then(|body| body.node(id)) else {
         return column_of(Vec::<Element>::new()).any();
     };
-    let mut parts = vec![
-        heading(node_title(graph, library, &node.kind)),
-        text(node_doc(graph, library, &node.kind))
-            .caption()
-            .muted()
-            .fill_width()
-            .any(),
-    ];
+    let mut parts = vec![heading(node_title(graph, library, &node.kind))];
+    if let Some(doc) = node_doc(graph, library, &node.kind) {
+        parts.push(text(doc).caption().muted().fill_width().any());
+    }
     parts.extend(payload::kind_editor(
         desk, graph, library, scope, id, &node.kind,
     ));

@@ -3,7 +3,7 @@ use rikka_app::prelude::*;
 use rikka_widgets::{column, row};
 
 use super::overview::{channel_combo, channels};
-use super::{SpaceAdmin, hint, loading};
+use super::{SpaceAdmin, loading};
 use crate::account::LinkedAccount;
 use crate::chat::Chat;
 use crate::manage::{Prompt, pick_icon};
@@ -34,7 +34,6 @@ pub(super) fn view(admin: &SpaceAdmin, linked: &LinkedAccount, space: &SpaceId) 
         section(
             tr!("discord.admin.webhooks"),
             column! {
-                hint(tr!("discord.admin.webhooks-hint"));
                 button(text(tr!("discord.admin.new-webhook")))
                     .primary()
                     .small()

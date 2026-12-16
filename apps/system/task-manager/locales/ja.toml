@@ -21,9 +21,9 @@ yes = "はい"
 no = "いいえ"
 
 [tasks.end-error]
-no-such-process = "そのプロセスはすでに終了している。"
-permission-denied = "このプロセスを終了する権限がない。"
-failed = "プロセスを終了できなかった。"
+no-such-process = "そのプロセスはすでに終了しています。"
+permission-denied = "このプロセスを終了する権限がありません。"
+failed = "プロセスを終了できませんでした。"
 
 [tasks.tab]
 processes = "プロセス"

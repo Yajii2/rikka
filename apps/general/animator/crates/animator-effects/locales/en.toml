@@ -35,7 +35,6 @@ title = "Bleach bypass"
 summary = "Harsh contrast, muted colour."
 [animator.effect.composite.bokeh_blur]
 title = "Bokeh blur"
-summary = "Lens blur with bokeh."
 [animator.effect.composite.cdl]
 title = "Colour decision"
 summary = "Slope, offset and power grading."
@@ -53,7 +52,6 @@ title = "Colour key"
 summary = "Keeps, replaces or removes one colour."
 [animator.effect.composite.color_lookup]
 title = "Look-up table"
-summary = "Applies a LUT file."
 [animator.effect.composite.crt]
 title = "CRT screen"
 summary = "An old TV look."
@@ -68,19 +66,15 @@ title = "Grow and shrink"
 summary = "Grows or shrinks bright areas."
 [animator.effect.composite.directional_blur]
 title = "Directional blur"
-summary = "Blur in one direction."
 [animator.effect.composite.edge_detect]
 title = "Edge lines"
-summary = "Draws detected edges."
 [animator.effect.composite.emission_bloom]
 title = "Emission bloom"
 summary = "Bloom on glowing parts only."
 [animator.effect.composite.exposure]
 title = "Exposure"
-summary = "Scene brightness."
 [animator.effect.composite.film_grain]
 title = "Film grain"
-summary = "Film grain."
 [animator.effect.composite.fog_glow]
 title = "Soft haze"
 summary = "A misty glow around light."
@@ -92,7 +86,6 @@ title = "Gate weave"
 summary = "Projector wobble and flicker."
 [animator.effect.composite.gaussian_blur]
 title = "Blur"
-summary = "An even blur."
 [animator.effect.composite.glow]
 title = "Bloom"
 summary = "Glow around bright areas."
@@ -107,34 +100,26 @@ title = "Gradient map"
 summary = "Recolours tones with three colours."
 [animator.effect.composite.gradient_overlay]
 title = "Gradient overlay"
-summary = "A two-colour gradient overlay."
 [animator.effect.composite.halation]
 title = "Halation"
 summary = "A red halo around highlights."
 [animator.effect.composite.halftone]
 title = "Halftone print"
-summary = "Printed dots or lines."
 [animator.effect.composite.heat_distortion]
 title = "Heat haze"
-summary = "Shimmering heat haze."
 [animator.effect.composite.hsl]
 title = "Colour by colour"
-summary = "Adjusts each colour range."
 [animator.effect.composite.invert]
 title = "Invert"
-summary = "A negative image."
 [animator.effect.composite.kuwahara]
 title = "Oil paint"
 summary = "Painterly brush strokes."
 [animator.effect.composite.layer_bloom]
 title = "Figure bloom"
-summary = "Bloom on figures only."
 [animator.effect.composite.layer_glow]
 title = "Figure aura"
-summary = "A glowing aura around figures."
 [animator.effect.composite.layer_tint]
 title = "Figure tint"
-summary = "Tints the figures."
 [animator.effect.composite.lens]
 title = "Lens finish"
 summary = "Fringes, vignette, grain and sharpening."
@@ -146,10 +131,8 @@ title = "Lens distortion"
 summary = "Barrel or pincushion bending."
 [animator.effect.composite.lens_flare]
 title = "Lens flare"
-summary = "Flares from bright lights."
 [animator.effect.composite.frame_overlay]
 title = "Frame"
-summary = "Lays a frame picture over the shot."
 [animator.effect.composite.letterbox]
 title = "Letterbox"
 summary = "Cinema black bars."
@@ -158,70 +141,55 @@ title = "Light leak"
 summary = "Warm light leaking in."
 [animator.effect.composite.median]
 title = "Despeckle"
-summary = "Removes specks."
 [animator.effect.composite.monochrome]
 title = "Monochrome"
 summary = "Black and white or one tint."
 [animator.effect.composite.motion_blur]
 title = "Motion blur"
-summary = "Blur along motion."
 [animator.effect.composite.night_vision]
 title = "Night vision"
-summary = "Night-vision goggles."
 [animator.effect.composite.old_film]
 title = "Old film"
-summary = "Faded old film."
 [animator.effect.composite.outline]
 title = "Ink lines"
-summary = "Ink outlines."
 [animator.effect.composite.panini]
 title = "Wide angle fix"
 summary = "Keeps wide angles natural."
 [animator.effect.composite.paper]
 title = "Paper"
-summary = "Textured paper."
 [animator.effect.composite.pixelate]
 title = "Pixelate"
-summary = "Large pixels."
 [animator.effect.composite.posterize]
 title = "Posterize"
 summary = "Fewer colour steps."
 [animator.effect.composite.radial_blur]
 title = "Zoom and spin blur"
-summary = "Blur out from or around a point."
 [animator.effect.composite.rgb_split]
 title = "RGB split"
 summary = "Shifts red and blue apart."
 [animator.effect.composite.screentone]
 title = "Screentone"
-summary = "Manga screentone."
 [animator.effect.composite.sharpen]
 title = "Sharpen"
-summary = "Crisper detail."
 [animator.effect.composite.sketch]
 title = "Pencil sketch"
-summary = "A pencil drawing."
 [animator.effect.composite.soft_focus]
 title = "Soft focus"
 summary = "A dreamy soft glow."
 [animator.effect.composite.speed_lines]
 title = "Speed lines"
-summary = "Manga speed lines."
 [animator.effect.composite.split_toning]
 title = "Split toning"
 summary = "Tints shadows and highlights."
 [animator.effect.composite.streaks]
 title = "Star streaks"
-summary = "Star streaks from lights."
 [animator.effect.composite.tilt_shift]
-title = "Tilt shift"
-summary = "A miniature look."
+title = "Miniature"
 [animator.effect.composite.tonemap]
 title = "Tone mapping"
 summary = "Scene light to screen colour."
 [animator.effect.composite.trails]
 title = "Trails"
-summary = "Fading motion trails."
 [animator.effect.composite.unsharp_mask]
 title = "Unsharp mask"
 summary = "Classic sharpening."
@@ -230,14 +198,12 @@ title = "Vignette"
 summary = "Darkens the corners."
 [animator.effect.composite.watercolor]
 title = "Watercolour"
-summary = "A watercolour painting."
 [animator.effect.composite.white_balance]
 title = "White balance"
 summary = "Warmer or cooler."
 
 [animator.effect.world.backdrop]
 title = "Plain background"
-summary = "A colour behind the scene."
 [animator.effect.world.camera]
 title = "Camera"
 summary = "Camera settings such as autofocus."
@@ -249,52 +215,38 @@ title = "Denoise"
 summary = "Smooths ray-traced light."
 [animator.effect.world.emitter]
 title = "Custom particles"
-summary = "A custom particle emitter."
 [animator.effect.world.emitter.confetti]
 title = "Confetti"
-summary = "Falling confetti."
 [animator.effect.world.emitter.dust]
 title = "Dust"
-summary = "Floating dust."
 [animator.effect.world.emitter.embers]
 title = "Embers"
-summary = "Rising embers."
 [animator.effect.world.emitter.fireflies]
 title = "Fireflies"
-summary = "Drifting lights."
 [animator.effect.world.emitter.leaves]
 title = "Falling leaves"
-summary = "Falling leaves."
 [animator.effect.world.emitter.magic]
 title = "Magic sparkles"
-summary = "Swirling sparkles."
 [animator.effect.world.emitter.petals]
 title = "Petals"
-summary = "Falling petals."
 [animator.effect.world.emitter.rain]
 title = "Rain"
-summary = "Falling rain."
 [animator.effect.world.emitter.snow]
 title = "Snow"
-summary = "Falling snow."
 [animator.effect.world.emitter.sparks]
 title = "Sparks"
-summary = "Bursting sparks."
 [animator.effect.world.floor]
 title = "Floor"
-summary = "The ground under the figures."
 [animator.effect.world.fog]
 title = "Fog"
 summary = "Haze with distance."
 [animator.effect.world.illumination]
 title = "Bounce light"
-summary = "Bounced light."
 [animator.effect.world.light]
 title = "Light"
 summary = "A sun, lamp, spot or area light."
 [animator.effect.world.lines]
 title = "Line art"
-summary = "Ink lines around shapes."
 [animator.effect.world.occlusion]
 title = "Ambient occlusion"
 summary = "Darkens creases and corners."
@@ -309,7 +261,6 @@ title = "Floating particles"
 summary = "Particles around the camera."
 [animator.effect.world.reflections]
 title = "Reflections"
-summary = "Mirror reflections."
 [animator.effect.world.rig]
 title = "Figure light rig"
 summary = "Lights that follow a figure."
@@ -337,13 +288,11 @@ title = "Dissolve"
 summary = "Dissolves with a glowing edge."
 [animator.effect.material.glow]
 title = "Glow"
-summary = "A self-lit surface."
 [animator.effect.material.gradient]
 title = "Height gradient"
 summary = "A two-colour gradient, feet to head."
 [animator.effect.material.grime]
 title = "Grime"
-summary = "Patches of dirt."
 [animator.effect.material.halftone]
 title = "Halftone"
 summary = "Ink dots in the shadows."
@@ -364,7 +313,6 @@ title = "Matcap"
 summary = "Metal or satin shine."
 [animator.effect.material.outline]
 title = "Outline"
-summary = "An outline around the figure."
 [animator.effect.material.posterize]
 title = "Posterize"
 summary = "Shading in hard steps."
@@ -376,7 +324,6 @@ title = "Anime rim"
 summary = "An even rim on the lit side."
 [animator.effect.material.wet]
 title = "Wet look"
-summary = "A soaked, glossy surface."
 
 [animator.effect.control]
 adaptation = "Adaptation speed"

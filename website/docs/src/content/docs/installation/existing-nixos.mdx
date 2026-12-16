@@ -38,12 +38,12 @@ covers steps 2 and 3, so continue with [step 4](#4-enable-rikka-and-choose-how-i
 
 The generated `flake.nix`:
 
-- builds `./configuration.nix` with Rikka and names the system after
-  `networking.hostName`;
-- expects `hardware-configuration.nix` to set `nixpkgs.hostPlatform`, which
+- Builds `./configuration.nix` with Rikka and names the system after
+  `networking.hostName`.
+- Expects `hardware-configuration.nix` to set `nixpkgs.hostPlatform`, which
   `nixos-generate-config` adds. If yours lacks it, add
-  `nixpkgs.hostPlatform = "x86_64-linux";`;
-- follows the nixpkgs revision Rikka was built against, which is NixOS unstable. To
+  `nixpkgs.hostPlatform = "x86_64-linux";`.
+- Follows the nixpkgs revision Rikka was built against, which is NixOS unstable. To
   stay on a stable release, see [Choosing nixpkgs](/configuration/nixpkgs/).
 
 Flakes cannot read channels from `NIX_PATH`, so replace imports such as
@@ -111,7 +111,7 @@ Then choose how Rikka starts:
     ```
 
     Disable any other display manager first, since they conflict. NixOS enables
-    LightDM with `services.xserver.enable` when no other display manager is set;
+    LightDM with `services.xserver.enable` when no other display manager is set, and
     `rikka.autologin.user` turns that default off for you.
 
   </TabItem>

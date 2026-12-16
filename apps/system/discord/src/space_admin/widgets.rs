@@ -153,7 +153,6 @@ pub(super) fn vanity(admin: &SpaceAdmin, linked: &LinkedAccount, space: &SpaceId
     }
     loading(&admin.vanity, |edited| {
         column! {
-            hint(tr!("discord.admin.vanity-hint"));
             row! {
                 text("discord.gg/").label().muted();
                 text_field(&admin.docs.vanity)

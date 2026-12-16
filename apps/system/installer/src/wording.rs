@@ -43,18 +43,18 @@ pub(crate) fn step_title(step: Step) -> Label {
     }
 }
 
-pub(crate) fn step_summary(step: Step) -> Label {
+pub(crate) fn step_summary(step: Step) -> Option<Label> {
     match step {
-        Step::Welcome => tr!("installer.welcome.summary"),
-        Step::Restore => tr!("installer.restore.summary"),
-        Step::Network => tr!("installer.network.summary"),
-        Step::Region => tr!("installer.region.summary"),
-        Step::Storage => tr!("installer.storage.summary"),
-        Step::Account => tr!("installer.account.summary"),
-        Step::Apps => tr!("installer.apps.summary"),
-        Step::System => tr!("installer.system.summary"),
-        Step::Summary => tr!("installer.summary.summary"),
-        Step::Install => tr!("installer.install.summary"),
+        Step::Network => Some(tr!("installer.network.summary")),
+        Step::Summary => Some(tr!("installer.summary.summary")),
+        Step::Install => Some(tr!("installer.install.summary")),
+        Step::Welcome
+        | Step::Restore
+        | Step::Region
+        | Step::Storage
+        | Step::Account
+        | Step::Apps
+        | Step::System => None,
     }
 }
 

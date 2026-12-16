@@ -151,7 +151,6 @@ pub(super) fn welcome(admin: &SpaceAdmin, linked: &LinkedAccount, space: &SpaceI
         });
         let first = text_channels.first().map(|(id, _)| *id);
         column! {
-            hint(tr!("discord.community.welcome-hint"));
             field(
                 tr!("discord.community.welcome-enable"),
                 switch(screen.enabled).on_toggle(|admin: &mut SpaceAdmin, on: bool| {

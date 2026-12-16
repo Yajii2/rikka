@@ -131,7 +131,7 @@ skip = "Skip"
 
 [animator.package]
 title = "Add from {file}"
-summary = "This package holds {count, plural, one {# model} other {# models}}. Choose the one to add."
+summary = "This package holds {count, plural, one {# model} other {# models}}."
 accept = "Add"
 skip = "Skip"
 
@@ -182,12 +182,12 @@ unsupported_version = "{file}: {format} version {version} is not supported."
 required_extensions = "{file} needs extensions Animator does not support: {extensions}"
 
 [animator.refused.limit]
-file_bytes = "{file} is too large to open ({actual}; at most {allowed})."
-resource_bytes = "A file {file} uses is too large to open ({actual}; at most {allowed})."
-total_bytes = "{file} and its files are too large to open ({actual}; at most {allowed})."
-vertices = "{file} has too many vertices to open ({actual}; at most {allowed})."
-indices = "{file} has too many triangle indices to open ({actual}; at most {allowed})."
-keyframes = "{file} has too many keyframes to open ({actual}; at most {allowed})."
+file_bytes = "{file} is too large to open ({actual}, at most {allowed})."
+resource_bytes = "A file {file} uses is too large to open ({actual}, at most {allowed})."
+total_bytes = "{file} and its files are too large to open ({actual}, at most {allowed})."
+vertices = "{file} has too many vertices to open ({actual}, at most {allowed})."
+indices = "{file} has too many triangle indices to open ({actual}, at most {allowed})."
+keyframes = "{file} has too many keyframes to open ({actual}, at most {allowed})."
 
 [animator.reform]
 detail = "Converting the body motion into bone keys…"
@@ -298,8 +298,8 @@ kind_video = "Reference video"
 
 [animator.recovery]
 title = "Recover Unsaved Work?"
-body = "Animator closed unexpectedly while a scene had unsaved changes. Restore them?"
-body_named = "Animator closed unexpectedly while {name} had unsaved changes. Restore them?"
+body = "Animator closed unexpectedly while a scene had unsaved changes."
+body_named = "Animator closed unexpectedly while {name} had unsaved changes."
 restore = "Restore"
 discard = "Discard"
 later = "Later"

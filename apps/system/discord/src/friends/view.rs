@@ -248,7 +248,6 @@ fn action(symbol: MaterialSymbol, tint: Color, line: &Line, act: Act) -> Element
 fn adding(friends: &Friends) -> Element {
     column! {
         text(tr!("discord.friends.add-title")).label().bold();
-        text(tr!("discord.friends.add-hint")).caption().muted().fill_width();
         row! {
             text_field(friends.field())
                 .placeholder(tr!("discord.friends.add-placeholder"))

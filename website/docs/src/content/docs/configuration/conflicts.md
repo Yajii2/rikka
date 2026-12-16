@@ -19,5 +19,5 @@ runs, Rikka's power profile controls stay unavailable.
 ## Another display manager with automatic login
 
 `rikka.autologin.user` starts Rikka in place of a display manager, so NixOS aborts
-the build when another one is enabled too. Use one or the other; see
+the build when another one is enabled too. Use one or the other. See
 [step 4 of the installation](/installation/existing-nixos/#4-enable-rikka-and-choose-how-it-starts).

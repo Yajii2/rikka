@@ -10,5 +10,5 @@ description: Take Rikka out of your NixOS configuration.
 4. Delete the `rikka/` directory and rebuild.
 
 If you started Rikka with `rikka.autologin.user`, the machine boots to a text
-console afterwards; enable another desktop or display manager in the same rebuild
+console afterwards. Enable another desktop or display manager in the same rebuild
 if you want a graphical login.

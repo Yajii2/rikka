@@ -175,7 +175,6 @@ fn restore(backup: &Backup) -> impl View {
         .keyed(CHOSEN)
         .transition(fade()),
         (None, None) => row! {
-            text(tr!("settings.backup.restore-hint")).caption().muted().grow(1.0);
             button(tr!("settings.backup.choose"))
                 .secondary()
                 .enabled(!backup.is_busy())

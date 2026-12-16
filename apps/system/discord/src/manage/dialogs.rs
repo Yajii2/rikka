@@ -385,7 +385,6 @@ fn invite_view(
     Shaped::new(
         tr!("discord.manage.invite-title"),
         column! {
-            text(tr!("discord.manage.invite-hint")).caption().muted().fill_width();
             row! {
                 match &link {
                     Some(link) => motion::swap(

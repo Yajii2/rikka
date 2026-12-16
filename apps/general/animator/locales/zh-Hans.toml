@@ -131,7 +131,7 @@ skip = "跳过"
 
 [animator.package]
 title = "从 {file} 添加"
-summary = "此包包含 {count} 个模型。请选择要添加的模型。"
+summary = "此包包含 {count} 个模型。"
 accept = "添加"
 skip = "跳过"
 
@@ -298,8 +298,8 @@ kind_video = "参考视频"
 
 [animator.recovery]
 title = "恢复未保存的工作？"
-body = "场景有未保存的更改时 Animator 意外关闭了。要恢复吗？"
-body_named = "{name} 有未保存的更改时 Animator 意外关闭了。要恢复吗？"
+body = "场景有未保存的更改时 Animator 意外关闭了。"
+body_named = "{name} 有未保存的更改时 Animator 意外关闭了。"
 restore = "恢复"
 discard = "丢弃"
 later = "稍后"

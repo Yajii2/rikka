@@ -112,7 +112,7 @@ darker = "Darker"
 negative = "Negative"
 input = "Input"
 output = "Output"
-hint = "Click the graph to add a point. Drag a point off the graph or press Delete to remove it."
+hint = "Drag a point off the graph or press Delete to remove it."
 
 [effects.hue_saturation]
 edit = "Range"
@@ -180,7 +180,6 @@ load = "Load 3D LUT…"
 load_title = "Load a Color Lookup Table"
 load_accept = "Load"
 tables = "3D LUT files"
-formats = "Loads .cube and .3dl lookup tables."
 unloaded = "The lookup table could not be loaded: {reason}"
 
 [effects.threshold]
@@ -197,7 +196,7 @@ teal_orange = "Teal, Orange"
 location = "Location"
 midpoint = "Midpoint"
 reverse = "Reverse"
-hint = "Click below the gradient to add a stop. Drag a stop down or press Delete to remove it."
+hint = "Drag a stop down or press Delete to remove it."
 
 [effects.selective_color]
 colors = "Colors"

@@ -58,7 +58,7 @@ pub(super) fn page(installer: &Installer) -> impl View {
             });
             fields::toggle(
                 tr!("installer.system.unfree"),
-                Some(tr!("installer.system.unfree-detail")),
+                None,
                 answers.allow_unfree,
                 Installer::unfree,
             );

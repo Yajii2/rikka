@@ -25,7 +25,7 @@ catalog = "The package index lists no packages."
 search = "No packages match “{query}”."
 installed = "No packages installed."
 generations = "No system generations."
-apps = "This system does not list Rikka’s apps; they appear once Rikka is installed from its distribution."
+apps = "This system does not list Rikka’s apps. They appear once Rikka is installed from its distribution."
 
 [packages.state]
 installed = "Installed"

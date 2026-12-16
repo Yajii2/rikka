@@ -78,7 +78,6 @@ impl Form for ColorLookup {
                     .small()
                     .on_press(load)
                     .any(),
-                rows::note(tr!("effects.color_lookup.formats")),
             ];
             if let Some(reason) = shown.trouble {
                 rows.push(

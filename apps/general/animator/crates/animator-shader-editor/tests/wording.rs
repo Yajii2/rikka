@@ -32,7 +32,8 @@ fn every_node_the_editor_offers_is_worded() {
         for kind in kinds {
             let title = node_title(graph, library, &kind);
             let doc = node_doc(graph, library, &kind);
-            if title.contains("animator.") || doc.contains("animator.") || doc.is_empty() {
+            let doc = doc.as_deref().unwrap_or_default();
+            if title.contains("animator.") || doc.contains("animator.") || title.is_empty() {
                 missing.push(format!(
                     "{title} | {doc} | {} | {}",
                     kind.title(library),

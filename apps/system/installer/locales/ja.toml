@@ -59,11 +59,10 @@ catalog = "Rikka のアプリ一覧を読み込めませんでした: {reason}"
 
 [installer.welcome]
 title = "RikkaOS へようこそ"
-summary = "言語と、インストールの始め方を選んでください。"
 language = "言語"
 start = "始め方"
 fresh = "新しくインストール"
-fresh-detail = "このあとの質問に答えて、新しい RikkaOS を用意します。"
+fresh-detail = "RikkaOS の初期設定から始めます。"
 backup = "Rikka のバックアップから"
 backup-detail = "バックアップファイルから設定、アプリ、サインインを引き継ぎます。"
 repository = "設定のリポジトリから"
@@ -71,7 +70,6 @@ repository-detail = "Git リポジトリにある NixOS の設定から始めま
 
 [installer.restore]
 title = "復元"
-summary = "引き継ぐものを選んでください。"
 found = "このコンピュータのドライブにあるバックアップ"
 searching = "接続されているドライブを探しています…"
 none-found = "接続されているドライブにバックアップは見つかりませんでした。"
@@ -81,7 +79,7 @@ path = "バックアップファイル"
 passphrase = "パスフレーズ"
 demo-passphrase = "このデモのバックアップは「{passphrase}」で開けます。"
 repository = "リポジトリ"
-repository-detail = "ネットワーク経由でクローンし、中の Rikka のモジュールをこのあとの回答の初期値にします。"
+repository-detail = "中の Rikka のモジュールをこのあとの初期値にします。"
 read = "設定モジュールを {modules} 個読み込みました。"
 
 [installer.network]
@@ -105,7 +103,6 @@ demo-refused = "パスワードが短すぎます"
 
 [installer.region]
 title = "地域"
-summary = "キーボードとタイムゾーンを選んでください。"
 keyboard = "キーボード"
 try = "ここに入力して試せます"
 latin = "起動時のディスクのロック解除と、テキストのコンソールでも使います。"
@@ -119,7 +116,6 @@ english-detail = "日付、数値、通貨は地域の表記のままです。"
 
 [installer.storage]
 title = "インストール先"
-summary = "ディスクと、その使い方を選んでください。"
 method = "方法"
 erase = "ディスクを消去"
 alongside = "空き領域を使う"
@@ -203,7 +199,6 @@ mount-subvolume = "{node} のサブボリューム {subvolume} を {point} に�
 
 [installer.account]
 title = "アカウントを作成"
-summary = "RikkaOS にサインインする人です。"
 full-name = "名前"
 full-name-placeholder = "六花"
 username = "ユーザー名"
@@ -238,13 +233,11 @@ reserved = "「{name}」はシステムが使う名前です。"
 
 [installer.apps]
 title = "アプリ"
-summary = "RikkaOS と一緒にインストールするアプリを選んでください。"
 required = "常にインストール: {apps}"
 later = "あとからいつでも「パッケージ」で変更できます。"
 
 [installer.system]
 title = "システム"
-summary = "ドライバとサービスです。"
 graphics = "グラフィックス"
 intel = "Mesa と Intel のメディアアクセラレーション"
 mesa = "Mesa"
@@ -254,7 +247,6 @@ nvidia-legacy = "NVIDIA ドライバ (プロプライエタリなカーネルモ
 nvidia = "NVIDIA ドライバ"
 nvidia-detail = "高速で、NVIDIA のほとんどの機能に必要です。自由でないソフトウェアです。"
 unfree = "自由でないソフトウェアを許可"
-unfree-detail = "自由なライセンスでないソフトウェアもインストールできるようにします。"
 ssh = "OpenSSH サーバー"
 ssh-detail = "ほかのコンピュータからこのコンピュータにサインインできるようにします。"
 ssh-passwords = "SSH でのパスワードによるサインインを許可"
@@ -264,7 +256,7 @@ sudo-rs-detail = "メモリ安全な sudo の代わりです。"
 
 [installer.summary]
 title = "インストールの準備ができました"
-summary = "選んだ内容を確認してください。インストールするまで何も書き込みません。"
+summary = "インストールするまで何も書き込みません。"
 change = "変更"
 encrypted = "LUKS2 で暗号化"
 root-password = "root のパスワードを別に設定"
@@ -282,7 +274,7 @@ erase-and-install = "消去してインストール"
 
 [installer.install]
 title = "RikkaOS をインストールしています"
-summary = "しばらくかかります。詳細は下で見られます。"
+summary = "しばらくかかります。"
 preparing = "準備しています"
 keep-on = "コンピュータの電源を切らないでください。"
 finished = "RikkaOS のインストールが完了しました"

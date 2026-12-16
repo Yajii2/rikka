@@ -124,7 +124,7 @@ silent = "ネットワークが時間内に応答しませんでした。"
 [shell.color-picker]
 name = "カラー ピッカー"
 pick = "取得"
-empty = "画面から色を取得すると、ここに並びます。"
+empty = "まだ色がありません。"
 remove = "削除"
 cancel = "キャンセル"
 select = "選択"

@@ -25,7 +25,7 @@ catalog = "软件包索引中没有软件包。"
 search = "没有与“{query}”匹配的软件包。"
 installed = "没有已安装的软件包。"
 generations = "没有系统世代。"
-apps = "此系统没有 Rikka 应用列表；从 Rikka 发行版安装后即会显示。"
+apps = "此系统没有 Rikka 应用列表。从 Rikka 发行版安装后即会显示。"
 
 [packages.state]
 installed = "已安装"

@@ -2,6 +2,7 @@ package sh.rikka.client.core.setting;
 
 import com.mojang.serialization.Codec;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -37,13 +38,22 @@ public abstract sealed class Setting<T, S extends Setting<T, S>>
 		return translate("");
 	}
 
-	public final Component description() {
-		return translate(".description");
+	public final Optional<Component> description() {
+		return translated(".description").map(Component::translatable);
 	}
 
 	final Component translate(String suffix) {
-		String key = this.translationKey + suffix;
-		return Language.getInstance().has(key) ? Component.translatable(key) : Component.translatable(SHARED_TRANSLATION_PREFIX + this.id + suffix);
+		return Component.translatable(translated(suffix).orElse(SHARED_TRANSLATION_PREFIX + this.id + suffix));
+	}
+
+	private Optional<String> translated(String suffix) {
+		Language language = Language.getInstance();
+		String own = this.translationKey + suffix;
+		if (language.has(own)) {
+			return Optional.of(own);
+		}
+		String shared = SHARED_TRANSLATION_PREFIX + this.id + suffix;
+		return language.has(shared) ? Optional.of(shared) : Optional.empty();
 	}
 
 	public final boolean isVisible() {

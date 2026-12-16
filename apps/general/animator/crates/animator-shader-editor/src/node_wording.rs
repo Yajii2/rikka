@@ -1,4 +1,4 @@
-use animator_effects::recipe_for;
+use animator_effects::{Recipe, recipe_for};
 use rikka_app::prelude::*;
 use rikka_shader_graph::{Graph, Library, NodeKind};
 
@@ -33,18 +33,26 @@ pub fn node_title(graph: &Graph, library: &Library, kind: &NodeKind) -> Label {
     }
 }
 
-pub fn node_doc(graph: &Graph, library: &Library, kind: &NodeKind) -> Label {
+pub fn node_doc(graph: &Graph, library: &Library, kind: &NodeKind) -> Option<Label> {
     if let Some(recipe) = recipe_for(graph, kind) {
-        return tr!(&recipe.summary_key());
+        return recipe_summary(recipe);
     }
     match kind {
         NodeKind::Call(name) => match graph.function(name) {
-            Some(function) if !function.doc.is_empty() => Label::from(function.doc.as_str()),
-            _ => tr!("animator.node.call.doc"),
+            Some(function) if !function.doc.is_empty() => Some(Label::from(function.doc.as_str())),
+            _ => Some(tr!("animator.node.call.doc")),
         },
-        NodeKind::Extern(id) if library.get(id).is_none() => Label::default(),
-        _ => tr!(&format!("{}.doc", key(kind))),
+        NodeKind::Extern(id) if library.get(id).is_none() => None,
+        _ => optional(&format!("{}.doc", key(kind))),
     }
+}
+
+pub(crate) fn recipe_summary(recipe: &Recipe) -> Option<Label> {
+    optional(&recipe.summary_key())
+}
+
+fn optional(key: &str) -> Option<Label> {
+    rikka_i18n::translate(key).map(|_| tr!(key))
 }
 
 fn key(kind: &NodeKind) -> String {

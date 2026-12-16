@@ -48,7 +48,7 @@ NixOS 模块 `rikka.nixosModules.default` 声明了以下选项。
 - **示例：** `false`
 
 此模块还会将系统命名为 RikkaOS（`/etc/os-release` 和启动菜单中的 `system.nixos.distroName`
-与 `distroId`）；如需更改，请设置这些选项。
+与 `distroId`）。如需更改，请设置这些选项。
 
 ## `rikka.configuration.flake`
 
@@ -65,5 +65,5 @@ flake 内存放 Rikka 所写模块的目录，由本配置导入。在其中运�
 `nix flake init -t github:project-rikka/rikka#modules` 即可生成这些模块。
 
 - **类型：** null 或绝对路径
-- **默认值：** `"<flake>/rikka"`；当 `rikka.configuration.flake` 为 `null` 时为 `null`
+- **默认值：** `"<flake>/rikka"`，当 `rikka.configuration.flake` 为 `null` 时为 `null`
 - **示例：** `"/home/alice/nixos/hosts/laptop/rikka"`

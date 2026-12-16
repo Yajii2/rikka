@@ -112,7 +112,7 @@ darker = "较暗"
 negative = "负片"
 input = "输入"
 output = "输出"
-hint = "单击曲线图可添加点。将点拖出曲线图或按 Delete 键可删除。"
+hint = "将点拖出曲线图或按 Delete 键可删除。"
 
 [effects.hue_saturation]
 edit = "范围"
@@ -180,7 +180,6 @@ load = "载入 3D LUT…"
 load_title = "载入颜色查找表"
 load_accept = "载入"
 tables = "3D LUT 文件"
-formats = "可载入 .cube 和 .3dl 查找表。"
 unloaded = "无法载入查找表：{reason}"
 
 [effects.threshold]
@@ -197,7 +196,7 @@ teal_orange = "青、橙"
 location = "位置"
 midpoint = "中点"
 reverse = "反向"
-hint = "在渐变条下方单击可添加色标。向下拖移色标或按 Delete 键可删除。"
+hint = "向下拖移色标或按 Delete 键可删除。"
 
 [effects.selective_color]
 colors = "颜色"

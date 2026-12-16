@@ -59,7 +59,8 @@ public final class SettingRows {
 	private static void heading(View view, Setting<?, ?> setting) {
 		view.column(() -> {
 				view.text(setting.name().getString()).textStyle(TextRole.SUBHEADING);
-				view.text(setting.description().getString()).textStyle(TextRole.CAPTION).tone(TextTone.MUTED);
+				setting.description()
+					.ifPresent(description -> view.text(description.getString()).textStyle(TextRole.CAPTION).tone(TextTone.MUTED));
 			})
 			.gap(Rikka.SPACE_HAIR)
 			.width(HEADING_BASIS)

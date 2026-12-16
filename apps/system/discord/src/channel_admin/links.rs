@@ -27,7 +27,6 @@ pub(super) fn invites(admin: &ChannelAdmin, opened: &Opened) -> Element {
 pub(super) fn hooks(admin: &ChannelAdmin) -> Element {
     loading(&admin.hooks, |hooks| {
         column! {
-            hint(tr!("discord.admin.webhooks-hint"));
             button(text(tr!("discord.admin.new-webhook")))
                 .primary()
                 .small()

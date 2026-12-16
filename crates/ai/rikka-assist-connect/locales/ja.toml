@@ -5,7 +5,7 @@ name = "日本語"
 [assist-connect]
 menu = "AI アプリに接続…"
 title = "{app} を AI アプリに接続"
-summary = "ほかの AI アプリから {app} のツールを使えるようにします。{app} が閉じていても、必要になったときに開きます。"
+summary = "ほかの AI アプリから {app} のツールを使えるようにします。"
 hosts = "AI アプリ"
 connect = "接続"
 absent = "インストールされていません"

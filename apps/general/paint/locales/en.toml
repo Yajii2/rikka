@@ -174,7 +174,7 @@ no_gpu = "This GPU cannot run picture work."
 engine = "The picture could not be processed: {reason}"
 unknown_layer = "That layer no longer exists."
 not_pixel_layer = "This layer holds no pixels to change."
-hidden_layer = "This layer is hidden; show it to change it."
+hidden_layer = "This layer is hidden. Show it to change it."
 nothing_visible = "No layer is visible."
 too_few_visible = "Fewer than two layers are visible."
 already_flat = "The picture is already flat."
@@ -287,7 +287,7 @@ preview = "Preview"
 
 [paint.session.refusal]
 no_layer = "Choose a layer to change."
-not_pixels = "Only pixel layers can be changed. Choose a pixel layer."
+not_pixels = "Only pixel layers can be changed."
 hidden = "This layer is hidden. Show it to change it."
 
 [paint.unit]
@@ -364,7 +364,7 @@ compression = "Compression"
 fast = "Fast"
 balanced = "Balanced"
 best = "Smallest file"
-flattened = "This format keeps no transparency; transparent areas are saved on white."
+flattened = "This format keeps no transparency, so transparent areas are saved on white."
 save = "Save"
 
 [paint.options]

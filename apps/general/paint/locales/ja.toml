@@ -287,7 +287,7 @@ preview = "プレビュー"
 
 [paint.session.refusal]
 no_layer = "変更するレイヤーを選択してください。"
-not_pixels = "変更できるのはピクセルレイヤーだけです。ピクセルレイヤーを選択してください。"
+not_pixels = "変更できるのはピクセルレイヤーだけです。"
 hidden = "このレイヤーは非表示です。変更するには表示してください。"
 
 [paint.unit]

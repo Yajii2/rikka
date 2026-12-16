@@ -10,7 +10,6 @@ fn wanted() -> BTreeSet<String> {
     let mut keys: BTreeSet<String> = Family::ALL.into_iter().map(family_key).collect();
     for recipe in recipes() {
         keys.insert(recipe.title_key());
-        keys.insert(recipe.summary_key());
         let mut graph = match recipe.graph() {
             GraphKind::Composite => default_composite(library),
             GraphKind::World => default_world(library),

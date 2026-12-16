@@ -6,7 +6,7 @@ description: Fixes for the problems people most often meet when installing and r
 ## Settings says “Rikka does not manage this system's configuration”
 
 `rikka.configuration.flake` is `null`, or the system was built without the Rikka
-module. Set the option and rebuild; see
+module. Set the option and rebuild. See
 [Configurations outside /etc/nixos](/configuration/location/).
 
 ## Settings says the directory “does not hold Rikka's modules”
@@ -21,7 +21,7 @@ nix flake init -t github:project-rikka/rikka#modules
 ## The rebuild fails with “… is published only in Rikka's binary cache”
 
 Nix is not using `https://rikka.cachix.org`. Rebuild once with the options from
-[step 5 of the installation](/installation/existing-nixos/#5-rebuild); the
+[step 5 of the installation](/installation/existing-nixos/#5-rebuild). The
 Rikka module keeps the cache configured from then on.
 
 A user who is not in `nix.settings.trusted-users` cannot add substituters, so run
@@ -45,5 +45,5 @@ journalctl -b -u rikka-autologin   # with rikka.autologin.user
 journalctl -b --user               # with a display manager
 ```
 
-The usual cause is a missing Vulkan 1.3 driver or a GPU without KMS; see
+The usual cause is a missing Vulkan 1.3 driver or a GPU without KMS. See
 [Requirements](/requirements/) and [Graphics drivers](/hardware/graphics/).

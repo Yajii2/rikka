@@ -11,7 +11,7 @@ use rikka_shader_graph::{Graph, NodeId, Report, Scope, SocketRef};
 use rikka_widgets::node_canvas::Item;
 
 use crate::canvas_data::node_key;
-use crate::node_wording::node_title;
+use crate::node_wording::{node_title, recipe_summary};
 use crate::sockets::{Field, SocketRow, applicable, socket_rows_checked};
 use crate::traits::Desk;
 use crate::views::picker::{ADD, picker};
@@ -268,8 +268,8 @@ fn header(desk: Desk<'_>, graph: &Graph, card: &Card, neighbours: Neighbours) ->
         true => title.any(),
         false => title.muted().any(),
     };
-    let title = match card.recipe {
-        Some(recipe) => container(title).tooltip(tr!(&recipe.summary_key())).any(),
+    let title = match card.recipe.and_then(recipe_summary) {
+        Some(summary) => container(title).tooltip(summary).any(),
         None => title,
     };
     let mut parts = vec![

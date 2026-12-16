@@ -96,7 +96,6 @@ fn mode(page: &PowerPage, has_battery: bool) -> Option<impl View> {
                     }
                 })
                 .fill_width();
-            text(profile_hint(active)).caption().muted();
             profiles.degraded.as_ref().map(|degraded| {
                 notice(
                     MaterialSymbol::THERMOSTAT,
@@ -359,14 +358,6 @@ fn profile_label(profile: Profile) -> Label {
         Profile::PowerSaver => tr!("settings.power.profile.power-saver"),
         Profile::Balanced => tr!("settings.power.profile.balanced"),
         Profile::Performance => tr!("settings.power.profile.performance"),
-    }
-}
-
-fn profile_hint(profile: Profile) -> Label {
-    match profile {
-        Profile::PowerSaver => tr!("settings.power.profile.power-saver-hint"),
-        Profile::Balanced => tr!("settings.power.profile.balanced-hint"),
-        Profile::Performance => tr!("settings.power.profile.performance-hint"),
     }
 }
 

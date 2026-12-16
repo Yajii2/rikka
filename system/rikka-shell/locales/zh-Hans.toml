@@ -124,7 +124,7 @@ silent = "网络未在时限内应答。"
 [shell.color-picker]
 name = "颜色选择器"
 pick = "取色"
-empty = "从屏幕上取一种颜色，就会出现在这里。"
+empty = "还没有颜色。"
 remove = "删除"
 cancel = "取消"
 select = "选择"

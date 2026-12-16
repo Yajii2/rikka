@@ -1,6 +1,5 @@
 use rikka_app::prelude::*;
 use rikka_shader_graph::{Entry, NodeKind};
-use rikka_widgets::column;
 use rikka_widgets::node_canvas::{CanvasMenu, PortSide};
 
 use crate::catalog::{CatalogLine, Dragged, catalog_lines};
@@ -45,7 +44,9 @@ pub(crate) fn lines(studio: &dyn Workshop, menu: &CanvasMenu) -> Vec<CatalogLine
         .into_iter()
         .map(|entry| Entry {
             title: node_title(graph, library, &entry.kind).to_string(),
-            doc: node_doc(graph, library, &entry.kind).to_string(),
+            doc: node_doc(graph, library, &entry.kind)
+                .map(|doc| doc.to_string())
+                .unwrap_or_default(),
             ..entry
         })
         .collect();
@@ -131,15 +132,15 @@ pub(crate) fn catalog(desk: Desk<'_>, menu: CanvasMenu) -> Element {
             }
         }))
         .fill_width();
-    let content = column! {
-        search;
-        list;
-        rule();
-        text(doc).caption().muted().fill_width();
+    let mut parts = vec![search.any(), list.any()];
+    if !doc.is_empty() {
+        parts.push(rule().any());
+        parts.push(text(doc).caption().muted().fill_width().any());
     }
-    .gap(Space::SNUG)
-    .padding(Inset::all(10.0))
-    .width(WIDTH);
+    let content = column_of(parts)
+        .gap(Space::SNUG)
+        .padding(Inset::all(10.0))
+        .width(WIDTH);
     popover(content)
         .on_dismiss(desk.act(|studio| studio.close_menu()))
         .build()
