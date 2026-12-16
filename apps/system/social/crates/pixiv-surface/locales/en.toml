@@ -1,0 +1,204 @@
+[i18n]
+locale = "en"
+name = "English"
+
+[pixiv]
+back = "Back"
+cancel = "Cancel"
+close = "Close"
+dismiss = "Dismiss"
+retry = "Try again"
+refresh = "Refresh"
+copied = "Link copied"
+connecting = "Connecting to {name}…"
+
+[pixiv.nav]
+home = "Home"
+following = "Following"
+ranking = "Rankings"
+discover = "Discover"
+bookmarks = "Bookmarks"
+notifications = "Notifications"
+profile = "Profile"
+
+[pixiv.accounts]
+add = "Add an account"
+sign-out = "Sign out of @{name}"
+expired = "{name} was signed out. Sign in again."
+fanbox = "Connect FANBOX"
+
+[pixiv.signing]
+title = "Sign in to pixiv"
+lead = "Sign in on pixiv's own page. Rikka keeps only the sign-in token in your keyring."
+start = "Sign in with pixiv"
+verifying = "Checking your account…"
+page-closed = "The sign-in page closed unexpectedly."
+fanbox-title = "Connect FANBOX"
+fanbox-lead = "Continue with the same pixiv account to use FANBOX too."
+skip = "Skip"
+
+[pixiv.home]
+ranking = "Today's ranking"
+picked = "Picked for you"
+
+[pixiv.feed]
+empty = "Nothing here yet"
+following-empty = "Works from people you follow appear here"
+bookmarks-empty = "Works you bookmark appear here"
+
+[pixiv.work]
+title = "Work"
+illusts = "Illustrations"
+manga = "Manga"
+novels = "Novels"
+ai = "AI"
+original = "Original"
+reveal = "Sensitive content. Click to show"
+show-all = "Show all {count} pages"
+related = "Related works"
+
+[pixiv.novel]
+title = "Novel"
+stats = "{characters} characters · {bookmarks} bookmarks"
+length = "{characters} characters · {pages, plural, one {# page} other {# pages}}"
+chapters = "Chapters"
+previous-page = "Previous page"
+next-page = "Next page"
+previous-episode = "Previous episode"
+next-episode = "Next episode"
+mark = "Bookmark this page"
+marked = "Marked page {page}"
+jump = "Go to page {page}"
+smaller = "Smaller text"
+larger = "Larger text"
+
+[pixiv.series]
+title = "Series"
+count = "{count, plural, one {# work} other {# works}}"
+
+[pixiv.ugoira]
+play = "Play"
+pause = "Pause"
+
+[pixiv.bookmark]
+add = "Bookmark"
+done = "Bookmarked"
+remove = "Remove bookmark"
+edit = "Bookmark settings"
+tags = "Tags"
+no-tags = "No tags"
+save = "Save"
+
+[pixiv.bookmarks]
+all-tags = "All tags"
+
+[pixiv.visibility]
+all = "All"
+public = "Public"
+private = "Private"
+
+[pixiv.chart]
+daily = "Daily"
+weekly = "Weekly"
+monthly = "Monthly"
+rookie = "Rookie"
+original = "Original"
+male = "Popular with men"
+female = "Popular with women"
+ai = "AI-generated"
+daily-adult = "Daily R-18"
+weekly-adult = "Weekly R-18"
+male-adult = "R-18 popular with men"
+female-adult = "R-18 popular with women"
+ai-adult = "AI-generated R-18"
+grotesque = "R-18G"
+
+[pixiv.ranking]
+earlier = "Previous day"
+later = "Next day"
+
+[pixiv.discover]
+trending = "Trending tags"
+users = "Recommended users"
+
+[pixiv.search]
+placeholder = "Search pixiv"
+users = "Users"
+partial-tags = "Tags (partial match)"
+exact-tags = "Tags (exact match)"
+title-caption = "Title and caption"
+text = "Body text"
+keyword = "Keywords"
+newest = "Newest"
+oldest = "Oldest"
+popular = "Popular (Premium)"
+any-time = "Any time"
+day = "Past day"
+week = "Past week"
+month = "Past month"
+hide-ai = "Hide AI works"
+
+[pixiv.find]
+search = "Search pixiv for “{query}”"
+
+[pixiv.user]
+title = "User"
+follow = "Follow"
+following = "Following"
+follow-public = "Follow"
+follow-private = "Follow privately"
+unfollow = "Unfollow"
+followed = "Following"
+counts-illusts = "{count} illustrations"
+counts-manga = "{count} manga"
+counts-novels = "{count} novels"
+counts-following = "{count} following"
+
+[pixiv.comments]
+title = "Comments ({count})"
+placeholder = "Add a comment"
+send = "Send"
+stamps = "Stickers"
+reply = "Reply"
+replies = "Show replies"
+replying = "Replying to {name}"
+delete = "Delete"
+more = "More comments"
+none = "No comments yet"
+
+[pixiv.notifications]
+empty = "No notifications"
+more = "Older notifications"
+
+[pixiv.save]
+title = "Save"
+first = "Save the first page"
+all = "Save all {count} pages"
+page = "Save this page"
+gif = "Save as GIF"
+text = "Save as text"
+started = "Saving…"
+done = "Saved {count, plural, one {# file} other {# files}} to {folder}"
+nothing = "Nothing was saved"
+novel = "Saved to {path}"
+
+[pixiv.share]
+title = "Share"
+copy = "Copy link"
+browser = "Open in browser"
+
+[pixiv.viewer]
+open = "View full size"
+previous = "Previous page"
+next = "Next page"
+
+[pixiv.preferences]
+reveal-adult = "Always show sensitive works"
+folder = "Choose the save folder"
+
+[pixiv.time]
+now = "just now"
+minutes = "{count}m ago"
+hours = "{count}h ago"
+days = "{count}d ago"
+date = "{month}/{day}/{year}"

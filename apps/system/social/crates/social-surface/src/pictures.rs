@@ -3,7 +3,7 @@ use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use rikka_dirs::Paths;
-use rikka_net::DiskCache;
+use rikka_net::{DiskCache, Url, header};
 use rikka_types::Color;
 use rikka_ui::{Element, Fetch, Length, Styled, View, fetch_blocking};
 use rikka_widgets::{Avatar, avatar, column_of, container, icon};
@@ -14,6 +14,10 @@ const UNAVAILABLE: &str = "the picture cache is unavailable";
 const MARK: f32 = 16.0;
 const MARK_GLYPH: f32 = 10.0;
 const MARK_OVERHANG: f32 = 2.0;
+const REFERERS: [(&str, &str); 2] = [
+    ("pixiv.pximg.net", "https://www.fanbox.cc/"),
+    ("pximg.net", "https://app-api.pixiv.net/"),
+];
 
 pub fn cache_root() -> PathBuf {
     Paths::resolve()
@@ -33,10 +37,39 @@ fn pictures() -> Option<&'static DiskCache> {
 }
 
 pub fn load(url: &str) -> Result<Arc<[u8]>, rikka_net::Error> {
-    match pictures() {
-        Some(cache) => cache.get_or_fetch(url),
-        None => Err(rikka_net::Error::Io(std::io::Error::other(UNAVAILABLE))),
-    }
+    let Some(cache) = pictures() else {
+        return Err(rikka_net::Error::Io(std::io::Error::other(UNAVAILABLE)));
+    };
+    let Some(referer) = referer_of(url) else {
+        return cache.get_or_fetch(url);
+    };
+    cache.get_or_fetch_with(url, || {
+        http()
+            .get(url)
+            .header(header::REFERER, referer)
+            .send()?
+            .error_for_status()?
+            .bytes()
+    })
+}
+
+fn referer_of(url: &str) -> Option<&'static str> {
+    let parsed = Url::parse(url).ok()?;
+    let host = parsed.host_str()?;
+    REFERERS
+        .iter()
+        .find(|(domain, _)| {
+            host == *domain
+                || host
+                    .strip_suffix(domain)
+                    .is_some_and(|rest| rest.ends_with('.'))
+        })
+        .map(|(_, referer)| *referer)
+}
+
+fn http() -> &'static rikka_net::blocking::Client {
+    static HTTP: OnceLock<rikka_net::blocking::Client> = OnceLock::new();
+    HTTP.get_or_init(|| rikka_net::Client::new().blocking())
 }
 
 pub fn fetching(url: &str) -> Fetch<Arc<[u8]>> {

@@ -1,0 +1,121 @@
+[i18n]
+locale = "ja"
+name = "日本語"
+
+[fanbox]
+back = "戻る"
+cancel = "キャンセル"
+close = "閉じる"
+dismiss = "閉じる"
+retry = "再試行"
+refresh = "更新"
+copied = "リンクをコピーしました"
+connecting = "{name} を FANBOX に接続しています…"
+
+[fanbox.nav]
+home = "ホーム"
+supporting = "支援中"
+creators = "クリエイター"
+discover = "クリエイターを探す"
+notifications = "通知"
+
+[fanbox.accounts]
+add = "pixiv アカウントを追加"
+sign-out = "@{name} からログアウト"
+
+[fanbox.signing]
+title = "FANBOX にログイン"
+pixiv = "pixiv アカウントでログイン"
+lead = "FANBOX は pixiv アカウントで使えます。一度ログインすれば pixiv と FANBOX の両方が使えるようになります。"
+start = "pixiv でログイン"
+verifying = "アカウントを確認しています…"
+page-closed = "ログインページが予期せず閉じました。"
+
+[fanbox.connect]
+title = "FANBOX に接続"
+lead = "{name} の pixiv アカウントで FANBOX にログインします。"
+start = "接続する"
+check = "もう一度確認"
+
+[fanbox.feed]
+empty = "まだ投稿はありません"
+
+[fanbox.post]
+title = "投稿"
+free = "全体公開"
+fee = "¥{fee}〜"
+locked = "支援者限定"
+locked-title = "¥{fee} 以上の支援者限定"
+locked-lead = "FANBOX でこのクリエイターを支援すると全文を見られます。"
+see-plans = "プランを見る"
+support = "FANBOX で支援する"
+reveal = "センシティブな内容です。クリックで表示"
+like = "いいね"
+newer = "新しい投稿"
+older = "古い投稿"
+
+[fanbox.creator]
+title = "クリエイター"
+follow = "フォローする"
+following = "フォロー中"
+supporting = "支援中"
+posts = "投稿"
+plans = "プラン"
+
+[fanbox.creators]
+plans = "支援中のプラン"
+following = "フォロー中のクリエイター"
+none = "まだクリエイターをフォローしていません"
+no-plans = "まだプランを支援していません"
+
+[fanbox.plan]
+fee = "月額 ¥{fee}"
+manage = "開く"
+browser = "支払いはブラウザの FANBOX で行います"
+none = "このクリエイターにはプランがありません"
+
+[fanbox.discover]
+placeholder = "クリエイターを検索"
+recommended = "おすすめのクリエイター"
+results = "「{query}」に一致するクリエイター"
+nothing = "クリエイターが見つかりません"
+
+[fanbox.find]
+search = "FANBOX で「{query}」を検索"
+
+[fanbox.comments]
+title = "コメント（{count}）"
+placeholder = "コメントする"
+send = "送信"
+reply = "返信"
+replying = "{name} さんに返信"
+delete = "削除"
+more = "さらにコメントを見る"
+none = "まだコメントはありません"
+
+[fanbox.notifications]
+empty = "通知はありません"
+
+[fanbox.save]
+all = "すべて保存（{count}）"
+file = "ファイルを保存"
+image = "画像を保存"
+started = "保存しています…"
+done = "{count} 個のファイルを {folder} に保存しました"
+
+[fanbox.share]
+title = "共有"
+copy = "リンクをコピー"
+browser = "ブラウザで開く"
+
+[fanbox.viewer]
+open = "原寸で見る"
+previous = "前の画像"
+next = "次の画像"
+
+[fanbox.time]
+now = "たった今"
+minutes = "{count}分前"
+hours = "{count}時間前"
+days = "{count}日前"
+date = "{year}年{month}月{day}日"

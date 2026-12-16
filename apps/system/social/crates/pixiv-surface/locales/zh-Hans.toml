@@ -1,0 +1,204 @@
+[i18n]
+locale = "zh-Hans"
+name = "简体中文"
+
+[pixiv]
+back = "返回"
+cancel = "取消"
+close = "关闭"
+dismiss = "关闭"
+retry = "重试"
+refresh = "刷新"
+copied = "已复制链接"
+connecting = "正在连接 {name}…"
+
+[pixiv.nav]
+home = "首页"
+following = "关注动态"
+ranking = "排行榜"
+discover = "发现"
+bookmarks = "收藏"
+notifications = "通知"
+profile = "个人资料"
+
+[pixiv.accounts]
+add = "添加账号"
+sign-out = "退出 @{name}"
+expired = "{name} 已退出登录，请重新登录。"
+fanbox = "连接 FANBOX"
+
+[pixiv.signing]
+title = "登录 pixiv"
+lead = "在 pixiv 自己的页面登录。Rikka 只把登录令牌保存在密钥环中。"
+start = "使用 pixiv 登录"
+verifying = "正在确认账号…"
+page-closed = "登录页面意外关闭。"
+fanbox-title = "连接 FANBOX"
+fanbox-lead = "用同一个 pixiv 账号继续，即可同时使用 FANBOX。"
+skip = "跳过"
+
+[pixiv.home]
+ranking = "今日排行"
+picked = "为你推荐"
+
+[pixiv.feed]
+empty = "这里还没有内容"
+following-empty = "你关注的用户的作品会显示在这里"
+bookmarks-empty = "你收藏的作品会显示在这里"
+
+[pixiv.work]
+title = "作品"
+illusts = "插画"
+manga = "漫画"
+novels = "小说"
+ai = "AI"
+original = "原创"
+reveal = "敏感内容，点击显示"
+show-all = "查看全部 {count} 页"
+related = "相关作品"
+
+[pixiv.novel]
+title = "小说"
+stats = "{characters} 字 · 收藏 {bookmarks}"
+length = "{characters} 字 · {pages} 页"
+chapters = "目录"
+previous-page = "上一页"
+next-page = "下一页"
+previous-episode = "上一话"
+next-episode = "下一话"
+mark = "添加书签"
+marked = "已在第 {page} 页添加书签"
+jump = "跳到第 {page} 页"
+smaller = "缩小文字"
+larger = "放大文字"
+
+[pixiv.series]
+title = "系列"
+count = "{count} 部作品"
+
+[pixiv.ugoira]
+play = "播放"
+pause = "暂停"
+
+[pixiv.bookmark]
+add = "收藏"
+done = "已收藏"
+remove = "取消收藏"
+edit = "收藏设置"
+tags = "标签"
+no-tags = "没有标签"
+save = "保存"
+
+[pixiv.bookmarks]
+all-tags = "全部标签"
+
+[pixiv.visibility]
+all = "全部"
+public = "公开"
+private = "非公开"
+
+[pixiv.chart]
+daily = "每日"
+weekly = "每周"
+monthly = "每月"
+rookie = "新人"
+original = "原创"
+male = "受男性欢迎"
+female = "受女性欢迎"
+ai = "AI 生成"
+daily-adult = "每日 R-18"
+weekly-adult = "每周 R-18"
+male-adult = "受男性欢迎 R-18"
+female-adult = "受女性欢迎 R-18"
+ai-adult = "AI 生成 R-18"
+grotesque = "R-18G"
+
+[pixiv.ranking]
+earlier = "前一天"
+later = "后一天"
+
+[pixiv.discover]
+trending = "热门标签"
+users = "推荐用户"
+
+[pixiv.search]
+placeholder = "搜索 pixiv"
+users = "用户"
+partial-tags = "标签（部分一致）"
+exact-tags = "标签（完全一致）"
+title-caption = "标题和简介"
+text = "正文"
+keyword = "关键词"
+newest = "最新"
+oldest = "最早"
+popular = "热门（高级会员）"
+any-time = "全部时间"
+day = "一天内"
+week = "一周内"
+month = "一个月内"
+hide-ai = "隐藏 AI 作品"
+
+[pixiv.find]
+search = "在 pixiv 搜索“{query}”"
+
+[pixiv.user]
+title = "用户"
+follow = "关注"
+following = "已关注"
+follow-public = "关注"
+follow-private = "悄悄关注"
+unfollow = "取消关注"
+followed = "关注"
+counts-illusts = "插画 {count}"
+counts-manga = "漫画 {count}"
+counts-novels = "小说 {count}"
+counts-following = "关注 {count}"
+
+[pixiv.comments]
+title = "评论（{count}）"
+placeholder = "发表评论"
+send = "发送"
+stamps = "表情贴图"
+reply = "回复"
+replies = "查看回复"
+replying = "回复 {name}"
+delete = "删除"
+more = "更多评论"
+none = "还没有评论"
+
+[pixiv.notifications]
+empty = "没有通知"
+more = "更早的通知"
+
+[pixiv.save]
+title = "保存"
+first = "保存第一页"
+all = "保存全部 {count} 页"
+page = "保存此页"
+gif = "保存为 GIF"
+text = "保存为文本"
+started = "正在保存…"
+done = "已将 {count} 个文件保存到 {folder}"
+nothing = "没有保存任何内容"
+novel = "已保存到 {path}"
+
+[pixiv.share]
+title = "分享"
+copy = "复制链接"
+browser = "在浏览器中打开"
+
+[pixiv.viewer]
+open = "查看原图"
+previous = "上一页"
+next = "下一页"
+
+[pixiv.preferences]
+reveal-adult = "始终显示敏感作品"
+folder = "选择保存文件夹"
+
+[pixiv.time]
+now = "刚刚"
+minutes = "{count} 分钟前"
+hours = "{count} 小时前"
+days = "{count} 天前"
+date = "{year}年{month}月{day}日"

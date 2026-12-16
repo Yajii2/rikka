@@ -11,6 +11,12 @@ struct Tokens {
     refreshes: Arc<AtomicUsize>,
 }
 
+impl PartialEq for Tokens {
+    fn eq(&self, other: &Tokens) -> bool {
+        self.generation == other.generation
+    }
+}
+
 impl Refresh for Tokens {
     type Error = ();
 
@@ -59,4 +65,18 @@ async fn concurrent_callers_share_one_refresh() {
     assert_eq!(second.expect("refreshed").generation, 1);
     assert_eq!(refreshes.load(Ordering::SeqCst), 1);
     assert_eq!(notifications.load(Ordering::SeqCst), 1);
+}
+
+#[tokio::test]
+async fn a_rejected_token_is_renewed_once() {
+    let initial = tokens(Some(now() + 3600));
+    let refreshes = initial.refreshes.clone();
+    let refreshing = RefreshingToken::new(initial);
+    let rejected = refreshing.current().await.expect("still fresh");
+
+    let (first, second) = tokio::join!(refreshing.renew(&rejected), refreshing.renew(&rejected));
+
+    assert_eq!(first.expect("renewed").generation, 1);
+    assert_eq!(second.expect("renewed").generation, 1);
+    assert_eq!(refreshes.load(Ordering::SeqCst), 1);
 }

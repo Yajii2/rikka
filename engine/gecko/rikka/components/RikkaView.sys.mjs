@@ -57,6 +57,18 @@ async function savePdf(browser, path) {
   await browser.browsingContext.print(settings);
 }
 
+export function viewOfLoad(loadInfo) {
+  const frame = loadInfo.targetBrowsingContext ?? loadInfo.browsingContext;
+  if (!frame || frame.parent) {
+    return null;
+  }
+  const window = frame.topChromeWindow;
+  if (!window || window.closed || window.document.documentElement.getAttribute("windowtype") !== "navigator:geckoview") {
+    return null;
+  }
+  return window;
+}
+
 function browserWindow(dispatcher) {
   return {
     QueryInterface: ChromeUtils.generateQI(["nsIXULBrowserWindow"]),

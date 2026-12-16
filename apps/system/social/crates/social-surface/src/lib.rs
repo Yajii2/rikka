@@ -1,8 +1,14 @@
+mod navigation;
 mod opener;
 pub mod pictures;
+mod rich;
+mod shelf;
 mod surface;
 
+pub use navigation::{Navigation, Route};
 pub use opener::{Opener, Request};
+pub use rich::rich;
+pub use shelf::{Loadable, Shelf};
 pub use surface::{Keeping, Room, Searching, Surface};
 
 use rikka_types::Color;

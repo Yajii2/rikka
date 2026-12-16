@@ -6,6 +6,7 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   EventDispatcher: "resource://gre/modules/Messaging.sys.mjs",
+  viewOfLoad: "resource://gre/modules/RikkaView.sys.mjs",
 });
 
 ChromeUtils.defineLazyGetter(lazy, "errors", () =>
@@ -13,18 +14,6 @@ ChromeUtils.defineLazyGetter(lazy, "errors", () =>
 );
 
 const DEFAULT_PORT = 443;
-
-function viewOf(loadInfo) {
-  const frame = loadInfo.targetBrowsingContext ?? loadInfo.browsingContext;
-  if (!frame || frame.parent) {
-    return null;
-  }
-  const window = frame.topChromeWindow;
-  if (!window || window.closed || window.document.documentElement.getAttribute("windowtype") !== "navigator:geckoview") {
-    return null;
-  }
-  return window;
-}
 
 function failedCertificateOf(channel) {
   if (Components.isSuccessCode(channel.status) || !lazy.errors.isNSSErrorCode(channel.status)) {
@@ -71,7 +60,7 @@ export const RikkaCertificates = {
       return;
     }
     const failure = failedCertificateOf(channel);
-    const window = failure && viewOf(channel.loadInfo);
+    const window = failure && lazy.viewOfLoad(channel.loadInfo);
     if (window) {
       lazy.EventDispatcher.for(window).sendRequest("Rikka:View:CertificateError", failure);
     }

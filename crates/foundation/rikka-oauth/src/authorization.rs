@@ -37,8 +37,8 @@ impl Authorization {
         &self.redirect_uri
     }
 
-    pub(crate) fn verifier(&self) -> Option<&str> {
-        self.pkce.as_ref().map(Pkce::verifier)
+    pub(crate) fn pkce(&self) -> Option<&Pkce> {
+        self.pkce.as_ref()
     }
 }
 

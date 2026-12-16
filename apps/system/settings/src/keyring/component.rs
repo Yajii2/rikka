@@ -17,7 +17,7 @@ const LOCKED_ITEMS: &str = "settings-keyring-locked-items";
 const EMPTY: &str = "settings-keyring-empty";
 const ITEM_LIST: &str = "settings-keyring-item-list";
 
-const APPS: [(&str, &str); 8] = [
+const APPS: [(&str, &str); 9] = [
     (schema::LLM, "settings.keyring.app.llm"),
     (schema::MCP, "settings.keyring.app.mcp"),
     (schema::DISCORD, "settings.keyring.app.discord"),
@@ -26,6 +26,7 @@ const APPS: [(&str, &str); 8] = [
     (schema::REMOTE, "settings.keyring.app.remote"),
     (schema::MINECRAFT, "settings.keyring.app.minecraft"),
     (schema::TWITTER, "settings.keyring.app.twitter"),
+    (schema::PIXIV, "settings.keyring.app.pixiv"),
 ];
 
 #[derive(Debug, Default)]

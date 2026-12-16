@@ -8,6 +8,7 @@ rikka_library(
     deps = [
         "//crates/foundation/rikka-file-format",
         "//crates/graphics/rikka-symbols",
+        "//crates/web/rikka-html",
         "@crates//:serde",
         "@crates//:tracing",
     ],

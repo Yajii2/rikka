@@ -32,7 +32,7 @@ async fn visit(redirect: &Redirect, target: &str) -> String {
 #[test]
 fn challenge_is_rfc7636_s256() {
     let pkce = Pkce::new();
-    assert_eq!(pkce.verifier().len(), 128);
+    assert_eq!(pkce.verifier().len(), 43);
     assert_eq!(
         pkce.challenge(),
         URL_SAFE_NO_PAD.encode(Sha256::digest(pkce.verifier().as_bytes()))
