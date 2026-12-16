@@ -111,6 +111,7 @@ impl Preset {
                 ..cloth
             },
             Preset::Ribbon => Style {
+                support: 0.0,
                 drag: 0.5,
                 lift: 0.1,
                 compression: 0.2,
@@ -135,7 +136,12 @@ impl Preset {
                 self_collision: false,
                 ..cloth
             },
-            Preset::LongHair => hair,
+            Preset::LongHair => Style {
+                support: 0.0,
+                restore: Curve::flat(0.0),
+                pull: Curve::flat(0.0),
+                ..hair
+            },
             Preset::ShortHair => Style {
                 gravity: 0.4,
                 bend: 0.7,

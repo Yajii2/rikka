@@ -35,8 +35,8 @@ impl Tangle {
             rest: Vec::new(),
             samples: Vec::new(),
         };
-        let mut first = 0;
-        for (piece, described) in asset.pieces.iter().enumerate() {
+        for (piece, (described, range)) in crate::piece_ranges(asset).enumerate() {
+            let first = range.start;
             tangle
                 .rest
                 .extend(described.particles.iter().map(|particle| particle.rest));
@@ -53,7 +53,6 @@ impl Tangle {
                         corners: corners.map(|corner| first + corner as usize),
                     }));
             }
-            first += described.particles.len();
         }
         tangle
     }

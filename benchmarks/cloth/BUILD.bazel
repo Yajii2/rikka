@@ -10,6 +10,7 @@ bench_binary(
         "//crates/model/rikka-humanoid",
         "//crates/model/rikka-mmd",
         "//crates/model/rikka-model-core",
+        "//crates/physics/rikka-physics-bones",
         "//crates/physics/rikka-physics-cloth",
         "//crates/physics/rikka-physics-tailor",
         "@crates//:glam",
