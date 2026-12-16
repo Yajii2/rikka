@@ -2,34 +2,11 @@ use rikka_types::Color;
 
 use crate::overrides::{ColorKey, Overrides};
 use crate::palette::Palette;
-use crate::tone;
-use crate::variant::Variant;
 
 const FIND_HIGHLIGHT_ALPHA: f32 = 0.28;
 const FIND_MATCH_ALPHA: f32 = 0.62;
 const DEBUG_LINE_ALPHA: f32 = 0.22;
-const LIGHT_DIFF: DiffFill = DiffFill {
-    tone: 95.0,
-    chroma: 16.0,
-    alpha: 0.8,
-};
-const DARK_DIFF: DiffFill = DiffFill {
-    tone: 30.0,
-    chroma: 36.0,
-    alpha: 0.6,
-};
-
-struct DiffFill {
-    tone: f32,
-    chroma: f64,
-    alpha: f32,
-}
-
-impl DiffFill {
-    fn of(&self, status: Color) -> Color {
-        tone::muted(status, self.tone, self.chroma).with_alpha(self.alpha)
-    }
-}
+const DIFF_TINT: f32 = 0.18;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum EditorColor {
@@ -105,6 +82,16 @@ impl EditorColors {
         }
     }
 
+    pub(crate) fn worn_over(mut self, surface: Color) -> EditorColors {
+        for color in [EditorColor::Inserted, EditorColor::Removed] {
+            let fill = &mut self.colors[color.slot()];
+            if fill.a == 1.0 {
+                *fill = fill.with_alpha(surface.a);
+            }
+        }
+        self
+    }
+
     pub(crate) fn follow_selection(&mut self, was: Color, now: Color) {
         let selection = &mut self.colors[EditorColor::Selection.slot()];
         if *selection == was {
@@ -112,18 +99,15 @@ impl EditorColors {
         }
     }
 
-    pub(crate) fn derive(palette: &Palette, variant: Variant) -> EditorColors {
-        let diff = match variant {
-            Variant::Light => &LIGHT_DIFF,
-            Variant::Dark => &DARK_DIFF,
-        };
+    pub(crate) fn derive(palette: &Palette) -> EditorColors {
+        let diff_fill = |status: Color| palette.surface.mix(status, DIFF_TINT);
         let colors = EditorColor::ALL.map(|color| match color {
             EditorColor::Selection => palette.selection,
             EditorColor::FindMatch => palette.warning.with_alpha(FIND_MATCH_ALPHA),
             EditorColor::FindHighlight => palette.warning.with_alpha(FIND_HIGHLIGHT_ALPHA),
             EditorColor::DebugLine => palette.warning.with_alpha(DEBUG_LINE_ALPHA),
-            EditorColor::Inserted => diff.of(palette.success),
-            EditorColor::Removed => diff.of(palette.danger),
+            EditorColor::Inserted => diff_fill(palette.success),
+            EditorColor::Removed => diff_fill(palette.danger),
             EditorColor::GutterAdded => palette.success,
             EditorColor::GutterModified => palette.warning,
             EditorColor::GutterDeleted => palette.danger,

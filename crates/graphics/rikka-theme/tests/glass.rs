@@ -1,4 +1,4 @@
-use rikka_theme::{MaterialYou, Theme, ThemeSpec, Translucency, builtin_themes};
+use rikka_theme::{EditorColor, MaterialYou, Theme, ThemeSpec, Translucency, builtin_themes};
 use rikka_types::{Color, Lens};
 
 fn solid_specs() -> Vec<ThemeSpec> {
@@ -38,6 +38,18 @@ fn glass_theme_translucent_fills_opaque_text() {
             solid.opaque_palette().background
         );
         assert_eq!(theme.opaque_palette().text, solid.opaque_palette().text);
+    }
+}
+
+#[test]
+fn glass_diff_rows_stay_as_clear_as_the_surface() {
+    for spec in solid_specs() {
+        let theme = Theme::from_spec(&spec.clone().glass());
+        let surface = theme.palette().surface;
+        for color in [EditorColor::Inserted, EditorColor::Removed] {
+            let fill = theme.editor().color(color);
+            assert!(fill.a <= surface.a, "{} {color:?}", spec.slug);
+        }
     }
 }
 

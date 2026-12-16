@@ -102,7 +102,7 @@ impl Theme {
             hues: *hues,
             ansi: Ansi::derive(hues, ink, variant),
             syntax: Syntax::derive(hues, ink, variant),
-            editor: EditorColors::derive(&opaque_palette, variant),
+            editor: EditorColors::derive(&opaque_palette),
             variant,
             typography: Typography::default(),
             shadows: None,
@@ -141,7 +141,7 @@ impl Theme {
     }
 
     pub fn editor(&self) -> EditorColors {
-        self.editor
+        self.editor.worn_over(self.palette.surface)
     }
 
     #[must_use]
