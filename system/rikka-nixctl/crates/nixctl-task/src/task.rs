@@ -5,6 +5,7 @@ use std::process::{Command, ExitStatus};
 use rikka_nix::Generation;
 use rikka_nix_protocol::{Action, ChangeState, ModuleFile, Request};
 
+use crate::apps;
 use crate::command::{self, Stream};
 use crate::directory::Directory;
 use crate::error::{Error, Result};
@@ -71,7 +72,7 @@ fn apply(files: &[ModuleFile], action: Action, site: &Site, report: &mut dyn Rep
 
     report.step(Step::Rebuilding);
     match rebuild(action, site, report) {
-        Ok(()) => done(),
+        Ok(()) => settled(action, site, report),
         Err(error) if reached_the_system(action, report) => modified(error),
         Err(error) => restored(error, directory.restore()),
     }
@@ -106,7 +107,7 @@ fn update(action: Action, site: &Site, report: &mut dyn Report) -> Ending {
     });
 
     match outcome {
-        Ok(()) => done(),
+        Ok(()) => settled(action, site, report),
         Err(error) if reached_the_system(action, report) => modified(error),
         Err(error) => restored(error, lock.restore()),
     }
@@ -166,6 +167,17 @@ fn configuration(site: &Site, report: &mut dyn Report) -> Result<Option<String>>
         Ok([name]) => Ok(Some(name)),
         Err(_) => Ok(None),
     }
+}
+
+fn settled(action: Action, site: &Site, report: &mut dyn Report) -> Ending {
+    if action.makes_current()
+        && let Err(error) = apps::drop_unoffered(site)
+    {
+        report.output(&format!(
+            "failed to remove settings of apps Rikka no longer offers: {error}"
+        ));
+    }
+    done()
 }
 
 fn reached_the_system(action: Action, report: &dyn Report) -> bool {

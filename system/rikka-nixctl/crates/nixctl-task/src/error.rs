@@ -29,6 +29,8 @@ pub enum Error {
         #[source]
         source: io::Error,
     },
+    #[error(transparent)]
+    Configuration(#[from] rikka_nix::Error),
     #[error("{error}; failed to restore the previous files: {source}")]
     Restore {
         error: Box<Error>,

@@ -41,6 +41,11 @@ impl Action {
     pub fn activates(self) -> bool {
         self != Self::Build
     }
+
+    #[must_use]
+    pub fn makes_current(self) -> bool {
+        matches!(self, Self::Switch | Self::Test)
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

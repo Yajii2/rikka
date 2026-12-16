@@ -8,6 +8,8 @@ use crate::error::{Error, Result};
 
 pub const CATALOG: &str = "/etc/rikka/catalog.json";
 
+const APPS: [&str; 2] = ["rikka", "apps"];
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Offer {
@@ -46,7 +48,10 @@ pub struct Distribution {
 
 impl Distribution {
     pub fn system() -> Result<Distribution> {
-        let path = Path::new(CATALOG);
+        Self::read(Path::new(CATALOG))
+    }
+
+    pub fn read(path: &Path) -> Result<Distribution> {
         let json = std::fs::read_to_string(path).map_err(|error| Error::Unreadable {
             path: path.to_owned(),
             reason: error.to_string(),
@@ -97,6 +102,24 @@ impl Distribution {
         Ok(())
     }
 
+    pub fn drop_unoffered(&self, apps: &mut Document) -> Result<()> {
+        let unoffered: BTreeSet<String> = apps
+            .paths()?
+            .into_iter()
+            .filter_map(|path| match path.segments() {
+                [rikka, group, id, ..] if [rikka.as_str(), group.as_str()] == APPS => {
+                    Some(id.clone())
+                }
+                _ => None,
+            })
+            .filter(|id| !self.find(id).is_some_and(Component::is_optional))
+            .collect();
+        for id in &unoffered {
+            apps.remove([APPS[0], APPS[1], id.as_str()])?;
+        }
+        Ok(())
+    }
+
     fn optional(&self) -> impl Iterator<Item = &Component> {
         self.components
             .iter()
@@ -105,5 +128,5 @@ impl Distribution {
 }
 
 fn enable_path(id: &str) -> [&str; 4] {
-    ["rikka", "apps", id, "enable"]
+    [APPS[0], APPS[1], id, "enable"]
 }

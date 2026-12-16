@@ -36,3 +36,27 @@ fn apps_module_round_trips_choices() {
         BTreeSet::from(["cut".to_owned()])
     );
 }
+
+#[test]
+fn dropping_unoffered_keeps_only_optional_apps() {
+    let sources = [
+        "{ ... }:\n{\n  rikka.apps.browser.enable = true;\n  rikka.apps.retired.enable = true;\n  rikka.apps.base.enable = true;\n}\n",
+        "{ ... }:\n{\n  rikka.apps = {\n    browser.enable = true;\n    retired = {\n      enable = true;\n    };\n  };\n}\n",
+        "{ ... }:\n{\n  rikka = {\n    apps.base.enable = true;\n    apps.browser.enable = if true then true else false;\n  };\n}\n",
+    ];
+    let distribution = distribution();
+    for source in sources {
+        let mut apps = Document::parse(source).expect("the fixture parses");
+
+        distribution.drop_unoffered(&mut apps).expect("it writes");
+
+        let written = Document::parse(apps.source()).expect("output should parse as Nix");
+        let left: Vec<String> = written
+            .paths()
+            .expect("it lists")
+            .iter()
+            .map(ToString::to_string)
+            .collect();
+        assert_eq!(left, ["rikka.apps.browser.enable"], "{source}");
+    }
+}

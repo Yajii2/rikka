@@ -26,6 +26,8 @@ let
 
   installed = map (id: packages.${id}) chosen;
 
+  unoffered = lib.attrNames (removeAttrs cfg.apps ([ "_module" ] ++ lib.attrNames optional));
+
   base = packages.base;
 
   pamHelper = pkgs.stdenv.mkDerivation {
@@ -87,9 +89,19 @@ in
       '';
     };
 
-    apps = lib.mapAttrs (_: entry: {
-      enable = lib.mkEnableOption "${entry.name}: ${entry.summary}";
-    }) optional;
+    apps = lib.mkOption {
+      type = lib.types.submodule {
+        freeformType = lib.types.attrsOf lib.types.anything;
+        options = lib.mapAttrs (_: entry: {
+          enable = lib.mkEnableOption "${entry.name}: ${entry.summary}";
+        }) optional;
+      };
+      default = { };
+      description = ''
+        Rikka's optional apps to install. Settings for apps Rikka no longer offers
+        separately are ignored with a warning.
+      '';
+    };
 
     autologin.user = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
@@ -165,6 +177,14 @@ in
             message = "rikka.autologin.kiosk starts its program in the session rikka.autologin.user logs in to; set rikka.autologin.user.";
           }
         ];
+
+        warnings = map (
+          id:
+          if offered ? ${id} then
+            "rikka.apps.${id} does nothing: Rikka always installs ${offered.${id}.name}."
+          else
+            "rikka.apps.${id} does nothing: Rikka no longer includes this app."
+        ) unoffered;
 
         system.nixos = {
           distroName = lib.mkDefault branding.name;

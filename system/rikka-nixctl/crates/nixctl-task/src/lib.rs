@@ -1,3 +1,4 @@
+mod apps;
 mod command;
 mod directory;
 mod error;
