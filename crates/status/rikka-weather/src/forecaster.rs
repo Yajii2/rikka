@@ -9,21 +9,31 @@ use tokio::io::unix::AsyncFd;
 use tokio::sync::mpsc;
 
 use crate::air::Air;
+use crate::beacon::Estimate;
 use crate::cache::{self, Cache, CacheEntry};
 use crate::error::{Error, Result};
 use crate::fetch::{Fetcher, parsed};
 use crate::nominatim;
 use crate::open_meteo::{air, forecast};
-use crate::place::{Place, Spot, rounded};
+use crate::place::{Locator, Place, Spot, rounded};
 use crate::report::Report;
 use crate::schedule::{AIR_LIFE, FORECAST_LIFE, Schedule};
 use crate::weather::{Online, Order, State, WeatherError};
 
 const MOVED: f64 = 5_000.0;
-const UNLOCATED: Duration = Duration::from_secs(30);
+const DEVICE_GRACE: Duration = Duration::from_secs(5);
+const ADDRESS_RETRY: Duration = Duration::from_secs(5 * 60);
 const HERE: &str = "here";
 
 type Fixes = Pin<Box<dyn Stream<Item = Option<Fix>> + Send>>;
+
+#[derive(serde::Serialize, serde::Deserialize)]
+struct Remembered {
+    #[serde(flatten)]
+    place: Place,
+    #[serde(default)]
+    locator: Locator,
+}
 
 pub(crate) struct Forecaster {
     app: String,
@@ -32,7 +42,7 @@ pub(crate) struct Forecaster {
     state: Observable<State>,
     location: Option<Location>,
     fixes: Option<Fixes>,
-    looking_since: Option<Instant>,
+    address_due: Option<Instant>,
     schedule: Schedule,
     air: Option<CacheEntry>,
     alarm: AsyncFd<WallAlarm>,
@@ -55,7 +65,7 @@ impl Forecaster {
             state,
             location: None,
             fixes: None,
-            looking_since: None,
+            address_due: None,
             schedule: Schedule::default(),
             air: None,
             alarm,
@@ -81,10 +91,16 @@ impl Forecaster {
                     Some(Order::Refresh) => self.schedule.soon(),
                     Some(Order::Stop) | None => return,
                 },
-                fix = next_fix(&mut self.fixes) => self.located(fix).await,
+                fix = next_fix(&mut self.fixes) => {
+                    if let Some(fix) = fix {
+                        self.located(fix, Locator::Device).await;
+                    }
+                }
                 reachable = next_reach(&mut self.online) => self.set_reachable(reachable),
                 () = rang(&self.alarm) => self.armed = None,
-                () = lost(self.looking_since) => self.notice_unlocated(),
+                () = due(self.address_due.filter(|_| self.reachable != Some(false))) => {
+                    self.ask_address().await;
+                }
             }
         }
     }
@@ -115,9 +131,13 @@ impl Forecaster {
             return;
         };
         let regained = reachable && self.reachable != Some(true);
+        let reconnected = reachable && self.reachable == Some(false);
         self.reachable = Some(reachable);
         if regained && self.schedule.failing() {
             self.schedule.soon();
+        }
+        if reconnected && self.address_due.is_some() {
+            self.address_due = Some(Instant::now());
         }
     }
 
@@ -140,40 +160,41 @@ impl Forecaster {
             Spot::Fixed(place) => {
                 self.location = None;
                 self.fixes = None;
-                self.looking_since = None;
+                self.address_due = None;
                 self.publish(|state| {
                     state.spot = spot;
                     state.error = None;
                 });
-                self.settle_at(place);
+                self.settle_at(place, None);
             }
             Spot::Here => {
                 let remembered = self
                     .cache
                     .read(HERE)
-                    .and_then(|entry| serde_json::from_str::<Place>(&entry.body).ok());
+                    .and_then(|entry| serde_json::from_str::<Remembered>(&entry.body).ok());
                 self.publish(|state| {
                     state.spot = spot;
                     state.place = None;
                     state.report = None;
+                    state.locator = None;
                     state.error = None;
                 });
-                if let Some(place) = remembered {
-                    self.settle_at(place);
+                if let Some(remembered) = remembered {
+                    self.settle_at(remembered.place, Some(remembered.locator));
                 }
                 let location = Location::start(self.app.clone(), Accuracy::City);
                 let current = location.state();
                 self.fixes = Some(Box::pin(location.changes()));
                 self.location = Some(location);
-                self.looking_since = Some(Instant::now());
-                if current.is_some() {
-                    self.located(current).await;
+                self.address_due = Some(Instant::now() + DEVICE_GRACE);
+                if let Some(fix) = current {
+                    self.located(fix, Locator::Device).await;
                 }
             }
         }
     }
 
-    fn settle_at(&mut self, place: Place) {
+    fn settle_at(&mut self, place: Place, locator: Option<Locator>) {
         let report = self.cached_report(&place);
         if let Some(report) = &report {
             self.schedule.fetched(report.fetched_at);
@@ -181,14 +202,38 @@ impl Forecaster {
         self.publish(|state| {
             state.place = Some(place);
             state.report = report.map(Arc::new);
+            state.locator = locator;
         });
     }
 
-    async fn located(&mut self, fix: Option<Fix>) {
-        let Some(fix) = fix else {
+    fn located_by_device(&self) -> bool {
+        self.state
+            .with(|state| state.locator == Some(Locator::Device))
+    }
+
+    async fn ask_address(&mut self) {
+        self.address_due = None;
+        if self.located_by_device() {
             return;
-        };
-        self.looking_since = None;
+        }
+        match self.fetcher.geolocate().await {
+            Ok(Estimate { fix, by_ip }) => self.located(fix, Locator::Address { by_ip }).await,
+            Err(error) => {
+                tracing::debug!("failed to locate by address: {error}");
+                self.address_due = Some(Instant::now() + ADDRESS_RETRY);
+                if self.place().is_none() {
+                    self.notice_unlocated();
+                }
+            }
+        }
+    }
+
+    async fn located(&mut self, fix: Fix, locator: Locator) {
+        match locator {
+            Locator::Device => self.address_due = None,
+            Locator::Address { .. } if self.located_by_device() => return,
+            Locator::Address { .. } => {}
+        }
         let unlocated = self
             .state
             .with(|state| state.error == Some(WeatherError::NoLocation));
@@ -202,16 +247,16 @@ impl Forecaster {
             return;
         }
         let place = self.named(&fix).await;
-        self.cache.write(
-            HERE,
-            &CacheEntry::new(
-                SystemTime::now(),
-                serde_json::to_string(&place).unwrap_or_default(),
-            ),
-        );
+        let remembered = Remembered { place, locator };
+        match serde_json::to_string(&remembered) {
+            Ok(body) => self
+                .cache
+                .write(HERE, &CacheEntry::new(SystemTime::now(), body)),
+            Err(error) => tracing::debug!("failed to remember this place: {error}"),
+        }
         self.schedule.soon();
         self.air = None;
-        self.settle_at(place);
+        self.settle_at(remembered.place, Some(locator));
     }
 
     async fn named(&self, fix: &Fix) -> Place {
@@ -244,7 +289,6 @@ impl Forecaster {
     }
 
     fn notice_unlocated(&mut self) {
-        self.looking_since = None;
         if self.state.with(|state| state.error.is_none()) {
             self.publish(|state| state.error = Some(WeatherError::NoLocation));
         }
@@ -372,9 +416,9 @@ async fn rang(alarm: &AsyncFd<WallAlarm>) {
     }
 }
 
-async fn lost(looking_since: Option<Instant>) {
-    match looking_since {
-        Some(since) => tokio::time::sleep_until((since + UNLOCATED).into()).await,
+async fn due(at: Option<Instant>) {
+    match at {
+        Some(at) => tokio::time::sleep_until(at.into()).await,
         None => std::future::pending().await,
     }
 }

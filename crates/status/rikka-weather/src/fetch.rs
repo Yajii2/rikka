@@ -2,6 +2,7 @@ use std::time::Duration;
 
 use serde::de::DeserializeOwned;
 
+use crate::beacon::{self, Estimate};
 use crate::error::{Error, Result};
 use crate::nominatim;
 use crate::open_meteo::{air, forecast, geocoding};
@@ -40,6 +41,22 @@ impl Fetcher {
             .await?
             .text()
             .await?)
+    }
+
+    pub(crate) async fn geolocate(&self) -> Result<Estimate> {
+        let body = self
+            .client
+            .post(beacon::GEOLOCATE)
+            .json(&beacon::BY_ADDRESS)
+            .send()
+            .await?
+            .error_for_status()
+            .await?
+            .text()
+            .await?;
+        parsed::<beacon::Answer>(&body)?
+            .into_estimate()
+            .ok_or_else(|| Error::Unreadable("the estimated location is out of range".into()))
     }
 
     pub(crate) async fn forecast(&self, latitude: f64, longitude: f64) -> Result<String> {

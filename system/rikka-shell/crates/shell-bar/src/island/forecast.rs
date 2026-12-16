@@ -10,6 +10,7 @@ pub(super) struct Forecast {
     pub(crate) high: Option<Temperature>,
     pub(crate) low: Option<Temperature>,
     pub(crate) place: String,
+    pub(crate) attribution: String,
 }
 
 impl Forecast {
@@ -24,6 +25,7 @@ impl Forecast {
             high: today.map(|day| day.high),
             low: today.map(|day| day.low),
             place: state.place.as_ref().unwrap_or(&report.place).name.clone(),
+            attribution: state.attribution(),
         })
     }
 

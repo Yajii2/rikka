@@ -6,37 +6,78 @@ use desk_layout::{Power, Size};
 use rikka_battery::{Charge, Reading};
 use rikka_types::Color;
 use rikka_ui::{
-    Align, Element, Label, Length, MaterialSymbol, Space, Styled, TextAlign, TextStyled, View,
-    motion, palette, text, tr,
+    Align, Element, Justify, Label, Length, MaterialSymbol, Space, Styled, TextAlign, TextStyled,
+    View, motion, palette, tr,
 };
-use rikka_widgets::{column, column_of, icon, row, spacer};
+use rikka_widgets::{column, icon, row, spacer};
 use shell_feeds::marks::span;
 use shell_feeds::{percent, symbols};
 
 use crate::widgets::card::padded;
-use crate::widgets::kit::{CONTENT, Eyebrow, LINE, counted, eyebrow, rolled};
+use crate::widgets::kit::{BAR, CONTENT, LINE, counted, gauge, paired, rolled, section};
 use crate::widgets::power::charges::{Charges, PowerDevice};
 use crate::widgets::power::labels::{condition, named};
 use crate::widgets::quiet::quiet;
 use crate::widgets::sources::Sources;
 
-const SMALL_PERCENT: f32 = 44.0;
+const SMALL_PERCENT: f32 = 40.0;
+const SMALL_SYMBOL: f32 = 28.0;
 const MEDIUM_PERCENT: f32 = 52.0;
-const CHARGE_HEIGHT: f32 = 6.0;
-const BOLT: f32 = 14.0;
-const SYMBOL: f32 = 16.0;
-const LEVEL: f32 = 64.0;
-const LEVEL_HEIGHT: f32 = 5.0;
-const PERCENT: f32 = 40.0;
-const ROWS: usize = 4;
+const MEDIUM_SYMBOL: f32 = 36.0;
+const SHOWN: usize = 4;
 const LOW: f32 = 0.2;
-const BOLT_KEY: &str = "bolt";
 
 struct Cell {
     symbol: MaterialSymbol,
     name: Label,
     charge: f32,
     charging: bool,
+}
+
+impl Cell {
+    fn tint(&self) -> Color {
+        let palette = palette();
+        match (self.charging, self.charge <= LOW) {
+            (true, _) => palette.success,
+            (false, true) => palette.danger,
+            (false, false) => palette.accent,
+        }
+    }
+
+    fn symbol(&self) -> MaterialSymbol {
+        match self.charging {
+            true => MaterialSymbol::BOLT,
+            false => self.symbol,
+        }
+    }
+
+    fn level(&self, symbol: f32, size: f32) -> Element {
+        row! {
+            icon(self.symbol())
+                .extent(Length::px(symbol))
+                .filled()
+                .color(self.tint());
+            counted(&percent(self.charge), self.charge, size);
+        }
+        .gap(Space::SNUG)
+        .align_items(Align::Center)
+        .build()
+    }
+
+    fn bar(&self) -> Element {
+        span(0.0, self.charge, self.tint())
+            .height(Length::px(BAR))
+            .fill_width()
+            .build()
+    }
+
+    fn gauge(&self) -> Element {
+        gauge(self.symbol(), percent(self.charge), self.charge)
+            .counting(self.charge)
+            .tint(self.tint())
+            .aside(self.name.clone())
+            .build()
+    }
 }
 
 #[must_use]
@@ -83,30 +124,6 @@ fn gadget(gadget: &PowerDevice) -> Cell {
     }
 }
 
-fn tint(cell: &Cell) -> Color {
-    let palette = palette();
-    match (cell.charging, cell.charge <= LOW) {
-        (true, _) => palette.success,
-        (false, true) => palette.danger,
-        (false, false) => palette.accent,
-    }
-}
-
-fn named_eyebrow(cell: &Cell) -> Eyebrow {
-    let symbol = match cell.charging {
-        true => MaterialSymbol::BOLT,
-        false => cell.symbol,
-    };
-    eyebrow(cell.name.clone()).symbol(symbol).tint(tint(cell))
-}
-
-fn charge(cell: &Cell) -> Element {
-    span(0.0, cell.charge, tint(cell))
-        .height(Length::px(CHARGE_HEIGHT))
-        .fill_width()
-        .build()
-}
-
 fn status_label(cell: &Cell, charges: &Charges) -> Option<Label> {
     match &charges.main {
         Some(main) => Some(condition(main, charges.on_battery)),
@@ -119,14 +136,23 @@ fn status_label(cell: &Cell, charges: &Charges) -> Option<Label> {
 fn small(cell: &Cell, charges: &Charges) -> Element {
     padded(
         column! {
-            named_eyebrow(cell);
             spacer().grow(1.0);
-            counted(&percent(cell.charge), cell.charge, SMALL_PERCENT);
-            status_label(cell, charges).map(|shown_text| rolled(shown_text, |status| status.caption().muted().no_wrap()));
+            cell.level(SMALL_SYMBOL, SMALL_PERCENT);
+            status_label(cell, charges).map(|shown_text| {
+                rolled(shown_text, |status| {
+                    status
+                        .caption()
+                        .muted()
+                        .align(TextAlign::Center)
+                        .no_wrap()
+                        .fill_width()
+                })
+            });
             spacer().grow(1.0);
-            charge(cell);
+            cell.bar();
         }
         .gap(LINE)
+        .align_items(Align::Center)
         .fill(),
     )
 }
@@ -138,78 +164,50 @@ fn alone(cell: &Cell, main: &Reading, charges: &Charges) -> Element {
             watts = format!("{watts:.1}").as_str()
         )
     });
-    let heading = match drawing {
-        Some(drawing) => named_eyebrow(cell).trailing(drawing),
-        None => named_eyebrow(cell),
-    };
     padded(
         column! {
-            heading;
             spacer().grow(1.0);
             row! {
-                counted(&percent(cell.charge), cell.charge, MEDIUM_PERCENT);
+                cell.level(MEDIUM_SYMBOL, MEDIUM_PERCENT);
                 spacer().grow(1.0);
-                rolled(condition(main, charges.on_battery), |condition| {
-                    condition
-                        .label()
-                        .muted()
-                        .align(TextAlign::End)
-                        .no_wrap()
-                        .shrink(1.0)
-                });
+                column! {
+                    rolled(condition(main, charges.on_battery), |condition| {
+                        condition
+                            .label()
+                            .muted()
+                            .align(TextAlign::End)
+                            .no_wrap()
+                    });
+                    drawing.map(|drawing| {
+                        rolled(drawing, |drawing| {
+                            drawing.caption().muted().align(TextAlign::End).no_wrap()
+                        })
+                    });
+                }
+                .gap(LINE)
+                .align_items(Align::End)
+                .shrink(1.0)
+                .min_width(0.0);
             }
             .gap(Space::SNUG)
-            .align_items(Align::End)
+            .align_items(Align::Center)
             .fill_width();
             spacer().grow(1.0);
-            charge(cell);
+            cell.bar();
         }
-        .gap(LINE)
+        .gap(Space::SNUG)
         .fill(),
     )
 }
 
 fn listed(cells: &[Cell]) -> Element {
-    let rows = cells.iter().take(ROWS).map(|cell| {
-        row! {
-            icon(cell.symbol)
-                .extent(Length::px(SYMBOL))
-                .color(palette().text_muted);
-            text(cell.name.clone()).label().no_wrap().shrink(1.0);
-            spacer().grow(1.0);
-            if cell.charging {
-                motion::mark(
-                    BOLT_KEY,
-                    icon(MaterialSymbol::BOLT)
-                        .extent(Length::px(BOLT))
-                        .filled()
-                        .color(palette().success),
-                );
-            }
-            span(0.0, cell.charge, tint(cell))
-                .width(Length::px(LEVEL))
-                .height(Length::px(LEVEL_HEIGHT));
-            rolled(percent(cell.charge), |shown| {
-                shown
-                    .tabular()
-                    .label()
-                    .align(TextAlign::End)
-                    .no_wrap()
-                    .width(Length::px(PERCENT))
-            });
-        }
-        .gap(Space::SNUG)
-        .align_items(Align::Center)
-        .grow(1.0)
-        .fill_width()
-        .build()
-    });
     padded(
         column! {
-            eyebrow(tr!("shell.desk.widget.power.name"));
-            column_of(rows).grow(1.0).fill_width();
+            section(tr!("shell.desk.widget.power.name"));
+            paired(cells.iter().take(SHOWN).map(Cell::gauge));
         }
         .gap(Space::SNUG)
+        .justify(Justify::Center)
         .fill(),
     )
 }

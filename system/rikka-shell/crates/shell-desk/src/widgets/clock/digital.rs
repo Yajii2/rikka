@@ -1,6 +1,6 @@
 use desk_layout::Size;
-use rikka_ui::{Element, Styled, Text, TextStyled};
-use rikka_widgets::{column, spacer};
+use rikka_ui::{Align, Element, Justify, Styled, Text, TextStyled};
+use rikka_widgets::column;
 
 use crate::widgets::card::padded;
 use crate::widgets::clock::Reading;
@@ -49,12 +49,13 @@ pub(crate) fn view(reading: &Reading, size: Size) -> Element {
 fn face(reading: &Reading, digits: Digits, date: impl FnOnce(Text) -> Text) -> Element {
     padded(
         column! {
-            reading.eyebrow();
-            spacer().grow(1.0);
+            reading.eyebrow().centered();
             digits.drawn(reading);
             reading.date(date);
         }
         .gap(LINE)
+        .align_items(Align::Center)
+        .justify(Justify::Center)
         .fill(),
     )
 }

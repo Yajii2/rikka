@@ -4,26 +4,29 @@ mod hours;
 mod parts;
 
 use desk_layout::{Size, Weather};
-use rikka_ui::{Align, Element, Justify, MaterialSymbol, Space, Styled, motion, tr};
+use rikka_ui::{
+    Align, Element, Justify, MaterialSymbol, Space, Styled, Text, TextStyled, motion, tr,
+};
 use rikka_weather::{Spot, State, WeatherError};
-use rikka_widgets::{column, row, spacer};
+use rikka_widgets::{column, row, rule, rule_upright};
 use shell_kit::Period;
 
 use crate::widgets::card::padded;
 use crate::widgets::kit::{CONTENT, LINE};
 use crate::widgets::quiet::quiet;
 use crate::widgets::sources::Sources;
+use crate::widgets::weather::days::days;
 use crate::widgets::weather::hours::hours;
-use crate::widgets::weather::parts::{WeatherView, credit};
+use crate::widgets::weather::parts::WeatherView;
 
-const SMALL_DEGREES: f32 = 44.0;
-const SMALL_SKY: f32 = 30.0;
-const MEDIUM_DEGREES: f32 = 44.0;
-const MEDIUM_SIDE: f32 = 104.0;
-const MEDIUM_HOURS: usize = 5;
-const LARGE_DEGREES: f32 = 52.0;
-const LARGE_SKY: f32 = 36.0;
-const LARGE_HOURS: usize = 7;
+const SMALL_DEGREES: f32 = 36.0;
+const SMALL_SKY: f32 = 28.0;
+const MEDIUM_DEGREES: f32 = 40.0;
+const MEDIUM_SKY: f32 = 32.0;
+const MEDIUM_DAYS: usize = 4;
+const LARGE_DEGREES: f32 = 48.0;
+const LARGE_SKY: f32 = 40.0;
+const LARGE_HOURS: usize = 6;
 const LARGE_DAYS: usize = 5;
 
 #[must_use]
@@ -34,6 +37,7 @@ pub(crate) fn view(options: &Weather, size: Size, sources: &Sources) -> Element 
         return absent(&state, size);
     };
     sources.feeds.wall.follow(Period::Minute);
+    let attribution = state.attribution();
     let forecast_view = WeatherView {
         report,
         place: state
@@ -42,6 +46,7 @@ pub(crate) fn view(options: &Weather, size: Size, sources: &Sources) -> Element 
             .map_or(report.place.name.as_str(), |place| place.name.as_str()),
         here: state.spot == Spot::Here,
         unit,
+        attribution: &attribution,
     };
     motion::swap(
         CONTENT,
@@ -76,19 +81,14 @@ fn absent(state: &State, size: Size) -> Element {
 fn small(forecast_view: &WeatherView<'_>) -> Element {
     padded(
         column! {
-            forecast_view.place();
-            row! {
-                forecast_view.temperature(SMALL_DEGREES);
-                spacer().grow(1.0);
-                forecast_view.sky(SMALL_SKY);
-            }
-            .align_items(Align::Center)
-            .fill_width();
-            spacer().grow(1.0);
+            forecast_view.hero(SMALL_DEGREES, SMALL_SKY);
             forecast_view.condition();
             forecast_view.range();
+            forecast_view.place();
         }
         .gap(LINE)
+        .align_items(Align::Center)
+        .justify(Justify::Center)
         .fill(),
     )
 }
@@ -97,54 +97,49 @@ fn medium(forecast_view: &WeatherView<'_>) -> Element {
     padded(
         row! {
             column! {
+                forecast_view.hero(MEDIUM_DEGREES, MEDIUM_SKY);
+                forecast_view.summary(Text::caption);
                 forecast_view.place();
-                forecast_view.temperature(MEDIUM_DEGREES);
-                spacer().grow(1.0);
-                forecast_view.condition();
-                forecast_view.range();
             }
             .gap(LINE)
-            .width(MEDIUM_SIDE)
+            .align_items(Align::Center)
+            .justify(Justify::Center)
+            .grow(1.0)
+            .min_width(0.0)
             .fill_height();
-            column! { hours(forecast_view, MEDIUM_HOURS) }
+            rule_upright();
+            column! { days(forecast_view, MEDIUM_DAYS) }
                 .justify(Justify::Center)
                 .grow(1.0)
                 .min_width(0.0)
                 .fill_height();
         }
-        .gap(Space::ROOMY)
+        .gap(Space::NORMAL)
         .fill(),
     )
 }
 
 fn large(forecast_view: &WeatherView<'_>, air: bool) -> Element {
-    let place = match air.then(|| air::air(forecast_view.report)).flatten() {
-        Some(air) => forecast_view.place().beside(air),
-        None => forecast_view.place(),
-    };
+    let air = air.then(|| air::air(forecast_view.report)).flatten();
     padded(
         column! {
-            place;
-            row! {
-                forecast_view.temperature(LARGE_DEGREES);
-                forecast_view.sky(LARGE_SKY);
-                spacer().grow(1.0);
-                column! {
-                    forecast_view.condition();
-                    forecast_view.range();
-                    forecast_view.details();
-                }
-                .gap(LINE)
-                .align_items(Align::End);
+            column! {
+                forecast_view.hero(LARGE_DEGREES, LARGE_SKY);
+                forecast_view.summary(Text::label);
+                forecast_view.details(air);
+                forecast_view.place();
             }
-            .gap(Space::SNUG)
+            .gap(LINE)
             .align_items(Align::Center)
             .fill_width();
+            rule();
             hours(forecast_view, LARGE_HOURS);
-            days::days(forecast_view, LARGE_DAYS).grow(1.0);
-            credit();
+            rule();
+            days(forecast_view, LARGE_DAYS);
+            forecast_view.credit();
         }
         .gap(Space::SNUG)
+        .justify(Justify::Center)
         .fill(),
     )
 }

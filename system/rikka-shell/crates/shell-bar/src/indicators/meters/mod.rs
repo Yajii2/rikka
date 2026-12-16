@@ -5,6 +5,7 @@ mod reading;
 
 pub(crate) use monitor::Monitor;
 use rikka_ui::{Axis, Element, Label, MaterialSymbol, tr};
+use shell_feeds::symbols;
 
 use crate::indicators::{Indicator, Kind, Shelf};
 
@@ -41,12 +42,12 @@ impl Meter {
 
     fn symbol(self) -> MaterialSymbol {
         match self {
-            Meter::Cpu => MaterialSymbol::MEMORY,
-            Meter::Memory => MaterialSymbol::MEMORY_ALT,
-            Meter::Gpu => MaterialSymbol::DEVELOPER_BOARD,
-            Meter::Temperature => MaterialSymbol::THERMOSTAT,
-            Meter::Disk => MaterialSymbol::HARD_DRIVE,
-            Meter::Network => MaterialSymbol::SWAP_VERT,
+            Meter::Cpu => symbols::PROCESSOR,
+            Meter::Memory => symbols::MEMORY,
+            Meter::Gpu => symbols::GRAPHICS,
+            Meter::Temperature => symbols::TEMPERATURE,
+            Meter::Disk => symbols::STORAGE,
+            Meter::Network => symbols::TRAFFIC,
         }
     }
 

@@ -31,6 +31,15 @@ impl Place {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub(crate) enum Locator {
+    #[default]
+    Device,
+    Address {
+        by_ip: bool,
+    },
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub enum Spot {
     #[default]

@@ -4,7 +4,7 @@ use rikka_ui::{
     Align, Element, Inset, Label, Length, MaterialSymbol, Space, Styled, TextAlign, TextStyled,
     View, motion, palette, text, tr,
 };
-use rikka_weather::{ATTRIBUTION, Day, Hour, Report, Spot, State, TemperatureUnit};
+use rikka_weather::{Day, Hour, Report, Spot, State, TemperatureUnit};
 use rikka_widgets::{ControlSize, button, column, column_of, container, icon, row, row_of};
 use shell_feeds::marks::span;
 use shell_feeds::{
@@ -37,7 +37,7 @@ pub(super) fn view(feeds: &Feeds) -> Element {
         motion::swap(
             (CONTENT, state.report.is_some()),
             match &state.report {
-                Some(report) => body(report, unit),
+                Some(report) => body(report, unit, state.attribution()),
                 None => waiting(&state),
             },
         );
@@ -91,21 +91,22 @@ fn waiting(state: &State) -> Element {
     .build()
 }
 
-fn body(report: &Report, unit: TemperatureUnit) -> Element {
+fn body(report: &Report, unit: TemperatureUnit, attribution: String) -> Element {
     column! {
         now(report, unit);
         chips(report);
         hours(report, unit);
         rule();
         days(report, unit);
-        container(
-            text(ATTRIBUTION)
+        container(motion::roll(
+            attribution.clone(),
+            text(attribution)
                 .caption()
                 .faint()
                 .align(TextAlign::End)
                 .no_wrap()
                 .fill_width(),
-        )
+        ))
         .fill_width()
         .padding(Inset::edges(Space::HAIR, ROW_INSET, Space::TIGHT, ROW_INSET));
     }

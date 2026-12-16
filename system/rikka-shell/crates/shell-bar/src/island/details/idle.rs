@@ -1,7 +1,7 @@
 use rikka_ui::{
     Align, Counting, Length, Space, Styled, TextAlign, TextStyled, View, motion, palette, text, tr,
 };
-use rikka_weather::{ATTRIBUTION, TemperatureUnit};
+use rikka_weather::TemperatureUnit;
 use rikka_widgets::{column, icon, row};
 use shell_feeds::degrees;
 
@@ -37,15 +37,18 @@ pub(crate) fn view(island: &Island) -> impl View {
         .gap(Space::NORMAL)
         .align_items(Align::Center)
         .fill_width();
-        if island.forecast().is_some() {
+        if let Some(forecast) = island.forecast() {
             motion::unfold(
                 SOURCE,
-                text(ATTRIBUTION)
-                    .caption()
-                    .faint()
-                    .align(TextAlign::End)
-                    .no_wrap()
-                    .fill_width(),
+                motion::roll(
+                    forecast.attribution.clone(),
+                    text(forecast.attribution.clone())
+                        .caption()
+                        .faint()
+                        .align(TextAlign::End)
+                        .no_wrap()
+                        .fill_width(),
+                ),
             );
         }
     }

@@ -4,6 +4,13 @@ use rikka_network::{AccessPoint, Bars};
 use rikka_sound::Volume;
 use rikka_ui::MaterialSymbol;
 
+pub const PROCESSOR: MaterialSymbol = MaterialSymbol::MEMORY;
+pub const MEMORY: MaterialSymbol = MaterialSymbol::MEMORY_ALT;
+pub const GRAPHICS: MaterialSymbol = MaterialSymbol::DEVELOPER_BOARD;
+pub const TEMPERATURE: MaterialSymbol = MaterialSymbol::THERMOSTAT;
+pub const STORAGE: MaterialSymbol = MaterialSymbol::HARD_DRIVE;
+pub const TRAFFIC: MaterialSymbol = MaterialSymbol::SWAP_VERT;
+
 pub fn sound(volume: Option<&Volume>) -> MaterialSymbol {
     match volume {
         Some(volume) => loudness(volume.level(), volume.muted()),

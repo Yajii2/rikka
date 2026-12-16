@@ -509,7 +509,7 @@ unavailable = "无法获取天气"
 high-low = "最高 {high} · 最低 {low}"
 now = "现在"
 hour = "{hour}时"
-today = "今天"
+feels = "{condition} · 体感 {feels}"
 air-index = "AQI {index} · {quality}"
 
 [shell.desk.widget.weather.quality]
@@ -535,13 +535,6 @@ network = "网络"
 disk = "磁盘"
 free = "可用 {free} · 读 {read} · 写 {write}"
 summary = "运行 {up} · 负载 {load}"
-
-[shell.desk.widget.monitor.short]
-cpu = "CPU"
-memory = "内存"
-gpu = "GPU"
-network = "网络"
-disk = "磁盘"
 
 [shell.desk.widget.power]
 name = "电池"

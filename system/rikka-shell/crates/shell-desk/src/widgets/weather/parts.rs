@@ -1,12 +1,12 @@
 use rikka_ui::{
-    Align, Counting, Element, Label, Length, MaterialSymbol, Space, Text, TextStyled, View, motion,
-    palette, text, tr,
+    Align, Counting, Element, Label, Length, MaterialSymbol, Space, Styled, Text, TextAlign,
+    TextStyled, View, motion, palette, text, tr,
 };
-use rikka_weather::{ATTRIBUTION, Day, Now, Report, Temperature, TemperatureUnit};
+use rikka_weather::{Day, Now, Report, Temperature, TemperatureUnit};
 use rikka_widgets::{icon, row, row_of};
 use shell_feeds::{degrees, describe, percent, sky, symbol};
 
-use crate::widgets::kit::{Eyebrow, display, eyebrow, figures, rolled};
+use crate::widgets::kit::{Eyebrow, counted, eyebrow, figures, rolled};
 
 pub(super) const SMALL_TEXT: f32 = 10.0;
 
@@ -20,6 +20,7 @@ pub(crate) struct WeatherView<'a> {
     pub(crate) place: &'a str,
     pub(crate) here: bool,
     pub(crate) unit: TemperatureUnit,
+    pub(crate) attribution: &'a str,
 }
 
 impl WeatherView<'_> {
@@ -36,28 +37,56 @@ impl WeatherView<'_> {
     }
 
     pub(crate) fn place(&self) -> Eyebrow {
-        let place = eyebrow(Label::from(self.place));
+        let place = eyebrow(Label::from(self.place)).centered();
         match self.here {
             true => place.symbol(MaterialSymbol::NEAR_ME),
             false => place,
         }
     }
 
-    pub(crate) fn temperature(&self, size: f32) -> Element {
-        let temperature = self.now().temperature;
-        display(self.degrees(temperature), size)
-            .odometer(Counting::Value(f64::from(temperature.in_unit(self.unit))))
-            .build()
+    pub(crate) fn hero(&self, size: f32, sky_size: f32) -> Element {
+        let now = self.now();
+        row! {
+            sky(symbol(now.condition, now.daytime), sky_size);
+            counted(
+                &self.degrees(now.temperature),
+                now.temperature.in_unit(self.unit),
+                size,
+            );
+        }
+        .gap(Space::SNUG)
+        .align_items(Align::Center)
+        .build()
     }
 
-    pub(crate) fn sky(&self, size: f32) -> Element {
+    pub(crate) fn summary(&self, style: impl FnOnce(Text) -> Text) -> Element {
         let now = self.now();
-        sky(symbol(now.condition, now.daytime), size)
+        let condition = describe(now.condition);
+        let summary = match now.feels_like {
+            Some(feels) => tr!(
+                "shell.desk.widget.weather.feels",
+                condition = condition.as_str(),
+                feels = self.degrees(feels).as_str(),
+            ),
+            None => condition,
+        };
+        rolled(summary, |summary| {
+            style(summary)
+                .muted()
+                .align(TextAlign::Center)
+                .no_wrap()
+                .fill_width()
+        })
     }
 
     pub(crate) fn condition(&self) -> Element {
         rolled(describe(self.now().condition), |condition| {
-            condition.label().medium().no_wrap()
+            condition
+                .label()
+                .medium()
+                .align(TextAlign::Center)
+                .no_wrap()
+                .fill_width()
         })
     }
 
@@ -69,20 +98,20 @@ impl WeatherView<'_> {
                 high = self.degrees(today.high).as_str(),
                 low = self.degrees(today.low).as_str(),
             ),
-            |range| range.caption().muted().no_wrap(),
+            |range| {
+                range
+                    .caption()
+                    .muted()
+                    .align(TextAlign::Center)
+                    .no_wrap()
+                    .fill_width()
+            },
         ))
     }
 
-    pub(crate) fn details(&self) -> Element {
+    pub(crate) fn details(&self, air: Option<Element>) -> Element {
         let now = self.now();
         let chips = [
-            now.feels_like.map(|feels| {
-                (
-                    Some(MaterialSymbol::THERMOSTAT),
-                    self.degrees(feels),
-                    feels.in_unit(self.unit),
-                )
-            }),
             now.humidity.map(|humidity| {
                 (
                     Some(MaterialSymbol::WATER_DROP),
@@ -113,11 +142,23 @@ impl WeatherView<'_> {
                 .gap(DETAIL_GAP)
                 .align_items(Align::Center),
             )
-        });
+        })
+        .chain(air);
         row_of(chips)
-            .gap(Space::SNUG)
+            .gap(Space::NORMAL)
             .align_items(Align::Center)
             .build()
+    }
+
+    pub(crate) fn credit(&self) -> Element {
+        rolled(self.attribution.to_owned(), |credit| {
+            credit
+                .text_size(CREDIT)
+                .faint()
+                .align(TextAlign::Center)
+                .no_wrap()
+                .fill_width()
+        })
     }
 }
 
@@ -132,13 +173,4 @@ pub(super) fn chance(chance: Option<f32>) -> Text {
         .text_size(SMALL_TEXT)
         .color(palette().accent)
         .no_wrap()
-}
-
-#[must_use]
-pub(super) fn credit() -> Element {
-    text(ATTRIBUTION)
-        .text_size(CREDIT)
-        .faint()
-        .no_wrap()
-        .build()
 }

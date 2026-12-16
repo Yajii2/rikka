@@ -9,10 +9,11 @@ use tokio::sync::mpsc;
 
 use crate::error::Error;
 use crate::forecaster::Forecaster;
-use crate::place::{Place, Spot};
-use crate::report::Report;
+use crate::place::{Locator, Place, Spot};
+use crate::report::{ATTRIBUTION, Report};
 
 const NAME: &str = "rikka-weather";
+const CREDIT_SEPARATOR: &str = " · ";
 
 pub(crate) type Online = Pin<Box<dyn Stream<Item = bool> + Send>>;
 
@@ -29,6 +30,17 @@ pub struct State {
     pub report: Option<Arc<Report>>,
     pub refreshing: bool,
     pub error: Option<WeatherError>,
+    pub(crate) locator: Option<Locator>,
+}
+
+impl State {
+    #[must_use]
+    pub fn attribution(&self) -> String {
+        match self.locator.and_then(Locator::credit) {
+            Some(credit) => [ATTRIBUTION, credit].join(CREDIT_SEPARATOR),
+            None => ATTRIBUTION.to_owned(),
+        }
+    }
 }
 
 pub(crate) enum Order {
