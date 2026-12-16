@@ -1,5 +1,6 @@
 mod conversation;
 mod growing;
+mod highlights;
 mod list;
 mod marquee;
 mod overflow;

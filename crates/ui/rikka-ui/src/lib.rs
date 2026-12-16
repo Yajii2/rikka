@@ -68,9 +68,9 @@ pub use text::{
 };
 pub use view::{
     Anchor, AnchorEdge, AnchorWidth, Arranged, Behavior, DropdownPlacement, Element, Env, Observed,
-    Observers, Reads, Revision, ScrollAnchor, Setter, State, StateAccess, StateRef, Tooltip,
-    TooltipSide, Tracked, TrackedVec, Version, Versions, View, ViewFn, ViewWith, Widget, component,
-    component_with, drop_panel, hash_of, local_state, point_panel, scope, side_panel,
+    Observers, Reads, Revision, ScrollAnchor, Setter, State, StateAccess, StateLayer, StateRef,
+    Tooltip, TooltipSide, Tracked, TrackedVec, Version, Versions, View, ViewFn, ViewWith, Widget,
+    component, component_with, drop_panel, hash_of, local_state, point_panel, scope, side_panel,
 };
 pub use window::{WindowChrome, WindowPart, WindowRef, WindowRequest, window_identifier};
 
