@@ -40,10 +40,6 @@ impl Idle {
         self.resumed.borrow_mut().push(Rc::new(event));
     }
 
-    pub fn take_moved(&self) -> bool {
-        self.after.take_moved()
-    }
-
     pub fn timeout(&self) -> Option<Duration> {
         self.after.get()
     }

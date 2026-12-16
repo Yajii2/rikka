@@ -36,10 +36,9 @@ impl Idling {
             if self.armed.len() <= index {
                 self.armed.resize_with(index + 1, || None);
             }
-            let moved = idle.take_moved();
             let timeout = idle.timeout();
             let armed = self.armed[index].as_ref().map(|armed| armed.after);
-            if moved || armed != timeout {
+            if armed != timeout {
                 if let Some(armed) = self.armed[index].take() {
                     armed.notification.destroy();
                     if armed.idle {
