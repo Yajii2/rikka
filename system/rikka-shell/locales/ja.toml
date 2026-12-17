@@ -40,18 +40,6 @@ left = "残り {time}"
 [shell.tray]
 empty = "トレイには何もありません"
 
-[shell.tasks]
-new-window = "新しいウィンドウ"
-maximize = "最大化"
-restore = "元のサイズに戻す"
-minimize = "最小化"
-move = "ワークスペースへ移動"
-move-all = "すべてワークスペースへ移動"
-workspace = "ワークスペース {number}"
-close = "ウィンドウを閉じる"
-close-all = "すべてのウィンドウを閉じる"
-untitled = "無題のウィンドウ"
-
 [shell.capture.target]
 region = "範囲"
 window = "ウィンドウ"

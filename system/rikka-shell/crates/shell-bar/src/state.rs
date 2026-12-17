@@ -2,7 +2,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use futures_util::StreamExt;
-use rikka_session::workspaces::COUNT;
+use rikka_session::workspaces;
 use rikka_sysmon::Vitals;
 use rikka_types::Rect;
 use rikka_ui::{State, cancel, every_keyed, skip_view, stream, stream_keyed};
@@ -15,7 +15,7 @@ use crate::indicators::Kind;
 use crate::island::Island;
 use crate::shared::Shared;
 use crate::status::Bell;
-use crate::tasks::Tasks;
+use crate::workspaces::{Shown, Workspaces};
 
 const INDICATING: &str = "taskbar.indicators";
 
@@ -29,6 +29,7 @@ const VOLUME_STEP: f32 = 0.05;
 pub(crate) struct Bar {
     shared: Shared,
     sampling: bool,
+    workspaces: Workspaces,
     #[state]
     island: Island,
 }
@@ -36,21 +37,17 @@ pub(crate) struct Bar {
 impl Bar {
     #[must_use]
     pub(crate) fn new(shared: Shared, placement: &Placement, shape: Shape) -> Bar {
-        let tasks = Tasks::new(
-            shared.seam.clone(),
-            shared.apps.clone(),
-            placement.name.clone(),
-        );
+        let workspaces = Workspaces::new(shared.seam.clone());
         let island = Island::new(
             shared.feeds.clone(),
             shared.recording.clone(),
-            tasks,
-            shared.menu.clone(),
+            placement.name.clone(),
             Dock::new(shape, placement.size),
         );
         Bar {
             shared,
             sampling: false,
+            workspaces,
             island,
         }
     }
@@ -63,12 +60,11 @@ impl Bar {
         stream(daemons.battery().main_changes().map(|_| ()), moved);
         stream(self.shared.tray.changes().map(|_| ()), moved);
         stream(self.shared.fold.changes().map(|_| ()), moved);
-        stream(self.shared.apps.installed().changes(), moved);
-        stream(self.shared.apps.icons().indexed(), moved);
         stream(self.shared.history.changes(), moved);
         stream(self.shared.quiet.changes().map(|_| ()), moved);
         stream(self.shared.shelf.changes(), Bar::shelved);
         stream(self.shared.percentage.changes(), moved);
+        stream(workspaces::states(&self.shared.seam), Bar::spaces_changed);
         self.shared.shelf.tick();
         self.follow_vitals();
         every_keyed(INDICATING, INDICATORS_EVERY, Bar::tick_indicators);
@@ -76,7 +72,17 @@ impl Bar {
     }
 
     pub(crate) fn moved(&mut self, placement: Placement) {
-        self.island.moved(&placement);
+        let shown = self.shown();
+        let resized = self.island.moved(&placement);
+        if !resized && shown == self.shown() {
+            skip_view();
+        }
+    }
+
+    fn spaces_changed(&mut self, spaces: workspaces::State) {
+        if !self.workspaces.changed(spaces, self.island.output()) {
+            skip_view();
+        }
     }
 
     pub(crate) fn shared(&self) -> &Shared {
@@ -100,16 +106,12 @@ impl Bar {
     }
 
     pub(crate) fn show(&mut self, number: usize) {
-        self.island.tasks().show(number);
+        self.workspaces.show(self.island.output(), number);
         skip_view();
     }
 
-    pub(crate) fn showing(&self) -> usize {
-        self.island.tasks().board().showing
-    }
-
-    pub(crate) fn holding(&self) -> [bool; COUNT] {
-        self.island.tasks().holding()
+    pub(crate) fn shown(&self) -> Shown {
+        self.workspaces.shown(self.island.output())
     }
 
     pub(crate) fn open(&mut self) {

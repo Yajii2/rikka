@@ -13,7 +13,6 @@ mod shared;
 mod state;
 mod status;
 mod strip;
-mod tasks;
 mod tray;
 mod workspaces;
 

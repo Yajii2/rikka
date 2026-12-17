@@ -40,18 +40,6 @@ left = "剩余 {time}"
 [shell.tray]
 empty = "托盘中没有任何内容"
 
-[shell.tasks]
-new-window = "新建窗口"
-maximize = "最大化"
-restore = "还原"
-minimize = "最小化"
-move = "移动到工作区"
-move-all = "全部移动到工作区"
-workspace = "工作区 {number}"
-close = "关闭窗口"
-close-all = "关闭全部窗口"
-untitled = "未命名窗口"
-
 [shell.capture.target]
 region = "矩形"
 window = "窗口"

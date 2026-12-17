@@ -2,9 +2,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use rikka_mpris::{Control, Player};
-use rikka_session::{toplevels, workspaces};
 use rikka_sound::Spectrum;
-use rikka_types::{PointerButton, Rect};
 use rikka_ui::{State, after_keyed, cancel, skip_view, stream};
 use rikka_weather::TemperatureUnit;
 use shell_activity::{Activity, ActivityEvent};
@@ -17,10 +15,8 @@ use crate::island::clock::Clock;
 use crate::island::forecast::Forecast;
 use crate::island::live::{self, Live};
 use crate::island::notice;
-use crate::tasks::{Aim, MenuRequest, Opened, Tasks, Touch};
 
 const OPEN_AFTER: Duration = Duration::from_millis(120);
-const PREVIEW_AFTER: Duration = Duration::from_millis(400);
 const CLOSE_AFTER: Duration = Duration::from_millis(260);
 const PEEK_FOR: Duration = Duration::from_millis(2600);
 
@@ -34,31 +30,15 @@ pub(crate) struct Reading {
     pub(crate) muted: bool,
 }
 
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) enum Target {
-    Live,
-    Task(Aim),
-}
-
-impl Target {
-    fn delay(&self) -> Duration {
-        match self {
-            Target::Live => OPEN_AFTER,
-            Target::Task(_) => PREVIEW_AFTER,
-        }
-    }
-}
-
 #[derive(Debug, State)]
 pub(crate) struct Island {
     feeds: Feeds,
     recording: ScreenRecording,
-    tasks: Tasks,
-    menu: Opened,
+    output: String,
     dock: Dock,
     hovering: bool,
-    aim: Option<Target>,
-    showing: Option<Target>,
+    aimed: bool,
+    showing: bool,
     peek: Option<ActivityEvent>,
     readout: Option<Readout>,
     holding_readout: bool,
@@ -77,8 +57,7 @@ impl Island {
     pub(crate) fn new(
         feeds: Feeds,
         recording: ScreenRecording,
-        tasks: Tasks,
-        menu: Opened,
+        output: String,
         dock: Dock,
     ) -> Island {
         let unit = feeds.scale.get();
@@ -86,12 +65,11 @@ impl Island {
         Island {
             feeds,
             recording,
-            tasks,
-            menu,
+            output,
             dock,
             hovering: false,
-            aim: None,
-            showing: None,
+            aimed: false,
+            showing: false,
             peek: None,
             readout: None,
             holding_readout: false,
@@ -121,7 +99,6 @@ impl Island {
             island.unit = unit;
         });
         self.pace();
-        self.follow_tasks();
     }
 
     fn forecasted(&mut self, state: rikka_weather::State) {
@@ -133,59 +110,13 @@ impl Island {
         self.forecast = forecast;
     }
 
-    fn follow_tasks(&mut self) {
-        let seam = self.tasks.seam().clone();
-        stream(
-            toplevels::states(&seam),
-            |island: &mut Island, windows: toplevels::State| {
-                let changed = island.tasks.windows_changed(windows);
-                island.retasked(changed);
-            },
-        );
-        stream(
-            workspaces::states(&seam),
-            |island: &mut Island, spaces: workspaces::State| {
-                let changed = island.tasks.spaces_changed(spaces);
-                island.retasked(changed);
-            },
-        );
-        let apps = self.tasks.apps().clone();
-        stream(apps.installed().changes(), |island: &mut Island, ()| {
-            let changed = island.tasks.settle();
-            island.retasked(changed);
-        });
-        stream(apps.icons().measured(), |island: &mut Island, ()| {
-            let changed = island.tasks.settle();
-            island.retasked(changed);
-        });
-        stream(apps.icons().indexed(), |island: &mut Island, ()| {
-            let changed = island.tasks.settle();
-            island.retasked(changed);
-        });
-    }
-
-    pub(crate) fn moved(&mut self, placement: &Placement) {
+    #[must_use]
+    pub(crate) fn moved(&mut self, placement: &Placement) -> bool {
         let docked = self.dock.on(placement.size);
         let resized = self.dock != docked;
         self.dock = docked;
-        let changed = self.tasks.moved(placement.name.clone());
-        self.retasked(changed || resized);
-    }
-
-    fn retasked(&mut self, changed: bool) {
-        let lost = |target: &Option<Target>, tasks: &Tasks| match target {
-            Some(Target::Task(aim)) => tasks.group(aim.space, &aim.key).is_none(),
-            Some(Target::Live) | None => false,
-        };
-        if lost(&self.showing, &self.tasks) {
-            self.showing = None;
-        }
-        if lost(&self.aim, &self.tasks) {
-            self.aim = None;
-        }
-        if !changed && self.previewing().is_none() {
-            skip_view();
-        }
+        self.output.clone_from(&placement.name);
+        resized
     }
 
     fn pace(&mut self) {
@@ -202,111 +133,37 @@ impl Island {
 
     pub(crate) fn hover(&mut self, over: bool) {
         self.hovering = over;
-        let wait = match (over, &self.aim) {
-            (true, Some(target)) => target.delay(),
-            (true, None) => OPEN_AFTER,
-            (false, _) => CLOSE_AFTER,
+        let wait = match over {
+            true => OPEN_AFTER,
+            false => CLOSE_AFTER,
         };
         after_keyed(INTENT, wait, Island::settle);
         skip_view();
     }
 
-    pub(crate) fn aim_live(&mut self, over: bool) {
-        match over {
-            true => self.aimed(Target::Live),
-            false => skip_view(),
-        }
-    }
-
     pub(crate) fn hover_face(&mut self, over: bool) {
-        match over && self.tasks.shown().is_empty() && self.readout.is_none() {
-            true => self.aimed(Target::Live),
-            false => skip_view(),
-        }
-    }
-
-    fn aimed(&mut self, target: Target) {
-        if self.aim.as_ref() == Some(&target) {
-            skip_view();
+        skip_view();
+        if !over || self.aimed || self.readout.is_some() {
             return;
         }
-        self.aim = Some(target.clone());
-        match self.showing {
-            Some(_) => {
-                self.showing = Some(target);
-                self.pace();
-            }
-            None => {
-                after_keyed(INTENT, target.delay(), Island::settle);
-                skip_view();
-            }
+        self.aimed = true;
+        if !self.showing {
+            after_keyed(INTENT, OPEN_AFTER, Island::settle);
         }
     }
 
     fn settle(&mut self) {
-        let showing = match self.hovering {
-            true => self.aim.clone(),
-            false => None,
-        };
+        self.aimed &= self.hovering;
+        let showing = self.aimed;
         if self.showing == showing {
             skip_view();
             return;
         }
         self.showing = showing;
-        if self.showing.is_some() {
+        if showing {
             self.peek = None;
         }
         self.pace();
-    }
-
-    fn dismiss(&mut self) {
-        self.aim = None;
-        self.showing = None;
-        self.pace();
-    }
-
-    pub(crate) fn touched(&mut self, touch: Touch) {
-        match touch {
-            Touch::Aimed(aim) => self.aimed(Target::Task(aim)),
-            Touch::Chose {
-                space,
-                key,
-                button,
-                bounds,
-            } => self.chose(space, &key, button, bounds),
-        }
-    }
-
-    fn chose(&mut self, space: usize, key: &str, button: PointerButton, bounds: Rect) {
-        match button {
-            PointerButton::Primary => self.tasks.press(space, key),
-            PointerButton::Middle => self.tasks.launch(key),
-            PointerButton::Secondary => {
-                self.unfold(space, key, bounds);
-                return self.dismiss();
-            }
-            PointerButton::Back | PointerButton::Forward | PointerButton::Other(_) => {}
-        }
-        skip_view();
-    }
-
-    fn unfold(&self, space: usize, key: &str, bounds: Rect) {
-        let Some((group, tile)) = self.tasks.group(space, key) else {
-            return;
-        };
-        let at = self.dock.facing(bounds);
-        let request = MenuRequest::new(at, self.dock.edge(), space, group, tile);
-        self.menu.open(self.tasks.output(), request);
-    }
-
-    pub(crate) fn focus_window(&mut self, id: &str) {
-        self.tasks.focus(id);
-        self.dismiss();
-    }
-
-    pub(crate) fn close_window(&mut self, id: &str) {
-        self.tasks.close(id);
-        skip_view();
     }
 
     fn event(&mut self, activities: Vec<Activity>) {
@@ -342,7 +199,7 @@ impl Island {
             ActivityEvent::Volume { .. } => Some(Gauge::Volume),
             ActivityEvent::Microphone { .. } => Some(Gauge::Microphone),
             ActivityEvent::Brightness { display } => display
-                .is_on(self.tasks.output())
+                .is_on(&self.output)
                 .then(|| Gauge::Brightness(display.id.clone())),
             ActivityEvent::KeyboardLight { .. } => Some(Gauge::KeyboardLight),
             _ => None,
@@ -350,7 +207,7 @@ impl Island {
     }
 
     fn pressed(&mut self, press: KeyPress) {
-        match press.shows_on(self.tasks.output()) {
+        match press.shows_on(&self.output) {
             true => self.show_readout(press.readout),
             false => skip_view(),
         }
@@ -358,8 +215,8 @@ impl Island {
 
     fn show_readout(&mut self, readout: Readout) {
         self.readout = Some(readout);
-        self.aim = None;
-        self.showing = None;
+        self.aimed = false;
+        self.showing = false;
         self.peek = None;
         cancel(PEEKING);
         self.pace();
@@ -460,8 +317,8 @@ impl Island {
     }
 
     #[must_use]
-    pub(crate) fn tasks(&self) -> &Tasks {
-        &self.tasks
+    pub(crate) fn output(&self) -> &str {
+        &self.output
     }
 
     #[must_use]
@@ -471,15 +328,7 @@ impl Island {
 
     #[must_use]
     pub(crate) fn is_open(&self) -> bool {
-        self.showing == Some(Target::Live) && self.offers_controls()
-    }
-
-    #[must_use]
-    pub(crate) fn previewing(&self) -> Option<&Aim> {
-        match &self.showing {
-            Some(Target::Task(aim)) => Some(aim),
-            Some(Target::Live) | None => None,
-        }
+        self.showing && self.offers_controls()
     }
 
     fn offers_controls(&self) -> bool {

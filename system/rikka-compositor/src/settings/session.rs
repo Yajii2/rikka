@@ -139,10 +139,6 @@ impl SessionSettings {
             })
     }
 
-    pub(crate) fn minimizes_windows(&self) -> bool {
-        appearance::minimizes_windows(&self.appearance)
-    }
-
     pub(crate) fn glass(&mut self) -> Glass {
         let Self {
             glazier,

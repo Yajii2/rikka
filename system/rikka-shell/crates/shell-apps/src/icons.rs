@@ -4,12 +4,9 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
-use futures_util::Stream;
 use rikka_icons::Icons;
-use rikka_image::ColorScheme;
 use rikka_ui::{IconSource, ImageSource};
 
-use crate::footprints::Footprints;
 use crate::indexing::Indexer;
 use crate::symbols::for_categories;
 use crate::{DesktopEntry, Installed};
@@ -23,7 +20,7 @@ pub struct AppIcons(Rc<RefCell<State>>);
 
 impl AppIcons {
     #[must_use]
-    pub(crate) fn read(theme: &str, installed: Installed, scheme: ColorScheme) -> AppIcons {
+    pub(crate) fn read(theme: &str, installed: Installed) -> AppIcons {
         let mut state = State {
             icons: None,
             indexer: Indexer::start(),
@@ -31,7 +28,6 @@ impl AppIcons {
             scan: installed.scan(),
             installed,
             shipped: HashMap::new(),
-            footprints: Footprints::start(scheme),
         };
         state.settle();
         AppIcons(Rc::new(RefCell::new(state)))
@@ -41,10 +37,6 @@ impl AppIcons {
         let mut state = self.0.borrow_mut();
         state.target_theme = theme;
         state.settle();
-    }
-
-    pub(crate) fn follow_scheme(&self, scheme: ColorScheme) {
-        self.0.borrow_mut().footprints.wear(scheme);
     }
 
     #[must_use]
@@ -90,22 +82,6 @@ impl AppIcons {
             None => self.named(app_id).unwrap_or_else(|| self.icon_for(None)),
         }
     }
-
-    pub fn measured(&self) -> impl Stream<Item = ()> + Send + 'static + use<> {
-        self.0.borrow().footprints.changes()
-    }
-
-    pub fn indexed(&self) -> impl Stream<Item = ()> + Send + 'static + use<> {
-        self.0.borrow().indexer.changes()
-    }
-
-    #[must_use]
-    pub fn footprint(&self, icon: &IconSource) -> f32 {
-        match icon {
-            IconSource::Picture(picture) => self.0.borrow_mut().footprints.scale(picture),
-            IconSource::Glyph(_) | IconSource::Mask(_) => 1.0,
-        }
-    }
 }
 
 #[derive(Debug)]
@@ -116,7 +92,6 @@ pub(crate) struct State {
     installed: Installed,
     scan: u64,
     shipped: HashMap<PathBuf, Icons>,
-    footprints: Footprints,
 }
 
 impl State {
@@ -125,7 +100,6 @@ impl State {
         if self.scan != scan {
             self.scan = scan;
             self.shipped.clear();
-            self.footprints.forget();
         }
         if let Some(icons) = self.indexer.take() {
             self.icons = Some(icons);

@@ -39,19 +39,15 @@ pub(super) fn insets(axis: Axis) -> (f32, f32) {
     }
 }
 
-pub(super) fn line(island: &Island, readout: &Readout, axis: Axis, list: Element) -> Element {
+pub(super) fn line(island: &Island, readout: &Readout, axis: Axis) -> Element {
     let pieces = match readout {
         Readout::Gauge(Gauge::Microphone) => microphone(island, axis),
         Readout::Gauge(gauge) => gauged(island, gauge, axis),
         Readout::Transport(transport) => transported(island, *transport, axis),
     };
-    container(
-        axis::line(axis, pieces)
-            .push(list)
-            .align_items(Align::Center),
-    )
-    .on_hover(Island::hover_readout)
-    .build()
+    container(axis::line(axis, pieces).align_items(Align::Center))
+        .on_hover(Island::hover_readout)
+        .build()
 }
 
 fn gauged(island: &Island, gauge: &Gauge, axis: Axis) -> Vec<Element> {

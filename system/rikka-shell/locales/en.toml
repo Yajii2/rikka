@@ -40,18 +40,6 @@ left = "{time} left"
 [shell.tray]
 empty = "Nothing is in the tray"
 
-[shell.tasks]
-new-window = "New window"
-maximize = "Maximize"
-restore = "Restore"
-minimize = "Minimize"
-move = "Move to workspace"
-move-all = "Move all to workspace"
-workspace = "Workspace {number}"
-close = "Close window"
-close-all = "Close all windows"
-untitled = "Untitled window"
-
 [shell.capture.target]
 region = "Rectangle"
 window = "Window"

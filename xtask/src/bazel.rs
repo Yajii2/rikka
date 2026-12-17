@@ -312,6 +312,7 @@ fn build_remotely(
             .arg(FETCH_OUTPUTS)
             .arg(format!("{OUTPUTS_MANIFEST}={}", manifest.display()))
             .arg("build")
+            .arg(DOWNLOAD)
             .args(profile.flags())
             .args(settings)
             .args(targets),

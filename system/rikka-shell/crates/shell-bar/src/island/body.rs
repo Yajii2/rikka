@@ -17,8 +17,6 @@ const ROUNDING: f32 = Corner::Window.radius();
 
 const HAIRLINE: f32 = 0.5;
 
-pub(crate) const MARGIN: f32 = 8.0;
-
 const SWELL: &str = "island";
 
 const STAGE: &str = "island.stage";
@@ -30,35 +28,15 @@ const DEPARTURE: Curve = Curve::Tween {
     duration: DurationToken::Short2,
 };
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Hang {
-    Over,
-    Below { centre: f32 },
-}
-
 pub(crate) struct Card {
     element: Element,
     width: f32,
-    hang: Hang,
 }
 
 impl Card {
     #[must_use]
     pub(crate) fn over(element: Element, width: f32) -> Card {
-        Card {
-            element,
-            width,
-            hang: Hang::Over,
-        }
-    }
-
-    #[must_use]
-    pub(crate) fn below(element: Element, width: f32, centre: f32) -> Card {
-        Card {
-            element,
-            width,
-            hang: Hang::Below { centre },
-        }
+        Card { element, width }
     }
 
     fn berth(&self, dock: Dock) -> (Rect, AnchorEdge) {
@@ -66,15 +44,9 @@ impl Card {
         let frame = Rect::from_origin_size(Point::ZERO, dock.surface());
         let length = edge.length(frame);
         let width = self.width;
-        let local = match (edge.is_vertical(), self.hang) {
-            (false, Hang::Over) => Rect::new((length - width) / 2.0, 0.0, width, 0.0),
-            (false, Hang::Below { centre }) => {
-                let most = (length - width - MARGIN).max(MARGIN);
-                let start = (centre - width / 2.0).clamp(MARGIN, most);
-                Rect::new(start, DEPTH, width, 0.0)
-            }
-            (true, Hang::Over) => Rect::new(0.0, 0.0, length, width),
-            (true, Hang::Below { centre }) => Rect::new(centre, DEPTH, 0.0, width),
+        let local = match edge.is_vertical() {
+            false => Rect::new((length - width) / 2.0, 0.0, width, 0.0),
+            true => Rect::new(0.0, 0.0, length, width),
         };
         let toward = match edge.position() {
             TaskbarPosition::Top => AnchorEdge::BelowStart,

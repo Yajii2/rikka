@@ -19,7 +19,7 @@ impl WindowsCtx<'_> {
         true
     }
 
-    pub(crate) fn unminimize_window(&mut self, window: WindowId) {
+    fn unminimize_window(&mut self, window: WindowId) {
         let mut restored = false;
         for member in windows_ref!(self).family_of(window) {
             restored |= self.unminimize_one(member);
@@ -42,26 +42,6 @@ impl WindowsCtx<'_> {
         true
     }
 
-    pub(crate) fn restore_every_minimized_window(&mut self) {
-        let away: Vec<WindowId> = self
-            .windows
-            .desktop
-            .windows()
-            .filter(|(_, record)| record.visibility() == Visibility::Minimized)
-            .map(|(id, _)| id)
-            .collect();
-        if away.is_empty() {
-            return;
-        }
-        tracing::debug!(
-            "restored {} minimized window(s): taskbar is hidden",
-            away.len()
-        );
-        for window in away {
-            self.unminimize_window(window);
-        }
-    }
-
     fn sync_x11_minimized(&mut self, window: WindowId, minimized: bool) {
         let Some(WindowKind::X11(x11)) = self
             .windows
@@ -75,9 +55,6 @@ impl WindowsCtx<'_> {
     }
 
     pub(crate) fn minimize_window(&mut self, window: WindowId) {
-        if !self.policy.minimizes_windows() {
-            return tracing::debug!("minimize ignored: taskbar is hidden");
-        }
         if self
             .windows
             .is_tiled(windows_ref!(self).family_root(window))

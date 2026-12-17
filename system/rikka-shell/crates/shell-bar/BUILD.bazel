@@ -43,7 +43,6 @@ rikka_library(
         "//system/rikka-shell/crates/shell-ime",
         "//system/rikka-shell/crates/shell-kit",
         "//system/rikka-shell/crates/shell-notifications",
-        "//system/rikka-shell/crates/task-board",
         "@crates//:futures-util",
         "@crates//:jiff",
         "@crates//:tracing",

@@ -59,9 +59,6 @@ impl Compositor {
         windows_ctx!(self).follow_animation_policy();
         let rules = self.policy.window_rules();
         windows_ctx!(self).apply_window_rules(rules);
-        if !self.policy.minimizes_windows() {
-            windows_ctx!(self).restore_every_minimized_window();
-        }
         if self.policy.keymap() != keymap.as_ref() {
             match compile_keymap(self.policy.keymap()) {
                 Ok(keymap) => {

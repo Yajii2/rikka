@@ -36,11 +36,6 @@ impl Dock {
     }
 
     #[must_use]
-    pub(crate) fn length(self) -> f32 {
-        self.axis().length(self.output)
-    }
-
-    #[must_use]
     pub(crate) fn surface(self) -> Size {
         let extent = self.shape.extent();
         match self.is_vertical() {
@@ -58,17 +53,5 @@ impl Dock {
             TaskbarPosition::Right => Point::new(self.output.width - surface.width, 0.0),
         };
         rect.translate(origin)
-    }
-
-    #[must_use]
-    pub(crate) fn facing(self, rect: Rect) -> Point {
-        let rect = self.on_output(rect);
-        let centre = rect.center();
-        match self.edge().position() {
-            TaskbarPosition::Top => Point::new(centre.x, rect.max_y()),
-            TaskbarPosition::Bottom => Point::new(centre.x, rect.y()),
-            TaskbarPosition::Left => Point::new(rect.max_x(), centre.y),
-            TaskbarPosition::Right => Point::new(rect.x(), centre.y),
-        }
     }
 }

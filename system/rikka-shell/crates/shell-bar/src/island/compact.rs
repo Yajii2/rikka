@@ -21,7 +21,6 @@ use crate::island::notice::{Tone, sensor_symbol, sensor_tone};
 use crate::island::pill::{self, bubble, pill};
 use crate::island::readout;
 use crate::island::state::Island;
-use crate::tasks::{TaskList, task_list};
 
 const BUBBLES: usize = 2;
 const MARK: f32 = 16.0;
@@ -30,49 +29,27 @@ const WAVE_BARS: usize = 5;
 const WAVE_HEIGHT: f32 = 14.0;
 const TITLE: f32 = 220.0;
 const TEXT_INSET: f32 = 12.0;
-const FLANK: f32 = 360.0;
-const SIDE_FLANK: f32 = 260.0;
-const BARE: f32 = 2.0;
 const SPACING: Space = Space::SNUG;
 
 const PILL: &str = "island.pill";
 const MIRROR: &str = "island.mirror";
-const LIST: &str = "island.tasks";
 const BUBBLE: &str = "island.bubble";
 
 const COVER: CoverFrame = CoverFrame::new(ART, 6.0);
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(crate) enum Mode {
-    Idle,
-    Tasks,
+fn lead_inset(lead: Option<&Live>) -> f32 {
+    match lead {
+        Some(Live::Media(_)) => (pill::HEIGHT - ART) / 2.0,
+        Some(_) => (pill::HEIGHT - MARK) / 2.0,
+        None => TEXT_INSET,
+    }
 }
 
-impl Mode {
-    #[must_use]
-    pub(crate) fn of(island: &Island) -> Mode {
-        match island.tasks().shown().is_empty() {
-            true => Mode::Idle,
-            false => Mode::Tasks,
-        }
-    }
-
-    fn lead_inset(self, lead: Option<&Live>) -> f32 {
-        match (self, lead) {
-            (_, Some(Live::Media(_))) => (pill::HEIGHT - ART) / 2.0,
-            (_, Some(_)) => (pill::HEIGHT - MARK) / 2.0,
-            (Mode::Idle, None) => TEXT_INSET,
-            (Mode::Tasks, None) => BARE,
-        }
-    }
-
-    fn trail_inset(self, lead: Option<&Live>) -> f32 {
-        match (self, lead) {
-            (Mode::Idle, Some(Live::Media(_))) => (pill::HEIGHT - WAVE_HEIGHT) / 2.0,
-            (Mode::Idle, Some(Live::Sensor { .. })) => (pill::HEIGHT - MARK) / 2.0,
-            (Mode::Idle, Some(_) | None) => TEXT_INSET,
-            (Mode::Tasks, _) => self.lead_inset(lead),
-        }
+fn trail_inset(lead: Option<&Live>) -> f32 {
+    match lead {
+        Some(Live::Media(_)) => (pill::HEIGHT - WAVE_HEIGHT) / 2.0,
+        Some(Live::Sensor { .. }) => (pill::HEIGHT - MARK) / 2.0,
+        Some(_) | None => TEXT_INSET,
     }
 }
 
@@ -100,32 +77,15 @@ impl Middle {
     }
 }
 
-fn seat(live: &Live, axis: Axis) -> f32 {
-    match (live, axis) {
-        (Live::Media(_), _) => 26.0,
-        (Live::Sensor { .. }, _) | (_, Axis::Vertical) => MARK,
-        (Live::Recording(_), Axis::Horizontal) => 46.0,
-        (Live::LowBattery { .. } | Live::Charging { .. }, Axis::Horizontal) => 36.0,
-    }
-}
-
-fn flank(axis: Axis) -> f32 {
-    match axis {
-        Axis::Horizontal => FLANK,
-        Axis::Vertical => SIDE_FLANK,
-    }
-}
-
 pub(crate) fn compact(island: &Island, live_activities: &[Live], shown: bool) -> Face {
     let axis = island.dock().axis();
     let lead = live_activities.first();
-    let mode = Mode::of(island);
     let (before, after) = match island.readout() {
         Some(_) => readout::insets(axis),
-        None => (mode.lead_inset(lead), mode.trail_inset(lead)),
+        None => (lead_inset(lead), trail_inset(lead)),
     };
     let main = pill(
-        content(island, lead, mode, axis),
+        content(island, lead, axis),
         axis::inset(axis, before, after),
         axis,
     );
@@ -140,7 +100,7 @@ pub(crate) fn compact(island: &Island, live_activities: &[Live], shown: bool) ->
         .map(|live| {
             glide(
                 axis,
-                bubble(live_bubble(live), axis),
+                container(bubble(live_bubble(live), axis)).on_hover(Island::hover_face),
                 grows(),
                 (BUBBLE, discriminant(live)),
             )
@@ -163,56 +123,31 @@ pub(crate) fn compact(island: &Island, live_activities: &[Live], shown: bool) ->
     face(children, shown, axis)
 }
 
-fn content(island: &Island, lead: Option<&Live>, mode: Mode, axis: Axis) -> Element {
-    let tasks = island.tasks();
-    let shown = match (mode, island.readout()) {
-        (Mode::Tasks, None) => tasks.shown(),
-        (Mode::Idle, _) | (_, Some(_)) => &[][..],
-    };
-    let list = task_list(
-        TaskList {
-            groups: shown,
-            space: tasks.board().showing,
-            tiles: tasks.tiles(),
-            longest: (island.dock().length() - flank(axis) * 2.0).max(0.0),
-            axis,
-        },
-        Island::touched,
-    )
-    .keyed(LIST);
+fn content(island: &Island, lead: Option<&Live>, axis: Axis) -> Element {
     if let Some(shown) = island.readout() {
-        return readout::line(island, shown, axis, list);
+        return readout::line(island, shown, axis);
     }
-    let leading =
-        lead.map(|live| {
-            glide(
-                axis,
-                container(beside(leading(live), live, Side::Lead, mode, axis))
-                    .padding(axis::inset(axis, 0.0, SPACING.px())),
-                grows(),
-                (Side::Lead, mode, discriminant(live)),
-            )
-        });
-    let middle = (mode == Mode::Idle)
-        .then(|| middle(island, lead, axis))
-        .flatten()
+    let leading = lead.map(|live| {
+        glide(
+            axis,
+            container(leading(live)).padding(axis::inset(axis, 0.0, SPACING.px())),
+            grows(),
+            (Side::Lead, discriminant(live)),
+        )
+    });
+    let middle = middle(island, lead, axis)
         .map(|middle| glide(axis, middle, settles(), (Middle::of(lead), title(lead))));
     let trailing = lead.and_then(|live| {
         let trail = trailing(live, island, island.spectrum(), axis)?;
         Some(glide(
             axis,
-            container(beside(trail, live, Side::Trail, mode, axis)).padding(axis::inset(
-                axis,
-                SPACING.px(),
-                0.0,
-            )),
+            container(trail).padding(axis::inset(axis, SPACING.px(), 0.0)),
             grows(),
-            (Side::Trail, mode, discriminant(live)),
+            (Side::Trail, discriminant(live)),
         ))
     });
     axis::line(axis, leading)
         .extend(middle)
-        .push(list)
         .extend(trailing)
         .align_items(Align::Center)
         .build()
@@ -222,32 +157,6 @@ fn content(island: &Island, lead: Option<&Live>, mode: Mode, axis: Axis) -> Elem
 enum Side {
     Lead,
     Trail,
-}
-
-fn beside(child: Element, live: &Live, side: Side, mode: Mode, axis: Axis) -> Element {
-    let align = match side {
-        Side::Lead => Align::Start,
-        Side::Trail => Align::End,
-    };
-    match (mode, axis) {
-        (Mode::Idle, _) => child,
-        (Mode::Tasks, Axis::Horizontal) => container(child)
-            .align_x(align)
-            .align_y(Align::Center)
-            .on_hover(Island::aim_live)
-            .width(Length::px(seat(live, axis)))
-            .height(Length::FILL)
-            .shrink(0.0)
-            .build(),
-        (Mode::Tasks, Axis::Vertical) => container(child)
-            .align_x(Align::Center)
-            .align_y(align)
-            .on_hover(Island::aim_live)
-            .width(Length::FILL)
-            .height(Length::px(seat(live, axis)))
-            .shrink(0.0)
-            .build(),
-    }
 }
 
 fn mirror(bubbles: usize) -> Option<f32> {
@@ -261,7 +170,7 @@ pub(crate) fn cover_target(island: &Island, live_activities: &[Live]) -> Option<
     };
     let bubbles = live_activities.len().saturating_sub(1).min(BUBBLES);
     let before = mirror(bubbles).map_or(0.0, |length| length + face::GAP.px());
-    let inset = Mode::of(island).lead_inset(live_activities.first());
+    let inset = lead_inset(live_activities.first());
     let axis = island.dock().axis();
     let frame = COVER.inset(axis.point(before + inset, (DEPTH - ART) / 2.0));
     Some(CoverTarget::new(frame, cover(player.track.as_ref())))

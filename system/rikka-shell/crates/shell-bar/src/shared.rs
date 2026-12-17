@@ -8,7 +8,6 @@ use shell_notifications::{History, Quiet};
 
 use crate::indicators::Shelf;
 use crate::status::Percentage;
-use crate::tasks::Opened;
 use crate::tray::Fold;
 
 #[derive(Clone, Debug)]
@@ -26,7 +25,6 @@ pub(crate) struct Shared {
     pub(crate) shelf: Shelf,
     pub(crate) percentage: Percentage,
     pub(crate) feeds: Feeds,
-    pub(crate) menu: Opened,
 }
 
 impl Shared {

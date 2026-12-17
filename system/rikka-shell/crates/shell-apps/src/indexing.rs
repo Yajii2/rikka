@@ -2,9 +2,8 @@ use std::convert::Infallible;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 
-use futures_util::Stream;
 use rikka_icons::Icons;
-use rikka_worker::{Observable, Stop, Worker};
+use rikka_worker::{Stop, Worker};
 
 const NAME: &str = "rikka-icon-index";
 
@@ -35,17 +34,14 @@ pub(crate) struct Indexer {
     answers: Receiver<Arc<Icons>>,
     answering: Sender<Arc<Icons>>,
     asked: Option<Wanted>,
-    indexed: Observable<()>,
 }
 
 impl Indexer {
     pub(crate) fn start() -> Indexer {
-        let indexed = Observable::default();
         let (answering, answers) = mpsc::channel();
         let (jobs_tx, jobs) = mpsc::channel();
         let worker = Worker::spawn(NAME, Jobs(jobs_tx), {
             let answering = answering.clone();
-            let indexed = indexed.clone();
             move || {
                 Ok::<_, Infallible>(move || {
                     for job in jobs {
@@ -56,7 +52,6 @@ impl Indexer {
                         if answering.send(icons).is_err() {
                             return;
                         }
-                        indexed.set(());
                     }
                 })
             }
@@ -70,12 +65,7 @@ impl Indexer {
             answers,
             answering,
             asked: None,
-            indexed,
         }
-    }
-
-    pub(crate) fn changes(&self) -> impl Stream<Item = ()> + Send + 'static + use<> {
-        self.indexed.changes()
     }
 
     pub(crate) fn want(&mut self, theme: &str, scan: u64, base: Option<&Arc<Icons>>) {

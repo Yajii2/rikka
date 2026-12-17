@@ -36,9 +36,10 @@ pub(crate) fn logo() -> impl View {
 
 #[must_use]
 pub(crate) fn workspaces(bar: &Bar) -> impl View {
+    let shown = bar.shown();
     Slots::new(
-        bar.showing(),
-        bar.holding().to_vec(),
+        shown.showing,
+        shown.holding.to_vec(),
         bar.dock().axis(),
         |bar: &mut Bar, number| {
             bar.show(number);

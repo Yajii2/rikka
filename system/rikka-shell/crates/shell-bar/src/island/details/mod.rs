@@ -2,7 +2,6 @@ mod idle;
 mod media;
 mod opened;
 mod peek;
-mod preview;
 mod rows;
 
 use rikka_types::Point;
@@ -31,11 +30,10 @@ const ARRIVAL: Curve = Curve::Tween {
     duration: DurationToken::Medium1,
 };
 
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Showing {
     Peek,
     Open,
-    Preview(usize, String),
 }
 
 pub(super) struct Details {
@@ -49,16 +47,7 @@ pub(crate) fn details(island: &Island, live_activities: &[Live]) -> Option<Detai
     let (showing, width, (content, cover_target)) = match island.peek() {
         Some(activity_event) => (Showing::Peek, PEEK, peek::view(activity_event, island)),
         None if island.is_open() => (Showing::Open, OPEN, opened::view(island, live_activities)),
-        None => {
-            let aim = island.previewing()?;
-            let (content, width) = preview::view(island, aim)?;
-            let content = arriving(content, edge, Showing::Preview(aim.space, aim.key.clone()));
-            let centre = dock.axis().coord(aim.bounds.center());
-            return Some(Details {
-                card: Card::below(content, width, centre),
-                cover_target: None,
-            });
-        }
+        None => return None,
     };
     let content = arriving(content, edge, showing);
     let padding = edge.inset(NEAR, FAR, SIDE, SIDE);

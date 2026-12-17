@@ -60,10 +60,6 @@ impl GlassStyle {
     }
 }
 
-pub(crate) fn minimizes_windows(settings: &Settings) -> bool {
-    settings.read_or(appearance::TASKBAR, appearance::TASKBAR_DEFAULT)
-}
-
 fn blur_radius(settings: &Settings) -> Option<f32> {
     let on = settings.read_or(appearance::BLUR, appearance::BLUR_DEFAULT);
     let radius = settings.read_or(appearance::BLUR_RADIUS, appearance::BLUR_RADIUS_DEFAULT);

@@ -7,10 +7,7 @@ use shell_apps::Apps;
 use shell_feeds::{Daemons, Feeds, ScreenRecording};
 use shell_ime::InputMethods;
 use shell_kit::taskbar::{Edge, Shape, TaskbarLayout};
-use shell_kit::{
-    EXIT_DURATION as MENU_EXIT_DURATION, Feature, KeyboardMode, Layer, Presence, Shell,
-    SurfaceDesc, appearance,
-};
+use shell_kit::{Feature, KeyboardMode, Layer, Presence, Shell, SurfaceDesc, appearance};
 use shell_notifications::{History, Quiet};
 
 use crate::centre::{self, Centre};
@@ -21,7 +18,6 @@ use crate::rim::EXIT_DURATION;
 use crate::shared::Shared;
 use crate::state::Bar;
 use crate::status::Percentage;
-use crate::tasks::{self, Flyout as MenuFlyout, Opened};
 use crate::tray::{self, Flyout, Fold};
 use crate::{dropdown_panel, frame, strip};
 
@@ -75,13 +71,10 @@ impl Feature for Taskbar {
             shelf: shelf.clone(),
             percentage: Percentage::default(),
             feeds,
-            menu: Opened::default(),
         };
         let centre = shared.centre.clone();
         let unfolded = shared.fold.presence();
         let drawn = shelf.presence();
-        let menu = shared.menu.clone();
-        let seam = shell.seam();
 
         let shell = shell
             .follow(appearance::DOMAIN, appearance::TASKBAR_INDICATORS, {
@@ -102,20 +95,6 @@ impl Feature for Taskbar {
                 .fold(shell, |shell, desc| shell.surface(docks.docked(edge, desc)))
         });
         shell
-            .surface(
-                SurfaceDesc::destined(
-                    menu.destination(),
-                    {
-                        let menu = menu.clone();
-                        move |_| MenuFlyout::new(seam.clone(), &menu)
-                    },
-                    tasks::menu_view,
-                )
-                .name("taskbar-menu")
-                .overlay()
-                .keyboard(KeyboardMode::Exclusive)
-                .animated(menu.presence(), MENU_EXIT_DURATION),
-            )
             .surface(
                 SurfaceDesc::new(
                     {

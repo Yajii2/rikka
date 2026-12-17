@@ -27,7 +27,6 @@ pub(crate) struct Policy {
     windows: WindowRules,
     animate: bool,
     glass: Glass,
-    minimizes_windows: bool,
     keymap: Option<Keymap>,
     palette: Palette,
     caption: CaptionLook,
@@ -42,7 +41,6 @@ impl Policy {
             windows: WindowRules::declared().for_profile(profile),
             animate: true,
             glass: Glass::none(),
-            minimizes_windows: true,
             keymap: None,
             palette: theme.palette(),
             caption: CaptionLook::of(&theme),
@@ -56,7 +54,6 @@ impl Policy {
             windows: settings.window_rules(),
             animate: settings.animations_enabled(),
             glass: settings.glass(),
-            minimizes_windows: settings.minimizes_windows(),
             keymap: Some(settings.keymap()),
             palette: settings.palette(),
             caption: settings.caption(),
@@ -93,10 +90,6 @@ impl Policy {
         }
     }
 
-    pub(crate) fn minimizes_windows(&self) -> bool {
-        self.minimizes_windows
-    }
-
     pub(crate) fn keymap(&self) -> Option<&Keymap> {
         self.keymap.as_ref()
     }
@@ -125,16 +118,6 @@ impl Policy {
         }
         if next.glass != self.glass {
             tracing::debug!("translucency backdrop: {:?}", next.glass);
-        }
-        if next.minimizes_windows != self.minimizes_windows {
-            tracing::debug!(
-                "taskbar {} minimized windows",
-                if next.minimizes_windows {
-                    "takes"
-                } else {
-                    "refuses"
-                }
-            );
         }
         if next.shadows != self.shadows {
             tracing::debug!("shadows: {:?}", next.shadows);
