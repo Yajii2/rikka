@@ -13,7 +13,7 @@ use super::scenes::Stage;
 use super::throttle::HIDDEN_FRAME_INTERVAL;
 use crate::animation::{Fader, Scrim, StageContext};
 use crate::state::Parts;
-use crate::windows::{around, drawn_on, portrayed};
+use crate::windows::{around_shown, portrayed};
 
 impl Parts<'_> {
     pub(crate) fn compose(
@@ -22,9 +22,19 @@ impl Parts<'_> {
         renderer: &mut Renderer,
     ) -> Option<&mut Scene> {
         let published = Some(output).filter(|output| self.outputs.wayland().is_published(*output));
+        let now = Instant::now();
+        self.animations.advance(now);
+        let layers = published.map(|published| {
+            (
+                published,
+                around_shown(self.windows, self.surfaces, self.animations, published),
+            )
+        });
         let mut drawn = self.scenes.spare_drawn();
-        if let Some(published) = published {
-            drawn_on(self.windows, self.surfaces, published, &mut drawn);
+        if let Some((published, layers)) = layers {
+            self.windows
+                .desktop
+                .drawn_into(self.surfaces, published, layers, &mut drawn);
         }
         self.input
             .popups
@@ -46,7 +56,7 @@ impl Parts<'_> {
                         .and_then(|toplevel| self.windows.desktop.window_for_toplevel(toplevel)),
                     scrims: &scrims,
                 }
-                .stage(published, &drawn, staging, Instant::now())
+                .stage(published, &drawn, staging, now)
             }
             None => (staging, false),
         };
@@ -61,10 +71,8 @@ impl Parts<'_> {
         );
         self.animations.composed(output, running);
         let locked = self.windows.desktop.locked();
-        let corners = self.core.profile.is_full()
-            && (locked
-                || published
-                    .is_some_and(|published| around(self.windows, self.surfaces, published).top));
+        let corners =
+            self.core.profile.is_full() && (locked || layers.is_some_and(|(_, layers)| layers.top));
         let output = self.outputs.get(output)?;
         let stage = Stage {
             cursor: self.cursor,

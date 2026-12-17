@@ -1,9 +1,10 @@
-use rikka_compositor_desktop::{Drawn, SceneLayers};
+use rikka_compositor_desktop::{Drawn, SceneLayers, WindowId};
 use rikka_compositor_geometry::{Logical, Rect};
 use rikka_compositor_surface::{SurfaceId, Surfaces};
 use rikka_compositor_types::OutputId;
 
 use super::Windows;
+use crate::animation::Animations;
 
 pub(crate) fn drawn_on(
     windows: &Windows,
@@ -17,6 +18,24 @@ pub(crate) fn drawn_on(
 }
 
 pub(crate) fn around(windows: &Windows, surfaces: &Surfaces, output: OutputId) -> SceneLayers {
+    scene_layers(windows, surfaces, output, |_| false)
+}
+
+pub(crate) fn around_shown(
+    windows: &Windows,
+    surfaces: &Surfaces,
+    animations: &Animations,
+    output: OutputId,
+) -> SceneLayers {
+    scene_layers(windows, surfaces, output, |window| animations.moves(window))
+}
+
+fn scene_layers(
+    windows: &Windows,
+    surfaces: &Surfaces,
+    output: OutputId,
+    moving: impl Fn(WindowId) -> bool,
+) -> SceneLayers {
     let desktop = &windows.desktop;
     let Some(area) = desktop.output(output).map(|output| output.geometry()) else {
         return SceneLayers::ALL;
@@ -26,6 +45,7 @@ pub(crate) fn around(windows: &Windows, surfaces: &Surfaces, output: OutputId) -
     }
     let Some(window) = desktop
         .fullscreen_on(output)
+        .filter(|id| !moving(*id))
         .and_then(|id| desktop.window(id))
     else {
         return SceneLayers::ALL;

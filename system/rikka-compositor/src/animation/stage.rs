@@ -43,7 +43,6 @@ impl StageContext<'_> {
             return (staging, false);
         };
         let area = display.geometry();
-        self.animations.advance(now);
         let mut running = self.snap.stage(
             output,
             View {

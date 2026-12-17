@@ -51,7 +51,7 @@ use rikka_compositor_types::{LayoutView, OutputId};
 use rikka_session::profile::Profile;
 use rikka_session::workspaces::COUNT;
 
-pub(crate) use around::{around, drawn_on, fullscreen_surface, overviewed};
+pub(crate) use around::{around, around_shown, drawn_on, fullscreen_surface, overviewed};
 pub(crate) use arrive::Arrival;
 pub(crate) use caption_paint::ButtonLight;
 pub(crate) use columns::ColumnCommand;
