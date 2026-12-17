@@ -48,19 +48,42 @@ fn night_light_times_and_places_round_trip_and_reject_invalid() {
         assert_eq!(ClockTime::parse(refused), None, "{refused}");
     }
 
-    let place = Place::parse("35.69, 139.69").expect("a place");
-    assert_eq!(place.to_string(), "35.69,139.69");
-    assert_eq!(Place::parse("91,0"), None);
+    let table = |entries: &[(&str, Value)]| {
+        Value::Table(
+            entries
+                .iter()
+                .map(|(name, value)| ((*name).to_owned(), value.clone()))
+                .collect(),
+        )
+    };
+    let fuchu = table(&[
+        ("name", Value::String("Fuchu".into())),
+        ("latitude", Value::Float(35.67)),
+        ("longitude", Value::Float(139.48)),
+    ]);
+    assert_eq!(
+        Place::from_value(&fuchu),
+        Some(Place {
+            latitude: 35.67,
+            longitude: 139.48
+        })
+    );
+    let beyond = table(&[
+        ("latitude", Value::Float(91.0)),
+        ("longitude", Value::Int(0)),
+    ]);
+    assert_eq!(Place::from_value(&beyond), None);
+    assert_eq!(Place::from_value(&table(&[])), None);
 
     let schema = night_light::schema();
     let from = schema.key_named(night_light::FROM).expect("from key");
     assert!(from.accepts(Value::String("21:30".into())).is_ok());
     assert!(from.accepts(Value::String("25:00".into())).is_err());
-    let location = schema
-        .key_named(night_light::LOCATION)
-        .expect("location key");
-    assert!(location.accepts(Value::String(String::new())).is_ok());
-    assert!(location.accepts(Value::String("north".into())).is_err());
+    let place = schema.key_named(night_light::PLACE).expect("place key");
+    assert!(place.accepts(table(&[])).is_ok());
+    assert!(place.accepts(fuchu).is_ok());
+    assert!(place.accepts(beyond).is_err());
+    assert!(place.accepts(Value::String("north".into())).is_err());
 }
 
 #[test]

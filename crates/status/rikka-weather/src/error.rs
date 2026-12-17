@@ -6,6 +6,8 @@ pub enum Error {
     Refused(String),
     #[error("invalid weather service response: {0}")]
     Unreadable(String),
+    #[error("not an ISO 3166 country code: {0}")]
+    InvalidCountry(String),
 }
 
 pub type Result<T, E = Error> = std::result::Result<T, E>;

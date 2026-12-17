@@ -1,6 +1,7 @@
 mod messages;
 mod moments;
 mod numbers;
+mod regions;
 mod words;
 
 use std::time::{Duration, SystemTime};

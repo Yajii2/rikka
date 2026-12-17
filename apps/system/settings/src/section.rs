@@ -54,6 +54,11 @@ const fn about(section: Section) -> About {
         ),
         Section::Replay => (Group::Personal, MaterialSymbol::REPLAY, Needs::Nothing),
         Section::ColorPicker => (Group::Personal, MaterialSymbol::COLORIZE, Needs::Nothing),
+        Section::Weather => (
+            Group::Personal,
+            MaterialSymbol::PARTLY_CLOUDY_DAY,
+            Needs::Nothing,
+        ),
         Section::Displays => (
             Group::Devices,
             MaterialSymbol::DESKTOP_WINDOWS,

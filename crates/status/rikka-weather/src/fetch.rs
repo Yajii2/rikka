@@ -2,11 +2,9 @@ use std::time::Duration;
 
 use serde::de::DeserializeOwned;
 
-use crate::beacon::{self, Estimate};
 use crate::error::{Error, Result};
 use crate::nominatim;
 use crate::open_meteo::{air, forecast, geocoding};
-use crate::place::Place;
 
 const USER_AGENT: &str = concat!(
     "Rikka/",
@@ -14,7 +12,6 @@ const USER_AGENT: &str = concat!(
     " (+https://github.com/project-rikka/rikka)"
 );
 const PATIENCE: Duration = Duration::from_secs(20);
-const FOUND: usize = 10;
 
 #[derive(Debug)]
 pub(crate) struct Fetcher {
@@ -43,22 +40,6 @@ impl Fetcher {
             .await?)
     }
 
-    pub(crate) async fn geolocate(&self) -> Result<Estimate> {
-        let body = self
-            .client
-            .post(beacon::GEOLOCATE)
-            .json(&beacon::BY_ADDRESS)
-            .send()
-            .await?
-            .error_for_status()
-            .await?
-            .text()
-            .await?;
-        parsed::<beacon::Answer>(&body)?
-            .into_estimate()
-            .ok_or_else(|| Error::Unreadable("the estimated location is out of range".into()))
-    }
-
     pub(crate) async fn forecast(&self, latitude: f64, longitude: f64) -> Result<String> {
         self.text(forecast::URL, &forecast::query(latitude, longitude))
             .await
@@ -68,45 +49,35 @@ impl Fetcher {
         self.text(air::URL, &air::query(latitude, longitude)).await
     }
 
-    pub(crate) async fn reverse(
+    pub(crate) async fn geocode(
         &self,
-        latitude: f64,
-        longitude: f64,
+        name: &str,
+        country: Option<&str>,
         language: &str,
+        count: usize,
     ) -> Result<String> {
         self.text(
-            nominatim::REVERSE,
-            &nominatim::reverse(latitude, longitude, language),
+            geocoding::URL,
+            &geocoding::query(name, country, language, count),
         )
         .await
     }
 
-    async fn places(&self, name: &str, language: &str) -> Result<Vec<Place>> {
-        let body = self
-            .text(geocoding::URL, &geocoding::query(name, language, FOUND))
-            .await?;
-        let places = parsed::<geocoding::Answer>(&body)?.into_places();
-        if !places.is_empty() {
-            return Ok(places);
-        }
-        let body = self
-            .text(nominatim::SEARCH, &nominatim::search(name, language, FOUND))
-            .await?;
-        Ok(parsed::<Vec<nominatim::Answer>>(&body)?
-            .into_iter()
-            .filter_map(nominatim::Answer::into_found)
-            .collect())
+    pub(crate) async fn look_up(
+        &self,
+        name: &str,
+        country: Option<&str>,
+        language: &str,
+        count: usize,
+    ) -> Result<String> {
+        self.text(
+            nominatim::SEARCH,
+            &nominatim::search(name, country, language, count),
+        )
+        .await
     }
 }
 
 pub(crate) fn parsed<T: DeserializeOwned>(body: &str) -> Result<T> {
     serde_json::from_str(body).map_err(|error| Error::Unreadable(error.to_string()))
-}
-
-pub async fn search(name: &str, language: &str) -> Result<Vec<Place>> {
-    let name = name.trim();
-    if name.is_empty() {
-        return Ok(Vec::new());
-    }
-    Fetcher::new()?.places(name, language).await
 }

@@ -1,7 +1,8 @@
 use rikka_compositor::Extent;
-use rikka_session::night_light::{self, Status};
+use rikka_session::night_light::{self, Status, SunPlace};
+use rikka_settings::Value;
 use rikka_settings::seam::protocol;
-use rikka_settings::session::night_light::{DOMAIN, SCHEDULE};
+use rikka_settings::session::night_light::{DOMAIN, PLACE, SCHEDULE};
 use serde::de::IgnoredAny;
 
 use crate::common::Harness;
@@ -21,7 +22,7 @@ fn night_light_follows_its_settings_and_names_displays_it_cannot_warm() {
         Announced::subscribe(night_light::PROTOCOL.method(night_light::STATE));
     assert_eq!(status.kelvin, 3000);
     assert_eq!(status.night, None);
-    assert!(!status.awaiting_location);
+    assert_ne!(status.sun, SunPlace::Chosen, "nothing is chosen");
     assert_eq!(status.untinted, ["Rikka Headless (headless-0)"]);
 
     harness.ask::<IgnoredAny>(protocol::set(DOMAIN, SCHEDULE, "custom"));
@@ -40,5 +41,24 @@ fn night_light_follows_its_settings_and_names_displays_it_cannot_warm() {
         night_light::CHANGED,
         "neutral colour once night light is off",
         |status: &Status| status.kelvin == 6500 && status.night.is_none(),
+    );
+
+    let fuchu = Value::Table(
+        [
+            ("name", Value::String("Fuchu".to_owned())),
+            ("latitude", Value::Float(35.67)),
+            ("longitude", Value::Float(139.48)),
+        ]
+        .into_iter()
+        .map(|(name, value)| (name.to_owned(), value))
+        .collect(),
+    );
+    harness.ask::<IgnoredAny>(protocol::set(DOMAIN, PLACE, fuchu));
+    harness.ask::<IgnoredAny>(protocol::set(DOMAIN, SCHEDULE, "sunset-to-sunrise"));
+    announced.until(
+        night_light::CAPABILITY,
+        night_light::CHANGED,
+        "sunset and sunrise reckoned for the chosen place",
+        |status: &Status| status.sun == SunPlace::Chosen && status.night.is_some(),
     );
 }

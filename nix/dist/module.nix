@@ -297,17 +297,6 @@ in
         services.power-profiles-daemon.enable = lib.mkDefault (
           !config.services.tlp.enable && !config.services.auto-cpufreq.enable
         );
-        services.geoclue2 = {
-          enable = lib.mkDefault true;
-          appConfig.rikka-shell = {
-            isAllowed = true;
-            isSystem = true;
-          };
-          appConfig.rikka-compositor = {
-            isAllowed = true;
-            isSystem = true;
-          };
-        };
         networking.networkmanager.plugins = lib.mkIf config.networking.networkmanager.enable [
           pkgs.networkmanager-openvpn
         ];

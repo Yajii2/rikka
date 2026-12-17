@@ -4,13 +4,20 @@ use crate::place::Place;
 
 pub(crate) const URL: &str = "https://geocoding-api.open-meteo.com/v1/search";
 
-pub(crate) fn query(name: &str, language: &str, count: usize) -> Vec<(&'static str, String)> {
-    vec![
+pub(crate) fn query(
+    name: &str,
+    country: Option<&str>,
+    language: &str,
+    count: usize,
+) -> Vec<(&'static str, String)> {
+    let mut query = vec![
         ("name", name.to_owned()),
         ("count", count.clamp(1, 100).to_string()),
         ("language", language.to_owned()),
         ("format", "json".to_owned()),
-    ]
+    ];
+    query.extend(country.map(|code| ("countryCode", code.to_ascii_uppercase())));
+    query
 }
 
 #[derive(Debug, Deserialize)]

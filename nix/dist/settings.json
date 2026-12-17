@@ -2427,10 +2427,9 @@
           "summary": "When night light ends with custom times (`HH:MM`)"
         },
         {
-          "name": "location",
-          "default": "",
-          "summary": "The last known location, for sunset and sunrise times (`latitude,longitude`)",
-          "role": "state"
+          "name": "place",
+          "default": {},
+          "summary": "Where sunset and sunrise are reckoned for: name, region, country, latitude and longitude. Empty uses the time zone's principal city, and nothing is located automatically"
         }
       ]
     },
@@ -3343,20 +3342,14 @@
       "summary": "Where the desktop forecasts the weather for, and in which units",
       "keys": [
         {
-          "name": "location",
-          "default": "here",
-          "summary": "Whether the forecast follows where this machine is, or one chosen place",
-          "constraint": {
-            "choices": [
-              "here",
-              "place"
-            ]
-          }
-        },
-        {
           "name": "place",
           "default": {},
-          "summary": "The chosen place: name, region, country, country_code, latitude and longitude"
+          "summary": "The place forecasts are for: name, region, country, country_code, latitude and longitude. Empty until one is chosen, and nothing is located automatically"
+        },
+        {
+          "name": "places",
+          "default": [],
+          "summary": "Saved places to switch between, each a table like the chosen place"
         },
         {
           "name": "temperature-unit",

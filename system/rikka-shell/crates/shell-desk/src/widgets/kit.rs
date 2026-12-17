@@ -10,8 +10,7 @@ pub(crate) const LINE: f32 = 2.0;
 pub(crate) const CONTENT: &str = "content";
 pub(crate) const BAR: f32 = 6.0;
 
-const GLYPH: f32 = 13.0;
-const GLYPH_GAP: f32 = 4.0;
+const TITLE_GAP: f32 = 4.0;
 const GAUGE_GLYPH: f32 = 16.0;
 const GAUGE_GAP: f32 = 6.0;
 const ACROSS: usize = 2;
@@ -19,7 +18,6 @@ const EYEBROW_TRACKING: f32 = 0.02;
 const DISPLAY_TRACKING: f32 = -0.03;
 
 pub(super) struct Eyebrow {
-    symbol: Option<MaterialSymbol>,
     title: Label,
     tint: Option<Color>,
     trailing: Option<Element>,
@@ -29,7 +27,6 @@ pub(super) struct Eyebrow {
 #[must_use]
 pub(crate) fn eyebrow(title: impl Into<Label>) -> Eyebrow {
     Eyebrow {
-        symbol: None,
         title: title.into(),
         tint: None,
         trailing: None,
@@ -38,12 +35,6 @@ pub(crate) fn eyebrow(title: impl Into<Label>) -> Eyebrow {
 }
 
 impl Eyebrow {
-    #[must_use]
-    pub(crate) fn symbol(mut self, symbol: MaterialSymbol) -> Eyebrow {
-        self.symbol = Some(symbol);
-        self
-    }
-
     #[must_use]
     pub(crate) fn accent(self) -> Eyebrow {
         self.tint(palette().accent)
@@ -79,9 +70,6 @@ impl View for Eyebrow {
         let title_key = self.title.as_str().to_owned();
         let push = (!self.centered).then(|| spacer().grow(1.0).min_width(Space::SNUG.px()));
         let line = row! {
-            if let Some(symbol) = self.symbol {
-                icon(symbol).extent(Length::px(GLYPH)).filled().color(tint);
-            }
             motion::swap(
                 title_key,
                 text(self.title)
@@ -97,7 +85,7 @@ impl View for Eyebrow {
                 trailing;
             }
         }
-        .gap(GLYPH_GAP)
+        .gap(TITLE_GAP)
         .align_items(Align::Center)
         .fill_width();
         match self.centered {

@@ -4,9 +4,8 @@ use std::ops::RangeInclusive;
 use rikka_types::Choice;
 
 use crate::key::Key;
-use crate::role::Role;
 use crate::schema::Schema;
-use crate::value::Value;
+use crate::value::{Value, Values};
 
 pub const DOMAIN: &str = "rikka.night-light";
 
@@ -14,7 +13,7 @@ pub const SCHEDULE: &str = "schedule";
 pub const TEMPERATURE: &str = "temperature";
 pub const FROM: &str = "from";
 pub const TO: &str = "to";
-pub const LOCATION: &str = "location";
+pub const PLACE: &str = "place";
 
 pub const TEMPERATURES: RangeInclusive<i64> = 1700..=6500;
 pub const TEMPERATURE_DEFAULT: i64 = 4000;
@@ -89,7 +88,9 @@ impl fmt::Display for ClockTime {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// Where sunset and sunrise are reckoned for: the coordinates of the `place` table, whose other
+/// fields (name, region, country) only label it.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize)]
 pub struct Place {
     pub latitude: f64,
     pub longitude: f64,
@@ -99,21 +100,12 @@ impl Place {
     const LATITUDES: RangeInclusive<f64> = -90.0..=90.0;
     const LONGITUDES: RangeInclusive<f64> = -180.0..=180.0;
 
+    /// The place a stored table names, or `None` for an empty table or one out of range.
     #[must_use]
-    pub fn parse(text: &str) -> Option<Self> {
-        let (latitude, longitude) = text.split_once(',')?;
-        let place = Self {
-            latitude: latitude.trim().parse().ok()?,
-            longitude: longitude.trim().parse().ok()?,
-        };
-        (Self::LATITUDES.contains(&place.latitude) && Self::LONGITUDES.contains(&place.longitude))
-            .then_some(place)
-    }
-}
-
-impl fmt::Display for Place {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "{:.2},{:.2}", self.latitude, self.longitude)
+    pub fn from_value(value: &Value) -> Option<Self> {
+        value.get::<Self>().ok().filter(|place| {
+            Self::LATITUDES.contains(&place.latitude) && Self::LONGITUDES.contains(&place.longitude)
+        })
     }
 }
 
@@ -140,16 +132,16 @@ pub fn schema() -> Schema {
             "When night light ends with custom times (`HH:MM`)",
         ))
         .key(
-            Key::string(LOCATION, "")
+            Key::table(PLACE, Values::new())
                 .summary(
-                    "The last known location, for sunset and sunrise times (`latitude,longitude`)",
+                    "Where sunset and sunrise are reckoned for: name, region, country, latitude \
+                     and longitude. Empty uses the time zone's principal city, and nothing is \
+                     located automatically",
                 )
-                .role(Role::State)
                 .checked_with(|value| match value {
-                    Value::String(text) if text.is_empty() || Place::parse(text).is_some() => {
-                        Ok(())
-                    }
-                    _ => Err("expected `latitude,longitude` in degrees".to_owned()),
+                    Value::Table(table) if table.is_empty() => Ok(()),
+                    _ if Place::from_value(value).is_some() => Ok(()),
+                    _ => Err("expected a table with latitude and longitude in degrees".to_owned()),
                 }),
         )
 }

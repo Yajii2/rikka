@@ -4,16 +4,14 @@ use crate::value::Values;
 
 pub const DOMAIN: &str = "rikka.weather";
 
-pub const LOCATION: &str = "location";
 pub const PLACE: &str = "place";
+pub const PLACES: &str = "places";
 pub const TEMPERATURE_UNIT: &str = "temperature-unit";
 pub const SPEED_UNIT: &str = "speed-unit";
 pub const PRECIPITATION_UNIT: &str = "precipitation-unit";
 pub const PRESSURE_UNIT: &str = "pressure-unit";
 pub const DISTANCE_UNIT: &str = "distance-unit";
 
-pub const HERE: &str = "here";
-pub const CHOSEN: &str = "place";
 pub const AUTOMATIC: &str = "auto";
 
 pub const CELSIUS: &str = "celsius";
@@ -30,7 +28,6 @@ pub const INCHES_OF_MERCURY: &str = "inhg";
 pub const KILOMETRES: &str = "km";
 pub const MILES: &str = "mi";
 
-pub const LOCATIONS: [&str; 2] = [HERE, CHOSEN];
 pub const TEMPERATURE_UNITS: [&str; 3] = [AUTOMATIC, CELSIUS, FAHRENHEIT];
 pub const SPEED_UNITS: [&str; 5] = [
     AUTOMATIC,
@@ -52,14 +49,14 @@ pub const DISTANCE_UNITS: [&str; 3] = [AUTOMATIC, KILOMETRES, MILES];
 pub fn schema() -> Schema {
     Schema::new(DOMAIN)
         .summary("Where the desktop forecasts the weather for, and in which units")
-        .key(
-            Key::string(LOCATION, HERE)
-                .summary("Whether the forecast follows where this machine is, or one chosen place")
-                .choices(LOCATIONS),
-        )
         .key(Key::table(PLACE, Values::new()).summary(
-            "The chosen place: name, region, country, country_code, latitude and longitude",
+            "The place forecasts are for: name, region, country, country_code, latitude and \
+             longitude. Empty until one is chosen, and nothing is located automatically",
         ))
+        .key(
+            Key::list(PLACES, [])
+                .summary("Saved places to switch between, each a table like the chosen place"),
+        )
         .key(
             Key::string(TEMPERATURE_UNIT, AUTOMATIC)
                 .summary("How temperatures are given; automatic follows the measurement locale")

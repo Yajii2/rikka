@@ -9,42 +9,24 @@ use tokio::sync::mpsc;
 
 use crate::error::Error;
 use crate::forecaster::Forecaster;
-use crate::place::{Locator, Place, Spot};
-use crate::report::{ATTRIBUTION, Report};
+use crate::place::Place;
+use crate::report::Report;
 
 const NAME: &str = "rikka-weather";
-const CREDIT_SEPARATOR: &str = " · ";
 
 pub(crate) type Online = Pin<Box<dyn Stream<Item = bool> + Send>>;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum WeatherError {
-    NoLocation,
-    Service(Error),
-}
-
+/// What the forecaster knows: `place` is `None` until the person chooses one.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct State {
-    pub spot: Spot,
     pub place: Option<Place>,
     pub report: Option<Arc<Report>>,
     pub refreshing: bool,
-    pub error: Option<WeatherError>,
-    pub(crate) locator: Option<Locator>,
-}
-
-impl State {
-    #[must_use]
-    pub fn attribution(&self) -> String {
-        match self.locator.and_then(Locator::credit) {
-            Some(credit) => [ATTRIBUTION, credit].join(CREDIT_SEPARATOR),
-            None => ATTRIBUTION.to_owned(),
-        }
-    }
+    pub error: Option<Error>,
 }
 
 pub(crate) enum Order {
-    Spot(Spot),
+    Place(Option<Place>),
     Refresh,
     Stop,
 }
@@ -70,14 +52,13 @@ struct Shared {
 
 #[must_use]
 pub struct WeatherBuilder {
-    app: String,
-    spot: Spot,
+    place: Option<Place>,
     online: Option<Online>,
 }
 
 impl WeatherBuilder {
-    pub fn spot(mut self, spot: Spot) -> Self {
-        self.spot = spot;
+    pub fn place(mut self, place: Option<Place>) -> Self {
+        self.place = place;
         self
     }
 
@@ -88,9 +69,9 @@ impl WeatherBuilder {
 
     #[must_use]
     pub fn start(self) -> Weather {
-        let WeatherBuilder { app, spot, online } = self;
+        let WeatherBuilder { place, online } = self;
         let state = Observable::new(State {
-            spot: spot.clone(),
+            place: place.clone(),
             ..State::default()
         });
         let (orders, receiver) = mpsc::unbounded_channel();
@@ -107,9 +88,9 @@ impl WeatherBuilder {
                 })
             }
             .map_err(|error| format!("the wall clock cannot be followed: {error}"))?;
-            let forecaster = Forecaster::new(app, publishing, alarm, online)
-                .map_err(|error| error.to_string())?;
-            Ok(move || runtime.block_on(forecaster.run(receiver, spot)))
+            let forecaster =
+                Forecaster::new(publishing, alarm, online).map_err(|error| error.to_string())?;
+            Ok(move || runtime.block_on(forecaster.run(receiver, place)))
         })
         .inspect_err(|error: &rikka_worker::Error<String>| {
             tracing::warn!("failed to start weather updates: {error}");
@@ -126,18 +107,16 @@ impl WeatherBuilder {
 impl std::fmt::Debug for WeatherBuilder {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("WeatherBuilder")
-            .field("app", &self.app)
-            .field("spot", &self.spot)
+            .field("place", &self.place)
             .field("online", &self.online.is_some())
             .finish()
     }
 }
 
 impl Weather {
-    pub fn builder(app_id: impl Into<String>) -> WeatherBuilder {
+    pub fn builder() -> WeatherBuilder {
         WeatherBuilder {
-            app: app_id.into(),
-            spot: Spot::Here,
+            place: None,
             online: None,
         }
     }
@@ -151,11 +130,11 @@ impl Weather {
         self.0.state.changes()
     }
 
-    pub fn set_spot(&self, spot: Spot) {
-        if self.0.state.with(|state| state.spot == spot) {
+    pub fn set_place(&self, place: Option<Place>) {
+        if self.0.state.with(|state| state.place == place) {
             return;
         }
-        self.order(Order::Spot(spot));
+        self.order(Order::Place(place));
     }
 
     pub fn refresh(&self) {
@@ -175,7 +154,6 @@ impl std::fmt::Debug for Weather {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         self.0.state.with(|state| {
             f.debug_struct("Weather")
-                .field("spot", &state.spot)
                 .field("place", &state.place)
                 .field("refreshing", &state.refreshing)
                 .finish_non_exhaustive()

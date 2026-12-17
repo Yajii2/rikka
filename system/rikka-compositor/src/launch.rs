@@ -195,7 +195,7 @@ impl Launch {
         let mut session = Session::new(&reactor, profile, standing, desktop, program)
             .map_err(Error::EventLoop)?;
         install_protocols(&display, profile);
-        let night_light = NightLight::new(&reactor, &mut session.seam, session.standing.is_login());
+        let night_light = NightLight::new(&reactor, &mut session.seam);
         let mut settings = SessionSettings::start(session.seam.seam(), profile, &session.standing);
         let policy = settings
             .as_mut()

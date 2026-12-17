@@ -1,7 +1,7 @@
 use rikka_settings::Schema;
 use rikka_settings::seam::Settings;
 use rikka_settings::session::night_light::{
-    self, ClockTime, FROM, LOCATION, Place, SCHEDULE, TEMPERATURE, TEMPERATURES, TO,
+    self, ClockTime, FROM, PLACE, Place, SCHEDULE, TEMPERATURE, TEMPERATURES, TO,
 };
 
 use crate::night_light::Preferences;
@@ -29,8 +29,6 @@ pub(crate) fn preferences(settings: &Settings) -> Preferences {
             }),
         from: clock(FROM, declared.from),
         to: clock(TO, declared.to),
-        place: settings
-            .read::<String>(LOCATION)
-            .and_then(|text| Place::parse(&text)),
+        place: settings.value(PLACE).ok().and_then(Place::from_value),
     }
 }

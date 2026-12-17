@@ -1,5 +1,4 @@
 mod air;
-mod beacon;
 mod cache;
 mod condition;
 mod error;
@@ -11,17 +10,18 @@ mod place;
 mod quantity;
 mod report;
 mod schedule;
+mod search;
 mod units;
 mod weather;
 
 pub use air::{Air, AirQuality, Pollen};
 pub use condition::{Condition, Intensity};
 pub use error::{Error, Result};
-pub use fetch::search;
 pub use jiff::civil::{Date, DateTime};
 pub use jiff::tz::Offset;
-pub use place::{Place, Spot};
+pub use place::Place;
 pub use quantity::{Distance, Precipitation, Pressure, Speed, Temperature};
-pub use report::{Day, Hour, Now, Report, Wind};
+pub use report::{ATTRIBUTION, Day, Hour, Now, Report, Wind};
+pub use search::{Found, Search};
 pub use units::{DistanceUnit, PrecipitationUnit, PressureUnit, SpeedUnit, TemperatureUnit, Units};
-pub use weather::{State, Weather, WeatherBuilder, WeatherError};
+pub use weather::{State, Weather, WeatherBuilder};

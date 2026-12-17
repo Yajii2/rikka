@@ -2,6 +2,7 @@ use std::time::{Duration, SystemTime};
 
 pub(crate) const FORECAST_LIFE: Duration = Duration::from_secs(15 * 60);
 pub(crate) const AIR_LIFE: Duration = Duration::from_secs(60 * 60);
+pub(crate) const SEARCH_LIFE: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 
 const BACKOFF: [Duration; 6] = [
     Duration::from_secs(30),

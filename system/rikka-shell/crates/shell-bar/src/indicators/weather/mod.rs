@@ -25,10 +25,11 @@ impl Indicator for Outlook {
     }
 
     fn changes(&self) -> BoxStream<'static, ()> {
-        stream::select(
-            self.feeds.services.weather().changes().map(|_| ()),
-            self.feeds.scale.changes().map(|_| ()),
-        )
+        stream::select_all([
+            self.feeds.services.weather().changes().map(|_| ()).boxed(),
+            self.feeds.scale.changes().map(|_| ()).boxed(),
+            self.feeds.places.changes().boxed(),
+        ])
         .boxed()
     }
 
@@ -38,8 +39,8 @@ impl Indicator for Outlook {
         Some(mark::view(&report.now, self.feeds.scale.get(), axis))
     }
 
-    fn panel(&self, _shelf: &Shelf) -> Element {
-        panel::view(&self.feeds)
+    fn panel(&self, shelf: &Shelf) -> Element {
+        panel::view(&self.feeds, shelf)
     }
 }
 

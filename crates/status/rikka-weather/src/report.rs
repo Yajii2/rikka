@@ -10,7 +10,7 @@ use crate::quantity::{Distance, Precipitation, Pressure, Speed, Temperature};
 
 const STALE: Duration = Duration::from_secs(3 * 3600);
 
-pub(crate) const ATTRIBUTION: &str = "Weather data by Open-Meteo.com";
+pub const ATTRIBUTION: &str = "Weather data by Open-Meteo.com";
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Wind {

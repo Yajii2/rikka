@@ -1,9 +1,9 @@
 use std::rc::Rc;
 
 use desk_layout::{Content, Weather};
-use rikka_session::settings_app::PROGRAM;
+use rikka_session::settings_app::{Link, Section};
 use rikka_ui::{Element, Label, Space, Styled, TextStyled, View, text, tr};
-use rikka_weather::{Spot, State};
+use rikka_weather::State;
 use rikka_widgets::{ControlSize, button, column, field};
 
 use crate::widgets::live::Live;
@@ -31,7 +31,10 @@ pub(crate) fn options(weather: &Weather, sources: &Sources, change: &Change) -> 
             button(text(tr!("shell.desk.widget.options.open-settings")))
                 .secondary()
                 .control_size(ControlSize::Small)
-                .on_press(|live: &mut Live| live.desk_scene().launch([PROGRAM])),
+                .on_press(|live: &mut Live| {
+                    live.desk_scene()
+                        .launch(Link::Section(Section::Weather).argv());
+                }),
         );
     }
     .gap(Space::NORMAL)
@@ -40,22 +43,11 @@ pub(crate) fn options(weather: &Weather, sources: &Sources, change: &Change) -> 
 }
 
 fn placed(state: &State) -> Label {
-    let named = state
-        .place
-        .as_ref()
-        .or_else(|| state.report.as_ref().map(|report| &report.place))
-        .map(|place| match (&place.region, &place.country) {
-            (_, Some(country)) => format!("{}, {country}", place.name),
-            (Some(region), None) => format!("{}, {region}", place.name),
-            (None, None) => place.name.clone(),
-        });
-    match (named, &state.spot) {
-        (Some(named), Spot::Here) => tr!(
-            "shell.desk.widget.options.place-here",
-            place = named.as_str()
-        ),
-        (Some(named), Spot::Fixed(_)) => Label::from(named),
-        (None, Spot::Fixed(place)) => Label::from(place.name.as_str()),
-        (None, Spot::Here) => tr!("shell.desk.widget.weather.loading"),
+    match &state.place {
+        Some(place) => match place.area() {
+            Some(area) => Label::from(format!("{}, {area}", place.name)),
+            None => Label::from(place.name.as_str()),
+        },
+        None => tr!("shell.desk.widget.options.place-unset"),
     }
 }

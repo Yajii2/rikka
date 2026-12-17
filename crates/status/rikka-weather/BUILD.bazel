@@ -6,7 +6,6 @@ rikka_library(
         "//visibility:public",
     ],
     deps = [
-        "//crates/daemons/rikka-location",
         "//crates/foundation/rikka-dirs",
         "//crates/foundation/rikka-i18n",
         "//crates/foundation/rikka-net",
@@ -27,5 +26,7 @@ rikka_test(
     name = "main",
     deps = [
         ":rikka-weather",
+        "@crates//:serde_json",
+        "@crates//:tokio",
     ],
 )

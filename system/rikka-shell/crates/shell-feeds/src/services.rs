@@ -10,7 +10,7 @@ use rikka_power_profiles::PowerProfiles;
 use rikka_privacy::Privacy;
 use rikka_sound::Sound;
 use rikka_sysmon::Machine;
-use rikka_weather::{Spot, Weather};
+use rikka_weather::{Place, Weather};
 use shell_activity::{Activities, ActivityEvent, ActivityMonitor, Sources};
 
 use crate::daemons::Daemons;
@@ -19,8 +19,7 @@ use crate::daemons::Daemons;
 pub struct Services(Arc<Parts>);
 
 struct Parts {
-    app: String,
-    spot: Spot,
+    place: Option<Place>,
     daemons: Daemons,
     media: OnceLock<Players>,
     machine: OnceLock<Machine>,
@@ -30,10 +29,9 @@ struct Parts {
 }
 
 impl Services {
-    pub(crate) fn start(app: impl Into<String>, daemons: Daemons, spot: Spot) -> Services {
+    pub(crate) fn start(daemons: Daemons, place: Option<Place>) -> Services {
         Services(Arc::new(Parts {
-            app: app.into(),
-            spot,
+            place,
             daemons,
             media: OnceLock::new(),
             machine: OnceLock::new(),
@@ -73,8 +71,8 @@ impl Services {
 
     pub fn weather(&self) -> &Weather {
         self.0.weather.get_or_init(|| {
-            Weather::builder(self.0.app.clone())
-                .spot(self.0.spot.clone())
+            Weather::builder()
+                .place(self.0.place.clone())
                 .online(online(self.0.daemons.network()))
                 .start()
         })
@@ -108,7 +106,6 @@ impl Services {
 impl std::fmt::Debug for Services {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Services")
-            .field("app", &self.0.app)
             .field("media", &self.0.media.get().is_some())
             .field("machine", &self.0.machine.get().is_some())
             .field("weather", &self.0.weather.get().is_some())

@@ -1,6 +1,4 @@
-use rikka_settings::session::weather::CHOSEN;
-
-const EARTH_RADIUS: f64 = 6_371_000.0;
+const AREA_SEPARATOR: &str = ", ";
 
 #[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Place {
@@ -17,13 +15,26 @@ pub struct Place {
 
 impl Place {
     #[must_use]
-    pub fn metres_to(&self, latitude: f64, longitude: f64) -> f64 {
-        let (from, to) = (self.latitude.to_radians(), latitude.to_radians());
-        let across = (latitude - self.latitude).to_radians();
-        let along = (longitude - self.longitude).to_radians();
-        let half =
-            (across / 2.0).sin().powi(2) + from.cos() * to.cos() * (along / 2.0).sin().powi(2);
-        2.0 * EARTH_RADIUS * half.sqrt().asin()
+    pub fn from_setting(value: serde_json::Value) -> Option<Place> {
+        serde_json::from_value::<Place>(value)
+            .ok()
+            .filter(Place::is_valid)
+    }
+
+    #[must_use]
+    pub fn same_spot(&self, other: &Place) -> bool {
+        rounded(self.latitude) == rounded(other.latitude)
+            && rounded(self.longitude) == rounded(other.longitude)
+    }
+
+    #[must_use]
+    pub fn area(&self) -> Option<String> {
+        let parts: Vec<&str> = [self.region.as_deref(), self.country.as_deref()]
+            .into_iter()
+            .flatten()
+            .filter(|part| !part.is_empty() && *part != self.name)
+            .collect();
+        (!parts.is_empty()).then(|| parts.join(AREA_SEPARATOR))
     }
 
     pub(crate) fn is_valid(&self) -> bool {
@@ -31,31 +42,6 @@ impl Place {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub(crate) enum Locator {
-    #[default]
-    Device,
-    Address {
-        by_ip: bool,
-    },
-}
-
-#[derive(Clone, Debug, Default, PartialEq)]
-pub enum Spot {
-    #[default]
-    Here,
-    Fixed(Place),
-}
-
-impl Spot {
-    #[must_use]
-    pub fn from_setting(location: &str, place: Option<Place>) -> Spot {
-        match place.filter(Place::is_valid) {
-            Some(place) if location == CHOSEN => Spot::Fixed(place),
-            _ => Spot::Here,
-        }
-    }
-}
 pub(crate) fn rounded(degrees: f64) -> f64 {
     (degrees * 100.0).round() / 100.0
 }

@@ -4,15 +4,17 @@ mod hours;
 mod parts;
 
 use desk_layout::{Size, Weather};
+use rikka_session::settings_app::{Link, Section};
 use rikka_ui::{
-    Align, Element, Justify, MaterialSymbol, Space, Styled, Text, TextStyled, motion, tr,
+    Align, Element, Justify, MaterialSymbol, Space, Styled, Text, TextStyled, View, motion, tr,
 };
-use rikka_weather::{Spot, State, WeatherError};
-use rikka_widgets::{column, row, rule, rule_upright};
+use rikka_weather::State;
+use rikka_widgets::{column, container, row, rule, rule_upright};
 use shell_kit::Period;
 
 use crate::widgets::card::padded;
 use crate::widgets::kit::{CONTENT, LINE};
+use crate::widgets::live::Live;
 use crate::widgets::quiet::quiet;
 use crate::widgets::sources::Sources;
 use crate::widgets::weather::days::days;
@@ -37,16 +39,13 @@ pub(crate) fn view(options: &Weather, size: Size, sources: &Sources) -> Element 
         return absent(&state, size);
     };
     sources.feeds.wall.follow(Period::Minute);
-    let attribution = state.attribution();
     let forecast_view = WeatherView {
         report,
         place: state
             .place
             .as_ref()
             .map_or(report.place.name.as_str(), |place| place.name.as_str()),
-        here: state.spot == Spot::Here,
         unit,
-        attribution: &attribution,
     };
     motion::swap(
         CONTENT,
@@ -59,18 +58,27 @@ pub(crate) fn view(options: &Weather, size: Size, sources: &Sources) -> Element 
 }
 
 fn absent(state: &State, size: Size) -> Element {
-    match &state.error {
-        Some(WeatherError::NoLocation) => quiet(
-            MaterialSymbol::LOCATION_OFF,
-            tr!("shell.desk.widget.weather.unlocated"),
+    match (&state.place, &state.error) {
+        (None, _) => container(
+            quiet(
+                MaterialSymbol::ADD_LOCATION_ALT,
+                tr!("shell.desk.widget.weather.unset"),
+            )
+            .detail(tr!("shell.desk.widget.weather.unset-where"))
+            .sized(size),
         )
-        .sized(size),
-        Some(WeatherError::Service(_)) => quiet(
+        .on_press(|live: &mut Live| {
+            live.desk_scene()
+                .launch(Link::Section(Section::Weather).argv());
+        })
+        .fill()
+        .build(),
+        (Some(_), Some(_)) => quiet(
             MaterialSymbol::CLOUD_OFF,
             tr!("shell.desk.widget.weather.unavailable"),
         )
         .sized(size),
-        None => quiet(
+        (Some(_), None) => quiet(
             MaterialSymbol::PARTLY_CLOUDY_DAY,
             tr!("shell.desk.widget.weather.loading"),
         )

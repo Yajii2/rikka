@@ -1,10 +1,11 @@
 use std::time::SystemTime;
 
+use rikka_session::settings_app::{Link, Section};
 use rikka_ui::{
     Align, Element, Inset, Label, Length, MaterialSymbol, Space, Styled, TextAlign, TextStyled,
     View, motion, palette, text, tr,
 };
-use rikka_weather::{Day, Hour, Report, Spot, State, TemperatureUnit};
+use rikka_weather::{ATTRIBUTION, Day, Hour, Place, Report, State, TemperatureUnit};
 use rikka_widgets::{ControlSize, button, column, column_of, container, icon, row, row_of};
 use shell_feeds::marks::span;
 use shell_feeds::{
@@ -12,12 +13,13 @@ use shell_feeds::{
 };
 
 use crate::dropdown_panel::ROW_INSET;
-use crate::indicators::parts::rule;
+use crate::indicators::Shelf;
+use crate::indicators::parts::{entry, heading, rule};
 
 const CONTENT: &str = "weather.content";
+const PLACE: &str = "weather.place";
 const SKY: f32 = 40.0;
 const NOW: f32 = 30.0;
-const PLACE_SYMBOL: f32 = 14.0;
 const REFRESH: f32 = 16.0;
 const CHIP: f32 = 13.0;
 const HOURS: usize = 6;
@@ -29,7 +31,7 @@ const DEGREES: f32 = 34.0;
 const BAR: f32 = 4.0;
 const LINE: f32 = 2.0;
 
-pub(super) fn view(feeds: &Feeds) -> Element {
+pub(super) fn view(feeds: &Feeds, shelf: &Shelf) -> Element {
     let state = feeds.services.weather().state();
     let unit = feeds.scale.get();
     column! {
@@ -37,10 +39,11 @@ pub(super) fn view(feeds: &Feeds) -> Element {
         motion::swap(
             (CONTENT, state.report.is_some()),
             match &state.report {
-                Some(report) => body(report, unit, state.attribution()),
+                Some(report) => body(report, unit),
                 None => waiting(&state),
             },
         );
+        places(feeds, shelf, state.place.as_ref());
     }
     .gap(Space::HAIR)
     .align_items(Align::Stretch)
@@ -59,17 +62,12 @@ fn header(state: &State, feeds: &Feeds) -> impl View {
         );
     let services = feeds.services.clone();
     row! {
-        (state.spot == Spot::Here).then(|| {
-            icon(MaterialSymbol::NEAR_ME)
-                .extent(Length::px(PLACE_SYMBOL))
-                .color(palette().text_muted)
-        });
         container(motion::swap(place.clone(), text(place).label().medium().no_wrap())).grow(1.0);
         button(icon(MaterialSymbol::REFRESH).extent(Length::px(REFRESH)))
             .icon_only()
             .ghost()
             .control_size(ControlSize::Small)
-            .enabled(!state.refreshing)
+            .enabled(state.place.is_some() && !state.refreshing)
             .on_press(move || services.weather().refresh());
     }
     .gap(Space::SNUG)
@@ -78,10 +76,48 @@ fn header(state: &State, feeds: &Feeds) -> impl View {
     .padding(Inset::edges(Space::TIGHT, Space::TIGHT, 0.0, ROW_INSET))
 }
 
+fn places(feeds: &Feeds, shelf: &Shelf, chosen: Option<&Place>) -> impl View {
+    let saved = feeds.places.saved();
+    column! {
+        rule();
+        if saved.len() > 1 {
+            heading(tr!("shell.indicators.weather.places"));
+            for place in saved {
+                motion::unfold((PLACE, spot_key(&place)), saved_place(feeds, chosen, place));
+            }
+        }
+        entry(tr!("shell.indicators.weather.manage"), {
+            let shelf = shelf.clone();
+            move || shelf.launch(Link::Section(Section::Weather).argv())
+        })
+        .trailing(MaterialSymbol::OPEN_IN_NEW);
+    }
+    .gap(Space::HAIR)
+    .align_items(Align::Stretch)
+    .fill_width()
+}
+
+fn saved_place(feeds: &Feeds, chosen: Option<&Place>, place: Place) -> impl View {
+    let checked = chosen.is_some_and(|chosen| chosen.same_spot(&place));
+    let area = place.area();
+    let name = place.name.clone();
+    let places = feeds.places.clone();
+    let row = entry(name, move || places.choose(&place)).checked(checked);
+    match area {
+        Some(area) => row.detail(area),
+        None => row,
+    }
+}
+
+fn spot_key(place: &Place) -> String {
+    format!("{:.2},{:.2}", place.latitude, place.longitude)
+}
+
 fn waiting(state: &State) -> Element {
-    let message = match state.error {
-        Some(_) => tr!("shell.indicators.weather.unavailable"),
-        None => tr!("shell.indicators.weather.loading"),
+    let message = match (&state.place, &state.error) {
+        (None, _) => tr!("shell.indicators.weather.unset"),
+        (Some(_), Some(_)) => tr!("shell.indicators.weather.unavailable"),
+        (Some(_), None) => tr!("shell.indicators.weather.loading"),
     };
     container(motion::swap(
         message.clone(),
@@ -91,22 +127,21 @@ fn waiting(state: &State) -> Element {
     .build()
 }
 
-fn body(report: &Report, unit: TemperatureUnit, attribution: String) -> Element {
+fn body(report: &Report, unit: TemperatureUnit) -> Element {
     column! {
         now(report, unit);
         chips(report);
         hours(report, unit);
         rule();
         days(report, unit);
-        container(motion::roll(
-            attribution.clone(),
-            text(attribution)
+        container(
+            text(ATTRIBUTION)
                 .caption()
                 .faint()
                 .align(TextAlign::End)
                 .no_wrap()
                 .fill_width(),
-        ))
+        )
         .fill_width()
         .padding(Inset::edges(Space::HAIR, ROW_INSET, Space::TIGHT, ROW_INSET));
     }
