@@ -10,6 +10,7 @@ rikka_binary(
         "//apps/system/social/crates/pixiv-account",
         "//apps/system/social/crates/pixiv-surface",
         "//apps/system/social/crates/social-kit",
+        "//apps/system/social/crates/social-lightbox",
         "//apps/system/social/crates/social-surface",
         "//apps/system/social/crates/social-workspace",
         "//apps/system/social/crates/twitter-surface",

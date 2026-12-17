@@ -108,7 +108,6 @@ pub(crate) struct Overlay {
     recents_of: Option<String>,
     recents: Tracked<Vec<String>>,
     jumped: Tracked<Option<Group>>,
-    zoomed: Tracked<bool>,
 }
 
 impl Overlay {
@@ -127,7 +126,6 @@ impl Overlay {
             recents_of: None,
             recents: Tracked::new(Vec::new()),
             jumped: Tracked::new(None),
-            zoomed: Tracked::new(false),
         }
     }
 
@@ -159,7 +157,6 @@ impl Overlay {
             self.shown.set(None);
         }
         self.creating.set(false);
-        self.zoom(false);
     }
 
     pub(crate) fn toggle(&mut self, shown: Shown) {
@@ -254,17 +251,6 @@ impl Overlay {
 
     pub(crate) fn open_gallery(&mut self, gallery: Gallery) {
         self.shown.set(Some(Shown::Viewer(gallery)));
-        self.zoom(false);
-    }
-
-    pub(crate) fn zoomed(&self) -> bool {
-        *self.zoomed
-    }
-
-    pub(crate) fn zoom(&mut self, zoomed: bool) {
-        if *self.zoomed != zoomed {
-            self.zoomed.set(zoomed);
-        }
     }
 
     pub(crate) fn gallery(&self) -> Option<&Gallery> {
@@ -276,15 +262,6 @@ impl Overlay {
 
     pub(crate) fn show_shot(&mut self, at: usize) {
         let shown = self.gallery().and_then(|gallery| gallery.showing(at));
-        self.show_gallery(shown);
-    }
-
-    pub(crate) fn step_gallery(&mut self, forward: bool) {
-        let shown = self.gallery().and_then(|gallery| gallery.stepped(forward));
-        self.show_gallery(shown);
-    }
-
-    fn show_gallery(&mut self, shown: Option<Gallery>) {
         match shown {
             Some(gallery) if self.gallery() != Some(&gallery) => self.open_gallery(gallery),
             _ => skip_view(),

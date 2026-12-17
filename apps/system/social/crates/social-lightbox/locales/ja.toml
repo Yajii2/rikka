@@ -1,0 +1,16 @@
+[i18n]
+locale = "ja"
+name = "日本語"
+
+[lightbox]
+copy-image = "画像をコピー"
+save-image = "画像を保存"
+copy-link = "リンクをコピー"
+open-link = "リンクを開く"
+open-in-browser = "ブラウザで開く"
+close = "閉じる"
+previous = "前へ"
+next = "次へ"
+shot-of = "{at} / {count}"
+failed = "画像を読み込めませんでした。"
+copy-failed = "画像をコピーできませんでした: {reason}"

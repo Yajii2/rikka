@@ -96,8 +96,6 @@ bookmarks = "件のブックマーク"
 save = "メディアを保存"
 save-numbered = "メディア {number} を保存"
 unplayable = "この動画は再生できません。"
-previous = "前へ"
-next = "次へ"
 
 [twitter.profile]
 verified = "認証済みアカウント"

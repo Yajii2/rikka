@@ -1,32 +1,20 @@
-mod actions;
-mod chrome;
-mod copying;
-mod face;
-mod framing;
-mod stage;
-
 use std::sync::Arc;
 
 use discord_core::Picture;
 use rikka_app::prelude::*;
 use rikka_ui::{Action, Element, Handler};
-use rikka_widgets::{column, row};
+use social_lightbox::{PictureActions, copy_picture, lightbox};
 
 use crate::chat::Chat;
-use crate::conversation::media::{notice_bar, open_link};
+use crate::conversation::media::notice_bar;
 use crate::conversation::widgets::context_row;
-use crate::conversation::{Overlay, time};
+use crate::conversation::{Media, Overlay, time};
 use crate::pictures;
-pub(crate) use actions::picture_items;
-use chrome::{CHIP, backdrop, chip, hidden_while, tapped};
-use copying::copy_picture;
-use face::{Face, look};
-use stage::{Chrome, Turn, stage};
 
+const LOADED_AT: f32 = 2048.0;
+const PREVIEW_AT: f32 = 400.0;
+const THUMB_AT: f32 = 52.0;
 const FACE: f32 = 36.0;
-const THUMB: f32 = 52.0;
-const SAYING: f32 = 720.0;
-const NOTICE: f32 = 560.0;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Shot {
@@ -38,6 +26,29 @@ pub(crate) struct Shot {
     pub(crate) height: u32,
     pub(crate) animated: bool,
     pub(crate) description: Option<String>,
+}
+
+impl Shot {
+    pub(crate) fn actions(&self) -> PictureActions {
+        let copied = self.full.clone();
+        PictureActions {
+            copy: Some(Handler::new(move || {
+                let picture = copied.clone();
+                copy_picture(
+                    move || pictures::load(&picture, LOADED_AT).map_err(|error| error.to_string()),
+                    Action::new(Media::show_notice),
+                );
+                skip_view();
+            })),
+            save: Some(self.saving()),
+            link: Some(self.url.clone()),
+        }
+    }
+
+    fn saving(&self) -> Handler<()> {
+        let (url, name) = (self.url.clone(), self.name.clone());
+        Handler::new(move |chat: &mut Chat| chat.save_as(&url, &name))
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -103,259 +114,47 @@ impl Gallery {
         })
     }
 
-    pub(crate) fn stepped(&self, forward: bool) -> Option<Gallery> {
-        match forward {
-            true => self.showing(self.at + 1),
-            false => self.at.checked_sub(1).and_then(|at| self.showing(at)),
-        }
-    }
-
     fn shot(&self) -> &Shot {
         &self.album.shots[self.at]
-    }
-
-    fn count(&self) -> usize {
-        self.album.shots.len()
     }
 }
 
 pub(crate) fn view(chat: &Chat) -> Element {
     let conversation = chat.conversation();
-    let overlay = conversation.overlay();
-    let Some(gallery) = overlay.gallery() else {
+    let Some(gallery) = conversation.overlay().gallery() else {
         return Element::empty();
     };
-    let zoomed = overlay.zoomed();
     let shot = gallery.shot();
-    let look = look(shot);
-    let over = match look.face {
-        Face::Waiting => Some(spinner().any()),
-        Face::Failed => Some(failure(shot)),
-        Face::Still(_) | Face::Moving(_) => None,
-    };
-    let notice = conversation.media().notice().map(|notice| {
-        container(notice_bar(notice))
-            .radius(Corner::Item)
-            .clip_content()
-            .max_width(NOTICE)
-            .fill_width()
-            .any()
-    });
-    let shot_for_menu = shot.clone();
-    let copied = shot.full.clone();
-    let picture = stage(look.face, look.natural)
-        .with_underlay(look.under)
-        .chrome(Chrome {
-            top: hidden_while(zoomed, top_bar(gallery)).fill_width(),
-            middle: middle(gallery, over, zoomed),
-            bottom: footer(gallery, notice, zoomed),
-            gutter: gutter(gallery.count() > 1),
-        })
-        .menu(move || picture_items(&shot_for_menu))
-        .on_zoom(Action::new(|overlay: &mut Overlay, zoomed: bool| {
-            overlay.zoom(zoomed)
-        }))
-        .on_copy(Action::new(move || {
-            copy_picture(copied.clone());
-            skip_view();
-        }))
-        .on_dismiss(Action::new(|overlay: &mut Overlay| overlay.close()))
-        .on_turn(Action::new(|overlay: &mut Overlay, turn: Turn| {
-            overlay.step_gallery(turn == Turn::Forward)
-        }))
-        .build()
-        .keyed(("discord-lightbox-stage", gallery.at, shot.url.clone()))
-        .fill();
-    backdrop(
-        picture,
-        Action::new(|overlay: &mut Overlay| overlay.close()),
-    )
-}
-
-fn footer(gallery: &Gallery, notice: Option<Element>, zoomed: bool) -> Element {
-    let about = column! {
-        if let Some(description) = gallery.shot().description.clone() {
-            motion::swap(
-                description.clone(),
-                text(description)
-                    .caption()
-                    .muted()
-                    .align(TextAlign::Center)
-                    .max_width(SAYING),
-            );
-        }
-        if gallery.count() > 1 {
-            strip(gallery);
-        }
-    }
-    .gap(Space::SNUG)
-    .align_items(Align::Center);
-    column! {
-        hidden_while(zoomed, about).fill_width();
-        if let Some(notice) = notice {
-            motion::unfold("notice", notice);
-        }
-    }
-    .gap(Space::SNUG)
-    .align_items(Align::Center)
-    .padding(Inset::edges(
-        Space::NONE,
-        Space::NORMAL,
-        Space::NORMAL,
-        Space::NORMAL,
-    ))
-    .fill_width()
-    .any()
-}
-
-fn gutter(many: bool) -> f32 {
-    match many {
-        true => Space::NORMAL.px() + CHIP + Space::SNUG.px(),
-        false => Space::NORMAL.px(),
-    }
-}
-
-fn top_bar(gallery: &Gallery) -> Element {
     let sender = &gallery.album.sender;
-    let shot = gallery.shot();
-    let when = match gallery.count() {
-        1 => time::sent_at(sender.at),
-        count => format!(
-            "{} • {}",
+    let preview = shot
+        .preview
+        .as_ref()
+        .filter(|preview| **preview != shot.full)
+        .and_then(|preview| pictures::fetched(preview, PREVIEW_AT));
+    let picture =
+        social_lightbox::Picture::new(shot.full.url(), pictures::fetching(&shot.full, LOADED_AT))
+            .preview(preview)
+            .stated(shot.width, shot.height)
+            .animated(shot.animated);
+    let shots = Arc::clone(&gallery.album.shots);
+    lightbox(picture)
+        .album(gallery.at, shots.len())
+        .thumbnails(move |at| {
+            let shot = &shots[at];
+            pictures::fetched(shot.preview.as_ref().unwrap_or(&shot.full), THUMB_AT)
+                .map(ImageSource::from)
+        })
+        .header(
+            pictures::face(sender.avatar.as_ref(), &sender.name, FACE),
+            sender.name.clone(),
             time::sent_at(sender.at),
-            tr!(
-                "discord.conversation.shot-of",
-                at = (gallery.at + 1) as i64,
-                count = count as i64
-            )
-        ),
-    };
-    let copied = shot.full.clone();
-    let url_to_open = shot.url.clone();
-    let saved = (shot.url.clone(), shot.name.clone());
-    row! {
-        pictures::face(sender.avatar.as_ref(), &sender.name, FACE);
-        column! {
-            text(sender.name.clone()).label().semibold().no_wrap();
-            text(when).caption().muted().no_wrap();
-        }
-        .gap(Space::HAIR)
-        .grow(1.0)
-        .min_width(0.0);
-        chip(
-            MaterialSymbol::CONTENT_COPY,
-            Some(Handler::new(move || {
-                copy_picture(copied.clone());
-                skip_view();
-            })),
         )
-        .tooltip(tr!("discord.conversation.copy-image"));
-        chip(
-            MaterialSymbol::OPEN_IN_NEW,
-            Some(Handler::new(move || {
-                open_link(&url_to_open);
-                skip_view();
-            })),
-        )
-        .tooltip(tr!("discord.conversation.open-original"));
-        chip(
-            MaterialSymbol::DOWNLOAD,
-            Some(Handler::new(move |chat: &mut Chat| chat.save_as(&saved.0, &saved.1))),
-        )
-        .tooltip(tr!("discord.conversation.save"));
-        chip(
-            MaterialSymbol::CLOSE,
-            Some(Handler::new(|overlay: &mut Overlay| overlay.close())),
-        )
-        .tooltip(tr!("discord.conversation.close"));
-    }
-    .gap(Space::SNUG)
-    .align_items(Align::Center)
-    .padding(Inset::all(Space::NORMAL))
-    .fill_width()
-    .any()
-}
-
-fn middle(gallery: &Gallery, over: Option<Element>, zoomed: bool) -> Element {
-    let many = gallery.count() > 1;
-    let step = |forward: bool| {
-        let symbol = match forward {
-            true => MaterialSymbol::CHEVRON_RIGHT,
-            false => MaterialSymbol::CHEVRON_LEFT,
-        };
-        let press = gallery
-            .stepped(forward)
-            .map(|_| Handler::new(move |overlay: &mut Overlay| overlay.step_gallery(forward)));
-        let tip = match forward {
-            true => tr!("discord.conversation.next-picture"),
-            false => tr!("discord.conversation.previous-picture"),
-        };
-        hidden_while(zoomed, chip(symbol, press).tooltip(tip)).width(CHIP)
-    };
-    row! {
-        if many {
-            step(false);
-        }
-        container(over).center().grow(1.0).fill_height().min_width(0.0);
-        if many {
-            step(true);
-        }
-    }
-    .gap(Space::SNUG)
-    .align_items(Align::Center)
-    .padding(Inset::xy(Space::NORMAL, Space::NONE))
-    .grow(1.0)
-    .fill_width()
-    .min_height(0.0)
-    .any()
-}
-
-fn failure(shot: &Shot) -> Element {
-    let url = shot.url.clone();
-    column! {
-        icon(MaterialSymbol::BROKEN_IMAGE).extent(Length::px(48.0)).color(palette().text_muted);
-        text(tr!("discord.conversation.picture-failed")).label();
-        button(text(tr!("discord.conversation.open-original")))
-            .secondary()
-            .on_press(move || {
-                open_link(&url);
-                skip_view();
-            });
-    }
-    .gap(Space::SNUG)
-    .align_items(Align::Center)
-    .any()
-}
-
-fn strip(gallery: &Gallery) -> Element {
-    let tiles = gallery.album.shots.iter().enumerate().map(|(index, shot)| {
-        let chosen = index == gallery.at;
-        let tile = container(
-            pictures::face(
-                shot.preview.as_ref().or(Some(&shot.full)),
-                &shot.name,
-                THUMB,
-            )
-            .radius(Corner::Item.radius()),
-        )
-        .padding(Inset::all(Space::HAIR))
-        .border(
-            2.0,
-            match chosen {
-                true => palette().text,
-                false => Color::TRANSPARENT,
-            },
-        )
-        .radius(Corner::Control)
-        .opacity(match chosen {
-            true => 1.0,
-            false => 0.55,
-        });
-        tapped(
-            tile,
-            Handler::new(move |overlay: &mut Overlay| overlay.show_shot(index)),
-        )
-        .keyed(("discord-lightbox-thumb", index))
-    });
-    row_of(tiles).gap(Space::SNUG).any()
+        .caption(shot.description.clone())
+        .link(shot.url.clone())
+        .notice(conversation.media().notice().map(notice_bar))
+        .on_show(|overlay: &mut Overlay, at: usize| overlay.show_shot(at))
+        .on_save(shot.saving())
+        .on_close(|overlay: &mut Overlay| overlay.close())
+        .on_failure(Media::show_notice)
+        .build()
 }

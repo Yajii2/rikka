@@ -27,9 +27,7 @@ pub(crate) fn framed() -> Element {
 
 impl Pixiv {
     pub(crate) fn escape(&mut self) {
-        if self.here().viewer.viewing().is_some() {
-            self.here_mut().viewer.close();
-        } else if self.here().marking.is_some() {
+        if self.here().marking.is_some() {
             self.close_marking();
         } else if self.here().search.suggestions.is_some() {
             self.close_suggestions();
@@ -74,16 +72,20 @@ fn desk(_: &Pixiv) -> Element {
     column_of(layers).fill().any()
 }
 
-fn center(pixiv: &Pixiv) -> Element {
-    let toast = pixiv.here().toast.as_ref().map(|toast| {
+pub(crate) fn toast_banner(pixiv: &Pixiv) -> Option<Element> {
+    pixiv.here().toast.as_ref().map(|toast| {
         banner(toast.message.clone())
             .symbol(MaterialSymbol::INFO)
             .tint(brand::accent())
             .on_dismiss(tr!("pixiv.dismiss"), Pixiv::dismiss_toast)
             .fill_width()
-    });
+            .any()
+    })
+}
+
+fn center(pixiv: &Pixiv) -> Element {
     column! {
-        collapsible(toast).fill_width();
+        collapsible(toast_banner(pixiv)).fill_width();
         component(|pixiv: &Pixiv| pixiv, pages::view).grow(1.0).fill_width();
     }
     .fill()

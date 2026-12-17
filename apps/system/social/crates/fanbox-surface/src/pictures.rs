@@ -1,5 +1,6 @@
 use std::sync::{Arc, OnceLock};
 
+use fanbox_client::Client;
 use rikka_app::prelude::*;
 use rikka_net::DiskCache;
 
@@ -15,10 +16,16 @@ fn cache() -> Option<&'static DiskCache> {
 }
 
 pub(crate) fn fetched(fanbox: &Fanbox, url: &str) -> Option<Arc<[u8]>> {
+    fetching(fanbox.client(), url).ready().cloned()
+}
+
+pub(crate) fn fetching(client: Option<Client>, url: &str) -> Fetch<Arc<[u8]>> {
     if !url.starts_with(PRIVATE_HOST) {
-        return social_surface::pictures::fetched(url);
+        return social_surface::pictures::fetching(url);
     }
-    let client = fanbox.client()?;
+    let Some(client) = client else {
+        return Fetch::Loading;
+    };
     let url = url.to_owned();
     fetch(
         ("fanbox-private-picture", url.clone()),
@@ -35,8 +42,6 @@ pub(crate) fn fetched(fanbox: &Fanbox, url: &str) -> Option<Arc<[u8]>> {
             Ok(Arc::from(&bytes[..]))
         },
     )
-    .ready()
-    .cloned()
 }
 
 pub(crate) fn framed(

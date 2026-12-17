@@ -96,8 +96,6 @@ bookmarks = "{count, plural, one {Bookmark} other {Bookmarks}}"
 save = "Save media"
 save-numbered = "Save media {number}"
 unplayable = "This video can't be played."
-previous = "Previous"
-next = "Next"
 
 [twitter.profile]
 verified = "Verified account"

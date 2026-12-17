@@ -1,107 +1,54 @@
+use std::sync::Arc;
+
 use rikka_app::prelude::*;
 use rikka_format::format_duration;
-use rikka_widgets::{column, row};
+use rikka_widgets::row;
+use social_lightbox::Picture;
+use social_surface::pictures::{fetched, fetching};
 use twitter_core::{Media, MediaKind, PictureSize};
 
 use crate::app::Twitter;
-use crate::gallery::Gallery;
-use crate::pictures;
+use crate::gallery::{Gallery, photos};
+use crate::{desk, pictures};
 
-const BACKDROP: Color = Color::rgba(0.0, 0.0, 0.0, 0.88);
 const CONTROLS: f32 = 40.0;
+const FACE: f32 = 36.0;
 
 pub(crate) fn lightbox(twitter: &Twitter) -> Element {
-    let gallery = twitter.gallery();
-    let Some(viewing) = gallery.viewing() else {
-        return spacer().any();
+    let Some(viewing) = twitter.gallery().viewing() else {
+        return Element::empty();
     };
-    let tweet = &viewing.tweet;
-    let Some(media) = tweet.media.get(viewing.index).cloned() else {
-        return spacer().any();
+    let tweet = Arc::clone(&viewing.tweet);
+    let count = photos(&tweet).count();
+    let Some((_, media)) = photos(&tweet).nth(viewing.index) else {
+        return Element::empty();
     };
-    let count = tweet.media.len();
-    let picture = pictures::fetched(&media.picture_url(PictureSize::Large))
-        .or_else(|| pictures::fetched(&media.picture_url(PictureSize::Small)));
-    let shown = match picture {
-        Some(picture) => picture
-            .image()
-            .fit(ImageFit::Contain)
-            .position(0.0, 0.0)
-            .fill()
-            .any(),
-        None => container(spinner()).center().fill().any(),
-    };
-    let arrow = |symbol: MaterialSymbol, by: isize, label: Label| {
-        button(icon(symbol).extent(Length::px(24.0)).color(Color::WHITE))
-            .icon_only()
-            .secondary()
-            .large()
-            .on_press(move |gallery: &mut Gallery| gallery.step(by))
-            .tooltip(label)
-    };
+    let full = media.picture_url(PictureSize::Large);
+    let picture = Picture::new(full.clone(), fetching(&full))
+        .preview(fetched(&media.picture_url(PictureSize::Small)))
+        .stated(media.width, media.height);
+    let author = &tweet.author;
     let saved = media.clone();
-    let top = row! {
-        button(icon(MaterialSymbol::CLOSE).extent(Length::px(22.0)).color(Color::WHITE))
-            .icon_only()
-            .ghost()
-            .on_press(|gallery: &mut Gallery| gallery.close())
-            .tooltip(tr!("twitter.close"));
-        spacer().grow(1.0);
-        if count > 1 {
-            text(format!("{} / {count}", viewing.index + 1)).label().color(Color::WHITE).tabular();
-        }
-        button(icon(MaterialSymbol::DOWNLOAD).extent(Length::px(22.0)).color(Color::WHITE))
-            .icon_only()
-            .ghost()
-            .on_press(move |twitter: &mut Twitter| twitter.save_media(saved.clone()))
-            .tooltip(tr!("twitter.media.save"));
-    }
-    .gap(Space::SNUG)
-    .align_items(Align::Center)
-    .padding(Inset::all(Space::NORMAL))
-    .fill_width();
-    let middle = row! {
-        if count > 1 {
-            arrow(MaterialSymbol::CHEVRON_LEFT, -1, tr!("twitter.media.previous"));
-        }
-        motion::through(viewing.index, container(shown).grow(1.0).fill_height()).grow(1.0);
-        if count > 1 {
-            arrow(MaterialSymbol::CHEVRON_RIGHT, 1, tr!("twitter.media.next"));
-        }
-    }
-    .gap(Space::NORMAL)
-    .align_items(Align::Center)
-    .padding(Inset::xy(Space::NORMAL, Space::NONE))
-    .grow(1.0)
-    .fill_width();
-    let alt = media.alt.clone().map(|alt| {
-        container(
-            text(alt)
-                .label()
-                .color(Color::WHITE)
-                .align(TextAlign::Center)
-                .fill_width(),
+    let thumbnailed = Arc::clone(&tweet);
+    social_lightbox::lightbox(picture)
+        .album(viewing.index, count)
+        .thumbnails(move |at| {
+            let (_, media) = photos(&thumbnailed).nth(at)?;
+            fetched(&media.picture_url(PictureSize::Thumb)).map(ImageSource::from)
+        })
+        .header(
+            pictures::face(author, FACE),
+            author.name.clone(),
+            format!("@{}", author.handle),
         )
-        .padding(Inset::all(Space::NORMAL))
-        .fill_width()
-    });
-    container(
-        column! {
-            top;
-            middle;
-            alt;
-        }
-        .fill(),
-    )
-    .background(BACKDROP)
-    .on_chord(Key::ArrowLeft, Modifiers::NONE, |gallery: &mut Gallery| {
-        gallery.step(-1)
-    })
-    .on_chord(Key::ArrowRight, Modifiers::NONE, |gallery: &mut Gallery| {
-        gallery.step(1)
-    })
-    .fill()
-    .any()
+        .caption(media.alt.clone())
+        .link(media.download_url())
+        .notice(desk::toast_banner(twitter))
+        .on_show(|gallery: &mut Gallery, at: usize| gallery.show(at))
+        .on_save(move |twitter: &mut Twitter| twitter.save_media(saved.clone()))
+        .on_close(|gallery: &mut Gallery| gallery.close())
+        .on_failure(|twitter: &mut Twitter, message: String| twitter.show_toast(message))
+        .build()
 }
 
 pub(crate) fn video_frame(gallery: &Gallery, media: &Media, width: f32, height: f32) -> Element {

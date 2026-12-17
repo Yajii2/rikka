@@ -1,8 +1,9 @@
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use rikka_app::prelude::*;
-use rikka_ui::{Element, Handler, ImageSource, Layout};
+use rikka_ui::{Element, Handler, Layout};
+use social_lightbox::Frames;
 
 pub(crate) fn context_row(aim: Handler<(Modifiers,)>, body: impl View) -> Element {
     Element::with_children(ContextRow { aim }, vec![body.build()])
@@ -82,63 +83,6 @@ impl Widget for Tap {
 
     fn cursor(&self, (): &(), _bounds: Rect, _point: Point) -> Option<CursorShape> {
         Some(CursorShape::Pointer)
-    }
-}
-
-#[derive(Clone, Debug)]
-pub(crate) struct Still {
-    pub(crate) width: u32,
-    pub(crate) height: u32,
-    pub(crate) pixels: Arc<[u8]>,
-    pub(crate) delay: Duration,
-}
-
-impl Still {
-    pub(crate) fn source(&self) -> ImageSource {
-        ImageSource::Rgba {
-            width: self.width,
-            height: self.height,
-            pixels: self.pixels.clone(),
-        }
-    }
-}
-
-#[derive(Clone, Debug)]
-pub(crate) struct Frames {
-    pub(crate) shown: Vec<Still>,
-    pub(crate) size: Size,
-}
-
-impl Frames {
-    fn length(&self) -> Duration {
-        self.shown.iter().map(|still| still.delay).sum()
-    }
-
-    pub(crate) fn paint(&self, started: &mut Option<Instant>, rect: Rect, ctx: &mut PaintCtx<'_>) {
-        let now = ctx.now();
-        let began = *started.get_or_insert(now);
-        let (index, left) = self.at(now.saturating_duration_since(began));
-        if let Some(still) = self.shown.get(index) {
-            ctx.draw_image(rect, still.source());
-        }
-        if left != Duration::MAX {
-            ctx.wake_at(now + left);
-        }
-    }
-
-    fn at(&self, elapsed: Duration) -> (usize, Duration) {
-        let length = self.length();
-        if length.is_zero() || self.shown.len() < 2 {
-            return (0, Duration::MAX);
-        }
-        let mut into = Duration::from_nanos((elapsed.as_nanos() % length.as_nanos()) as u64);
-        for (index, still) in self.shown.iter().enumerate() {
-            if into < still.delay {
-                return (index, still.delay - into);
-            }
-            into -= still.delay;
-        }
-        (0, self.shown[0].delay)
     }
 }
 

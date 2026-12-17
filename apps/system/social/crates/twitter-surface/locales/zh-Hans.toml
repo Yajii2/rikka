@@ -96,8 +96,6 @@ bookmarks = "个书签"
 save = "保存媒体"
 save-numbered = "保存媒体 {number}"
 unplayable = "无法播放此视频。"
-previous = "上一个"
-next = "下一个"
 
 [twitter.profile]
 verified = "认证账号"

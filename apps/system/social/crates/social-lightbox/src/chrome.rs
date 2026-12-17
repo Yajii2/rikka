@@ -1,14 +1,14 @@
 use rikka_app::prelude::*;
-use rikka_ui::{Action, Element, Layout, motion};
+use rikka_ui::{Action, motion};
 
-pub(super) const CHIP: f32 = 40.0;
+pub(crate) const CHIP: f32 = 40.0;
 const GLYPH: f32 = 22.0;
 
-pub(super) fn backdrop(content: impl View, dismiss: Action) -> Element {
+pub(crate) fn backdrop(content: impl View, dismiss: Action) -> Element {
     Element::with_children(Backdrop { dismiss }, vec![content.build()])
 }
 
-pub(super) fn hidden_while(hidden: bool, body: impl View) -> Element {
+pub(crate) fn hidden_while(hidden: bool, body: impl View) -> Element {
     Element::with_children(Hiding { hidden }, vec![body.build()])
         .opacity(match hidden {
             true => 0.0,
@@ -98,48 +98,31 @@ impl Widget for Backdrop {
     }
 }
 
-pub(super) fn chip(symbol: MaterialSymbol, press: Option<Handler<()>>) -> Element {
+pub(crate) fn chip(symbol: MaterialSymbol, press: Option<Handler<()>>) -> Element {
     let shade = theme().dim(palette().text, press.is_none());
     let glyph = icon(symbol).extent(Length::px(GLYPH)).color(shade).any();
-    Element::with_children(Pressable { press, round: true }, vec![glyph])
+    Element::with_children(Chip { press }, vec![glyph])
 }
 
-pub(super) fn tapped(body: impl View, press: Handler<()>) -> Element {
-    Element::with_children(
-        Pressable {
-            press: Some(press),
-            round: false,
-        },
-        vec![body.build()],
-    )
-}
-
-struct Pressable {
+struct Chip {
     press: Option<Handler<()>>,
-    round: bool,
 }
 
-impl Widget for Pressable {
+impl Widget for Chip {
     type State = bool;
 
     fn layout(&self) -> Layout {
-        let layout = Layout::column()
+        Layout::column()
             .align_items(Align::Center)
-            .justify(Justify::Center);
-        match self.round {
-            true => layout.size(Length::px(CHIP), Length::px(CHIP)),
-            false => layout,
-        }
+            .justify(Justify::Center)
+            .size(Length::px(CHIP), Length::px(CHIP))
     }
 
     fn behavior(&self, _pressed: &bool) -> Behavior {
-        Behavior::TRACKS_HOVER | Behavior::FOCUSABLE.when(self.round && self.press.is_some())
+        Behavior::TRACKS_HOVER | Behavior::FOCUSABLE.when(self.press.is_some())
     }
 
     fn paint(&self, pressed: &mut bool, ctx: &mut PaintCtx<'_>) {
-        if !self.round {
-            return;
-        }
         let target = match (
             self.press.is_some(),
             *pressed,

@@ -19,7 +19,7 @@ use rikka_net::DiskCache;
 use crate::chat::Chat;
 
 pub(crate) use notice::notice_bar;
-pub(crate) use pictures::{blurred, decoded_frames, frames};
+pub(crate) use pictures::{blurred, frames};
 
 const LISTENING: &str = "discord-media-playback";
 const UNNAMED: &str = "download";

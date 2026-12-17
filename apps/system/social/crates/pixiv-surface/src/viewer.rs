@@ -1,15 +1,16 @@
 use std::sync::Arc;
 
-use pixiv_api::{Illust, IllustId};
+use pixiv_api::{Address, Illust, IllustId};
 use pixiv_client::{Animation, Pages};
 use rikka_app::prelude::*;
-use rikka_widgets::row;
+use social_lightbox::Picture;
+use social_surface::pictures::fetching;
 
 use crate::hub::Pixiv;
-use crate::pictures;
+use crate::{desk, pictures};
 
 const FRAME: &str = "pixiv-ugoira-frame";
-const BACKDROP: Color = Color::rgba(0.0, 0.0, 0.0, 0.92);
+const FACE: f32 = 36.0;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Viewing {
@@ -42,7 +43,7 @@ impl Viewer {
         self.viewing.as_ref()
     }
 
-    pub(crate) fn show(&mut self, illust: Arc<Illust>, index: usize) {
+    pub(crate) fn open(&mut self, illust: Arc<Illust>, index: usize) {
         self.viewing.set(Some(Viewing { illust, index }));
     }
 
@@ -52,12 +53,15 @@ impl Viewer {
         }
     }
 
-    pub(crate) fn step(&mut self, by: isize) {
-        let Some(viewing) = self.viewing.as_ref() else {
+    pub(crate) fn show(&mut self, index: usize) {
+        let Some(viewing) = self
+            .viewing
+            .as_ref()
+            .filter(|viewing| viewing.index != index)
+        else {
+            skip_view();
             return;
         };
-        let count = viewing.illust.pages.len().max(1) as isize;
-        let index = (viewing.index as isize + by).rem_euclid(count) as usize;
         let illust = Arc::clone(&viewing.illust);
         self.viewing.set(Some(Viewing { illust, index }));
     }
@@ -135,80 +139,46 @@ impl std::fmt::Debug for Viewer {
 
 pub(crate) fn lightbox(pixiv: &Pixiv) -> Element {
     let Some(viewing) = pixiv.here().viewer.viewing() else {
-        return spacer().any();
+        return Element::empty();
     };
     let illust = Arc::clone(&viewing.illust);
     let index = viewing.index;
-    let count = illust.pages.len();
-    let page = illust.pages.get(index);
-    let picture = page
-        .and_then(|page| page.original.as_deref().and_then(pictures::fetched))
-        .or_else(|| {
-            page.and_then(|page| page.shown())
-                .and_then(pictures::fetched)
-        });
-    let shown = match picture {
-        Some(bytes) => image(bytes).fit(ImageFit::Contain).fill().any(),
-        None => container(spinner()).center().fill().any(),
+    let Some(page) = illust.pages.get(index) else {
+        return Element::empty();
     };
-    let arrow = |symbol: MaterialSymbol, by: isize, label: Label| {
-        button(icon(symbol).extent(Length::px(28.0)).color(Color::WHITE))
-            .icon_only()
-            .ghost()
-            .large()
-            .on_press(move |viewer: &mut Viewer| viewer.step(by))
-            .tooltip(label)
+    let Some(full) = page.best() else {
+        return Element::empty();
     };
+    let picture = Picture::new(full, fetching(full)).preview(
+        page.shown()
+            .filter(|shown| *shown != full)
+            .and_then(pictures::fetched),
+    );
+    let picture = match index {
+        0 => picture.stated(illust.width, illust.height),
+        _ => picture,
+    };
+    let user = &illust.user;
+    let pages = Arc::clone(&illust);
     let saved = Arc::clone(&illust);
-    let top = row! {
-        button(icon(MaterialSymbol::CLOSE).extent(Length::px(22.0)).color(Color::WHITE))
-            .icon_only()
-            .ghost()
-            .on_press(|viewer: &mut Viewer| viewer.close())
-            .tooltip(tr!("pixiv.close"));
-        text(illust.title.clone()).label().semibold().color(Color::WHITE).no_wrap().grow(1.0).min_width(0.0);
-        if count > 1 {
-            motion::roll(index, text(format!("{} / {count}", index + 1)).label().color(Color::WHITE).tabular());
-        }
-        button(icon(MaterialSymbol::DOWNLOAD).extent(Length::px(22.0)).color(Color::WHITE))
-            .icon_only()
-            .ghost()
-            .on_press(move |pixiv: &mut Pixiv| pixiv.save(Arc::clone(&saved), Pages::One(index)))
-            .tooltip(tr!("pixiv.save.page"));
-    }
-    .gap(Space::SNUG)
-    .align_items(Align::Center)
-    .padding(Inset::all(Space::NORMAL))
-    .fill_width();
-    let middle = row! {
-        if count > 1 {
-            arrow(MaterialSymbol::CHEVRON_LEFT, -1, tr!("pixiv.viewer.previous"));
-        }
-        motion::through(index, container(shown).grow(1.0).fill_height()).grow(1.0);
-        if count > 1 {
-            arrow(MaterialSymbol::CHEVRON_RIGHT, 1, tr!("pixiv.viewer.next"));
-        }
-    }
-    .gap(Space::NORMAL)
-    .align_items(Align::Center)
-    .padding(Inset::xy(Space::NORMAL, Space::NONE))
-    .grow(1.0)
-    .fill_width();
-    container(
-        rikka_widgets::column! {
-            top;
-            middle;
-            spacer().height(Space::NORMAL.px());
-        }
-        .fill(),
-    )
-    .background(BACKDROP)
-    .on_chord(Key::ArrowLeft, Modifiers::NONE, |viewer: &mut Viewer| {
-        viewer.step(-1)
-    })
-    .on_chord(Key::ArrowRight, Modifiers::NONE, |viewer: &mut Viewer| {
-        viewer.step(1)
-    })
-    .fill()
-    .any()
+    social_lightbox::lightbox(picture)
+        .album(index, illust.pages.len())
+        .thumbnails(move |at| {
+            pages.pages[at]
+                .thumbnail()
+                .and_then(pictures::fetched)
+                .map(ImageSource::from)
+        })
+        .header(
+            pictures::face(user.avatar.as_deref(), &user.name, FACE),
+            illust.title.clone(),
+            user.name.clone(),
+        )
+        .link(Address::Illust(illust.id).url())
+        .notice(desk::toast_banner(pixiv))
+        .on_show(|viewer: &mut Viewer, at: usize| viewer.show(at))
+        .on_save(move |pixiv: &mut Pixiv| pixiv.save(Arc::clone(&saved), Pages::One(index)))
+        .on_close(|viewer: &mut Viewer| viewer.close())
+        .on_failure(|pixiv: &mut Pixiv, message: String| pixiv.show_toast(message))
+        .build()
 }

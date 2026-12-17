@@ -31,9 +31,7 @@ pub(crate) fn framed() -> Element {
 
 impl Twitter {
     pub(crate) fn escape(&mut self) {
-        if self.gallery().viewing().is_some() {
-            self.close_overlays();
-        } else if self.composers().is_sheet_open() {
+        if self.composers().is_sheet_open() {
             self.close_composer();
         } else if self.confirm().is_some() {
             self.answer(false);
@@ -116,17 +114,21 @@ fn thread(_: &Twitter) -> Element {
     column_of(layers).fill().any()
 }
 
-fn center(twitter: &Twitter) -> Element {
-    let toast = twitter.toast().map(|toast| {
+pub(crate) fn toast_banner(twitter: &Twitter) -> Option<Element> {
+    twitter.toast().map(|toast| {
         banner(toast.message.clone())
             .symbol(MaterialSymbol::INFO)
             .tint(brand::accent())
             .on_dismiss(tr!("twitter.dismiss"), Twitter::dismiss_toast)
             .fill_width()
-    });
+            .any()
+    })
+}
+
+fn center(twitter: &Twitter) -> Element {
     container(
         column! {
-            collapsible(toast).fill_width();
+            collapsible(toast_banner(twitter)).fill_width();
             component(|twitter: &Twitter| twitter, pages::view).grow(1.0).fill_width();
         }
         .fill(),

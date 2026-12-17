@@ -22,6 +22,7 @@ pub(crate) fn open(
 
 pub(crate) fn catalogs(builder: I18nBuilder) -> I18nBuilder {
     builder
+        .embedded(social_lightbox::CATALOGS)
         .embedded(discord_surface::CATALOGS)
         .embedded(twitter_surface::CATALOGS)
         .embedded(youtube_surface::CATALOGS)

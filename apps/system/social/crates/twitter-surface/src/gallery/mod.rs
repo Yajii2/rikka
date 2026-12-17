@@ -87,16 +87,17 @@ impl Gallery {
         }
     }
 
-    pub(crate) fn step(&mut self, by: isize) {
-        let Some(viewing) = self.viewing.as_ref() else {
+    pub(crate) fn show(&mut self, index: usize) {
+        let Some(viewing) = self
+            .viewing
+            .as_ref()
+            .filter(|viewing| viewing.index != index)
+        else {
+            skip_view();
             return;
         };
-        let count = viewing.tweet.media.len() as isize;
-        let index = (viewing.index as isize + by).rem_euclid(count.max(1)) as usize;
         let tweet = Arc::clone(&viewing.tweet);
-        with_animation(Motion::Standard, || {
-            self.viewing.set(Some(Viewing { tweet, index }));
-        });
+        self.viewing.set(Some(Viewing { tweet, index }));
     }
 
     pub(crate) fn toggle_pause(&mut self) {
@@ -165,6 +166,14 @@ impl Gallery {
     }
 }
 
+pub(crate) fn photos(tweet: &Tweet) -> impl Iterator<Item = (usize, &Media)> {
+    tweet
+        .media
+        .iter()
+        .enumerate()
+        .filter(|(_, media)| media.kind == MediaKind::Photo)
+}
+
 impl std::fmt::Debug for Gallery {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         formatter
@@ -177,6 +186,7 @@ impl std::fmt::Debug for Gallery {
 
 impl Twitter {
     pub(crate) fn view_media(&mut self, tweet: Arc<Tweet>, index: usize) {
+        let index = photos(&tweet).take_while(|(at, _)| *at < index).count();
         self.here_mut().gallery.stop();
         self.here_mut()
             .gallery

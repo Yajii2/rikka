@@ -6,7 +6,7 @@ use rikka_ui::Element;
 use super::{Overlay, OverlayAnchor, PickerTarget, Tab};
 use crate::chat::Chat;
 use crate::conversation::composer::sendable;
-use crate::conversation::lightbox::{Shot, picture_items};
+use crate::conversation::lightbox::Shot;
 
 const EXCERPT: usize = 40;
 
@@ -116,7 +116,7 @@ pub(super) fn view(
     }
     if let Some(picture) = picture {
         items.push(menu_separator());
-        items.extend(picture_items(picture));
+        items.extend(picture.actions().menu());
     }
     if mine || abilities.contains(Abilities::MANAGE_MESSAGES) {
         items.push(menu_separator());

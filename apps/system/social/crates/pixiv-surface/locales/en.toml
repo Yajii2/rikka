@@ -5,7 +5,6 @@ name = "English"
 [pixiv]
 back = "Back"
 cancel = "Cancel"
-close = "Close"
 dismiss = "Dismiss"
 retry = "Try again"
 refresh = "Refresh"
@@ -174,7 +173,6 @@ more = "Older notifications"
 title = "Save"
 first = "Save the first page"
 all = "Save all {count} pages"
-page = "Save this page"
 gif = "Save as GIF"
 text = "Save as text"
 started = "Saving…"
@@ -189,8 +187,6 @@ browser = "Open in browser"
 
 [pixiv.viewer]
 open = "View full size"
-previous = "Previous page"
-next = "Next page"
 
 [pixiv.preferences]
 reveal-adult = "Always show sensitive works"

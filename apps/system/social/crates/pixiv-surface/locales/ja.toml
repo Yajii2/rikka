@@ -5,7 +5,6 @@ name = "日本語"
 [pixiv]
 back = "戻る"
 cancel = "キャンセル"
-close = "閉じる"
 dismiss = "閉じる"
 retry = "再試行"
 refresh = "更新"
@@ -174,7 +173,6 @@ more = "以前の通知"
 title = "保存"
 first = "1ページ目を保存"
 all = "全 {count} ページを保存"
-page = "このページを保存"
 gif = "GIF で保存"
 text = "テキストで保存"
 started = "保存しています…"
@@ -189,8 +187,6 @@ browser = "ブラウザで開く"
 
 [pixiv.viewer]
 open = "原寸で見る"
-previous = "前のページ"
-next = "次のページ"
 
 [pixiv.preferences]
 reveal-adult = "センシティブな作品を常に表示"

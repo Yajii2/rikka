@@ -124,7 +124,7 @@ fn pages(pixiv: &Pixiv, illust: &Arc<Illust>, width: f32) -> Element {
             .radius(8.0)
             .clip_content()
             .on_press(move |pixiv: &mut Pixiv| {
-                pixiv.here_mut().viewer.show(Arc::clone(&opened), index)
+                pixiv.here_mut().viewer.open(Arc::clone(&opened), index)
             })
             .tooltip(tr!("pixiv.viewer.open"))
             .any()

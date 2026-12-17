@@ -6,14 +6,14 @@ const STEP: f32 = 1.25;
 const DETAIL: f32 = 2.0;
 
 #[derive(Clone, Copy, Debug)]
-pub(super) struct Framing {
+pub(crate) struct Framing {
     pan_zoom: PanZoom,
     room: Rect,
     bounds: Size,
 }
 
 impl Framing {
-    pub(super) fn new(natural: Size) -> Framing {
+    pub(crate) fn new(natural: Size) -> Framing {
         let mut pan_zoom = PanZoom::new(LEAST, MOST);
         pan_zoom.show(natural);
         Framing {
@@ -23,11 +23,11 @@ impl Framing {
         }
     }
 
-    pub(super) fn show(&mut self, natural: Size) {
+    pub(crate) fn show(&mut self, natural: Size) {
         self.pan_zoom.show(natural);
     }
 
-    pub(super) fn fit_into(&mut self, bounds: Size, room: Rect) -> bool {
+    pub(crate) fn fit_into(&mut self, bounds: Size, room: Rect) -> bool {
         let resized = self.bounds != bounds;
         self.bounds = bounds;
         self.room = room;
@@ -35,28 +35,28 @@ impl Framing {
         resized
     }
 
-    pub(super) fn is_zoomed(&self) -> bool {
+    pub(crate) fn is_zoomed(&self) -> bool {
         !self.pan_zoom.is_fitted()
     }
 
-    pub(super) fn picture(&self) -> Rect {
+    pub(crate) fn picture(&self) -> Rect {
         self.pan_zoom.placed().translate(self.room.origin)
     }
 
-    pub(super) fn contains(&self, point: Point) -> bool {
+    pub(crate) fn contains(&self, point: Point) -> bool {
         self.picture().contains(point)
     }
 
-    pub(super) fn overflows(&self) -> bool {
+    pub(crate) fn overflows(&self) -> bool {
         let size = self.pan_zoom.placed().size;
         size.width > self.bounds.width || size.height > self.bounds.height
     }
 
-    pub(super) fn scale(&self) -> f32 {
+    pub(crate) fn scale(&self) -> f32 {
         self.pan_zoom.scale()
     }
 
-    pub(super) fn toggle(&mut self, anchor: Point) {
+    pub(crate) fn toggle(&mut self, anchor: Point) {
         if self.pan_zoom.is_fitted() {
             let detail = (self.pan_zoom.fitting() * DETAIL).max(1.0);
             self.pan_zoom.zoom_to(detail, Some(self.in_room(anchor)));
@@ -65,33 +65,33 @@ impl Framing {
         }
     }
 
-    pub(super) fn fit(&mut self) {
+    pub(crate) fn fit(&mut self) {
         self.pan_zoom.fit();
     }
 
-    pub(super) fn actual_size(&mut self) {
+    pub(crate) fn actual_size(&mut self) {
         self.pan_zoom.zoom_to(1.0, None);
     }
 
-    pub(super) fn zoom_in(&mut self) {
+    pub(crate) fn zoom_in(&mut self) {
         self.pan_zoom.zoom_by(STEP, None);
     }
 
-    pub(super) fn zoom_out(&mut self) {
+    pub(crate) fn zoom_out(&mut self) {
         self.pan_zoom.zoom_by(1.0 / STEP, None);
     }
 
-    pub(super) fn notches(&mut self, notches: f32, anchor: Point) {
+    pub(crate) fn notches(&mut self, notches: f32, anchor: Point) {
         self.pan_zoom
             .zoom_by(STEP.powf(notches), Some(self.in_room(anchor)));
     }
 
-    pub(super) fn pinched(&mut self, from: f32, scale: f32, anchor: Point) {
+    pub(crate) fn pinched(&mut self, from: f32, scale: f32, anchor: Point) {
         self.pan_zoom
             .zoom_to(from * scale, Some(self.in_room(anchor)));
     }
 
-    pub(super) fn pan(&mut self, by: Point) {
+    pub(crate) fn pan(&mut self, by: Point) {
         self.pan_zoom.pan(by);
     }
 

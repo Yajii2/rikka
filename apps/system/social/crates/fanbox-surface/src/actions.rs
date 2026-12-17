@@ -185,22 +185,20 @@ impl Fanbox {
             .set(Some(Viewing { article, index }));
     }
 
-    pub(crate) fn step_image(&mut self, by: isize) {
-        let Some(viewing) = (*self.here().viewing).clone() else {
+    pub(crate) fn show_image(&mut self, index: usize) {
+        let Some(article) = self
+            .here()
+            .viewing
+            .as_ref()
+            .filter(|viewing| viewing.index != index)
+            .map(|viewing| Arc::clone(&viewing.article))
+        else {
+            skip_view();
             return;
         };
-        let count = viewing
-            .article
-            .pieces
-            .iter()
-            .filter(|piece| matches!(piece, Piece::Image(_)))
-            .count()
-            .max(1) as isize;
-        let index = (viewing.index as isize + by).rem_euclid(count) as usize;
-        self.here_mut().viewing.set(Some(Viewing {
-            article: viewing.article,
-            index,
-        }));
+        self.here_mut()
+            .viewing
+            .set(Some(Viewing { article, index }));
     }
 
     pub(crate) fn copy_link(&mut self, url: String) {
