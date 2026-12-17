@@ -8,8 +8,6 @@ use rikka_ui::{
     PaintCtx, Reveal, Style, Styled, View, Widget, hash_of,
 };
 
-const APPROACH_SCREENS: f32 = 1.0;
-
 #[must_use]
 pub struct Scrollable {
     child: Option<Element>,
@@ -52,6 +50,12 @@ impl Scrollable {
         self
     }
 
+    fn approach_mark(state: &ScrollState, bounds: Rect, content: Size) -> Option<u32> {
+        let unseen = content.height - state.viewing.scroll.ready_for() - bounds.height();
+        let near = unseen <= bounds.height() * bar::APPROACH_ROOMS;
+        near.then_some(content.height.to_bits())
+    }
+
     fn approach(
         &self,
         state: &mut ScrollState,
@@ -62,9 +66,7 @@ impl Scrollable {
         if !self.approach.is_set() {
             return;
         }
-        let unseen = content.height - state.viewing.scroll.target() - bounds.height();
-        let near = unseen <= bounds.height() * APPROACH_SCREENS;
-        let mark = near.then_some(content.height.to_bits());
+        let mark = Self::approach_mark(state, bounds, content);
         if mark.is_some() && state.approached != mark {
             ctx.act(&self.approach, ());
         }
@@ -113,8 +115,10 @@ impl Widget for Scrollable {
             .with(&self.style)
     }
 
-    fn behavior(&self, _state: &Self::State) -> Behavior {
-        Behavior::CLIPS | Behavior::TRACKS_HOVER
+    fn behavior(&self, state: &Self::State) -> Behavior {
+        Behavior::CLIPS
+            | Behavior::TRACKS_HOVER
+            | Behavior::INTERCEPTS.when(state.viewing.is_coasting())
     }
 
     fn children_offset(&self, state: &ScrollState, bounds: Rect, content_size: Size) -> Point {
@@ -160,7 +164,11 @@ impl Widget for Scrollable {
         if self.follow {
             state.viewing.follow(furthest, Following::Gliding);
         }
-        let offset = state.viewing.scroll.advance(ctx, Axis::Vertical, furthest);
+        let offset = state.viewing.advance(ctx, Axis::Vertical, furthest);
+        if self.approach.is_set() && Self::approach_mark(state, bounds, content) != state.approached
+        {
+            ctx.request_settled();
+        }
         state.shown = ctx.snap(clamp_offset(offset, bounds, content));
         let stand = ScrollPosition {
             subject: self.subject,
@@ -180,6 +188,12 @@ impl Widget for Scrollable {
         let content = ctx.content_size();
         let furthest = bar::max_scroll(Axis::Vertical, bounds, content.height);
         self.approach(state, bounds, content, ctx);
+        if state.viewing.halts_on(event) {
+            ctx.request_paint();
+        }
+        if *event == Event::Settled {
+            return;
+        }
 
         if state
             .viewing
@@ -193,7 +207,7 @@ impl Widget for Scrollable {
             return;
         };
         let travel = bar::travel(Axis::Vertical, *delta, *source);
-        if state.viewing.nudged(travel, furthest) {
+        if state.viewing.scrolled(travel, *source, furthest) {
             ctx.request_paint();
             ctx.set_handled();
             self.approach(state, bounds, content, ctx);

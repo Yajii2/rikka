@@ -2,7 +2,7 @@ use std::time::Instant;
 
 use rikka_theme::Theme;
 use rikka_types::{Key, Modifiers, Point, Rect, Size};
-use rikka_ui::{Event, EventCtx, PaintCtx, side_panel};
+use rikka_ui::{Event, EventCtx, PaintCtx, ScrollSource, side_panel};
 
 use crate::lists::collection::KeyboardWalk;
 use crate::lists::typeahead::Typeahead;
@@ -218,12 +218,18 @@ impl Cascade {
                 _ => Some(Pointed::Kept),
             };
         }
+        let halted = self.levels.iter_mut().fold(false, |halted, level| {
+            level.listing.halts_on(event) | halted
+        });
         Some(match *event {
             Event::PointerMoved(at) => Pointed::changed(self.point(laid, at, Instant::now())),
             Event::PointerExited => Pointed::changed(self.leave(laid)),
             Event::Scroll {
-                delta, position, ..
-            } => Pointed::changed(self.scroll(laid, position, delta.offset().y)),
+                delta,
+                position,
+                source,
+                ..
+            } => Pointed::changed(self.scroll(laid, position, delta.offset().y, source)),
             Event::PointerPressed { position, .. } => {
                 let press = self.press(laid, position);
                 if let Press::Slide { level, row, .. } = press {
@@ -231,6 +237,7 @@ impl Cascade {
                 }
                 Pointed::Pressed(press)
             }
+            _ if halted => Pointed::Changed,
             _ => return None,
         })
     }
@@ -290,11 +297,11 @@ impl Cascade {
         Press::Opened
     }
 
-    fn scroll(&mut self, laid: &Laid<'_>, at: Point, travel: f32) -> bool {
+    fn scroll(&mut self, laid: &Laid<'_>, at: Point, travel: f32, source: ScrollSource) -> bool {
         let level = row_at(laid, at).unwrap_or(0);
         let (panel, rect) = laid[level];
         let listing = &mut self.levels[level].listing;
-        if !panel.scroll_by(listing, rect, travel) {
+        if !panel.scroll_by(listing, rect, travel, source) {
             return false;
         }
         if panel.opens(listing.highlighted()) {

@@ -1,9 +1,7 @@
 use std::time::Instant;
 
 use rikka_types::Point;
-use rikka_ui::DRAG_SLOP;
-
-use super::velocity::Velocity;
+use rikka_ui::{DRAG_SLOP, Velocity};
 
 const AWAY: f32 = 0.4;
 

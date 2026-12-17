@@ -7,7 +7,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use crate::lists::collection::cells::Cells;
 use crate::lists::collection::ride::{DriftState, Ghost, Leg, Order, Rest, Ride, rests};
 use crate::lists::collection::spans::{Moved, Spans};
-use crate::lists::collection::{AnchorPoint, CollectionState, NUDGE};
+use crate::lists::collection::{AnchorPoint, CollectionState, Gravity, NUDGE};
 
 const LEFT: &str = "left";
 
@@ -16,6 +16,12 @@ struct Pair {
     was: usize,
     now: usize,
     steady: bool,
+}
+
+struct Shifted {
+    moved: isize,
+    first: Pair,
+    shown: f32,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -179,6 +185,7 @@ impl CollectionState {
         bands: usize,
         name: &dyn Fn(usize) -> u64,
         follow: bool,
+        gravity: Gravity,
     ) -> Option<Shuffle> {
         let window = self.window.clone();
         let count = self.spans.count();
@@ -220,7 +227,7 @@ impl CollectionState {
             ends.map(|(first, last)| (moved(first), moved(last))),
             shuffle.pairs.iter().copied().map(moved),
         );
-        shuffle.anchor = self.anchor_shuffled(&shuffle, follow);
+        shuffle.anchor = self.anchor_shuffled(&shuffle, follow, gravity);
         self.window = match ends {
             Some((first, last)) => first.now..last.now + 1,
             None => 0..0,
@@ -230,24 +237,15 @@ impl CollectionState {
         Some(shuffle)
     }
 
-    fn anchor_shuffled(&mut self, shuffle: &Shuffle, follow: bool) -> Anchor {
+    fn anchor_shuffled(&mut self, shuffle: &Shuffle, follow: bool, gravity: Gravity) -> Anchor {
         let room = self.room;
         let offset = shuffle.offset;
         if room <= 0.0 || (follow && self.viewing.holds_end()) {
             return Anchor::Loose;
         }
-        let shown = |pair: &&Pair| {
-            let (at, extent) = shuffle.previous_span(pair.was);
-            visible_extent(at, extent, room)
-        };
-        let anchor = match offset <= NUDGE {
+        let anchor = match offset <= NUDGE && gravity == Gravity::Start {
             true => Anchor::Top,
-            false => shuffle
-                .pairs
-                .iter()
-                .filter(|pair| pair.steady)
-                .find(shown)
-                .map_or(Anchor::Loose, |pair| Anchor::Row(*pair)),
+            false => shuffle.reading_row(room).map_or(Anchor::Loose, Anchor::Row),
         };
         let furthest = (self.spans.content() - room).max(0.0);
         let target = match anchor {
@@ -310,6 +308,33 @@ impl Shuffle {
             }
         }
         self.moving.sort_unstable_by_key(|moving| moving.order);
+    }
+
+    fn reading_row(&self, room: f32) -> Option<Pair> {
+        let mut groups: Vec<Shifted> = Vec::new();
+        for pair in self.pairs.iter().filter(|pair| pair.steady) {
+            let (at, extent) = self.previous_span(pair.was);
+            let shown = visible(at, at + extent, room);
+            if shown <= NUDGE {
+                continue;
+            }
+            let moved = pair.now as isize - pair.was as isize;
+            match groups.iter_mut().find(|group| group.moved == moved) {
+                Some(group) => group.shown += shown,
+                None => groups.push(Shifted {
+                    moved,
+                    first: *pair,
+                    shown,
+                }),
+            }
+        }
+        groups
+            .into_iter()
+            .reduce(|most, group| match group.shown > most.shown {
+                true => group,
+                false => most,
+            })
+            .map(|group| group.first)
     }
 
     fn previous_span(&self, band: usize) -> (f32, f32) {

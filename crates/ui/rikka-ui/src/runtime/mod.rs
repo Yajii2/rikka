@@ -566,6 +566,7 @@ impl Ui {
                 let ((), effects) = crate::task::collecting(|| {
                     self.tree.refresh_hover(self.content.state());
                     self.tree.refresh_focus(self.content.state());
+                    self.tree.deliver_settled(self.content.state());
                 });
                 self.absorb(effects);
             }

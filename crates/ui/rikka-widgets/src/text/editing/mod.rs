@@ -255,6 +255,9 @@ impl Editing {
 
     fn handle(&self, state: &mut EditingState, event: &Event, ctx: &mut EventCtx<'_>) {
         state.down.adopt(self.place.as_ref(), None);
+        if state.down.halts_on(event) | state.across.halts_on(event) {
+            ctx.request_paint();
+        }
         if self.grabbed(state, event, ctx) || self.handle_drop_event(state, event, ctx) {
             return;
         }
@@ -287,9 +290,12 @@ impl Editing {
                 ctx.set_handled();
             }
             Event::Scroll {
-                delta, modifiers, ..
+                delta,
+                modifiers,
+                source,
+                ..
             } if self.options.bars => {
-                if self.scrolled(state, *delta, modifiers.shift) {
+                if self.scrolled(state, *delta, *source, modifiers.shift) {
                     ctx.request_paint();
                     ctx.set_handled();
                 }

@@ -25,7 +25,7 @@ pub use input::clipboard;
 pub use input::clipboard::{Selection, set_text_of, text_of};
 pub use input::{
     Accept, DRAG_SLOP, Delivery, DragEnd, DragIcon, DragOffer, DragStart, DragWindow, Event,
-    EventCtx, PadInput, ScrollPhase, ScrollSource, clear_drag_payload, has_drag_payload,
+    EventCtx, PadInput, ScrollPhase, ScrollSource, Velocity, clear_drag_payload, has_drag_payload,
     set_drag_payload, take_drag_payload,
 };
 pub use motion::{

@@ -2,7 +2,7 @@ use rikka_text::Affinity;
 use rikka_types::{Point, ScrollDelta};
 use rikka_ui::scroll::bar::{self, Grabbed};
 use rikka_ui::text::{Endpoints, Granularity, SelectionOrigin};
-use rikka_ui::{Axis, Event, EventCtx};
+use rikka_ui::{Axis, Event, EventCtx, ScrollSource};
 
 use crate::text::editing::Editing;
 use crate::text::editing::carry::DragOrigin;
@@ -187,6 +187,7 @@ impl Editing {
         &self,
         state: &mut EditingState,
         delta: ScrollDelta,
+        source: ScrollSource,
         sideways: bool,
     ) -> bool {
         let frame = state.frame;
@@ -198,17 +199,22 @@ impl Editing {
         let across_furthest = bar::max_scroll(Axis::Horizontal, frame.room, frame.content_width);
         let down_furthest = bar::max_scroll(Axis::Vertical, frame.room, frame.content_height);
         let upright = down.abs() >= across.abs();
-        let across = across * frame.room.width() * SIDEWAYS_STEP / frame.line_height.max(1.0);
+        let across = match source {
+            ScrollSource::Wheel => {
+                across * frame.room.width() * SIDEWAYS_STEP / frame.line_height.max(1.0)
+            }
+            ScrollSource::Continuous(_) => across,
+        };
         let led = match upright {
-            true => state.down.nudge(down, down_furthest),
-            false => state.across.nudge(across, across_furthest),
+            true => state.down.scrolled(down, source, down_furthest),
+            false => state.across.scrolled(across, source, across_furthest),
         };
         if !led {
             return false;
         }
         match upright {
-            true => state.across.nudge(across, across_furthest),
-            false => state.down.nudge(down, down_furthest),
+            true => state.across.scrolled(across, source, across_furthest),
+            false => state.down.scrolled(down, source, down_furthest),
         };
         true
     }

@@ -8,13 +8,13 @@ const STILL: Duration = Duration::from_millis(50);
 const SHORTEST_SPAN: Duration = Duration::from_millis(4);
 
 #[derive(Debug, Default)]
-pub(super) struct Velocity {
+pub struct Velocity {
     samples: VecDeque<(Instant, f32)>,
 }
 
 impl Velocity {
-    pub(super) fn add(&mut self, at: Instant, along: f32) {
-        self.samples.push_back((at, along));
+    pub fn add(&mut self, at: Instant, position: f32) {
+        self.samples.push_back((at, position));
         while let Some(&(oldest, _)) = self.samples.front()
             && at.saturating_duration_since(oldest) > WINDOW
         {
@@ -22,8 +22,18 @@ impl Velocity {
         }
     }
 
+    pub fn shift(&mut self, by: f32) {
+        for (_, position) in &mut self.samples {
+            *position += by;
+        }
+    }
+
+    pub fn clear(&mut self) {
+        self.samples.clear();
+    }
+
     #[must_use]
-    pub(super) fn at(&self, now: Instant) -> f32 {
+    pub fn at(&self, now: Instant) -> f32 {
         let (Some(&(first, from)), Some(&(last, to))) = (self.samples.front(), self.samples.back())
         else {
             return 0.0;

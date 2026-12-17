@@ -8,7 +8,7 @@ use rikka_text::IconSpec;
 use rikka_types::{Color, Key, Point, PointerButton, Rect, Size};
 use rikka_ui::{
     Action, Axis, Behavior, DRAG_SLOP, Event, EventCtx, IntoHandler, Layout, Length, PaintCtx,
-    Quad, Style, Widget, motion,
+    Quad, ScrollSource, Style, Widget, motion,
 };
 
 use rikka_symbols::{IconGlyph, MaterialSymbol};
@@ -271,9 +271,15 @@ impl Tabs {
         }
     }
 
-    fn scroll_by(&self, state: &mut TabsState, bounds: Rect, travel: f32) -> bool {
+    fn scroll_by(
+        &self,
+        state: &mut TabsState,
+        bounds: Rect,
+        travel: f32,
+        source: ScrollSource,
+    ) -> bool {
         let strip = self.strip(state, bounds, state.scroll.target());
-        state.scroll.nudge(travel, strip.max_offset())
+        state.scroll.scrolled(travel, source, strip.max_offset())
     }
 
     fn scrolled(&self, state: &mut TabsState, ctx: &mut PaintCtx<'_>, bounds: Rect) -> Strip {
@@ -599,6 +605,9 @@ impl Widget for Tabs {
 
     fn event(&self, state: &mut TabsState, event: &Event, ctx: &mut EventCtx<'_>) {
         let bounds = ctx.bounds();
+        if state.scroll.halts_on(event) {
+            ctx.request_paint();
+        }
         let spot = match event {
             Event::PointerPressed { position, .. } => self.spot_at(state, bounds, *position),
             _ => None,
@@ -655,7 +664,7 @@ impl Widget for Tabs {
                     Spot::Back | Spot::Forward => {
                         let tab = self.strip(state, bounds, state.scroll.target()).width();
                         let travel = if spot == Spot::Back { -tab } else { tab };
-                        if self.scroll_by(state, bounds, travel) {
+                        if self.scroll_by(state, bounds, travel, ScrollSource::Wheel) {
                             ctx.request_paint();
                         }
                     }
@@ -680,14 +689,14 @@ impl Widget for Tabs {
                 ctx.set_handled();
                 self.close(index, ctx);
             }
-            Event::Scroll { delta, .. } => {
+            Event::Scroll { delta, source, .. } => {
                 if !self.strip(state, bounds, state.scroll.target()).scrolls() {
                     return;
                 }
                 ctx.set_handled();
                 let offset = delta.offset();
                 let travel = if offset.x != 0.0 { offset.x } else { offset.y };
-                if self.scroll_by(state, bounds, travel) {
+                if self.scroll_by(state, bounds, travel, *source) {
                     ctx.request_paint();
                 }
             }

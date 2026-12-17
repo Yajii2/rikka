@@ -122,6 +122,7 @@ pub(crate) struct UiTree {
     walked: WalkResult,
     prefetches: Vec<u64>,
     pub(super) pointer_replays: Vec<u64>,
+    pub(super) settled: Vec<u64>,
     pulses: Vec<Pulse>,
     hosting_order: Vec<Node>,
     moved: Vec<Node>,
@@ -214,6 +215,7 @@ impl UiTree {
             walked: WalkResult::default(),
             prefetches: Vec::new(),
             pointer_replays: Vec::new(),
+            settled: Vec::new(),
             pulses: Vec::new(),
             hosting_order: Vec::new(),
             moved: Vec::new(),
@@ -1015,6 +1017,11 @@ impl UiTree {
             }
         }
         self.pointer_replays.append(&mut walked.pointer_replays);
+        for id in walked.settled.drain(..) {
+            if !self.settled.contains(&id) {
+                self.settled.push(id);
+            }
+        }
         for pulse in walked.pulses.drain(..) {
             Pulse::join(&mut self.pulses, pulse);
         }

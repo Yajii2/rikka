@@ -1,4 +1,3 @@
-use std::ops::Range;
 use std::time::Duration;
 
 use rikka_app::prelude::*;
@@ -9,7 +8,6 @@ use super::Twitter;
 use crate::feeds::{FeedKey, Loaded, Loading, Profile, fetch};
 use crate::navigation::{Destination, Route};
 
-const PREFETCH: usize = 6;
 const TYPEAHEAD: &str = "twitter-typeahead";
 const TYPEAHEAD_DELAY: Duration = Duration::from_millis(180);
 
@@ -115,13 +113,6 @@ impl Twitter {
                 twitter.here_mut().feeds.landed(&key, loading, result);
             },
         );
-    }
-
-    pub(crate) fn visible(&mut self, key: &FeedKey, shown: Range<usize>, count: usize) {
-        skip_view();
-        if count > 0 && shown.end + PREFETCH >= count {
-            self.load(key.clone(), Loading::Older);
-        }
     }
 
     pub(crate) fn refresh_top(&mut self) {

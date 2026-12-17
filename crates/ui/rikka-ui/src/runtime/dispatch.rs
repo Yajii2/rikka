@@ -178,10 +178,11 @@ impl UiTree {
             | Event::PointerExited
             | Event::PointerCancelled
             | Event::FocusGained
-            | Event::FocusLost => {
+            | Event::FocusLost
+            | Event::Settled => {
                 debug_assert!(
                     false,
-                    "enter/exit, cancel and focus events are synthesized internally"
+                    "enter/exit, cancel, focus and settled events are synthesized internally"
                 );
             }
         }
@@ -297,6 +298,25 @@ impl UiTree {
             self.point_tips(false);
         }
         self.replay_pointer(shared);
+        self.settle_requests(shared);
+        self.collect(shared);
+    }
+
+    pub(crate) fn deliver_settled(&mut self, root: &mut dyn State) {
+        if self.settled.is_empty() {
+            return;
+        }
+        let mut shared = DispatchShared::default();
+        let shared = &mut Shared {
+            shared: &mut shared,
+            root,
+            stylus: None,
+        };
+        for id in std::mem::take(&mut self.settled) {
+            if self.live(id).is_some() {
+                self.deliver_to(Some(id), &Event::Settled, shared);
+            }
+        }
         self.settle_requests(shared);
         self.collect(shared);
     }

@@ -54,4 +54,6 @@ pub const GLIDE: Curve = Curve::Spring(Spring::new(1.0, 400.0));
 
 pub const SCROLL: Curve = Curve::Spring(Spring::new(1.0, 440.0));
 
+pub const COAST: Curve = Curve::Spring(Spring::new(1.0, 9.5));
+
 pub const DRAG: Curve = Curve::Spring(Spring::new(1.0, 2000.0));

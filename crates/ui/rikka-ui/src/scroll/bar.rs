@@ -1,6 +1,8 @@
-use rikka_types::{Point, PointerButton, Rect, ScrollDelta, Size};
+use std::time::Instant;
 
-use crate::input::{Event, EventCtx, ScrollSource};
+use rikka_types::{Gesture, GesturePhase, Point, PointerButton, Rect, ScrollDelta, Size};
+
+use crate::input::{Event, EventCtx, ScrollPhase, ScrollSource, Velocity};
 use crate::motion;
 use crate::paint::{PaintCtx, Quad};
 use crate::scroll::place::{Place, ScrollPosition};
@@ -17,8 +19,13 @@ const HOVER_ALPHA: f32 = 0.35;
 const HELD_ALPHA: f32 = 0.5;
 
 pub const FLOOR: f32 = 1.0;
+pub const APPROACH_ROOMS: f32 = 1.5;
 const STRAYED: f32 = 1.0;
 const RETURNED: f32 = 0.5;
+
+const COAST_FLOOR: f32 = 60.0;
+const COAST_CEILING: f32 = 8000.0;
+const COAST_REST: f32 = 0.25;
 
 pub const LANE: f32 = WIDTH + MARGIN * 2.0;
 
@@ -230,6 +237,15 @@ impl Grip {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Drive {
+    #[default]
+    Eased,
+    Held,
+    Lifted,
+    Coasting,
+}
+
 #[derive(Debug, Default)]
 pub struct Scroll {
     target: f32,
@@ -239,6 +255,9 @@ pub struct Scroll {
     jumped: bool,
     aiming: bool,
     mirrored: ScrollPosition,
+    drive: Drive,
+    hand: Velocity,
+    launch: Option<f32>,
 }
 
 impl Scroll {
@@ -250,10 +269,26 @@ impl Scroll {
         self.rendered
     }
 
+    pub fn ready_for(&self) -> f32 {
+        match self.drive {
+            Drive::Coasting => self.rendered,
+            Drive::Eased | Drive::Held | Drive::Lifted => self.target,
+        }
+    }
+
+    pub fn is_coasting(&self) -> bool {
+        matches!(self.drive, Drive::Lifted | Drive::Coasting)
+    }
+
+    pub(crate) fn is_lifted(&self) -> bool {
+        self.drive == Drive::Lifted
+    }
+
     pub fn aim(&mut self, offset: f32) {
         if offset != self.target {
             self.impulse = 0.0;
             self.aiming = true;
+            self.ease();
         }
         self.target = offset;
     }
@@ -265,12 +300,97 @@ impl Scroll {
         self.impulse = 0.0;
         self.jumped = true;
         self.aiming = false;
+        self.ease();
+    }
+
+    fn ease(&mut self) {
+        self.drive = Drive::Eased;
+        self.hand.clear();
+        self.launch = None;
     }
 
     pub fn interrupt(&mut self) {
-        if std::mem::take(&mut self.aiming) && self.target != self.rendered {
+        let gliding = std::mem::take(&mut self.aiming) || self.drive != Drive::Eased;
+        if gliding && self.target != self.rendered {
             self.snap(self.rendered);
         }
+        self.ease();
+    }
+
+    fn halt(&mut self) -> bool {
+        if !self.is_coasting() {
+            return false;
+        }
+        self.snap(self.rendered);
+        true
+    }
+
+    pub fn halts_on(&mut self, event: &Event) -> bool {
+        let halting = match event {
+            Event::PointerPressed { .. } => true,
+            Event::Gesture { gesture, .. } => matches!(
+                gesture,
+                Gesture::Hold {
+                    phase: GesturePhase::Began,
+                    ..
+                }
+            ),
+            _ => false,
+        };
+        halting && self.halt()
+    }
+
+    pub fn scrolled(&mut self, travel: f32, source: ScrollSource, furthest: f32) -> bool {
+        self.seize(travel, source);
+        let moved = match source {
+            ScrollSource::Wheel => self.nudge(travel, furthest),
+            ScrollSource::Continuous(_) => self.drag(travel, furthest),
+        };
+        let lifted = source == ScrollSource::Continuous(ScrollPhase::Ended)
+            && self.drive == Drive::Held
+            && furthest > 0.0;
+        if lifted {
+            self.drive = Drive::Lifted;
+        }
+        moved || lifted
+    }
+
+    pub(crate) fn seize(&mut self, travel: f32, source: ScrollSource) {
+        if travel == 0.0 {
+            return;
+        }
+        match source {
+            ScrollSource::Wheel => self.interrupt(),
+            ScrollSource::Continuous(_) if self.drive != Drive::Held => {
+                self.snap(self.rendered);
+                self.drive = Drive::Held;
+            }
+            ScrollSource::Continuous(_) => {}
+        }
+    }
+
+    fn drag(&mut self, travel: f32, furthest: f32) -> bool {
+        if self.drive != Drive::Held {
+            return false;
+        }
+        let from = self.target.clamp(0.0, furthest);
+        let next = (self.target + travel).clamp(0.0, furthest);
+        self.target = next;
+        self.rendered = next;
+        self.jumped = true;
+        next != from
+    }
+
+    fn coast(&mut self, now: Instant, furthest: f32) {
+        let speed = self.hand.at(now).clamp(-COAST_CEILING, COAST_CEILING);
+        if speed.abs() < COAST_FLOOR {
+            self.ease();
+            return;
+        }
+        self.target = (self.rendered + motion::COAST.launch_distance(speed)).clamp(0.0, furthest);
+        self.hand.clear();
+        self.launch = Some(speed);
+        self.drive = Drive::Coasting;
     }
 
     pub fn adopt(&mut self, place: Option<&Place>, subject: Option<u64>) -> Option<ScrollPosition> {
@@ -295,11 +415,12 @@ impl Scroll {
     }
 
     pub fn stand(&self, furthest: f32, room: f32) -> ScrollPosition {
+        let standing = self.ready_for();
         ScrollPosition {
             subject: None,
-            offset: self.target,
-            ended: at_end(self.target, furthest),
-            away: away(self.mirrored.away, self.target, furthest, room),
+            offset: standing,
+            ended: at_end(standing, furthest),
+            away: away(self.mirrored.away, standing, furthest, room),
             row: None,
         }
     }
@@ -316,9 +437,13 @@ impl Scroll {
         self.target += delta;
         self.rendered += delta;
         self.shifted += delta;
+        self.hand.shift(delta);
     }
 
     pub fn nudge(&mut self, travel: f32, furthest: f32) -> bool {
+        if travel != 0.0 && self.drive != Drive::Eased {
+            self.interrupt();
+        }
         let from = self.target.clamp(0.0, furthest);
         let next = (self.target + travel).clamp(0.0, furthest);
         self.impulse += next - from;
@@ -330,18 +455,36 @@ impl Scroll {
     pub fn advance(&mut self, ctx: &mut PaintCtx<'_>, axis: Axis, furthest: f32) -> f32 {
         let key = ("scroll", lane_name(axis));
         self.target = self.target.clamp(0.0, furthest);
+        if matches!(self.drive, Drive::Held | Drive::Lifted) {
+            self.hand.add(ctx.now(), self.target);
+        }
+        if self.drive == Drive::Lifted {
+            self.coast(ctx.now(), furthest);
+        }
         let shifted = std::mem::take(&mut self.shifted);
         match std::mem::take(&mut self.jumped) {
             true => ctx.jump(key, self.rendered),
             false => ctx.shift(key, shifted),
         }
+        if let Some(speed) = self.launch.take() {
+            ctx.fling(key, self.rendered, speed);
+        }
         let impulse = std::mem::take(&mut self.impulse);
         if impulse != 0.0 {
             ctx.impel(key, motion::SCROLL.launch_speed(impulse));
         }
+        let curve = match self.drive {
+            Drive::Coasting => motion::COAST,
+            Drive::Eased | Drive::Held | Drive::Lifted => motion::SCROLL,
+        };
         self.rendered = ctx
-            .animate_curve(key, self.target, motion::SCROLL)
+            .animate_curve(key, self.target, curve)
             .clamp(0.0, furthest);
+        if self.drive == Drive::Coasting && (self.target - self.rendered).abs() < COAST_REST {
+            self.rendered = self.target;
+            ctx.jump(key, self.target);
+            self.ease();
+        }
         self.rendered
     }
 }

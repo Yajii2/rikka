@@ -82,6 +82,13 @@ pub struct Slot {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Gravity {
+    #[default]
+    Start,
+    End,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Rearrange {
     #[default]
     Ride,
@@ -113,6 +120,9 @@ pub(crate) struct Props {
     pub(crate) drags: Option<DragFn>,
     pub(crate) typeahead: Option<TypedFn>,
     pub(crate) on_visible: Action<(Range<usize>,)>,
+    pub(crate) on_approach_start: Action,
+    pub(crate) on_approach_end: Action,
+    pub(crate) gravity: Gravity,
     pub(crate) activates_on_press: bool,
     pub(crate) focusable: bool,
     pub(crate) autofocus: bool,
@@ -148,6 +158,9 @@ impl Default for Props {
             drags: None,
             typeahead: None,
             on_visible: Action::default(),
+            on_approach_start: Action::default(),
+            on_approach_end: Action::default(),
+            gravity: Gravity::Start,
             activates_on_press: false,
             focusable: false,
             autofocus: false,
@@ -176,6 +189,8 @@ impl Clone for Props {
             drags: self.drags.clone(),
             typeahead: self.typeahead.clone(),
             on_visible: self.on_visible.clone(),
+            on_approach_start: self.on_approach_start.clone(),
+            on_approach_end: self.on_approach_end.clone(),
             ..*self
         }
     }
@@ -419,19 +434,69 @@ impl Collection {
         state.viewing.aim_at(start, extent, room, furthest);
     }
 
-    fn report(&self, state: &mut CollectionState, ctx: &mut EventCtx<'_>) {
-        let Some(on_visible) = self.props.on_visible.handler() else {
-            return;
-        };
+    fn visibility(&self, state: &CollectionState) -> (u64, Range<usize>) {
         let across = self.across(state);
         let bands = state
             .spans
-            .visible(state.viewing.scroll.target(), state.room);
+            .visible(state.viewing.scroll.ready_for(), state.room);
         let visible = (bands.start * across).min(self.count)..(bands.end * across).min(self.count);
-        let visibility = (self.props.subject, visible);
-        if state.reported.as_ref() != Some(&visibility) {
+        (self.props.subject, visible)
+    }
+
+    fn approaching(&self, state: &CollectionState) -> Approaches {
+        if state.room <= 0.0 || self.count == 0 {
+            return Approaches::default();
+        }
+        let content = state.spans.content();
+        let offset = state
+            .viewing
+            .scroll
+            .ready_for()
+            .clamp(0.0, state.furthest(state.room));
+        let reach = state.room * bar::APPROACH_ROOMS;
+        let mark = hash_of((self.props.subject, self.count));
+        Approaches {
+            start: (offset <= reach).then_some(mark),
+            end: (content - offset - state.room <= reach).then_some(mark),
+        }
+    }
+
+    fn due(&self, state: &CollectionState) -> Due {
+        let visible = self
+            .props
+            .on_visible
+            .is_set()
+            .then(|| self.visibility(state))
+            .filter(|visibility| state.reported.as_ref() != Some(visibility));
+        let approaches = (self.props.on_approach_start.is_set()
+            || self.props.on_approach_end.is_set())
+        .then(|| self.approaching(state))
+        .filter(|approached| *approached != state.approached);
+        Due {
+            visible,
+            approaches,
+        }
+    }
+
+    fn report(&self, state: &mut CollectionState, ctx: &mut EventCtx<'_>) {
+        let Due {
+            visible,
+            approaches,
+        } = self.due(state);
+        if let Some(visibility) = visible
+            && let Some(on_visible) = self.props.on_visible.handler()
+        {
             state.reported = Some(visibility.clone());
             ctx.call(on_visible, (visibility.1,));
+        }
+        if let Some(approached) = approaches {
+            let was = std::mem::replace(&mut state.approached, approached);
+            if approached.start.is_some() && approached.start != was.start {
+                ctx.act(&self.props.on_approach_start, ());
+            }
+            if approached.end.is_some() && approached.end != was.end {
+                ctx.act(&self.props.on_approach_end, ());
+            }
         }
     }
 
@@ -568,6 +633,23 @@ impl Seat {
     }
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Approaches {
+    start: Option<u64>,
+    end: Option<u64>,
+}
+
+struct Due {
+    visible: Option<(u64, Range<usize>)>,
+    approaches: Option<Approaches>,
+}
+
+impl Due {
+    fn is_empty(&self) -> bool {
+        self.visible.is_none() && self.approaches.is_none()
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 struct AnchorPoint {
     band: usize,
@@ -597,6 +679,7 @@ pub struct CollectionState {
     steady: bool,
     revealed: Option<Seat>,
     reported: Option<(u64, Range<usize>)>,
+    approached: Approaches,
     hovered: Option<usize>,
     fills: Highlights,
     reported_content: f32,
@@ -647,7 +730,7 @@ impl CollectionState {
         if place.is_none() {
             return;
         }
-        let offset = self.viewing.scroll.target();
+        let offset = self.viewing.scroll.ready_for();
         let row = self.spans.measures().then(|| {
             let band = self.spans.at(offset);
             (band, offset - self.spans.top(band))
@@ -704,9 +787,10 @@ impl Widget for Collection {
             .with(&self.style)
     }
 
-    fn behavior(&self, _state: &Self::State) -> Behavior {
+    fn behavior(&self, state: &Self::State) -> Behavior {
         Behavior::CLIPS
             | Behavior::TRACKS_HOVER
+            | Behavior::INTERCEPTS.when(state.viewing.is_coasting())
             | Behavior::FOCUSABLE.when(self.props.focusable)
             | Behavior::AUTOFOCUS.when(self.props.autofocus)
             | Behavior::TAKES_TAB.when(self.props.takes_tab)
@@ -745,7 +829,7 @@ impl Widget for Collection {
             state.viewing.follow(furthest, following);
         }
         let standing = state.viewing.scroll.rendered().clamp(0.0, furthest);
-        let aimed = state.viewing.scroll.target().clamp(0.0, furthest);
+        let aimed = state.viewing.scroll.ready_for().clamp(0.0, furthest);
         let visible_range = state.spans.visible_range(aimed, room);
         let window = reached(
             state.spans.visible_range(standing, room),
@@ -894,7 +978,7 @@ impl Widget for Collection {
         }
 
         self.follow_edges(state, ctx, body, furthest);
-        let offset = state.viewing.scroll.advance(ctx, along, furthest);
+        let offset = state.viewing.advance(ctx, along, furthest);
         let travel = state.viewing.scroll.target() - offset;
         if travel.abs() > NUDGE {
             state.heading = Heading::from_travel(travel);
@@ -929,6 +1013,9 @@ impl Widget for Collection {
         if self.lacks_ahead(state) {
             ctx.request_prefetch();
         }
+        if !ctx.departing() && !self.due(state).is_empty() {
+            ctx.request_settled();
+        }
     }
 
     fn reveal(
@@ -951,6 +1038,13 @@ impl Widget for Collection {
         let body = self.body(ctx.room());
         state.adopt(self.props.place.as_ref(), self.props.subject);
         self.report(state, ctx);
+        if *event == Event::Settled {
+            return;
+        }
+        let halted = state.viewing.halts_on(event);
+        if halted {
+            ctx.request_paint();
+        }
 
         let furthest = state.furthest(state.room);
         if state.viewing.grabbed(
@@ -962,6 +1056,9 @@ impl Widget for Collection {
             ctx,
         ) {
             state.retries = 0;
+            return;
+        }
+        if halted {
             return;
         }
         if self.swept(state, event, body, ctx) {
@@ -996,7 +1093,7 @@ impl Widget for Collection {
             }
             Event::Scroll { delta, source, .. } => {
                 let travel = bar::travel(along, *delta, *source);
-                if !state.viewing.nudged(travel, furthest) {
+                if !state.viewing.scrolled(travel, *source, furthest) {
                     return;
                 }
                 state.heading = Heading::from_travel(travel);
@@ -1015,7 +1112,7 @@ impl Collection {
     fn holds(&self, state: &CollectionState) -> bool {
         let visible_range = state
             .spans
-            .visible_range(state.viewing.scroll.target(), state.room);
+            .visible_range(state.viewing.scroll.ready_for(), state.room);
         let allowed = self
             .ahead(state, &visible_range, state.room)
             .around(&visible_range);
@@ -1026,7 +1123,7 @@ impl Collection {
 
     fn lacks_ahead(&self, state: &CollectionState) -> bool {
         let furthest = state.furthest(state.room);
-        let aimed = state.viewing.scroll.target().clamp(0.0, furthest);
+        let aimed = state.viewing.scroll.ready_for().clamp(0.0, furthest);
         let visible_range = state.spans.visible_range(aimed, state.room);
         self.ahead(state, &visible_range, state.room)
             .lacks(&state.window)
@@ -1035,7 +1132,7 @@ impl Collection {
     fn ahead(&self, state: &CollectionState, visible_range: &Range<usize>, room: f32) -> Ahead {
         let furthest = state.furthest(room);
         let heading = match state.heading {
-            Heading::Forward if bar::at_end(state.viewing.scroll.target(), furthest) => {
+            Heading::Forward if bar::at_end(state.viewing.scroll.ready_for(), furthest) => {
                 Heading::Back
             }
             heading => heading,
@@ -1063,7 +1160,7 @@ impl Collection {
         if !changed {
             return false;
         }
-        match state.reshuffle(bands, &name, self.props.follow) {
+        match state.reshuffle(bands, &name, self.props.follow, self.props.gravity) {
             Some(shuffle)
                 if self.rides(state)
                     && self.rearrangement(state) == Rearrange::Ride
@@ -1493,6 +1590,27 @@ macro_rules! collection_methods {
             on_visible: impl ::rikka_ui::IntoHandler<(::std::ops::Range<usize>,), (), Marker>,
         ) -> Self {
             self.props.on_visible = ::rikka_ui::Action::new(on_visible);
+            self
+        }
+
+        pub fn on_approach_start<Marker>(
+            mut self,
+            approach: impl ::rikka_ui::IntoHandler<(), (), Marker>,
+        ) -> Self {
+            self.props.on_approach_start = ::rikka_ui::Action::new(approach);
+            self
+        }
+
+        pub fn on_approach_end<Marker>(
+            mut self,
+            approach: impl ::rikka_ui::IntoHandler<(), (), Marker>,
+        ) -> Self {
+            self.props.on_approach_end = ::rikka_ui::Action::new(approach);
+            self
+        }
+
+        pub fn gravity(mut self, gravity: $crate::Gravity) -> Self {
+            self.props.gravity = gravity;
             self
         }
 

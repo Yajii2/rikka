@@ -39,6 +39,14 @@ impl Curve {
             Self::Tween { .. } => 0.0,
         }
     }
+
+    #[must_use]
+    pub fn launch_distance(self, speed: f32) -> f32 {
+        match self {
+            Self::Spring(spring) => spring.launch_distance(speed),
+            Self::Tween { .. } => 0.0,
+        }
+    }
 }
 
 impl Motion {

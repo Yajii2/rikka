@@ -121,12 +121,12 @@ pub(crate) struct Viewport {
     pub(crate) count: usize,
     pub(crate) revealing: Option<usize>,
     pub(crate) last: Option<MessageId>,
-    pub(crate) oldest: bool,
     pub(crate) newest: bool,
 }
 
 impl Chat {
     pub(crate) fn visible_rows(&mut self, viewport: &Viewport, shown: Range<usize>) {
+        skip_view();
         let location = self
             .conversation()
             .shown()
@@ -146,12 +146,6 @@ impl Chat {
         }
         if viewport.revealing.is_some_and(|at| shown.contains(&at)) {
             reading.revealed();
-        }
-        if shown.start == 0 && !viewport.oldest {
-            self.load_older(&viewport.channel);
-        }
-        if at_end && !viewport.newest {
-            self.load_newer(&viewport.channel);
         }
         if at_end && viewport.newest {
             after_keyed(READING, READ_AFTER, |chat: &mut Chat| chat.read_shown());
