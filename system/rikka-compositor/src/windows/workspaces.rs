@@ -36,7 +36,7 @@ impl WindowsCtx<'_> {
             return None;
         }
         self.forget_offered_snap(window);
-        if super::around(self.windows, self.surfaces, from.output()).windows {
+        if !super::overviewed(self.windows, from.output()) {
             self.animate_exit(window);
         }
         if self.windows.tiling.remove(window).is_some() {
@@ -67,9 +67,8 @@ impl WindowsCtx<'_> {
             switch.arriving.len()
         );
         self.dismiss_snap_assist();
-        let shows_windows = super::around(self.windows, self.surfaces, output).windows;
-        let apart = match shows_windows {
-            true => slide_apart(
+        let apart = match super::overviewed(self.windows, output) {
+            false => slide_apart(
                 self.windows.full_area(output),
                 number > switch.from.number(),
                 switch
@@ -81,7 +80,7 @@ impl WindowsCtx<'_> {
                     .iter()
                     .filter_map(|window| windows_ref!(self).drawn_extent(*window)),
             ),
-            false => 0.0,
+            true => 0.0,
         };
         let leaving = self.freeze_leaving(&switch.leaving);
         self.animations

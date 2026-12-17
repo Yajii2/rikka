@@ -353,6 +353,10 @@ impl Animations {
             .flat_map(Slide::leaving)
     }
 
+    pub(crate) fn moves(&self, window: WindowId) -> bool {
+        self.motions.contains_key(window) || self.slides.iter().any(|slide| slide.carries(window))
+    }
+
     pub(crate) fn sliding(&self, output: OutputId) -> bool {
         self.slides.iter().any(|slide| slide.output == output)
     }
