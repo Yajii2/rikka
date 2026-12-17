@@ -134,7 +134,6 @@ fn mode_button(mode: Mode, aim: Aim) -> impl View {
     let symbol = match mode {
         Mode::Picture => MaterialSymbol::PHOTO_CAMERA,
         Mode::Video => MaterialSymbol::VIDEOCAM,
-        Mode::Translate => MaterialSymbol::TRANSLATE,
         Mode::Scan => MaterialSymbol::QR_CODE_SCANNER,
     };
     let ink = match chosen {

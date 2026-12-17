@@ -1901,16 +1901,6 @@
           "summary": "Shows what the instant replay kept, to cut and save a part"
         },
         {
-          "name": "toggle-translate",
-          "default": "Super+T",
-          "summary": "Shows or hides the translation window"
-        },
-        {
-          "name": "translate-region",
-          "default": "Super+Shift+T",
-          "summary": "Asks which rectangle or window to translate the text in"
-        },
-        {
           "name": "color-picker",
           "default": "Super+Shift+C",
           "summary": "Picks a colour from the screen and copies it, or opens the colour editor"
@@ -3067,62 +3057,6 @@
           "name": "title-bar",
           "default": true,
           "summary": "Whether windows draw a title bar; without one, only the grid shows"
-        }
-      ]
-    },
-    {
-      "domain": "rikka.translate",
-      "summary": "Translation window",
-      "keys": [
-        {
-          "name": "target",
-          "default": "",
-          "summary": "The language to translate into, as a BCP-47 tag or as a language written out; empty for this session's own language"
-        },
-        {
-          "name": "source",
-          "default": "",
-          "summary": "The language to translate from; empty to work it out from the text itself"
-        },
-        {
-          "name": "profile",
-          "default": "natural",
-          "summary": "How the translation is worded: natural keeps the original's tone; casual, polite and business write it that way",
-          "constraint": {
-            "choices": [
-              "natural",
-              "casual",
-              "polite",
-              "business"
-            ]
-          }
-        },
-        {
-          "name": "model-backend",
-          "default": "",
-          "summary": "The account that translates, a backend id or an endpoint:<id>; empty for the one the desktop answers with"
-        },
-        {
-          "name": "model",
-          "default": "",
-          "summary": "The model that translates; empty for the account's own"
-        },
-        {
-          "name": "effort",
-          "default": "",
-          "summary": "How hard the model thinks about a translation; empty for the desktop's own setting",
-          "constraint": {
-            "choices": [
-              "",
-              "none",
-              "minimal",
-              "low",
-              "medium",
-              "high",
-              "xhigh",
-              "max"
-            ]
-          }
         }
       ]
     },

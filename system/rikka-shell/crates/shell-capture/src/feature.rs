@@ -12,12 +12,10 @@ use crate::preferences;
 use crate::selector::{self, Selector};
 use crate::service::{CAPABILITY, CaptureService, PICK, PICTURE, STOP, VIDEO};
 use crate::shared::Shared;
-use crate::snip::Snip;
 use crate::toolbar::{self, Toolbar};
 
 #[derive(Debug)]
 pub struct Capture {
-    snip: Snip,
     editing: Editing,
     recording: ScreenRecording,
     network: Network,
@@ -25,9 +23,8 @@ pub struct Capture {
 
 impl Capture {
     #[must_use]
-    pub fn new(snip: Snip, editing: Editing, network: Network) -> Capture {
+    pub fn new(editing: Editing, network: Network) -> Capture {
         Capture {
-            snip,
             editing,
             recording: ScreenRecording::new(Request::new(CAPABILITY, STOP)),
             network,
@@ -50,7 +47,6 @@ impl Feature for Capture {
             shell.clipboard(),
             preferences,
             shared.clone(),
-            self.snip,
             self.editing,
             self.network,
         );

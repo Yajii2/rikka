@@ -13,7 +13,6 @@ use shell_notifications::{ActionRequest, Announcement};
 use crate::error::{Error, Result};
 use crate::frozen::Frozen;
 use crate::preferences::Picture;
-use crate::snip::{Snapshot, Snip, Taken};
 use crate::store;
 
 const FOLDER: &str = "Screenshots";
@@ -63,20 +62,6 @@ pub(crate) fn spawn(request: ShotRequest) {
             }
         }
     });
-}
-
-pub(crate) fn snip(frozen: Arc<Frozen>, region: Rect, snip: Snip, seam: SeamClient) {
-    detached("rikka-capture-snip", move || {
-        let taken = match cut(&frozen, region) {
-            Ok(snapshot) => Taken::Snipped(snapshot),
-            Err(error) => Taken::Failed(error),
-        };
-        snip.deliver(taken, &seam);
-    });
-}
-
-fn cut(frozen: &Frozen, region: Rect) -> Result<Snapshot> {
-    Snapshot::from_image(&frozen.crop(region)?)
 }
 
 fn keep(request: &ShotRequest) -> Result<SavedShot> {

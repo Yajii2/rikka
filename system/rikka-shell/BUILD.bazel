@@ -38,7 +38,6 @@ rikka_binary(
         "//system/rikka-shell/crates/shell-runtime",
         "//system/rikka-shell/crates/shell-switcher",
         "//system/rikka-shell/crates/shell-system-update",
-        "//system/rikka-shell/crates/shell-translate",
         "//system/rikka-shell/crates/shell-trim",
         "//system/rikka-shell/crates/shell-wallpaper",
         "@crates//:tracing",

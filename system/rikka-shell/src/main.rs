@@ -28,7 +28,6 @@ use shell_power_saving::PowerSaving;
 use shell_runtime::Result;
 use shell_switcher::Switcher;
 use shell_system_update::SystemUpdates;
-use shell_translate::Translator;
 use shell_trim::{InstantReplay, Trim};
 use shell_wallpaper::{Backdrop, MaterialTheme};
 
@@ -64,10 +63,9 @@ fn desktop() -> Shell {
 
     let quiet = Quiet::default();
     let history = History::default();
-    let snip = shell_translate::snip();
     let editing = Editing::new();
     let methods = InputMethods::default();
-    let capture = Capture::new(snip.clone(), editing.clone(), daemons.network().clone());
+    let capture = Capture::new(editing.clone(), daemons.network().clone());
 
     language::follow(appearance::follow(shell))
         .service(LaunchService::new())
@@ -100,7 +98,6 @@ fn desktop() -> Shell {
         .feature(Markup::new(editing))
         .feature(Trim::new())
         .feature(InstantReplay::new())
-        .feature(Translator::new(snip))
         .feature(ColorPicker::new())
         .feature(PolkitAgent::new())
         .feature(lockscreen)

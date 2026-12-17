@@ -288,27 +288,6 @@ power-off = "关机"
 reboot = "重新启动"
 suspend = "睡眠"
 
-[shell.translate]
-auto = "检测语言"
-other = "其他语言…"
-placeholder = "输入文本"
-awaiting = "译文"
-unconfigured = "尚未登录任何账户。请在设置的 AI 中登录。"
-blind = "{model} 无法读取图片，请选择其他模型。"
-too-much = "共 {written} 个字符，一次最多翻译 {most} 个字符。"
-model = "模型"
-run = "翻译"
-stop = "停止"
-
-[shell.translate.effort]
-name = "思考"
-
-[shell.translate.profile]
-natural = "自然"
-casual = "随意"
-polite = "礼貌"
-business = "商务"
-
 [shell.indicators.input-method]
 methods = "输入法"
 modes = "模式和工具"

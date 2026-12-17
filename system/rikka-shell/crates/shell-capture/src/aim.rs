@@ -5,16 +5,15 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum Mode {
+pub(crate) enum Mode {
     #[default]
     Picture,
     Video,
-    Translate,
     Scan,
 }
 
 impl Mode {
-    pub(crate) const ALL: [Mode; 4] = [Mode::Picture, Mode::Video, Mode::Translate, Mode::Scan];
+    pub(crate) const ALL: [Mode; 3] = [Mode::Picture, Mode::Video, Mode::Scan];
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]

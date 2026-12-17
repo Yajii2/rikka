@@ -288,27 +288,6 @@ power-off = "シャットダウン"
 reboot = "再起動"
 suspend = "スリープ"
 
-[shell.translate]
-auto = "言語を検出"
-other = "他の言語…"
-placeholder = "テキストを入力"
-awaiting = "翻訳"
-unconfigured = "サインインしているアカウントがありません。設定の AI からサインインしてください。"
-blind = "{model} は画像を読み取れません。別のモデルを選んでください。"
-too-much = "{written} 文字あります。一度に翻訳できるのは {most} 文字までです。"
-model = "モデル"
-run = "翻訳"
-stop = "停止"
-
-[shell.translate.effort]
-name = "思考"
-
-[shell.translate.profile]
-natural = "自然"
-casual = "カジュアル"
-polite = "丁寧"
-business = "ビジネス"
-
 [shell.indicators.input-method]
 methods = "入力方式"
 modes = "モードとツール"

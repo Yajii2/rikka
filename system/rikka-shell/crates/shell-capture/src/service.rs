@@ -24,15 +24,14 @@ use crate::recorder::{self, Subject};
 use crate::scan::{self, Act, Acting, ScanResults, Scope};
 use crate::shared::Shared;
 use crate::shot;
-use crate::snip::Snip;
 
-pub const CAPABILITY: &str = "rikka.capture";
+pub(crate) const CAPABILITY: &str = "rikka.capture";
 
 pub(crate) const PICTURE: &str = "picture";
 
 pub(super) const VIDEO: &str = "video";
 
-pub const PICK: &str = "pick";
+pub(crate) const PICK: &str = "pick";
 
 pub(crate) const AIM: &str = "aim";
 
@@ -95,7 +94,6 @@ pub(super) struct CaptureService {
     clipboard: Option<Arc<Clipboard>>,
     preferences: Preferences,
     shared: Shared,
-    snip: Snip,
     editing: Editing,
     network: Network,
     scan_results: ScanResults,
@@ -110,7 +108,6 @@ impl CaptureService {
         clipboard: Option<Clipboard>,
         preferences: Preferences,
         shared: Shared,
-        snip: Snip,
         editing: Editing,
         network: Network,
     ) -> CaptureService {
@@ -119,7 +116,6 @@ impl CaptureService {
             clipboard,
             preferences,
             shared,
-            snip,
             editing,
             network,
             scan_results: ScanResults::default(),
@@ -264,10 +260,6 @@ impl CaptureService {
                 }
                 None => Err(Error::NothingSelected),
             },
-            Mode::Translate => {
-                shot::snip(frozen, region, self.snip.clone(), self.shared.seam.clone());
-                Ok(())
-            }
             Mode::Scan => Ok(()),
         };
         match began {

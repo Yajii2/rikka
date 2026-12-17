@@ -101,8 +101,6 @@ pub enum Shortcut {
     RecordRegion,
     SaveReplay,
     ChooseReplay,
-    ToggleTranslate,
-    TranslateRegion,
     ColorPicker,
     ScanCode,
     LockScreen,
@@ -136,7 +134,7 @@ pub struct ShortcutInfo {
     pub group: Group,
 }
 
-const NAMED: [Shortcut; 69] = [
+const NAMED: [Shortcut; 67] = [
     Shortcut::Quit,
     Shortcut::StopDesktop,
     Shortcut::SpawnTerminal,
@@ -181,8 +179,6 @@ const NAMED: [Shortcut; 69] = [
     Shortcut::RecordRegion,
     Shortcut::SaveReplay,
     Shortcut::ChooseReplay,
-    Shortcut::ToggleTranslate,
-    Shortcut::TranslateRegion,
     Shortcut::ColorPicker,
     Shortcut::ScanCode,
     Shortcut::LockScreen,
@@ -276,8 +272,6 @@ impl Shortcut {
             | Self::ScreenshotRegion
             | Self::RecordScreen
             | Self::RecordRegion
-            | Self::ToggleTranslate
-            | Self::TranslateRegion
             | Self::ColorPicker
             | Self::ScanCode
             | Self::LockScreen => Group::Desktop,
@@ -557,16 +551,6 @@ impl Shortcut {
                 "choose-replay",
                 "Super+G",
                 "Shows what the instant replay kept, to cut and save a part",
-            ),
-            Self::ToggleTranslate => (
-                "toggle-translate",
-                "Super+T",
-                "Shows or hides the translation window",
-            ),
-            Self::TranslateRegion => (
-                "translate-region",
-                "Super+Shift+T",
-                "Asks which rectangle or window to translate the text in",
             ),
             Self::ColorPicker => (
                 "color-picker",

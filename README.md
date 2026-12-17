@@ -90,7 +90,7 @@ Catppuccin, Gruvbox, Nord, Tokyo Night and more, or Material You colours from yo
   </tr>
 </table>
 
-Also built in: screenshots, screen recording, instant replay, QR code scanning, translation and notifications.
+Also built in: screenshots, screen recording, instant replay, QR code scanning and notifications.
 
 ## Installation
 

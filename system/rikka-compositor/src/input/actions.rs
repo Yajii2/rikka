@@ -146,8 +146,6 @@ impl InputCtx<'_> {
             | Shortcut::RecordRegion
             | Shortcut::SaveReplay
             | Shortcut::ChooseReplay
-            | Shortcut::ToggleTranslate
-            | Shortcut::TranslateRegion
             | Shortcut::ColorPicker
             | Shortcut::ScanCode
             | Shortcut::LockScreen

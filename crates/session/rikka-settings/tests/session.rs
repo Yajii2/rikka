@@ -4,7 +4,7 @@ use rikka_settings::session::displays::{self, Mode, Position};
 use rikka_settings::session::night_light::{ClockTime, Place};
 use rikka_settings::session::{
     animation, appearance, capture, clipboard, color_picker, emoji, ime, language, network,
-    night_light, notifications, pointer, power, remote, replay, translate, weather, windows,
+    night_light, notifications, pointer, power, remote, replay, weather, windows,
 };
 use rikka_types::Transform;
 
@@ -26,10 +26,6 @@ fn desktop_domains_are_consistent() {
         (power::schema(), power::DOMAIN),
         (remote::schema(), remote::DOMAIN),
         (replay::schema(), replay::DOMAIN),
-        (
-            translate::schema::<Activation>(["high".to_owned()]),
-            translate::DOMAIN,
-        ),
         (weather::schema(), weather::DOMAIN),
         (windows::schema(), windows::DOMAIN),
     ] {

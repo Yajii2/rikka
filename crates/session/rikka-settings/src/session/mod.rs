@@ -16,7 +16,6 @@ pub mod pointer;
 pub mod power;
 pub mod remote;
 pub mod replay;
-pub mod translate;
 pub mod weather;
 pub mod windows;
 

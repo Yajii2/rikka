@@ -13,13 +13,9 @@ mod service;
 mod settings;
 mod shared;
 mod shot;
-mod snip;
 mod store;
 mod toolbar;
 mod windows;
 
-pub use aim::Mode;
 pub use feature::Capture;
 pub use frozen::{Frozen, Panel};
-pub use service::{CAPABILITY, PICK};
-pub use snip::{Snapshot, Snip, Taken};

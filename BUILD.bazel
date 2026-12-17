@@ -18,7 +18,6 @@ SETTINGS_CATALOG_PARTS = [
     "//crates/session/rikka-settings:settings_catalog",
     "//crates/ui/rikka-terminal:settings_catalog",
     "//system/rikka-shell/crates/shell-emoji:settings_catalog",
-    "//system/rikka-shell/crates/shell-translate:settings_catalog",
 ]
 
 run_binary(
