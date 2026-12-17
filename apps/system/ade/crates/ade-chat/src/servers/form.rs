@@ -199,7 +199,7 @@ fn advanced(draft: &Draft) -> impl View {
         button(
             row! {
                 text(tr!("chat.servers.oauth")).caption().muted();
-                twistie(draft.is_advanced(), GLYPH, palette().text_muted);
+                expand_chevron(draft.is_advanced(), GLYPH, palette().text_muted);
             }
             .gap(Space::HAIR)
             .align_items(Align::Center),

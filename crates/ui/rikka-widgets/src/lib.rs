@@ -73,11 +73,13 @@ pub use lists::columns::{
     COLUMN_HEADER, COLUMN_PADDING, ColumnHeader, ColumnSpec, ColumnWidths, column_header,
     column_spec,
 };
+pub use lists::disclosure::{
+    Disclosure, expand_chevron, paint_expand_chevron, paint_twistie, twistie,
+};
 pub use lists::jump_to_end::{JumpToEnd, jump_to_end};
 pub use lists::list::{List, list, list_of};
 pub use lists::list_item::{ListItem, list_header, list_item};
 pub use lists::nav_list::{NavItem, NavList, nav_header, nav_item, nav_list};
-pub use lists::twistie::{Twistie, paint_twistie, twistie};
 pub use lists::typeahead::Typed;
 
 pub use media::avatar::{Avatar, avatar};

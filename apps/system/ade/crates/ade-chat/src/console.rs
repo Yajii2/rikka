@@ -75,7 +75,7 @@ fn command_view(command: &CommandCall<'_>, has_output: bool) -> impl View {
             .no_wrap();
         mono(command.command, CODE_FONT_SIZE).color(palette.text).grow(1.0);
         if has_output {
-            twistie(open, CHEVRON_SIZE, palette.text_muted);
+            expand_chevron(open, CHEVRON_SIZE, palette.text_muted);
         }
     }
     .gap(Space::SNUG)

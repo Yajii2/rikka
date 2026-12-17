@@ -1,24 +1,19 @@
-use rikka_symbols::MaterialSymbol;
-use rikka_text::IconSpec;
 use rikka_types::{Key, Point, Rect, RoundedRect, Size};
 use rikka_ui::text::{Label, TextRun};
 use rikka_ui::{
     Action, Behavior, Event, EventCtx, IntoHandler, Layout, Length, PaintCtx, Style, Tooltip,
-    Widget, measure_text, motion, theme,
+    Widget, measure_text, theme,
 };
 
 use crate::control::ControlSize;
 use crate::controls::press::Press;
 use crate::controls::ripple::Ripple;
 use crate::lists::collection::KeyboardWalk;
+use crate::lists::disclosure::paint_expand_chevron;
 use crate::rows;
 use crate::text::field::{self, FieldMood};
 
 const PAGE: usize = 10;
-
-const CHEVRON_TRAVEL: f32 = 0.4;
-
-const TURN: &str = "dropdown.turn";
 
 #[must_use]
 #[derive(Widget)]
@@ -219,22 +214,12 @@ impl Trigger<'_> {
         let side = self.size.icon_size();
         let center = self.chevron_center(bounds);
         let hint = ctx.theme().dim(palette.text_muted, self.disabled);
-        let turn = ctx.animate_curve(TURN, if self.open { 1.0 } else { 0.0 }, motion::MORPH);
-        let travel = side * CHEVRON_TRAVEL;
-        for (glyph, alpha, offset) in [
-            (MaterialSymbol::EXPAND_MORE, 1.0 - turn, turn * travel),
-            (MaterialSymbol::EXPAND_LESS, turn, (turn - 1.0) * travel),
-        ] {
-            if alpha <= 0.0 {
-                continue;
-            }
-            let at = Point::new(center.x, center.y + offset);
-            ctx.draw_icon(
-                Rect::from_center(at, Size::new(side, side)),
-                IconSpec::new(glyph.codepoint(), side),
-                hint.scale_alpha(alpha),
-            );
-        }
+        paint_expand_chevron(
+            ctx,
+            Rect::from_center(center, Size::new(side, side)),
+            self.open,
+            hint,
+        );
 
         let (label, color) = match self.chosen {
             Some(label) => (label, palette.text),
