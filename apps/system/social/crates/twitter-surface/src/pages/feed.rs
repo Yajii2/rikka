@@ -1,4 +1,3 @@
-use std::ops::Range;
 use std::rc::Rc;
 
 use rikka_app::prelude::*;
@@ -18,6 +17,7 @@ use crate::sidebar::trend_row;
 const ESTIMATE: f32 = 120.0;
 const TAIL: u64 = u64::MAX;
 const LEAD: u64 = u64::MAX - 1;
+const REFRESHING: u64 = u64::MAX - 2;
 
 #[derive(Clone, Default)]
 pub(crate) struct Surroundings {
@@ -29,6 +29,7 @@ pub(crate) struct Surroundings {
 #[derive(Clone)]
 enum Cell {
     Lead,
+    Refreshing,
     Entry(Entry),
     Tail(Tail),
 }
@@ -114,6 +115,9 @@ fn list(timeline: &Timeline, key: FeedKey, surroundings: Surroundings) -> Elemen
     if surroundings.lead.is_some() {
         cells.push(Cell::Lead);
     }
+    if timeline.loading == Loading::Newer {
+        cells.push(Cell::Refreshing);
+    }
     let skipped = surroundings.after.map_or(0, |focal| {
         timeline
             .page
@@ -131,7 +135,7 @@ fn list(timeline: &Timeline, key: FeedKey, surroundings: Surroundings) -> Elemen
             .cloned()
             .map(Cell::Entry),
     );
-    if timeline.loading != Loading::Idle {
+    if matches!(timeline.loading, Loading::First | Loading::Older) {
         cells.push(Cell::Tail(Tail::Loading));
     } else if timeline.exhausted && !timeline.page.entries.is_empty() {
         cells.push(Cell::Tail(Tail::End));
@@ -148,6 +152,7 @@ fn list(timeline: &Timeline, key: FeedKey, surroundings: Surroundings) -> Elemen
         .iter()
         .map(|cell| match cell {
             Cell::Lead => LEAD,
+            Cell::Refreshing => REFRESHING,
             Cell::Entry(entry) => hash_of(entry.key()),
             Cell::Tail(_) => TAIL,
         })
@@ -158,9 +163,14 @@ fn list(timeline: &Timeline, key: FeedKey, surroundings: Surroundings) -> Elemen
     let empty = surroundings.empty.clone();
     let failed = timeline.error.is_some();
     let feed = key.clone();
-    let visible_key = key.clone();
+    let older = key.clone();
     let list = lazy_column(count, move |slot| match &cells[slot.index] {
         Cell::Lead => lead.as_ref().map_or_else(|| spacer().any(), |lead| lead()),
+        Cell::Refreshing => container(spinner())
+            .center()
+            .height(56.0)
+            .fill_width()
+            .any(),
         Cell::Entry(Entry::More(cursor)) if failed && slot.index + 1 == count => {
             retry_row(feed.clone(), cursor.0.clone())
         }
@@ -187,8 +197,9 @@ fn list(timeline: &Timeline, key: FeedKey, surroundings: Surroundings) -> Elemen
     .named(move |index| names.get(index).copied().unwrap_or_default())
     .shows(hash_of(&key))
     .place(&timeline.place)
-    .on_visible(move |twitter: &mut Twitter, shown: Range<usize>| {
-        twitter.visible(&visible_key, shown, count);
+    .on_approach_end(move |twitter: &mut Twitter| {
+        skip_view();
+        twitter.load(older.clone(), Loading::Older);
     })
     .fill_width()
     .grow(1.0);

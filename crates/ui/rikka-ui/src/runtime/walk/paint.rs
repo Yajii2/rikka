@@ -21,6 +21,7 @@ impl Walk<'_> {
         let mut wanted_build = false;
         let mut wanted_prefetch = false;
         let mut wanted_replay = false;
+        let mut wanted_settled = false;
         let mut grounded = false;
         let mut glass = std::mem::take(&mut instance.outputs.glass);
         glass.clear();
@@ -61,6 +62,7 @@ impl Walk<'_> {
             build: &mut wanted_build,
             prefetch: &mut wanted_prefetch,
             pointer_replay: &mut wanted_replay,
+            settled: &mut wanted_settled,
             reveal: &mut self.reveal,
             glass: &mut glass,
             casters: &mut casters,
@@ -144,6 +146,9 @@ impl Walk<'_> {
         }
         if wanted_replay {
             self.out.pointer_replays.push(instance.id);
+        }
+        if wanted_settled {
+            self.out.settled.push(instance.id);
         }
         self.settle_fades(instance, drawn.layer);
         self.apply(node, instance, drawn);

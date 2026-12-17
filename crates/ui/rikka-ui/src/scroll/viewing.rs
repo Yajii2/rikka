@@ -1,6 +1,6 @@
 use rikka_types::Rect;
 
-use crate::input::{Event, EventCtx};
+use crate::input::{Event, EventCtx, ScrollSource};
 use crate::paint::PaintCtx;
 use crate::scroll::bar::{self, Grabbed, Grip, Scroll};
 use crate::scroll::place::{Place, ScrollPosition};
@@ -133,14 +133,44 @@ impl Viewing {
             self.scroll.interrupt();
         }
         let from = self.scroll.target().clamp(0.0, furthest);
-        if self.scroll.nudge(delta, furthest) {
+        let moved = self.scroll.nudge(delta, furthest);
+        self.steered_by(moved, from, delta, furthest);
+        moved
+    }
+
+    pub fn scrolled(&mut self, delta: f32, source: ScrollSource, furthest: f32) -> bool {
+        self.scroll.seize(delta, source);
+        let from = self.scroll.target().clamp(0.0, furthest);
+        let took = self.scroll.scrolled(delta, source, furthest);
+        let moved = self.scroll.target().clamp(0.0, furthest) != from;
+        self.steered_by(moved, from, delta, furthest);
+        took
+    }
+
+    pub fn halts_on(&mut self, event: &Event) -> bool {
+        self.scroll.halts_on(event)
+    }
+
+    pub fn is_coasting(&self) -> bool {
+        self.scroll.is_coasting()
+    }
+
+    pub fn advance(&mut self, ctx: &mut PaintCtx<'_>, axis: Axis, furthest: f32) -> f32 {
+        let lifted = self.scroll.is_lifted();
+        let from = self.scroll.target().clamp(0.0, furthest);
+        let offset = self.scroll.advance(ctx, axis, furthest);
+        if lifted && self.scroll.is_coasting() {
             self.steered(from, furthest);
-            return true;
         }
-        if delta > 0.0 && self.adrift && bar::at_end(from, furthest) {
+        offset
+    }
+
+    fn steered_by(&mut self, moved: bool, from: f32, delta: f32, furthest: f32) {
+        if moved {
+            self.steered(from, furthest);
+        } else if delta > 0.0 && self.adrift && bar::at_end(from, furthest) {
             self.rejoin(furthest);
         }
-        false
     }
 
     fn steered(&mut self, from: f32, furthest: f32) {

@@ -1,4 +1,3 @@
-use std::ops::Range;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -274,13 +273,7 @@ fn inbox(twitter: &Twitter) -> Element {
             twitter.open_chat(id);
         }
     })
-    .on_visible(move |twitter: &mut Twitter, shown: Range<usize>| {
-        if shown.end + 4 >= count {
-            twitter.more_chats();
-        } else {
-            skip_view();
-        }
-    })
+    .on_approach_end(|twitter: &mut Twitter| twitter.more_chats())
     .fill_width()
     .grow(1.0);
     column! {
@@ -519,17 +512,12 @@ fn messages(
     })
     .estimate(ESTIMATE)
     .follow(true)
+    .gravity(Gravity::End)
     .place(twitter.chats().messages_place())
     .shows(hash_of(&id))
     .named(move |index| names.get(index).copied().unwrap_or_default())
     .padding(Inset::xy(Space::NORMAL, Space::SNUG))
-    .on_visible(|twitter: &mut Twitter, shown: Range<usize>| {
-        if shown.start == 0 {
-            twitter.older_chat();
-        } else {
-            skip_view();
-        }
-    })
+    .on_approach_start(|twitter: &mut Twitter| twitter.older_chat())
     .fill_width()
     .grow(1.0);
     list.any()

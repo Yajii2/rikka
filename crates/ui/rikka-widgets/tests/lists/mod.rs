@@ -1,6 +1,8 @@
+mod coasting;
 mod conversation;
 mod growing;
 mod highlights;
+mod history;
 mod list;
 mod marquee;
 mod overflow;

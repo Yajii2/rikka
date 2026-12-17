@@ -17,6 +17,7 @@ const SAID: u64 = 6000;
 const CALLED: u64 = 7000;
 const STEP_EVERY: u64 = 23;
 const SETTLE_FRAMES: usize = 60;
+const COAST_FRAMES: usize = 5 * SETTLE_FRAMES;
 const STILL: f32 = 0.5;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -292,6 +293,36 @@ fn following_conversation_keeps_its_end_in_view() {
     }
 }
 
+#[test]
+fn scrolling_toward_the_end_mid_glide_keeps_following() {
+    for source in [
+        ScrollSource::Wheel,
+        ScrollSource::Continuous(ScrollPhase::Began),
+    ] {
+        let mut conversation = Conversation::open(3, false);
+        conversation.ui.update(|talk| *talk.streamed += 600.0);
+        conversation.frame();
+        conversation.scroll(40.0, source);
+        if let ScrollSource::Continuous(_) = source {
+            conversation.scroll(0.0, ScrollSource::Continuous(ScrollPhase::Ended));
+        }
+        for _ in 0..4 * SETTLE_FRAMES {
+            conversation.works();
+        }
+        for _ in 0..SETTLE_FRAMES {
+            if conversation.ended() {
+                break;
+            }
+            conversation.frame();
+        }
+        assert!(
+            conversation.ended(),
+            "{source:?} toward the end let go of the end at {:?}",
+            conversation.ui.state().place.get()
+        );
+    }
+}
+
 #[derive(Debug)]
 struct Reading {
     seed: u64,
@@ -336,7 +367,7 @@ fn reader_scrolled_up_mid_answer_stays_where_they_scrolled() {
         if let ScrollSource::Continuous(_) = reading.source {
             conversation.scroll(0.0, ScrollSource::Continuous(ScrollPhase::Ended));
         }
-        for frame in 0..SETTLE_FRAMES {
+        for frame in 0..COAST_FRAMES {
             conversation.works();
             let top = conversation.top(watched);
             assert!(

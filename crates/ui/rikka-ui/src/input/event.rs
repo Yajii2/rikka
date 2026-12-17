@@ -68,6 +68,7 @@ pub enum Event {
     DragWithin(bool),
     DragReclaimed,
     DragEnded(DragEnd),
+    Settled,
 }
 
 impl From<DeviceEvent> for Event {

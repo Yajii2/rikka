@@ -3,6 +3,7 @@ mod ctx;
 mod drag;
 mod event;
 mod pad;
+mod velocity;
 
 pub use ctx::EventCtx;
 pub use drag::{
@@ -12,5 +13,6 @@ pub use drag::{
 pub use event::Event;
 pub use pad::PadInput;
 pub use rikka_input::{ScrollPhase, ScrollSource};
+pub use velocity::Velocity;
 
 pub(crate) use ctx::{CaptureRequest, DispatchShared, FocusRequest, RawEventCtx};

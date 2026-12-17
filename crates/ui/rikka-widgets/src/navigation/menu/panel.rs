@@ -7,7 +7,7 @@ use rikka_types::{Point, Rect, RoundedRect, Size};
 use rikka_ui::motion::indicator::{self, Indicator};
 use rikka_ui::scroll::bar::{self, Scroll};
 use rikka_ui::text::{Label, TextRun};
-use rikka_ui::{Axis, PaintCtx, Quad, measure_text, motion};
+use rikka_ui::{Axis, Event, PaintCtx, Quad, ScrollSource, measure_text, motion};
 
 use crate::control::ControlSize;
 use crate::navigation::menu::slider::{MenuSlider, TRACK_WIDTH};
@@ -227,8 +227,14 @@ impl<'a> Panel<'a> {
         None
     }
 
-    pub(crate) fn scroll_by(&self, state: &mut Listing, bounds: Rect, travel: f32) -> bool {
-        state.scroll.nudge(travel, self.furthest(bounds))
+    pub(crate) fn scroll_by(
+        &self,
+        state: &mut Listing,
+        bounds: Rect,
+        travel: f32,
+        source: ScrollSource,
+    ) -> bool {
+        state.scroll.scrolled(travel, source, self.furthest(bounds))
     }
 
     pub(crate) fn reveal(&self, state: &mut Listing, bounds: Rect, index: usize) {
@@ -562,6 +568,10 @@ impl Listing {
 
     pub(crate) fn scrolled(&self) -> f32 {
         self.scroll.rendered()
+    }
+
+    pub(crate) fn halts_on(&mut self, event: &Event) -> bool {
+        self.scroll.halts_on(event)
     }
 
     pub(crate) fn highlighted(&self) -> Option<usize> {

@@ -77,9 +77,9 @@ fn page(chat: &Chat, channel: &ChannelId) -> Element {
         count,
         revealing,
         last: timeline.messages().last().map(|message| message.id),
-        oldest: timeline.reached_oldest(),
         newest: timeline.reached_newest(),
     };
+    let paged = *channel;
     let title = linked.channel_title(channel_info);
     let opening = Opening {
         kind: channel_info.kind,
@@ -107,11 +107,14 @@ fn page(chat: &Chat, channel: &ChannelId) -> Element {
         Space::NONE,
     ))
     .follow(timeline.reached_newest() && revealing.is_none())
+    .gravity(Gravity::End)
     .shows(subject)
     .named(move |index| names.get(index).copied().unwrap_or_default())
     .reveals(revealing)
     .place(reading.place())
     .on_visible(move |chat: &mut Chat, shown: Range<usize>| chat.visible_rows(&viewport, shown))
+    .on_approach_start(move |chat: &mut Chat| chat.load_older(&paged))
+    .on_approach_end(move |chat: &mut Chat| chat.load_newer(&paged))
     .fill_width()
     .grow(1.0);
     let error_banner = conversation.error_message().map(|error_message| {

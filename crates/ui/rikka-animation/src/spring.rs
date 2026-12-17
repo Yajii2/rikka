@@ -36,6 +36,11 @@ impl Spring {
         distance * self.stiffness.max(0.0).sqrt()
     }
 
+    #[must_use]
+    pub fn launch_distance(self, speed: f32) -> f32 {
+        speed / self.stiffness.max(f32::EPSILON).sqrt()
+    }
+
     #[inline]
     pub fn step(self, channel: &mut Channel, target: f32, elapsed: Duration) {
         let t = elapsed.as_secs_f32();
