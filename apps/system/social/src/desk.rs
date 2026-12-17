@@ -4,7 +4,9 @@ use rikka_widgets::{column, row};
 use social_workspace::{Axis as Along, Half, Held, PaneId, Shown, Tree};
 
 use crate::social::{GUTTER, Social};
-use crate::{alerts, finder_view, header, inbox, rail, saved, sharing_view, start, strip};
+use crate::{
+    alerts, finder_view, header, inbox, rail, saved, settings, sharing_view, start, strip,
+};
 
 pub(crate) const BODY: &str = "social-desk";
 const SEARCH_WIDTH: f32 = 420.0;
@@ -131,6 +133,7 @@ pub(crate) fn pane_content(social: &Social, pane: PaneId) -> Element {
         Shown::Inbox(pick) => inbox::view(social, pane, pick.as_ref(), &scrolls.inbox),
         Shown::Alerts => alerts::view(social, &scrolls.alerts),
         Shown::Saved => saved::view(social, &scrolls.saved),
+        Shown::Settings => settings::view(social),
     };
     page_stack(depth, content.fill())
         .named(shown_key(shown))

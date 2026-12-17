@@ -1,11 +1,12 @@
 use std::collections::{HashMap, VecDeque};
 
-use browser_translators::{CodeMode, Command, Display, Engine, Watch};
+use browser_translate::{CodeMode, Command, Display, Watch};
 use rikka_languages::Language;
+use rikka_translate::Failure;
+use rikka_translators::Engine;
 use rikka_ui::Revision;
 use rikka_web::ScriptReply;
 
-use crate::translate::failure::TranslateFailure;
 use browser_model::TabId;
 
 const MAX_WATCHERS: usize = 32;
@@ -16,7 +17,7 @@ pub(crate) enum Progress {
     Original,
     Translating,
     Translated,
-    Failed(TranslateFailure),
+    Failed(Failure),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -254,7 +255,7 @@ impl Tabs {
         &mut self,
         tab: TabId,
         session: u64,
-        outcome: Result<Option<Language>, TranslateFailure>,
+        outcome: Result<Option<Language>, Failure>,
     ) {
         let Some(state) = self.live(tab, session) else {
             return;
@@ -285,7 +286,7 @@ impl Tabs {
         }
     }
 
-    pub(crate) fn failed(&mut self, tab: TabId, session: u64, failure: TranslateFailure) {
+    pub(crate) fn failed(&mut self, tab: TabId, session: u64, failure: Failure) {
         let Some(state) = self.live(tab, session) else {
             return;
         };

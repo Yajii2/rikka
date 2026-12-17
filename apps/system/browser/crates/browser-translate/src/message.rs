@@ -1,12 +1,12 @@
+use rikka_translate::{Node, OutputNode, Translation, Unit, UnitError, UnitLimit};
 use rikka_types::Choice;
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 use crate::display::Display;
 use crate::error::{Error, Limit, Result};
-use crate::unit::Unit;
 
-pub(crate) const MAX_UNITS: usize = 200;
-pub(crate) const MAX_SAMPLE_CHARS: usize = 4_000;
+const MAX_UNITS: usize = 200;
+const MAX_SAMPLE_CHARS: usize = 4_000;
 const MAX_LANGUAGE_CHARS: usize = 64;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -117,6 +117,71 @@ fn request(object: &Map<String, Value>) -> Result<Request> {
     }
     Ok(Request {
         session,
-        units: units.iter().map(Unit::parse).collect::<Result<_>>()?,
+        units: units.iter().map(unit).collect::<Result<_>>()?,
     })
+}
+
+fn unit(value: &Value) -> Result<Unit> {
+    let object = value.as_object().ok_or(Error::Malformed("unit"))?;
+    let pre = match object.get("pre") {
+        None | Some(Value::Null) => false,
+        Some(pre) => pre.as_bool().ok_or(Error::Malformed("pre"))?,
+    };
+    let nodes = object
+        .get("nodes")
+        .and_then(Value::as_array)
+        .ok_or(Error::Malformed("nodes"))?;
+    let unit = Unit::new(nodes_of(nodes)?)?;
+    Ok(match pre {
+        true => unit.preformatted(),
+        false => unit,
+    })
+}
+
+fn nodes_of(values: &[Value]) -> Result<Vec<Node>> {
+    values.iter().map(node).collect()
+}
+
+fn node(value: &Value) -> Result<Node> {
+    if let Some(text) = value.as_str() {
+        return Ok(Node::Text(text.to_owned()));
+    }
+    let object = value.as_object().ok_or(Error::Malformed("node"))?;
+    let id = object
+        .get("i")
+        .and_then(Value::as_u64)
+        .ok_or(Error::Malformed("i"))?;
+    let id = u32::try_from(id).map_err(|_| UnitError::TooLarge(UnitLimit::Id))?;
+    match (object.get("keep"), object.get("nodes")) {
+        (Some(keep), None) => Ok(Node::Keep {
+            id,
+            text: keep.as_str().ok_or(Error::Malformed("keep"))?.to_owned(),
+        }),
+        (None, Some(nodes)) => Ok(Node::Element {
+            id,
+            nodes: nodes_of(nodes.as_array().ok_or(Error::Malformed("nodes"))?)?,
+        }),
+        _ => Err(Error::Malformed("keep or nodes")),
+    }
+}
+
+#[must_use]
+pub fn reply(translation: &Translation) -> Value {
+    let units: Vec<Value> = translation
+        .outputs
+        .iter()
+        .map(|output| json!({ "nodes": nodes_json(&output.nodes) }))
+        .collect();
+    json!({ "units": units })
+}
+
+fn nodes_json(nodes: &[OutputNode]) -> Vec<Value> {
+    nodes
+        .iter()
+        .map(|node| match node {
+            OutputNode::Text(text) => Value::String(text.clone()),
+            OutputNode::Keep(id) => json!({ "i": id }),
+            OutputNode::Element { id, nodes } => json!({ "i": id, "nodes": nodes_json(nodes) }),
+        })
+        .collect()
 }

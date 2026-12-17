@@ -35,14 +35,19 @@ use discord_core::SavedAccount;
 use discord_preferences::Preferences;
 use discord_voice::Krisp;
 use rikka_account_book::Accounts;
-use social_surface::Opener;
+use social_surface::{Opener, Translations};
 
 pub use chat::Chat;
 pub use surface::SERVICE;
 
 pub static CATALOGS: &[(&str, &str)] = rikka_i18n::catalogs!();
 
-pub fn open(state: &Path, cache: &Path, opener: Opener) -> Result<Chat, rikka_account_book::Error> {
+pub fn open(
+    state: &Path,
+    cache: &Path,
+    opener: Opener,
+    translations: Translations,
+) -> Result<Chat, rikka_account_book::Error> {
     let accounts = Accounts::<SavedAccount>::open(state.join(SERVICE.slug))?;
     let cache = cache.join(SERVICE.slug);
     let discord = Arc::new(Discord::open(cache.clone()));
@@ -53,5 +58,6 @@ pub fn open(state: &Path, cache: &Path, opener: Opener) -> Result<Chat, rikka_ac
         krisp,
         accounts,
         Preferences::open(),
+        translations,
     ))
 }

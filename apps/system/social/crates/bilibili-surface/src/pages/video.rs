@@ -304,17 +304,18 @@ fn actions(detail: &Arc<VideoDetail>, relation: Relation, part: u32) -> Element 
 
 fn description(bili: &Bili, detail: &Arc<VideoDetail>) -> Element {
     let open = *bili.here().description_open;
-    let rich = social_surface::rich(
+    let rendered = crate::translation::rich(
+        &bili.translations,
+        &crate::translation::description_item(detail.video.aid.get()),
         &detail.description,
-        14.0,
-        1.5,
-        brand::link(),
-        detail.video.aid.get(),
-        |bili: &mut Bili, url: String| bili.follow_url(url),
+        &[],
     );
+    let phase = rendered.phase;
+    let body = motion::swap(phase, rendered.body);
+    let note = rendered.note.map(|note| motion::swap(phase, note));
     let body = match open {
-        true => rich,
-        false => container(rich)
+        true => body,
+        false => container(body)
             .max_height(Length::px(DESCRIPTION_LINES * DESCRIPTION_LINE))
             .clip_content()
             .fill_width()
@@ -322,6 +323,7 @@ fn description(bili: &Bili, detail: &Arc<VideoDetail>) -> Element {
     };
     let content = column! {
         body;
+        note;
         button(text(match open {
             true => tr!("bilibili.video.less"),
             false => tr!("bilibili.video.more"),

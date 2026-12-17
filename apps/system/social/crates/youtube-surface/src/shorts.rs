@@ -355,11 +355,12 @@ fn comments_panel(tube: &Tube, height: f32) -> Element {
     let threads = discussion.threads.len();
     let count = threads + 2;
     let video = discussion.video.clone();
+    let translations = tube.translations.clone();
     container(
         lazy_column(count, move |slot| match slot.index {
             0 => comments::header(&discussion),
             index if index <= threads => {
-                comments::thread(&discussion, &discussion.threads[index - 1])
+                comments::thread(&translations, &discussion, &discussion.threads[index - 1])
             }
             _ => comments::status(&discussion).unwrap_or_else(Element::empty),
         })

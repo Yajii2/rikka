@@ -12,6 +12,7 @@ SETTINGS_CATALOG_PARTS = [
     "//apps/system/notepad/crates/notepad-preferences:settings_catalog",
     "//apps/system/proton/crates/proton-config:settings_catalog",
     "//apps/system/settings/crates/settings-backup:settings_catalog",
+    "//apps/system/social/crates/social-translate:settings_catalog",
     "//apps/system/social/crates/youtube-preferences:settings_catalog",
     "//crates/ai/rikka-llm-accounts:settings_catalog",
     "//crates/session/rikka-session:settings_catalog",

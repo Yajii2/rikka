@@ -1,12 +1,12 @@
-use browser_translators::{Job, Message, PageReport, Request, Watch, detect};
+use browser_translate::{Message, PageReport, Request, Watch, detect, reply};
 use rikka_app::prelude::*;
 use rikka_languages::Language;
+use rikka_translate::{Failure, Job};
 use rikka_web::{ScriptMessage, ScriptReply};
 use serde_json::Value;
 
 use crate::shell::Shell;
 use crate::translate::decide;
-use crate::translate::failure::TranslateFailure;
 use browser_model::TabId;
 
 const STALE: &str = "stale translation session";
@@ -74,17 +74,17 @@ impl Shell {
         }
     }
 
-    fn translation_asked(&mut self, tab: TabId, request: Request, reply: ScriptReply) {
+    fn translation_asked(&mut self, tab: TabId, request: Request, answer: ScriptReply) {
         let translations = self.browser().translations();
         let current = translations.tabs().current(tab, request.session);
         let Some(session) = current else {
-            reply.fail(STALE);
+            answer.fail(STALE);
             return;
         };
         let translator = match translations.translator() {
             Ok(translator) => translator,
             Err(failure) => {
-                reply.fail(UNAVAILABLE);
+                answer.fail(UNAVAILABLE);
                 translations.tabs_mut().failed(tab, session.id, failure);
                 return;
             }
@@ -96,19 +96,19 @@ impl Shell {
         let id = session.id;
         spawn(
             async move {
-                match translator.translate(engine, job).await {
+                match translator.translate(engine.adapter(), job).await {
                     Ok(translation) => {
-                        reply.send(translation.to_json());
-                        Ok(translation.detected)
+                        answer.send(reply(&translation));
+                        Ok(translation.detected())
                     }
                     Err(error) => {
                         tracing::debug!(%error, "translation batch failed");
-                        reply.fail(error.to_string());
-                        Err(TranslateFailure::from_error(&error))
+                        answer.fail(error.to_string());
+                        Err(error.failure())
                     }
                 }
             },
-            move |shell: &mut Shell, outcome: Result<Option<Language>, TranslateFailure>| {
+            move |shell: &mut Shell, outcome: Result<Option<Language>, Failure>| {
                 shell
                     .browser()
                     .translations()

@@ -111,7 +111,7 @@ impl Block {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Inline {
     Text(String),
     Bold(Vec<Inline>),

@@ -295,6 +295,10 @@ impl Surface for Bili {
         self.alerts.iter().cloned().collect()
     }
 
+    fn translates(&self) -> bool {
+        true
+    }
+
     fn find(&self, query: &str) -> Vec<Found> {
         let needle = query.trim().to_lowercase();
         let account = self.first_linked().map(|linked| linked.key.clone());

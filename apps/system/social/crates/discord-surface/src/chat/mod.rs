@@ -23,7 +23,7 @@ use discord_voice::{Krisp, KrispState};
 use rikka_account_book::Accounts;
 use rikka_app::prelude::*;
 use social_kit::{Alerts, ViewId};
-use social_surface::Opener;
+use social_surface::{Opener, Translations};
 
 use crate::account::{LinkedAccount, Location, Navigation, Scope};
 use crate::channel_admin::ChannelAdmin;
@@ -213,6 +213,8 @@ pub struct Chat {
     focused: bool,
     #[untracked]
     pub(crate) quiet: bool,
+    #[untracked]
+    pub(crate) translations: Translations,
     #[state]
     calls: Calls,
     #[state]
@@ -226,6 +228,7 @@ impl Chat {
         krisp: Krisp,
         accounts: Accounts<SavedAccount>,
         preferences: Preferences,
+        translations: Translations,
     ) -> Chat {
         Chat {
             opener,
@@ -246,6 +249,7 @@ impl Chat {
             notices: Notices::default(),
             focused: true,
             quiet: false,
+            translations,
             calls: Calls::new(),
             screens: Screens::new(),
         }

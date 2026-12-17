@@ -1,6 +1,6 @@
 use std::sync::{Arc, LazyLock};
 
-use browser_translators::{HANDLER, PROBE_SCRIPT, WORLD};
+use browser_translate::{HANDLER, PROBE_SCRIPT, WORLD};
 use rikka_web::{Frames, InjectAt, MessageHandler, Session, UserScript, World};
 
 const SCRIPT: &str = "rikka-translate";

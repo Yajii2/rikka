@@ -1,7 +1,8 @@
 use browser_preferences::Rule;
-use browser_translators::{CodeMode, Display, Engine};
+use browser_translate::{CodeMode, Display};
 use rikka_app::prelude::*;
 use rikka_languages::Language;
+use rikka_translators::Engine;
 use rikka_types::Choice;
 use rikka_widgets::{column, row};
 
@@ -14,7 +15,7 @@ const GLYPH: f32 = 16.0;
 pub(crate) fn view(shell: &Shell) -> Element {
     let preferences = shell.browser().preferences();
     let engine = preferences.translate_engine();
-    let targets = crate::translate::targets(engine);
+    let targets = engine.targets();
     let target = preferences.translate_target();
     let target_at = target
         .as_ref()

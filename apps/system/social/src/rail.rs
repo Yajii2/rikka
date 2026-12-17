@@ -123,6 +123,7 @@ pub(crate) fn view(social: &Social) -> Element {
         accounts;
         add_account(social);
         quiet(social);
+        settings(social);
     }
     .gap(Space::TIGHT)
     .align_items(Align::Center)
@@ -246,6 +247,23 @@ fn add_account(social: &Social) -> Element {
     .icon_only()
     .indicator(false)
     .tooltip(Tooltip::new(tr!("social.rail.add-account")).side(TooltipSide::After))
+    .any()
+}
+
+fn settings(social: &Social) -> Element {
+    let shown = social.shown(social.focus()) == Shown::Settings;
+    button(
+        icon(MaterialSymbol::SETTINGS)
+            .extent(Length::px(GLYPH))
+            .color(match shown {
+                true => palette().accent,
+                false => palette().text,
+            }),
+    )
+    .ghost()
+    .icon_only()
+    .on_press(|social: &mut Social| social.show_place(Shown::Settings))
+    .tooltip(Tooltip::new(tr!("social.rail.settings")).side(TooltipSide::After))
     .any()
 }
 

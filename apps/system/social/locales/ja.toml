@@ -9,6 +9,7 @@ title = "Social"
 inbox = "受信箱"
 alerts = "通知"
 saved = "保存済み"
+settings = "設定"
 start = "新しいペイン"
 
 [social.pane]
@@ -28,6 +29,15 @@ sign-out = "サインアウトします"
 add-account = "アカウントを追加します"
 quiet-on = "通知を一時停止します"
 quiet-off = "通知を再開します"
+settings = "設定を開きます"
+
+[social.settings]
+translation = "翻訳"
+target = "翻訳先"
+target-system = "システムの言語"
+more-languages = "その他の言語"
+service = "翻訳サービス"
+automatic = "自動で翻訳"
 
 [social.start]
 title = "ここに開くものを選びます"

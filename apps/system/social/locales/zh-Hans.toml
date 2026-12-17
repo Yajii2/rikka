@@ -9,6 +9,7 @@ title = "Social"
 inbox = "收件箱"
 alerts = "通知"
 saved = "已保存"
+settings = "设置"
 start = "新窗格"
 
 [social.pane]
@@ -28,6 +29,15 @@ sign-out = "退出登录"
 add-account = "添加账号"
 quiet-on = "暂停通知"
 quiet-off = "恢复通知"
+settings = "设置"
+
+[social.settings]
+translation = "翻译"
+target = "翻译成"
+target-system = "系统语言"
+more-languages = "更多语言"
+service = "翻译服务"
+automatic = "自动翻译"
 
 [social.start]
 title = "在这里打开内容"

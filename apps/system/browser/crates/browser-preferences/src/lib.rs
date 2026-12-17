@@ -15,7 +15,7 @@ pub use home::HomePart;
 pub use memory::MemorySaver;
 pub use reading::{ReaderStyle, ReaderTheme};
 pub use search::CustomEngine;
-pub use translation::{Rule, TranslationRules, session_language};
+pub use translation::{Rule, TranslationRules};
 
 use std::cell::RefCell;
 use std::time::Duration;

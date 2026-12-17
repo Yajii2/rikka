@@ -2,11 +2,12 @@ use std::collections::HashMap;
 
 use rikka_app::prelude::*;
 use rikka_widgets::{column, row};
+use social_surface::Translations;
 use youtube_api::{Comment, Comments, Continuation, Sorting, Thread, VideoId};
 
-use crate::cards::rich;
 use crate::nav::Place;
 use crate::pictures::round;
+use crate::translation;
 use crate::tube::Tube;
 
 const AVATAR: f32 = 40.0;
@@ -214,13 +215,17 @@ pub(crate) fn status(discussion: &Discussion) -> Option<Element> {
     }
 }
 
-pub(crate) fn thread(discussion: &Discussion, thread: &Thread) -> Element {
+pub(crate) fn thread(
+    translations: &Translations,
+    discussion: &Discussion,
+    thread: &Thread,
+) -> Element {
     let replies = discussion.replies.get(&thread.comment.id);
     let open = replies.is_some_and(|replies| replies.open);
     let id = thread.comment.id.clone();
     let more_id = id.clone();
     column! {
-        comment(&thread.comment, AVATAR);
+        comment(translations, &thread.comment, AVATAR);
         if let Some(count) = thread.replies.as_ref().and(thread.comment.replies.clone()) {
             container(
                 button(
@@ -245,7 +250,7 @@ pub(crate) fn thread(discussion: &Discussion, thread: &Thread) -> Element {
         if let Some(replies) = replies.filter(|replies| replies.open) {
             motion::unfold(
                 "replies",
-                column_of(replies.threads.iter().map(|reply| comment(&reply.comment, REPLY_AVATAR)).collect::<Vec<_>>())
+                column_of(replies.threads.iter().map(|reply| comment(translations, &reply.comment, REPLY_AVATAR)).collect::<Vec<_>>())
                     .gap(Space::NORMAL)
                     .padding(Inset::edges(Space::TIGHT, Space::NONE, Space::NONE, AVATAR + 12.0))
                     .fill_width(),
@@ -269,7 +274,12 @@ pub(crate) fn thread(discussion: &Discussion, thread: &Thread) -> Element {
     .any()
 }
 
-fn comment(comment: &Comment, side: f32) -> Element {
+fn comment(translations: &Translations, comment: &Comment, side: f32) -> Element {
+    let said = translation::rich(
+        translations,
+        &translation::comment_item(&comment.id),
+        &comment.text,
+    );
     let channel = comment.author_channel.clone();
     let face = container(round(&comment.avatar, &comment.author, side));
     let face = match channel.clone() {
@@ -320,7 +330,8 @@ fn comment(comment: &Comment, side: f32) -> Element {
             }
             .gap(Space::TIGHT)
             .align_items(Align::Center);
-            rich(&comment.text);
+            said.body;
+            said.note;
             row! {
                 icon(MaterialSymbol::THUMB_UP).extent(Length::px(16.0)).color(palette().text_muted);
                 comment.likes.clone().map(|likes| text(likes).caption().muted().no_wrap());

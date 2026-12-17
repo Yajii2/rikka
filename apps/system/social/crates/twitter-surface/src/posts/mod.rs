@@ -247,11 +247,11 @@ pub(crate) fn content(twitter: &Twitter, tweet: &Arc<Tweet>, width: f32) -> Elem
                 .fill_width();
         }
         if !tweet.text.is_empty() {
-            rich(&tweet.text, BODY_TEXT, tweet.id.get());
+            text::post(twitter, tweet, BODY_TEXT);
         }
         media::grid(twitter, tweet, width);
         card::card(tweet, width);
-        tweet.quoted.as_ref().map(|quoted| quote::quoted(quoted, width));
+        tweet.quoted.as_ref().map(|quoted| quote::quoted(twitter, quoted, width));
         if let Some(note) = &tweet.note {
             community_note(note);
         }

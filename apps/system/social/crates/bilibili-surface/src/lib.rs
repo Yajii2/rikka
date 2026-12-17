@@ -19,23 +19,29 @@ mod rail;
 mod signing;
 mod streams;
 mod surface;
+mod translation;
 mod wording;
 
 use std::path::Path;
 
 use bilibili_client::Bilibili;
-use social_surface::Opener;
+use social_surface::{Opener, Translations};
 
 pub use hub::Bili;
 pub use surface::SERVICE;
 
 pub static CATALOGS: &[(&str, &str)] = rikka_i18n::catalogs!();
 
-pub fn open(state: &Path, opener: Opener) -> bilibili_api::Result<Bili> {
+pub fn open(
+    state: &Path,
+    opener: Opener,
+    translations: Translations,
+) -> bilibili_api::Result<Bili> {
     let service = Bilibili::open(state)?;
     Ok(Bili::new(
         service,
         preferences::Preferences::open(state),
         opener,
+        translations,
     ))
 }

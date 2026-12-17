@@ -5,13 +5,13 @@ use rikka_widgets::{column, row};
 use twitter_core::{Quoted, Tweet};
 
 use crate::app::Twitter;
-use crate::posts::{badge, text::rich};
+use crate::posts::{badge, text};
 use crate::{format, pictures};
 
 const FACE: f32 = 20.0;
 const THUMB: f32 = 96.0;
 
-pub(crate) fn quoted(quoted: &Quoted, width: f32) -> Element {
+pub(crate) fn quoted(twitter: &Twitter, quoted: &Quoted, width: f32) -> Element {
     match quoted {
         Quoted::Unavailable(reason) => container(text(reason.clone()).label().muted())
             .padding(Inset::all(Space::NORMAL))
@@ -19,11 +19,11 @@ pub(crate) fn quoted(quoted: &Quoted, width: f32) -> Element {
             .radius(Corner::Panel)
             .fill_width()
             .any(),
-        Quoted::Tweet(tweet) => quoted_tweet(tweet, width),
+        Quoted::Tweet(tweet) => quoted_tweet(twitter, tweet, width),
     }
 }
 
-fn quoted_tweet(tweet: &Arc<Tweet>, width: f32) -> Element {
+fn quoted_tweet(twitter: &Twitter, tweet: &Arc<Tweet>, width: f32) -> Element {
     let id = tweet.id;
     let thumb = tweet
         .media
@@ -50,7 +50,7 @@ fn quoted_tweet(tweet: &Arc<Tweet>, width: f32) -> Element {
     .align_items(Align::Center);
     let body = row! {
         if !tweet.text.is_empty() {
-            container(rich(&tweet.text, 15.0, tweet.id.get())).grow(1.0);
+            container(text::post(twitter, tweet, 15.0)).grow(1.0);
         }
         thumb;
     }

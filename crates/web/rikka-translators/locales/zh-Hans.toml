@@ -1,0 +1,9 @@
+[i18n]
+locale = "zh-Hans"
+name = "简体中文"
+
+[translation]
+failure-offline = "无法连接"
+failure-busy = "请求过多"
+failure-unsupported = "不支持该语言"
+failure-service = "服务出错"

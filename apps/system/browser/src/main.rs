@@ -127,7 +127,11 @@ fn main() -> rikka_app::Result<()> {
     let boot = Boot::begin();
     let launcher = Rc::clone(&boot);
     let ran = App::new("rikka-browser")
-        .i18n(rikka_i18n::embedded!().embedded(browser_devtools_ui::CATALOGS))
+        .i18n(
+            rikka_i18n::embedded!()
+                .embedded(browser_devtools_ui::CATALOGS)
+                .embedded(rikka_translators::CATALOGS),
+        )
         .windows(move |open: LaunchRequest| open_windows(&launcher, open))
         .run();
     if let Some(browser) = boot.ready() {

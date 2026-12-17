@@ -1,0 +1,14 @@
+[i18n]
+locale = "en"
+name = "English"
+
+[social.translation]
+translate = "Translate"
+translate-to = "Translate to {language}"
+show-original = "Show original"
+show-translation = "Show translation"
+translating = "Translating…"
+translated-from = "Translated from {language} by {service}"
+translated = "Translated by {service}"
+failed = "Couldn't translate: {reason}"
+retry = "Retry"

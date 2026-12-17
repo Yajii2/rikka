@@ -1,0 +1,9 @@
+[i18n]
+locale = "ja"
+name = "日本語"
+
+[translation]
+failure-offline = "接続できません"
+failure-busy = "リクエストが多すぎます"
+failure-unsupported = "未対応の言語です"
+failure-service = "サービスでエラーが発生しました"

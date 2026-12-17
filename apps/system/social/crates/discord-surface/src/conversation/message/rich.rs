@@ -340,50 +340,54 @@ impl<'a> Shaping<'a> {
         }
     }
 
+    pub(crate) fn mention_label(&self, mention: &Mention) -> String {
+        match mention {
+            Mention::User(user) => format!(
+                "@{}",
+                self.linked
+                    .name_of(self.space, user)
+                    .unwrap_or_else(|| tr!("discord.conversation.unknown-user").to_string())
+            ),
+            Mention::Role(role) => format!(
+                "@{}",
+                self.space
+                    .and_then(|space| self.linked.role(space, role))
+                    .map_or_else(
+                        || tr!("discord.conversation.unknown-role").to_string(),
+                        |role_info| role_info.name.clone()
+                    )
+            ),
+            Mention::Channel(channel) => format!(
+                "#{}",
+                self.linked.channel(channel).map_or_else(
+                    || tr!("discord.conversation.unknown-channel").to_string(),
+                    |channel_info| channel_info.name.clone()
+                )
+            ),
+            Mention::Everyone => "@everyone".to_owned(),
+            Mention::Here => "@here".to_owned(),
+        }
+    }
+
     fn mention(&mut self, mention: &Mention, marks: Marks, text_run: &mut TextRun) {
         let accent = palette().accent;
-        let (label, color, target) = match mention {
+        let label = self.mention_label(mention);
+        let (color, target) = match mention {
             Mention::User(user) => (
-                format!(
-                    "@{}",
-                    self.linked
-                        .name_of(self.space, user)
-                        .unwrap_or_else(|| tr!("discord.conversation.unknown-user").to_string())
-                ),
                 self.linked
                     .color_of(self.space, user)
                     .map_or(accent, Color::hex),
                 Target::User(*user),
             ),
-            Mention::Role(role) => {
-                let role_info = self.space.and_then(|space| self.linked.role(space, role));
-                (
-                    format!(
-                        "@{}",
-                        role_info.map_or_else(
-                            || tr!("discord.conversation.unknown-role").to_string(),
-                            |role_info| role_info.name.clone()
-                        )
-                    ),
-                    role_info
-                        .and_then(|role_info| role_info.color)
-                        .map_or(accent, Color::hex),
-                    Target::Nothing,
-                )
-            }
-            Mention::Channel(channel) => (
-                format!(
-                    "#{}",
-                    self.linked.channel(channel).map_or_else(
-                        || tr!("discord.conversation.unknown-channel").to_string(),
-                        |role_info| role_info.name.clone()
-                    )
-                ),
-                accent,
-                Target::Channel(*channel),
+            Mention::Role(role) => (
+                self.space
+                    .and_then(|space| self.linked.role(space, role))
+                    .and_then(|role_info| role_info.color)
+                    .map_or(accent, Color::hex),
+                Target::Nothing,
             ),
-            Mention::Everyone => ("@everyone".to_owned(), accent, Target::Nothing),
-            Mention::Here => ("@here".to_owned(), accent, Target::Nothing),
+            Mention::Channel(channel) => (accent, Target::Channel(*channel)),
+            Mention::Everyone | Mention::Here => (accent, Target::Nothing),
         };
         self.targets.push(target);
         leaf(

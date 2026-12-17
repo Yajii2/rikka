@@ -1,11 +1,11 @@
 use browser_pages::{covers, site_of};
-use browser_translators::{CodeMode, Display, Engine};
+use browser_translate::{CodeMode, Display};
 use rikka_languages::Language;
 use rikka_settings::{Key, Schema};
+use rikka_translators::{Engine, interface_language};
 
 use crate::Preferences;
 
-const ENGLISH: &str = "en";
 const TARGET: &str = "translate-target";
 const ENGINE: &str = "translate-engine";
 const DISPLAY: &str = "translate-display";
@@ -105,7 +105,7 @@ impl Preferences {
     }
 
     pub fn translate_to(&self) -> Language {
-        self.translate_target().unwrap_or_else(session_language)
+        self.translate_target().unwrap_or_else(interface_language)
     }
 
     pub fn translate_engine(&self) -> Engine {
@@ -182,12 +182,6 @@ impl Preferences {
         }
         self.put::<Vec<String>>(rule.key(), listed);
     }
-}
-
-pub fn session_language() -> Language {
-    Language::lookup(&rikka_i18n::current_locale().to_string())
-        .or_else(|| Language::from_tag(ENGLISH))
-        .expect("language table lists English")
 }
 
 pub(super) fn keys(schema: Schema) -> Schema {

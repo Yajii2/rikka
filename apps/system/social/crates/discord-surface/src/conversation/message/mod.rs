@@ -4,6 +4,7 @@ mod extras;
 mod hover;
 mod reactions;
 pub(crate) mod rich;
+pub(crate) mod translation;
 
 use std::rc::Rc;
 use std::sync::Arc;
@@ -21,7 +22,7 @@ use crate::conversation::time;
 use crate::conversation::widgets::context_row;
 use crate::pictures;
 use extras::GUTTER;
-use hover::Allowed;
+use hover::{Allowed, Translating};
 use rich::{Reveal, Shaping};
 
 pub(crate) use reactions::reaction_chip;
@@ -81,7 +82,31 @@ pub(crate) fn view(chat: &Chat, props: &Props) -> Element {
     let appearance = chat.appearance();
     let compact = appearance.compact;
     let mut shaping = Shaping::new(linked, space.as_ref(), appearance.animated_emoji);
-    let content = shaping.rich(&message.content);
+    let translated = translation::of_message(&chat.translations, &message, &shaping);
+    let content = match translated
+        .as_ref()
+        .and_then(|translated| translated.shown.translated())
+    {
+        Some(words) => shaping.rich(&translation::translated(&message.content, words)),
+        None => shaping.rich(&message.content),
+    };
+    let note = translated
+        .as_ref()
+        .filter(|translated| !translated.shown.is_original())
+        .and_then(|translated| {
+            chat.translations
+                .note(&translated.item, &translated.shown)
+                .view()
+        });
+    let translating = translated.as_ref().and_then(|translated| {
+        let label = translated.shown.action()?;
+        let toggle = chat.translations.toggling(&translated.item);
+        Some(Translating {
+            label,
+            active: !translated.shown.is_original(),
+            toggle: Rc::new(toggle),
+        })
+    });
     let embeds: Vec<embeds::Prepared> = match appearance.embeds {
         true => message
             .embeds
@@ -241,6 +266,9 @@ pub(crate) fn view(chat: &Chat, props: &Props) -> Element {
                     .any(),
                     false => rendered,
                 });
+                if let Some(note) = note {
+                    body.push(note);
+                }
             }
             None => {}
         }
@@ -278,7 +306,7 @@ pub(crate) fn view(chat: &Chat, props: &Props) -> Element {
             .any(),
         );
         if hovered && !editing {
-            layers.push(hover::bar(&id, allowed).pinned(
+            layers.push(hover::bar(&id, allowed, translating).pinned(
                 Pin::TopEnd,
                 Space::ROOMY.px(),
                 -Space::NORMAL.px(),

@@ -34,6 +34,7 @@ pub enum Shown {
     Inbox(Option<Pick>),
     Alerts,
     Saved,
+    Settings,
 }
 
 impl Shown {
@@ -45,7 +46,9 @@ impl Shown {
                 view: *view,
             }),
             Shown::Inbox(Some(pick)) => Some(pick.held()),
-            Shown::Start | Shown::Inbox(None) | Shown::Alerts | Shown::Saved => None,
+            Shown::Start | Shown::Inbox(None) | Shown::Alerts | Shown::Saved | Shown::Settings => {
+                None
+            }
         }
     }
 
@@ -147,7 +150,7 @@ impl Trail {
                 closed.extend(self.resting.drain(..excess));
             }
             Shown::Inbox(Some(pick)) => closed.push(pick.held()),
-            Shown::Start | Shown::Inbox(None) | Shown::Alerts | Shown::Saved => {}
+            Shown::Start | Shown::Inbox(None) | Shown::Alerts | Shown::Saved | Shown::Settings => {}
         }
     }
 }

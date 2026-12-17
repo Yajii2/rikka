@@ -1,4 +1,4 @@
-use browser_translators::{CodeMode, Display};
+use browser_translate::{CodeMode, Display};
 use rikka_app::prelude::*;
 
 pub(crate) fn display_name(display: Display) -> Label {

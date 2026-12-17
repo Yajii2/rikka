@@ -8,7 +8,7 @@ use twitter_core::{Post, Tweet};
 use crate::app::Twitter;
 use crate::format;
 use crate::navigation::Route;
-use crate::posts::{actions, avatar_button, badge, card, lock, media, quote, text::rich};
+use crate::posts::{actions, avatar_button, badge, card, lock, media, quote, text};
 
 const FOCAL_TEXT: f32 = 17.0;
 const FOCAL_CONTENT: f32 = 600.0 - 16.0 * 2.0;
@@ -53,13 +53,13 @@ pub(crate) fn focal(twitter: &Twitter, post: &Post) -> Element {
             text(notice.clone()).caption().muted();
         }
         if !tweet.text.is_empty() {
-            rich(&tweet.text, FOCAL_TEXT, tweet.id.get());
+            text::post(twitter, tweet, FOCAL_TEXT);
         }
         media::grid(twitter, tweet, FOCAL_CONTENT);
         card::card(tweet, FOCAL_CONTENT);
-        tweet.quoted.as_ref().map(|quoted| quote::quoted(quoted, FOCAL_CONTENT));
+        tweet.quoted.as_ref().map(|quoted| quote::quoted(twitter, quoted, FOCAL_CONTENT));
         if let Some(note) = &tweet.note {
-            rich(note, 14.0, 0);
+            text::rich(note, 14.0, 0);
         }
         row! {
             text(when).label().muted();
