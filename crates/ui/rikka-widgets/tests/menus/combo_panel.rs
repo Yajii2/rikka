@@ -18,13 +18,18 @@ const LONG: &str = "Lighting Left Arm Wrist Elbow Shoulder Rotation Twist Adjust
 
 #[derive(State)]
 struct Morphs {
+    lead: Option<String>,
     names: Vec<String>,
     chosen: Option<usize>,
 }
 
 fn morphs_view(morphs: &Morphs) -> impl View {
+    let picker = match morphs.lead.clone() {
+        Some(lead) => combo(morphs.chosen).option(lead),
+        None => combo(morphs.chosen),
+    };
     column! {
-        combo(morphs.chosen)
+        picker
             .options(morphs.names.clone())
             .on_select(|morphs: &mut Morphs, row: usize| morphs.chosen = Some(row))
             .width(NARROW);
@@ -41,8 +46,18 @@ struct Picker {
 
 impl Picker {
     fn new(names: &[&str], chosen: Option<usize>) -> Picker {
+        Picker::led(None, names, chosen)
+    }
+
+    fn led(lead: Option<&str>, names: &[&str], chosen: Option<usize>) -> Picker {
+        let lead = lead.map(str::to_owned);
         let names = names.iter().map(ToString::to_string).collect();
-        let mut ui = TypedUi::new(Morphs { names, chosen }, morphs_view, Theme::dark());
+        let morphs = Morphs {
+            lead,
+            names,
+            chosen,
+        };
+        let mut ui = TypedUi::new(morphs, morphs_view, Theme::dark());
         ui.set_viewport(VIEW, 1.0);
         let mut picker = Picker {
             ui,
@@ -144,6 +159,21 @@ fn parse_rect(rect: &str) -> Rect {
 fn panel_widens_past_a_narrow_trigger_to_fit_its_options() {
     let mut picker = Picker::opened(&["Eye2", "Lighting Left Arm", "Lighting Right Arm"], None);
     let row = picker.listed("Lighting Right Arm");
+    let row = row.first().expect("option row drawn");
+    picker.click(Point::new(10.0 + NARROW + 40.0, row.center().y));
+    assert_eq!(picker.ui.state().chosen, Some(2));
+}
+
+#[test]
+fn options_follow_a_leading_option() {
+    let mut picker = Picker::led(Some("Follow system"), &["English", "Japanese"], None);
+    picker.click(TRIGGER);
+    assert_eq!(
+        picker.listed("Follow system").len(),
+        1,
+        "leading option kept"
+    );
+    let row = picker.listed("Japanese");
     let row = row.first().expect("option row drawn");
     picker.click(Point::new(10.0 + NARROW + 40.0, row.center().y));
     assert_eq!(picker.ui.state().chosen, Some(2));

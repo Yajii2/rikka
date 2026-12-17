@@ -120,7 +120,9 @@ macro_rules! trigger_methods {
             mut self,
             options: impl IntoIterator<Item = L>,
         ) -> Self {
-            self.trigger.options = options.into_iter().map(Into::into).collect();
+            self.trigger
+                .options
+                .extend(options.into_iter().map(Into::into));
             self
         }
 
