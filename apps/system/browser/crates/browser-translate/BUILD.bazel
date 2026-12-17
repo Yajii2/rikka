@@ -12,15 +12,10 @@ rikka_library(
     ],
     deps = [
         "//crates/foundation/rikka-languages",
-        "//crates/foundation/rikka-net",
-        "//crates/foundation/rikka-sync",
         "//crates/foundation/rikka-types",
-        "//crates/web/rikka-html",
-        "@crates//:futures-util",
+        "//crates/web/rikka-translate",
         "@crates//:serde_json",
         "@crates//:thiserror",
-        "@crates//:tokio",
-        "@crates//:whatlang",
     ],
 )
 
@@ -28,9 +23,8 @@ rikka_test(
     name = "main",
     deps = [
         ":browser-translate",
-        "//crates/foundation/rikka-languages",
+        "//crates/web/rikka-translate",
         "@crates//:serde_json",
-        "@crates//:tokio",
     ],
 )
 

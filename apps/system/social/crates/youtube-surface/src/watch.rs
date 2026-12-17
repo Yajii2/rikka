@@ -9,6 +9,7 @@ use crate::controls::{Stage, surface};
 use crate::feeds::{FeedKey, Status};
 use crate::nav::Place;
 use crate::pictures::{framed, round};
+use crate::translation;
 use crate::tube::{Details, Tube};
 
 const RELATED: f32 = 402.0;
@@ -107,7 +108,7 @@ fn main(tube: &Tube, video: &VideoId, watch: Option<&Watch>, extra: Option<Eleme
     {
         parts.push(comments::header(discussion));
         parts.extend(discussion.threads.iter().map(|thread| {
-            comments::thread(discussion, thread)
+            comments::thread(&tube.translations, discussion, thread)
                 .keyed(thread.comment.id.clone())
                 .transition(motion::fade())
         }));
@@ -138,7 +139,7 @@ fn about(tube: &Tube, video: &VideoId, watch: &Watch) -> [Element; 3] {
     [
         text(watch.title.clone()).text_size(20.0).bold().any(),
         owner_row(watch, rating, subscribed, downloading),
-        description(watch, tube.here().description_open),
+        description(tube, watch, tube.here().description_open),
     ]
 }
 
@@ -269,24 +270,33 @@ pub(crate) fn subscribe_button(
     )
 }
 
-fn description(watch: &Watch, open: bool) -> Element {
+fn description(tube: &Tube, watch: &Watch, open: bool) -> Element {
     let facts = [watch.views.as_deref(), watch.date.as_deref()]
         .into_iter()
         .flatten()
         .collect::<Vec<_>>()
         .join("  ");
+    let described = translation::rich(
+        &tube.translations,
+        &translation::description_item(watch.id.as_str()),
+        &watch.description,
+    );
+    let phase = described.phase;
+    let body = motion::swap(phase, described.body);
     let body = match open {
-        true => crate::cards::rich(&watch.description),
-        false => container(crate::cards::rich(&watch.description))
+        true => body,
+        false => container(body)
             .max_height(Length::px(DESCRIBED_LINES * DESCRIPTION_LINE))
             .clip_content()
             .any(),
     };
+    let note = described.note.map(|note| motion::swap(phase, note));
     let chapters = (open && !watch.chapters.is_empty()).then(|| chapters(&watch.chapters));
     container(
         column! {
             text(facts).label().semibold();
             body;
+            note;
             chapters;
             button(text(match open {
                 true => tr!("youtube.watch.less"),

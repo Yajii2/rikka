@@ -1,24 +1,23 @@
 use std::cell::{OnceCell, Ref, RefCell, RefMut};
 
-use browser_translators::Translator;
+use rikka_translate::{Failure, Translator};
 
 use crate::browser::Browser;
-use crate::translate::failure::TranslateFailure;
 use crate::translate::tabs::Tabs;
 
 #[derive(Default)]
 pub(crate) struct Translations {
-    translator: OnceCell<Result<Translator, TranslateFailure>>,
+    translator: OnceCell<Result<Translator, Failure>>,
     tabs: RefCell<Tabs>,
 }
 
 impl Translations {
-    pub(crate) fn translator(&self) -> Result<Translator, TranslateFailure> {
+    pub(crate) fn translator(&self) -> Result<Translator, Failure> {
         self.translator
             .get_or_init(|| {
                 Translator::new()
                     .inspect_err(|error| tracing::warn!(%error, "cannot create translator"))
-                    .map_err(|error| TranslateFailure::from_error(&error))
+                    .map_err(|error| error.failure())
             })
             .clone()
     }

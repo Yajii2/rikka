@@ -9,7 +9,7 @@ use rikka_innertube::{Innertube, Locale};
 use rikka_ui::Place as Scroll;
 use rikka_web::SignInPortal;
 use social_kit::ViewId;
-use social_surface::Opener;
+use social_surface::{Opener, Translations};
 use youtube_api::{
     ChannelId, Continuation, Form, OwnedChannel, PlaylistId, Rating, Target, Video, VideoId, Watch,
     YouTube,
@@ -114,6 +114,7 @@ pub struct Tube {
     pub(crate) library: Library,
     pub(crate) preferences: Preferences,
     pub(crate) notice: Option<String>,
+    pub(crate) translations: Translations,
 }
 
 impl std::fmt::Debug for Tube {
@@ -131,6 +132,7 @@ impl Tube {
         folders: Folders,
         library: Library,
         preferences: Preferences,
+        translations: Translations,
     ) -> Tube {
         let (heard, hearing) = futures_channel::mpsc::unbounded();
         Tube {
@@ -151,6 +153,7 @@ impl Tube {
             preferences,
             notice: None,
             folders,
+            translations,
         }
     }
 

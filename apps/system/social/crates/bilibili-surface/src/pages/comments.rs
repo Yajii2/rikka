@@ -1,9 +1,10 @@
 use bilibili_api::{Comment, CommentSort, Thread};
 use rikka_app::prelude::*;
 use rikka_widgets::{column, row};
-use social_surface::Loadable;
+use social_surface::{Loadable, Translations};
 
 use crate::hub::Bili;
+use crate::translation;
 use crate::{brand, pictures, wording};
 
 const FACE: f32 = 36.0;
@@ -17,16 +18,17 @@ const MOST_COMMENT: usize = 1000;
 pub(crate) fn section(bili: &Bili, thread: Thread) -> Element {
     let discussion = bili.here().feeds.discussion(&thread);
     let me = bili.me_id();
+    let translations = &bili.translations;
     let sort = discussion.map_or(CommentSort::Hot, |discussion| discussion.sort);
     let count = discussion.map_or(0, |discussion| discussion.count);
     let mut rows: Vec<Element> = Vec::new();
     if let Some(discussion) = discussion {
         for comment in &discussion.comments {
-            rows.push(comment_view(comment, me, false));
+            rows.push(comment_view(translations, comment, me, false));
             match discussion.replies.get(&comment.rpid) {
                 Some(Loadable::Ready(page)) => {
                     for reply in &page.replies {
-                        rows.push(indented(comment_view(reply, me, true)));
+                        rows.push(indented(comment_view(translations, reply, me, true)));
                     }
                     if page.more {
                         let (root, next) = (comment.rpid, page.page + 1);
@@ -47,7 +49,7 @@ pub(crate) fn section(bili: &Bili, thread: Thread) -> Element {
                 }
                 None => {
                     for reply in &comment.replies {
-                        rows.push(indented(comment_view(reply, me, true)));
+                        rows.push(indented(comment_view(translations, reply, me, true)));
                     }
                 }
             }
@@ -183,7 +185,7 @@ fn composer(bili: &Bili, thread: Thread) -> Element {
     .any()
 }
 
-pub(crate) fn content(comment: &Comment) -> Element {
+fn content(translations: &Translations, comment: &Comment) -> Element {
     if let Some(emote) = comment.content.only_emote() {
         let side = if emote.large {
             LARGE_EMOTE
@@ -192,13 +194,17 @@ pub(crate) fn content(comment: &Comment) -> Element {
         };
         return pictures::emote(&emote.url, side);
     }
-    let rich = social_surface::rich(
+    let emote_texts: Vec<&str> = comment
+        .content
+        .emotes
+        .iter()
+        .map(|emote| emote.text.as_str())
+        .collect();
+    let rendered = translation::rich(
+        translations,
+        &translation::comment_item(comment.rpid.get()),
         &comment.content.rich,
-        14.0,
-        1.5,
-        brand::link(),
-        comment.rpid.get(),
-        |bili: &mut Bili, url: String| bili.follow_url(url),
+        &emote_texts,
     );
     let emotes: Vec<Element> = comment
         .content
@@ -218,7 +224,8 @@ pub(crate) fn content(comment: &Comment) -> Element {
         .map(|picture| pictures::natural(&picture.url, PICTURE, (picture.width, picture.height)))
         .collect();
     column! {
-        rich;
+        rendered.body;
+        rendered.note;
         if !emotes.is_empty() {
             row_of(emotes).gap(Space::HAIR).wrap_items();
         }
@@ -231,7 +238,12 @@ pub(crate) fn content(comment: &Comment) -> Element {
     .any()
 }
 
-fn comment_view(comment: &Comment, me: Option<bilibili_api::Mid>, reply: bool) -> Element {
+fn comment_view(
+    translations: &Translations,
+    comment: &Comment,
+    me: Option<bilibili_api::Mid>,
+    reply: bool,
+) -> Element {
     let author = comment.member.owner.clone();
     let mid = author.mid;
     let face = if reply { REPLY_FACE } else { FACE };
@@ -262,7 +274,7 @@ fn comment_view(comment: &Comment, me: Option<bilibili_api::Mid>, reply: bool) -
             }
             .gap(Space::TIGHT)
             .align_items(Align::Center);
-            content(comment);
+            content(translations, comment);
             row! {
                 text(meta).caption().muted().no_wrap();
                 button(row! {

@@ -61,6 +61,10 @@ pub trait Surface: State {
 
     fn find(&self, query: &str) -> Vec<Found>;
 
+    fn translates(&self) -> bool {
+        false
+    }
+
     fn search(&self, query: &str) -> Vec<Searching> {
         let _ = query;
         Vec::new()

@@ -339,6 +339,10 @@ impl Surface for Chat {
         self.alerts.iter().cloned().collect()
     }
 
+    fn translates(&self) -> bool {
+        true
+    }
+
     fn find(&self, query: &str) -> Vec<Found> {
         self.links()
             .iter()

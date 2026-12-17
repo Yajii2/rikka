@@ -2980,6 +2980,35 @@
       ]
     },
     {
+      "domain": "rikka.social",
+      "summary": "Social",
+      "keys": [
+        {
+          "name": "translate-target",
+          "default": "",
+          "summary": "Language posts are translated into; empty follows the interface"
+        },
+        {
+          "name": "translate-engine",
+          "default": "google",
+          "summary": "Translation service",
+          "constraint": {
+            "choices": [
+              "google",
+              "microsoft"
+            ]
+          }
+        },
+        {
+          "name": "translate-automatic",
+          "default": [
+            "x"
+          ],
+          "summary": "Services whose posts in other languages are translated automatically"
+        }
+      ]
+    },
+    {
       "domain": "rikka.terminal",
       "summary": "Terminal",
       "keys": [

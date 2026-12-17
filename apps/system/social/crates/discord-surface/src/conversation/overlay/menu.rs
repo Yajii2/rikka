@@ -7,6 +7,8 @@ use super::{Overlay, OverlayAnchor, PickerTarget, Tab};
 use crate::chat::Chat;
 use crate::conversation::composer::sendable;
 use crate::conversation::lightbox::Shot;
+use crate::conversation::message::rich::Shaping;
+use crate::conversation::message::translation;
 
 const EXCERPT: usize = 40;
 
@@ -74,6 +76,13 @@ pub(super) fn view(
             })
             .icon(MaterialSymbol::PUSH_PIN)
             .on_press(move |chat: &mut Chat| chat.pin(&id, !pinned)),
+        );
+    }
+    let shaping = Shaping::new(linked, channel_info.space.as_ref(), false);
+    if let Some(translated) = translation::of_message(&chat.translations, &target, &shaping) {
+        items.extend(
+            chat.translations
+                .menu_item(&translated.item, &translated.shown),
         );
     }
     items.push(menu_separator());

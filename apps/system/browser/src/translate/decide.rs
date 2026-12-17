@@ -1,5 +1,5 @@
 use browser_preferences::{Preferences, Rule, TranslationRules};
-use browser_translators::{Command, Watch};
+use browser_translate::{Command, Watch};
 use rikka_languages::Language;
 
 use crate::translate::tabs::{Follow, Session};

@@ -1,8 +1,9 @@
 use browser_pages::Cause;
 use browser_preferences::Rule;
-use browser_translators::{CodeMode, Display, Engine};
+use browser_translate::{CodeMode, Display};
 use rikka_app::prelude::*;
 use rikka_languages::Language;
+use rikka_translators::{Engine, failure_label};
 use rikka_types::Choice;
 use rikka_widgets::{column, row};
 
@@ -77,7 +78,7 @@ fn languages(shell: &Shell, tab: TabId, status: &TabStatus) -> Element {
         None => tr!("browser.translate.auto"),
     };
     let preferences = shell.browser().preferences();
-    let targets = crate::translate::targets(preferences.translate_engine());
+    let targets = preferences.translate_engine().targets();
     let target = preferences.translate_to();
     let target_at = targets.position(&target);
     let endonyms: Vec<&'static str> = targets.endonyms().collect();
@@ -116,7 +117,7 @@ fn action(tab: TabId, status: &TabStatus) -> Element {
         Progress::Failed(failure) => (
             Some(tr!(
                 "browser.translate.failed",
-                reason = failure.label().as_str()
+                reason = failure_label(*failure).as_str()
             )),
             palette().danger,
         ),

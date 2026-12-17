@@ -8,7 +8,7 @@ use futures_channel::mpsc::{UnboundedReceiver, UnboundedSender};
 use rikka_app::prelude::*;
 use rikka_web::SignInPortal;
 use social_kit::{Alerts, ViewId};
-use social_surface::{Navigation, Opener};
+use social_surface::{Navigation, Opener, Translations};
 
 use crate::downloads::Downloads;
 use crate::feeds::Feeds;
@@ -199,6 +199,8 @@ pub struct Bili {
     pub(crate) preferences: Preferences,
     pub(crate) chosen: Revision,
     #[untracked]
+    pub(crate) translations: Translations,
+    #[untracked]
     pub(crate) player: Option<Player>,
     pub(crate) playing: Revision,
     #[untracked]
@@ -213,7 +215,12 @@ pub struct Bili {
 }
 
 impl Bili {
-    pub(crate) fn new(service: Bilibili, preferences: Preferences, opener: Opener) -> Bili {
+    pub(crate) fn new(
+        service: Bilibili,
+        preferences: Preferences,
+        opener: Opener,
+        translations: Translations,
+    ) -> Bili {
         let (heard, hearing) = futures_channel::mpsc::unbounded();
         Bili {
             opener,
@@ -228,6 +235,7 @@ impl Bili {
             alerted: Revision::new(),
             preferences,
             chosen: Revision::new(),
+            translations,
             player: None,
             playing: Revision::new(),
             heard,

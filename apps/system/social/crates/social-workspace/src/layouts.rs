@@ -20,6 +20,7 @@ pub enum Opened {
     Inbox,
     Alerts,
     Saved,
+    Settings,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]

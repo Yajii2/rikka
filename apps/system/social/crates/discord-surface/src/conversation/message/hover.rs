@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use discord_core::MessageId;
 use rikka_app::prelude::*;
 use rikka_ui::{Element, Handler};
@@ -15,12 +17,24 @@ pub(crate) struct Allowed {
     pub(crate) edit: bool,
 }
 
-pub(crate) fn bar(message: &MessageId, allowed: Allowed) -> Element {
+#[derive(Clone)]
+pub(crate) struct Translating {
+    pub(crate) label: Label,
+    pub(crate) active: bool,
+    pub(crate) toggle: Rc<dyn Fn()>,
+}
+
+pub(crate) fn bar(
+    message: &MessageId,
+    allowed: Allowed,
+    translating: Option<Translating>,
+) -> Element {
     let mut buttons = Vec::new();
     if allowed.react {
         let id = *message;
         buttons.push(button_of(
             MaterialSymbol::ADD_REACTION,
+            palette().text_muted,
             Handler::new(move |overlay: &mut Overlay, _: Modifiers| {
                 overlay.open_picker(PickerTarget::React(id), Tab::Emoji)
             }),
@@ -30,6 +44,7 @@ pub(crate) fn bar(message: &MessageId, allowed: Allowed) -> Element {
         let id = *message;
         buttons.push(button_of(
             MaterialSymbol::REPLY,
+            palette().text_muted,
             Handler::new(move |chat: &mut Chat, _: Modifiers| chat.reply_to(&id)),
         ));
     }
@@ -37,12 +52,34 @@ pub(crate) fn bar(message: &MessageId, allowed: Allowed) -> Element {
         let id = *message;
         buttons.push(button_of(
             MaterialSymbol::EDIT,
+            palette().text_muted,
             Handler::new(move |chat: &mut Chat, _: Modifiers| chat.start_edit(&id)),
         ));
+    }
+    if let Some(Translating {
+        label,
+        active,
+        toggle,
+    }) = translating
+    {
+        let tint = match active {
+            true => palette().accent,
+            false => palette().text_muted,
+        };
+        buttons.push(
+            button_of(
+                MaterialSymbol::TRANSLATE,
+                tint,
+                Handler::new(move |_: Modifiers| toggle()),
+            )
+            .tooltip(label)
+            .any(),
+        );
     }
     let id = *message;
     buttons.push(button_of(
         MaterialSymbol::MORE_HORIZ,
+        palette().text_muted,
         Handler::new(move |overlay: &mut Overlay, modifiers: Modifiers| {
             overlay.open_menu_below(id, modifiers.shift)
         }),
@@ -55,15 +92,11 @@ pub(crate) fn bar(message: &MessageId, allowed: Allowed) -> Element {
         .any()
 }
 
-fn button_of(symbol: MaterialSymbol, press: Handler<(Modifiers,)>) -> Element {
+fn button_of(symbol: MaterialSymbol, tint: Color, press: Handler<(Modifiers,)>) -> Element {
     tap(
-        container(
-            icon(symbol)
-                .extent(Length::px(20.0))
-                .color(palette().text_muted),
-        )
-        .center()
-        .size(Length::px(BUTTON), Length::px(BUTTON)),
+        container(icon(symbol).extent(Length::px(20.0)).color(tint))
+            .center()
+            .size(Length::px(BUTTON), Length::px(BUTTON)),
         press,
     )
 }

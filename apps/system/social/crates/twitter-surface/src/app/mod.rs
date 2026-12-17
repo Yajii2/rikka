@@ -9,7 +9,7 @@ use std::sync::Arc;
 use rikka_account_book::Accounts;
 use rikka_app::prelude::*;
 use social_kit::{Alerts, ViewId};
-use social_surface::Opener;
+use social_surface::{Opener, Translations};
 use twitter_client::{BadgeCounts, Client, Link};
 use twitter_core::{SavedAccount, User};
 
@@ -79,6 +79,8 @@ pub struct Twitter {
     #[untracked]
     alerts: Alerts,
     alerted: Revision,
+    #[untracked]
+    pub(crate) translations: Translations,
 }
 
 #[derive(State)]
@@ -156,7 +158,11 @@ impl std::fmt::Debug for XView {
 
 impl Twitter {
     #[must_use]
-    pub fn new(accounts: Accounts<SavedAccount>, opener: Opener) -> Twitter {
+    pub fn new(
+        accounts: Accounts<SavedAccount>,
+        opener: Opener,
+        translations: Translations,
+    ) -> Twitter {
         let saved = accounts.all().to_vec();
         Twitter {
             opener,
@@ -172,6 +178,7 @@ impl Twitter {
             shown: Revision::new(),
             alerts: Alerts::new(ALERTS_KEPT),
             alerted: Revision::new(),
+            translations,
         }
     }
 

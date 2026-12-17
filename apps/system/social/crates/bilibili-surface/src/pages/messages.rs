@@ -3,10 +3,11 @@ use std::sync::Arc;
 use bilibili_api::{ChatMessage, Conversation, Mid, Said};
 use rikka_app::prelude::*;
 use rikka_widgets::{column, row};
+use social_surface::{Plain, Translations};
 
 use crate::hub::Bili;
 use crate::nav::Route;
-use crate::{brand, pictures, wording};
+use crate::{brand, pictures, translation, wording};
 
 const LIST: f32 = 320.0;
 const FACE: f32 = 40.0;
@@ -137,6 +138,7 @@ fn chat(bili: &Bili, talker: Mid) -> Element {
     let error = chat.and_then(|chat| chat.error.clone());
     let head = usize::from(older || loading);
     let count = messages.len() + head;
+    let translations = bili.translations.clone();
     let list = lazy_column(count, move |slot| {
         if slot.index < head {
             return match loading {
@@ -152,7 +154,7 @@ fn chat(bili: &Bili, talker: Mid) -> Element {
                 .any(),
             };
         }
-        bubble(&messages[slot.index - head], me)
+        bubble(&translations, talker, &messages[slot.index - head], me)
     })
     .estimate(48.0)
     .gap(Space::SNUG)
@@ -182,13 +184,31 @@ fn chat(bili: &Bili, talker: Mid) -> Element {
     .any()
 }
 
-fn bubble(message: &ChatMessage, me: Option<Mid>) -> Element {
+fn bubble(
+    translations: &Translations,
+    talker: Mid,
+    message: &ChatMessage,
+    me: Option<Mid>,
+) -> Element {
     let mine = me == Some(message.sender);
+    let foreground = if mine { Color::WHITE } else { palette().text };
+    let mut translating = None;
     let content: Element = match &message.said {
-        Said::Text(said) => text(said.clone())
-            .label()
-            .color(if mine { Color::WHITE } else { palette().text })
-            .any(),
+        Said::Text(said) => {
+            let item = translation::message_item(talker.get(), message.key);
+            let Plain {
+                text: words,
+                note,
+                menu,
+            } = translations.plain(&item, said, foreground);
+            translating = menu;
+            column! {
+                text(words).label().color(foreground);
+                note;
+            }
+            .gap(Space::HAIR)
+            .any()
+        }
         Said::Picture { url, width, height } => pictures::natural(url, PICTURE, (*width, *height)),
         Said::Card {
             title,
@@ -238,6 +258,10 @@ fn bubble(message: &ChatMessage, me: Option<Mid>) -> Element {
             palette().surface
         })
         .max_width(Length::px(BUBBLE));
+    let shell = match translating {
+        Some(item) => context_area(shell, move || vec![item.clone()]).any(),
+        None => shell.any(),
+    };
     container(
         column! {
             shell;

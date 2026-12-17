@@ -14,7 +14,7 @@ pub struct Span {
     pub mark: Mark,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum Mark {
     Mention {
         handle: String,

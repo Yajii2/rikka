@@ -1,6 +1,7 @@
 use browser_preferences::Rule;
-use browser_translators::{CodeMode, Display, Engine};
+use browser_translate::{CodeMode, Display};
 use rikka_languages::Language;
+use rikka_translators::Engine;
 
 use crate::shell::Shell;
 use crate::translate::tabs::Choice;

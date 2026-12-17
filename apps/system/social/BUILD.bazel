@@ -24,6 +24,7 @@ rikka_binary(
         "//crates/ui/rikka-ui",
         "//crates/ui/rikka-ui-video",
         "//crates/ui/rikka-widgets",
+        "//crates/web/rikka-translators",
         "//crates/web/rikka-web",
         "@crates//:futures-channel",
         "@crates//:futures-util",

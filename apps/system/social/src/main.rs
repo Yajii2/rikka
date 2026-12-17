@@ -9,6 +9,7 @@ mod rail;
 mod satellite;
 mod saved;
 mod services;
+mod settings;
 mod sharing;
 mod sharing_view;
 mod social;
@@ -21,7 +22,7 @@ use rikka_app::prelude::*;
 use rikka_dirs::Paths;
 use rikka_ui_video::VideoStore;
 use social_kit::Saves;
-use social_surface::Opener;
+use social_surface::{Opener, Translations};
 use social_workspace::{Direction, Layouts};
 
 use crate::social::Social;
@@ -90,13 +91,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let folder = paths.state_dir().join("social");
     std::fs::create_dir_all(&folder)?;
     let (opener, requests) = Opener::new();
-    let services = services::open(&paths, &opener)?;
+    let translations = Translations::open();
+    let services = services::open(&paths, &opener, &translations)?;
     let social = Social::new(
         services,
         opener,
         requests,
         Layouts::open(&folder),
         Saves::open(&folder),
+        translations,
     );
     App::new("rikka-social")
         .instance(Instance::single())

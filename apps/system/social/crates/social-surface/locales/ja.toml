@@ -1,0 +1,14 @@
+[i18n]
+locale = "ja"
+name = "日本語"
+
+[social.translation]
+translate = "翻訳"
+translate-to = "{language}に翻訳"
+show-original = "原文を表示"
+show-translation = "翻訳を表示"
+translating = "翻訳しています…"
+translated-from = "{service}で{language}から翻訳しました"
+translated = "{service}で翻訳しました"
+failed = "翻訳できませんでした：{reason}"
+retry = "再試行"

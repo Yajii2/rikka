@@ -9,6 +9,7 @@ title = "Social"
 inbox = "Inbox"
 alerts = "Notifications"
 saved = "Saved"
+settings = "Settings"
 start = "New pane"
 
 [social.pane]
@@ -28,6 +29,15 @@ sign-out = "Sign out"
 add-account = "Add account"
 quiet-on = "Pause notifications"
 quiet-off = "Resume notifications"
+settings = "Settings"
+
+[social.settings]
+translation = "Translation"
+target = "Translate into"
+target-system = "System language"
+more-languages = "More languages"
+service = "Service"
+automatic = "Translate automatically"
 
 [social.start]
 title = "Open something here"

@@ -5,7 +5,7 @@ use futures_channel::mpsc::{UnboundedReceiver, UnboundedSender};
 use rikka_app::WindowShape;
 use rikka_app::prelude::*;
 use social_kit::{Address, Opening, Saves, ViewId};
-use social_surface::{Opener, Request, Room, Surface};
+use social_surface::{Opener, Request, Room, Surface, Translations};
 use social_workspace::{
     Half, Held, Layouts, Opened, PaneId, Pick, Shown, Side, Trail, Tree, Workspace,
 };
@@ -83,6 +83,8 @@ pub(crate) struct Social {
     pub(crate) quiet: Tracked<bool>,
     #[untracked]
     focused_before: Option<PaneId>,
+    #[untracked]
+    pub(crate) translations: Translations,
     #[state]
     pub(crate) finder: Finder,
     #[state]
@@ -96,6 +98,7 @@ impl Social {
         requests: UnboundedReceiver<Request>,
         layouts: Layouts,
         saves: Saves,
+        translations: Translations,
     ) -> Social {
         let workspace = Workspace::new();
         let first = workspace.focus();
@@ -116,6 +119,7 @@ impl Social {
             satellite_sizes: BTreeMap::new(),
             size: Size::new(crate::WIDTH, crate::HEIGHT),
             focused_before: None,
+            translations,
             finder: Finder::new(),
             sharing: Sharing::new(),
         }
@@ -222,6 +226,7 @@ impl Social {
                 Opened::Inbox => Shown::Inbox(None),
                 Opened::Alerts => Shown::Alerts,
                 Opened::Saved => Shown::Saved,
+                Opened::Settings => Shown::Settings,
             };
             self.panes.insert(pane, Pane::new(shown));
         }
@@ -264,6 +269,7 @@ impl Social {
             Shown::Inbox(_) => Opened::Inbox,
             Shown::Alerts => Opened::Alerts,
             Shown::Saved => Opened::Saved,
+            Shown::Settings => Opened::Settings,
             Shown::Start => Opened::Start,
         }
     }
@@ -301,7 +307,7 @@ impl Social {
         match shown {
             Shown::Alerts => self.see_alerts(),
             Shown::Saved => self.refresh_saves(),
-            Shown::Start | Shown::Service { .. } | Shown::Inbox(_) => {}
+            Shown::Start | Shown::Service { .. } | Shown::Inbox(_) | Shown::Settings => {}
         }
         self.focus_on(pane);
         self.reshaped();
@@ -544,6 +550,7 @@ impl Social {
             Shown::Inbox(None) => tr!("social.places.inbox").to_string(),
             Shown::Alerts => tr!("social.places.alerts").to_string(),
             Shown::Saved => tr!("social.places.saved").to_string(),
+            Shown::Settings => tr!("social.places.settings").to_string(),
             Shown::Start => tr!("social.places.start").to_string(),
         }
     }

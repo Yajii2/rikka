@@ -422,6 +422,10 @@ impl Surface for Twitter {
         self.alerts.iter().cloned().collect()
     }
 
+    fn translates(&self) -> bool {
+        true
+    }
+
     fn find(&self, query: &str) -> Vec<Found> {
         let needle = query.trim().to_lowercase();
         let Some(linked) = self.first_linked() else {

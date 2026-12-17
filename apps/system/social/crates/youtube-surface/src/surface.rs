@@ -218,6 +218,10 @@ impl Surface for Tube {
         Place::from_url(url).is_some() || Target::from_url(url).is_some()
     }
 
+    fn translates(&self) -> bool {
+        true
+    }
+
     fn find(&self, query: &str) -> Vec<Found> {
         let needle = query.trim().to_lowercase();
         if needle.is_empty() {

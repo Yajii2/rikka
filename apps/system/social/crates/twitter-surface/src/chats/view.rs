@@ -5,10 +5,13 @@ use jiff::Timestamp;
 use rikka_app::prelude::*;
 use rikka_ui::hash_of;
 use rikka_widgets::{column, row};
+use social_surface::{Plain, Translations};
+use social_translate::Item;
 use twitter_chat::{Attachment, Body, Contents, MediaAttachment, MediaType, Message};
 use twitter_client::{ChatConversation, ChatSnapshot};
 use twitter_core::{User, UserId};
 
+use crate::app::surface::SERVICE;
 use crate::app::{Breadth, Twitter};
 use crate::chats::{Chats, Phase};
 use crate::posts::{FACE, badge};
@@ -470,6 +473,7 @@ fn messages(
     let snapshot = Arc::clone(snapshot);
     let conversation = Arc::clone(conversation);
     let id = conversation.id.clone();
+    let translations = twitter.translations.clone();
     let list = lazy_column(count, move |slot| match &cells[slot.index] {
         Cell::Lead => lead(
             &snapshot,
@@ -501,6 +505,7 @@ fn messages(
                 &snapshot,
                 &conversation,
                 message,
+                &translations,
                 Bubble {
                     mine,
                     joined,
@@ -601,6 +606,7 @@ fn bubble_row(
     snapshot: &ChatSnapshot,
     conversation: &ChatConversation,
     message: &Message,
+    translations: &Translations,
     bubble: Bubble,
 ) -> Element {
     let sender = message
@@ -612,9 +618,35 @@ fn bubble_row(
         true => (brand::accent(), Color::WHITE),
         false => (palette().surface_variant, palette().text),
     };
+    let mut translating = None;
     let content = match &message.body {
         Body::Contents(contents) => {
-            contents_view(conversation, message, contents, foreground, bubble.mine)
+            let (said, note) = match contents.text.trim().is_empty() {
+                true => (contents.text.clone(), None),
+                false => {
+                    let item = Item::new(
+                        SERVICE.slug,
+                        "chat",
+                        format!("{}/{}", conversation.id, message.sequence),
+                    )
+                    .private();
+                    let Plain { text, note, menu } =
+                        translations.plain(&item, &contents.text, foreground);
+                    translating = menu;
+                    (text, note)
+                }
+            };
+            contents_view(
+                conversation,
+                message,
+                contents,
+                Said {
+                    text: said,
+                    note,
+                    foreground,
+                    mine: bubble.mine,
+                },
+            )
         }
         Body::Locked | Body::Unreadable => row! {
             icon(MaterialSymbol::LOCK).extent(Length::px(16.0)).color(foreground);
@@ -672,6 +704,7 @@ fn bubble_row(
                     .on_press(move |twitter: &mut Twitter| twitter.copy_chat_text(copy.clone())),
             );
         }
+        items.extend(translating.clone());
         items
     });
     let reactions = (!message.reactions.is_empty()).then(|| {
@@ -753,13 +786,25 @@ fn bubble_row(
         .any()
 }
 
+struct Said {
+    text: String,
+    note: Option<Element>,
+    foreground: Color,
+    mine: bool,
+}
+
 fn contents_view(
     conversation: &ChatConversation,
     message: &Message,
     contents: &Contents,
-    foreground: Color,
-    mine: bool,
+    said: Said,
 ) -> Element {
+    let Said {
+        text: shown,
+        note,
+        foreground,
+        mine,
+    } = said;
     let quoted = contents.reply.as_ref().map(|reply| {
         container(
             column! {
@@ -784,7 +829,8 @@ fn contents_view(
     column! {
         quoted;
         column_of(attachments).gap(Space::TIGHT);
-        (!contents.text.is_empty()).then(|| text(contents.text.clone()).color(foreground));
+        (!shown.is_empty()).then(|| text(shown).color(foreground));
+        note;
     }
     .gap(Space::TIGHT)
     .any()

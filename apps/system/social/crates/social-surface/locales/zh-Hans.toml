@@ -1,0 +1,14 @@
+[i18n]
+locale = "zh-Hans"
+name = "简体中文"
+
+[social.translation]
+translate = "翻译"
+translate-to = "翻译成{language}"
+show-original = "显示原文"
+show-translation = "显示译文"
+translating = "正在翻译…"
+translated-from = "由 {service} 从{language}翻译"
+translated = "由 {service} 翻译"
+failed = "无法翻译：{reason}"
+retry = "重试"

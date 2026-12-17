@@ -1,0 +1,9 @@
+[i18n]
+locale = "en"
+name = "English"
+
+[translation]
+failure-offline = "No connection"
+failure-busy = "Too many requests"
+failure-unsupported = "Language not supported"
+failure-service = "Service error"

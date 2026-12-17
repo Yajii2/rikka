@@ -26,6 +26,7 @@ pub(crate) fn view(social: &Social, pane: PaneId, focused: bool) -> Element {
         Shown::Inbox(_) => (MaterialSymbol::INBOX.into(), palette().accent),
         Shown::Alerts => (MaterialSymbol::NOTIFICATIONS.into(), palette().accent),
         Shown::Saved => (MaterialSymbol::BOOKMARKS.into(), palette().accent),
+        Shown::Settings => (MaterialSymbol::SETTINGS.into(), palette().accent),
         Shown::Start => (MaterialSymbol::APPS.into(), palette().text_muted),
     };
     let title = social.pane_title(pane);
