@@ -937,7 +937,7 @@ fn aside(symbol: MaterialSymbol, label: Label, after: Option<bool>) -> Flex {
             .color(palette().text_muted);
         text(label).caption().muted();
         if let Some(open) = after {
-            twistie(open, GLYPH, palette().text_muted);
+            expand_chevron(open, GLYPH, palette().text_muted);
         }
         rule().width(Length::HUG).grow(1.0);
     }

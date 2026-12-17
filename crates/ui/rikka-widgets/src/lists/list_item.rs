@@ -15,7 +15,7 @@ use crate::controls::checkbox::CheckState;
 use crate::controls::mark::MarkMotion;
 use crate::controls::{choice, spinner};
 use crate::fade_in::fade_in;
-use crate::lists::twistie::paint_twistie;
+use crate::lists::disclosure::paint_twistie;
 use crate::rows::{self, draw_cell};
 use crate::swap::Swap;
 

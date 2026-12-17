@@ -1,5 +1,3 @@
-use rikka_symbols::MaterialSymbol;
-use rikka_text::IconSpec;
 use rikka_types::{Key, Point, PointerButton, Rect, Size};
 use rikka_ui::{
     Action, Behavior, Element, Env, Event, EventCtx, IntoHandler, Layout, PaintCtx, Quad, Style,
@@ -10,11 +8,8 @@ use crate::controls::button::{ButtonVariant, Face, face_methods};
 use crate::controls::press::Press;
 use crate::controls::ripple::Ripple;
 use crate::fade_in::fade_in;
+use crate::lists::disclosure::paint_expand_chevron;
 use crate::navigation::menu::{Activation, ContextMenu, DropAlign, MenuItem};
-
-const CHEVRON_TRAVEL: f32 = 0.4;
-
-const TURN: &str = "menu-button.turn";
 
 #[must_use]
 pub struct MenuButton {
@@ -78,24 +73,12 @@ impl MenuButton {
             bounds.center().y,
         );
         let ink = self.face.foreground(ctx.theme(), false);
-        let turn = ctx.animate_curve(TURN, if open { 1.0 } else { 0.0 }, motion::MORPH);
-        let travel = side * CHEVRON_TRAVEL;
-        for (glyph, alpha, offset) in [
-            (MaterialSymbol::EXPAND_MORE, 1.0 - turn, turn * travel),
-            (MaterialSymbol::EXPAND_LESS, turn, (turn - 1.0) * travel),
-        ] {
-            if alpha <= 0.0 {
-                continue;
-            }
-            ctx.draw_icon(
-                Rect::from_center(
-                    Point::new(center.x, center.y + offset),
-                    Size::new(side, side),
-                ),
-                IconSpec::new(glyph.codepoint(), side),
-                ink.scale_alpha(alpha),
-            );
-        }
+        paint_expand_chevron(
+            ctx,
+            Rect::from_center(center, Size::new(side, side)),
+            open,
+            ink,
+        );
     }
 }
 

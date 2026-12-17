@@ -201,7 +201,7 @@ fn unfolding(name: &str, offered: Offered, count: usize, unfolded: bool) -> impl
             text(offered.counted(count))
                 .caption()
                 .color(colour);
-            twistie(unfolded, CHEVRON, colour);
+            expand_chevron(unfolded, CHEVRON, colour);
         }
         .gap(Space::HAIR)
         .align_items(Align::Center),
