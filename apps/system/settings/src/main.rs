@@ -26,6 +26,7 @@ mod notifications;
 mod page;
 mod pending;
 mod picker;
+mod place_search;
 mod pointer;
 mod power;
 mod remote;
@@ -37,6 +38,7 @@ mod spot_reveal;
 mod system;
 mod typed;
 mod users;
+mod weather;
 mod windows;
 
 use rikka_app::prelude::*;

@@ -6,7 +6,6 @@ use rikka_session::profile::Profile;
 use rikka_session::shortcuts;
 use rikka_settings::seam::{CAPABILITY, Changed, Settings, SettingsService, protocol};
 use rikka_settings::session::lock;
-use rikka_settings::session::night_light::{LOCATION, Place};
 use rikka_settings::{Layers, Schema};
 use rikka_theme::{Palette, Shadows};
 
@@ -116,14 +115,6 @@ impl SessionSettings {
 
     pub(crate) fn night_light(&self) -> Preferences {
         night_light::preferences(&self.night_light)
-    }
-
-    pub(crate) fn remember_night_light_place(&self, place: Place) {
-        self.client.notify(protocol::set(
-            night_light::DOMAIN,
-            LOCATION,
-            place.to_string(),
-        ));
     }
 
     pub(crate) fn animations_enabled(&self) -> bool {

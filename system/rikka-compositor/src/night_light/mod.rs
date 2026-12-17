@@ -9,14 +9,13 @@ use jiff::tz::TimeZone;
 use rikka_animation::{Curve, DurationToken, Easing};
 use rikka_compositor_night_light::{Coordinates, NEUTRAL_KELVIN, Reading, Schedule};
 use rikka_compositor_reactor::{Reactor, Token};
-use rikka_location::{Accuracy, Fix, Location, LocationWatch};
-use rikka_session::night_light::{Night, Status};
+use rikka_session::night_light::{Night, Status, SunPlace};
 use rikka_settings::session::night_light::{
     ClockTime, FROM_DEFAULT, Place, Schedule as Timing, TEMPERATURE_DEFAULT, TO_DEFAULT,
 };
+use rikka_tzdata::Tzdata;
 
 use crate::animation::Track;
-use crate::programs::COMPOSITOR;
 use crate::session::{Announced, SeamHost};
 use crate::settings::describe;
 use crate::state::Compositor;
@@ -28,7 +27,6 @@ const FADE: Curve = Curve::Tween {
     duration: DurationToken::ExtraLong4,
 };
 const FADE_FRAME: Duration = Duration::from_micros(16_667);
-const LOCATION_ACCURACY: Accuracy = Accuracy::City;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Preferences {
@@ -57,16 +55,20 @@ enum Change {
     Follow,
 }
 
+/// The time zone whose principal city stands in for a chosen place, read once per zone.
+#[derive(Debug)]
+struct ZoneCity {
+    zone: String,
+    city: Option<Coordinates>,
+}
+
 #[derive(Debug)]
 pub(crate) struct NightLight {
-    reactor: Reactor<Compositor>,
     preferences: Preferences,
-    fix: Option<Coordinates>,
-    locates: bool,
-    location: Option<LocationWatch>,
+    zone_city: Option<ZoneCity>,
     alarm: Option<ClockWatch>,
     reading: Reading,
-    awaiting_location: bool,
+    sun: SunPlace,
     shown: Track,
     stepped: Instant,
     stepping: Option<Token>,
@@ -74,7 +76,7 @@ pub(crate) struct NightLight {
 }
 
 impl NightLight {
-    pub(crate) fn new(reactor: &Reactor<Compositor>, seam: &mut SeamHost, locates: bool) -> Self {
+    pub(crate) fn new(reactor: &Reactor<Compositor>, seam: &mut SeamHost) -> Self {
         let mut status = Announced::new(rikka_session::night_light::CHANGED);
         if let Some(context) =
             seam.register(rikka_session::night_light::CAPABILITY, NightLightService)
@@ -85,14 +87,11 @@ impl NightLight {
             .inspect_err(|error| tracing::warn!("night light cannot follow the clock: {error}"))
             .ok();
         Self {
-            reactor: reactor.clone(),
             preferences: Preferences::default(),
-            fix: None,
-            locates,
-            location: None,
+            zone_city: None,
             alarm,
             reading: Schedule::Off.read(Timestamp::now(), NEUTRAL_KELVIN),
-            awaiting_location: false,
+            sun: SunPlace::default(),
             shown: Track::new(NEUTRAL_KELVIN as f32, FADE),
             stepped: Instant::now(),
             stepping: None,
@@ -105,46 +104,41 @@ impl NightLight {
             return false;
         }
         self.preferences = preferences;
-        self.watch_location();
         true
     }
 
-    fn watch_location(&mut self) {
-        let wanted = self.locates && self.preferences.timing == Timing::SunsetToSunrise;
-        if !wanted {
-            self.location = None;
-            return;
+    fn sun(&mut self) -> (Option<Coordinates>, SunPlace) {
+        if let Some(place) = self.preferences.place {
+            return (Some(coordinates(place)), SunPlace::Chosen);
         }
-        if self.location.is_some() {
-            return;
-        }
-        let fixes = self
-            .reactor
-            .mailbox(|compositor: &mut Compositor, fix: Option<Fix>| {
-                compositor.night_light_located(fix);
+        let Some(zone) = TimeZone::system().iana_name().map(str::to_owned) else {
+            return (None, SunPlace::Unknown);
+        };
+        if self
+            .zone_city
+            .as_ref()
+            .is_none_or(|known| known.zone != zone)
+        {
+            let city = Tzdata::find()
+                .and_then(|tzdata| tzdata.zone(&zone))
+                .map(|found| Coordinates {
+                    latitude: found.latitude,
+                    longitude: found.longitude,
+                });
+            self.zone_city = Some(ZoneCity {
+                zone: zone.clone(),
+                city,
             });
-        let fixes = match fixes {
-            Ok(fixes) => fixes,
-            Err(error) => return tracing::warn!("night light cannot hear the location: {error}"),
-        };
-        self.location = Location::watch(COMPOSITOR, LOCATION_ACCURACY, move |fix| {
-            let _ = fixes.send(fix);
-        })
-        .inspect_err(|error| tracing::info!("night light cannot locate this machine: {error}"))
-        .ok();
+        }
+        match self.zone_city.as_ref().and_then(|known| known.city) {
+            Some(city) => (Some(city), SunPlace::Zone(zone)),
+            None => (None, SunPlace::Unknown),
+        }
     }
 
-    fn located(&mut self, fix: Fix) -> Option<Place> {
-        let place = Place {
-            latitude: fix.latitude,
-            longitude: fix.longitude,
-        };
-        self.fix = Some(coordinates(place));
-        let remembered = self.preferences.place.map(|known| known.to_string());
-        (remembered != Some(place.to_string())).then_some(place)
-    }
-
-    fn schedule(&self) -> (Schedule, bool) {
+    fn schedule(&mut self) -> Schedule {
+        let (at, sun) = self.sun();
+        self.sun = sun;
         let preferences = &self.preferences;
         let times = || Schedule::Times {
             from: time(preferences.from),
@@ -152,21 +146,15 @@ impl NightLight {
             zone: TimeZone::system(),
         };
         match preferences.timing {
-            Timing::Off => (Schedule::Off, false),
-            Timing::Always => (Schedule::Always, false),
-            Timing::Custom => (times(), false),
-            Timing::SunsetToSunrise => {
-                match self.fix.or_else(|| preferences.place.map(coordinates)) {
-                    Some(at) => (Schedule::Sun(at), false),
-                    None => (times(), true),
-                }
-            }
+            Timing::Off => Schedule::Off,
+            Timing::Always => Schedule::Always,
+            Timing::Custom => times(),
+            Timing::SunsetToSunrise => at.map_or_else(times, Schedule::Sun),
         }
     }
 
     fn reread(&mut self) {
-        let (schedule, awaiting) = self.schedule();
-        self.awaiting_location = awaiting;
+        let schedule = self.schedule();
         self.reading = schedule.read(Timestamp::now(), self.preferences.night);
         if let Some(alarm) = &self.alarm {
             alarm.set(self.reading.next);
@@ -211,20 +199,6 @@ impl Compositor {
             .unwrap_or_default()
     }
 
-    fn night_light_located(&mut self, fix: Option<Fix>) {
-        let Some(fix) = fix else {
-            return;
-        };
-        let known = self.night_light.fix;
-        let moved = self.night_light.located(fix);
-        if let (Some(place), Some(settings)) = (moved, &self.settings) {
-            settings.remember_night_light_place(place);
-        }
-        if known != self.night_light.fix {
-            self.change_night_light(Change::Fade);
-        }
-    }
-
     fn night_light_alarm(&mut self) {
         if let Some(alarm) = &self.night_light.alarm {
             alarm.acknowledge();
@@ -267,7 +241,7 @@ impl Compositor {
                 starts: night.starts.as_second(),
                 ends: night.ends.as_second(),
             }),
-            awaiting_location: self.night_light.awaiting_location,
+            sun: self.night_light.sun.clone(),
             untinted,
         });
     }

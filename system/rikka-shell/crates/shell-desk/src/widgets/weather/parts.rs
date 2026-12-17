@@ -2,7 +2,7 @@ use rikka_ui::{
     Align, Counting, Element, Label, Length, MaterialSymbol, Space, Styled, Text, TextAlign,
     TextStyled, View, motion, palette, text, tr,
 };
-use rikka_weather::{Day, Now, Report, Temperature, TemperatureUnit};
+use rikka_weather::{ATTRIBUTION, Day, Now, Report, Temperature, TemperatureUnit};
 use rikka_widgets::{icon, row, row_of};
 use shell_feeds::{degrees, describe, percent, sky, symbol};
 
@@ -18,9 +18,7 @@ const WET: f32 = 0.2;
 pub(crate) struct WeatherView<'a> {
     pub(crate) report: &'a Report,
     pub(crate) place: &'a str,
-    pub(crate) here: bool,
     pub(crate) unit: TemperatureUnit,
-    pub(crate) attribution: &'a str,
 }
 
 impl WeatherView<'_> {
@@ -37,11 +35,7 @@ impl WeatherView<'_> {
     }
 
     pub(crate) fn place(&self) -> Eyebrow {
-        let place = eyebrow(Label::from(self.place)).centered();
-        match self.here {
-            true => place.symbol(MaterialSymbol::NEAR_ME),
-            false => place,
-        }
+        eyebrow(Label::from(self.place)).centered()
     }
 
     pub(crate) fn hero(&self, size: f32, sky_size: f32) -> Element {
@@ -151,7 +145,7 @@ impl WeatherView<'_> {
     }
 
     pub(crate) fn credit(&self) -> Element {
-        rolled(self.attribution.to_owned(), |credit| {
+        rolled(ATTRIBUTION.to_owned(), |credit| {
             credit
                 .text_size(CREDIT)
                 .faint()

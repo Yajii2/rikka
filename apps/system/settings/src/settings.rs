@@ -32,6 +32,7 @@ use crate::section::{self, Entry, Needs, Section};
 use crate::session::Session;
 use crate::system::{self, System};
 use crate::users::{self, Users};
+use crate::weather::{self, WeatherPage};
 use crate::windows::{self, Windows};
 
 const PANEL: &str = "settings-panel";
@@ -52,6 +53,7 @@ pub(crate) struct Settings {
     capture: Capture,
     replay: Replay,
     color_picker: ColorPicker,
+    weather: WeatherPage,
     displays: Displays,
     night_light: NightLight,
     pointer: Pointer,
@@ -93,6 +95,7 @@ impl Settings {
             capture: Capture::new(),
             replay: Replay::new(),
             color_picker: ColorPicker::new(),
+            weather: WeatherPage::new(),
             displays: Displays::new(),
             night_light: NightLight::new(),
             pointer: Pointer::new(),
@@ -239,6 +242,7 @@ impl Settings {
             Section::Capture => &mut self.capture,
             Section::Replay => &mut self.replay,
             Section::ColorPicker => &mut self.color_picker,
+            Section::Weather => &mut self.weather,
             Section::Displays => &mut self.displays,
             Section::NightLight => &mut self.night_light,
             Section::Pointer => &mut self.pointer,
@@ -340,6 +344,7 @@ fn body(settings: &Settings) -> impl View {
                 Section::Capture => capture::view(&settings.capture),
                 Section::Replay => replay::view(&settings.replay),
                 Section::ColorPicker => color_picker::view(&settings.color_picker),
+                Section::Weather => weather::view(&settings.weather),
                 Section::Displays => displays::view(&settings.displays),
                 Section::NightLight => night_light::view(&settings.night_light),
                 Section::Pointer => pointer::view(&settings.pointer),
