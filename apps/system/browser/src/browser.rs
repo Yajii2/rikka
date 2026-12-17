@@ -12,7 +12,7 @@ use crate::devtools::DevTools;
 use crate::engines::Engines;
 use crate::model::Model;
 use crate::page::{Activation, Live, Page};
-use crate::page_theme::PageLook;
+use crate::scheme::SessionScheme;
 use crate::services::Services;
 use crate::shell::Shell;
 use browser_model::{Loaded, ProfileId, ProfileKey, Reopening, TabId, WindowId};
@@ -27,7 +27,7 @@ pub(crate) struct Browser {
     focused: Cell<Option<WindowId>>,
     session: Keeping,
     services: Services,
-    look: PageLook,
+    scheme: SessionScheme,
     devtools: DevTools,
 }
 
@@ -64,7 +64,7 @@ impl Browser {
             focused: Cell::new(None),
             session: Keeping::default(),
             services,
-            look: PageLook::new(),
+            scheme: SessionScheme::new(),
             devtools: DevTools::new(browser.clone(), preferences),
         })
     }
@@ -73,8 +73,8 @@ impl Browser {
         &self.devtools
     }
 
-    pub(crate) fn look(&self) -> &PageLook {
-        &self.look
+    pub(crate) fn scheme(&self) -> &SessionScheme {
+        &self.scheme
     }
 
     pub(crate) fn model(&self) -> Ref<'_, Model> {
@@ -104,12 +104,8 @@ impl Browser {
         let sites = self.site_settings(key);
         let preferences = self.web_preferences(key);
         let locales = self.web_locales(key);
-        let restyler = self.web_restyler(key);
         let runtime = self.engines.borrow_mut().start(key, |builder| {
-            builder
-                .preferences(preferences)
-                .locales(locales)
-                .restyler(restyler)
+            builder.preferences(preferences).locales(locales)
         })?;
         self.services
             .page_services

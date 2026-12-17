@@ -4,7 +4,6 @@ mod downloads;
 mod find;
 mod home;
 mod memory;
-mod page_theme;
 mod protection;
 mod reading;
 mod search;
@@ -239,7 +238,6 @@ impl Preferences {
         let schema = default_browser::keys(schema);
         let schema = translation::keys(schema);
         let schema = find::keys(schema);
-        let schema = page_theme::keys(schema);
         let schema = devtools::keys(schema);
         schema
             .summary("Browser")

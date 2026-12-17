@@ -802,16 +802,6 @@
           "summary": "Find in page searches link text only"
         },
         {
-          "name": "page-theme",
-          "default": false,
-          "summary": "Recolour web pages to follow the system theme"
-        },
-        {
-          "name": "page-theme-exceptions",
-          "default": [],
-          "summary": "Sites kept in their own colours"
-        },
-        {
           "name": "devtools-placement",
           "default": "bottom",
           "summary": "Where the developer tools open",

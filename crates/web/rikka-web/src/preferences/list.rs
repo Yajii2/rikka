@@ -2,11 +2,12 @@ use std::collections::BTreeMap;
 
 use rikka_gecko_protocol::geckoview::preferences::{PrefValue, SetDefaultPrefs};
 
-use crate::preferences::appearance::SystemAppearance;
 use crate::preferences::choices::{
     Autoplay, ColorScheme, CookiePolicy, DnsOverHttps, HttpsOnly, PermissionDefault, Proxy,
     SitePermission, Spellcheck, TrackingProtection,
 };
+
+const SYSTEM_DARK_THEME: &str = "ui.systemUsesDarkTheme";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Pref {
@@ -109,9 +110,8 @@ impl Preferences {
         self.all(scheme.prefs())
     }
 
-    pub fn system_appearance(mut self, appearance: &SystemAppearance) -> Preferences {
-        self.values.extend(appearance.prefs());
-        self
+    pub fn system_uses_dark_theme(self, dark: bool) -> Preferences {
+        self.set(SYSTEM_DARK_THEME, i32::from(dark))
     }
 
     pub fn permission_default(

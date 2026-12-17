@@ -143,7 +143,7 @@ fn styled(window: Window<Shell>, private: bool, style: WindowStyle) -> Window<Sh
         .on_command(rikka_ui::Command::Forward, Shell::forward);
     let window = style.apply(window);
     match private {
-        true => window.theme(|_| Some(crate::page_theme::private_theme())),
+        true => window.theme(|_| Some(crate::scheme::private_theme())),
         false => window,
     }
 }
@@ -261,7 +261,7 @@ impl Shell {
     }
 
     fn rethemed(&mut self, theme: Theme) {
-        self.browser.follow_theme(theme);
+        self.browser.follow_theme(&theme);
         skip_view();
     }
 

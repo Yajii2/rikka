@@ -8,13 +8,12 @@ use futures_channel::mpsc::UnboundedReceiver;
 use futures_util::StreamExt;
 use rikka_renderer::Scene;
 use rikka_theme::Theme;
-use rikka_types::{Color, Modifiers, Point, PointerButton, Size};
+use rikka_types::{Modifiers, Point, PointerButton, Size};
 use rikka_ui::{Element, Event as UiEvent, Rendering, State, Styled, TypedUi};
 use rikka_web::{
     ChosenWith, DownloadState, DropdownItem, Event, InjectAt, Load, MessageHandler, PageState,
-    Popup, Preferences, Prompt, Restyler, Runtime, RuntimeBuilder, RuntimeEvent, Session,
-    SessionSettings, SnapshotRegion, SystemAppearance, SystemColors, UserContent, UserScript,
-    UserStyle, World, web_view,
+    Popup, Preferences, Prompt, Runtime, RuntimeBuilder, RuntimeEvent, Session, SessionSettings,
+    SnapshotRegion, UserContent, UserScript, UserStyle, World, web_view,
 };
 use serde_json::json;
 
@@ -169,7 +168,6 @@ fn computed(session: &Session, script: &str) -> String {
 }
 
 const PROBE_COLOR: &str = "getComputedStyle(document.getElementById('probe')).color";
-const PROBE_BACKGROUND: &str = "getComputedStyle(document.getElementById('probe')).backgroundColor";
 
 #[test]
 fn user_styles_reach_open_documents() {
@@ -184,91 +182,17 @@ fn user_styles_reach_open_documents() {
     assert_eq!(computed(&session, PROBE_COLOR), unstyled);
 }
 
-fn system_colors(canvas: Color, link: Color) -> SystemColors {
-    let gray = Color::hex(0x808080);
-    SystemColors {
-        canvas,
-        canvas_text: gray,
-        field: gray,
-        field_text: gray,
-        button: gray,
-        button_text: gray,
-        button_border: gray,
-        button_hover: gray,
-        button_active: gray,
-        gray_text: gray,
-        accent: link,
-        accent_text: gray,
-        highlight: gray,
-        highlight_text: gray,
-        link,
-        visited_link: link,
-        mark: gray,
-        mark_text: gray,
-        scrollbar: gray,
-        scrollbar_thumb: gray,
-        scrollbar_thumb_hover: gray,
-    }
-}
-
 #[test]
-fn system_colors_follow_the_embedder() {
-    let appearance = SystemAppearance {
-        dark: true,
-        colors: Some(system_colors(Color::hex(0x102030), Color::hex(0x405060))),
-    };
-    let preferences = Preferences::new().system_appearance(&appearance);
-    let (runtime, session, mut events) = opened_with(preferences, SessionSettings::new());
-    loaded(
-        &session,
-        &mut events,
-        Load::html(
-            "<meta name=color-scheme content=dark><p id=probe style='background: Canvas; color: LinkText'>colors</p>",
-        ),
-    );
-    assert_eq!(computed(&session, PROBE_BACKGROUND), "rgb(16, 32, 48)");
-    assert_eq!(computed(&session, PROBE_COLOR), "rgb(64, 80, 96)");
+fn system_dark_theme_reaches_pages() {
+    let preferences = Preferences::new().system_uses_dark_theme(true);
+    let (_runtime, session, mut events) = opened_with(preferences, SessionSettings::new());
+    loaded(&session, &mut events, Load::html("<p>dark</p>"));
     let dark = block_on(session.evaluate(
         "matchMedia('(prefers-color-scheme: dark)').matches",
         &World::Page,
     ))
     .expect("a page script runs");
     assert_eq!(dark, json!(true));
-
-    runtime.set_preferences(&Preferences::new().system_appearance(&SystemAppearance {
-        dark: true,
-        colors: None,
-    }));
-    let after_frames = format!(
-        "new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done({PROBE_BACKGROUND}))))"
-    );
-    assert_ne!(computed(&session, &after_frames), "rgb(16, 32, 48)");
-}
-
-#[test]
-fn light_system_colors_leave_dark_pages_alone() {
-    let appearance = SystemAppearance {
-        dark: false,
-        colors: Some(system_colors(Color::hex(0xf0e0d0), Color::hex(0x405060))),
-    };
-    let preferences = Preferences::new().system_appearance(&appearance);
-    let (_runtime, session, mut events) = opened_with(preferences, SessionSettings::new());
-    loaded(
-        &session,
-        &mut events,
-        Load::html(
-            "<meta name=color-scheme content=light><p id=probe style='background: Canvas'>light</p>",
-        ),
-    );
-    assert_eq!(computed(&session, PROBE_BACKGROUND), "rgb(240, 224, 208)");
-    loaded(
-        &session,
-        &mut events,
-        Load::html(
-            "<meta name=color-scheme content=dark><p id=probe style='background: Canvas'>dark</p>",
-        ),
-    );
-    assert_ne!(computed(&session, PROBE_BACKGROUND), "rgb(240, 224, 208)");
 }
 
 const TALL_LIGHT_PAGE: &str = "<meta name=color-scheme content=light><body style='margin: 0; height: 4000px; background: white'>";
@@ -295,40 +219,6 @@ fn unthemed_scrollbar_thumb_stands_out_from_a_white_page() {
         thumb.iter().all(|&channel| channel < PAGE_WHITE_MARGIN),
         "the thumb blends into the page: {thumb:?}"
     );
-}
-
-const RESTYLER: &str = r#"(host => {
-  let sheet = null;
-  const apply = options => {
-    sheet?.remove();
-    sheet = options ? host.addSheet(`#probe { color: ${options.color} }`, "user") : null;
-  };
-  apply(host.options);
-  return { update: apply, stop: () => apply(null), sheetChanged() {}, sheetRemoved() {} };
-})"#;
-
-fn restyler(color: &str) -> Restyler {
-    Restyler::new(RESTYLER)
-        .with_options(&json!({ "color": color }))
-        .expect("options serialize")
-}
-
-#[test]
-fn restyler_follows_its_options_in_open_documents() {
-    let builder = Runtime::builder().restyler(Some(restyler("rgb(1, 2, 3)")));
-    let (runtime, session, mut events) = opened_by(builder, SessionSettings::new());
-    loaded(
-        &session,
-        &mut events,
-        Load::html("<p id=probe>restyled</p>"),
-    );
-    assert_eq!(computed(&session, PROBE_COLOR), "rgb(1, 2, 3)");
-
-    runtime.set_restyler(Some(&restyler("rgb(4, 5, 6)")));
-    assert_eq!(computed(&session, PROBE_COLOR), "rgb(4, 5, 6)");
-
-    runtime.set_restyler(None);
-    assert_ne!(computed(&session, PROBE_COLOR), "rgb(4, 5, 6)");
 }
 
 #[test]

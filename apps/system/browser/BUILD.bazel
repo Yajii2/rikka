@@ -10,7 +10,6 @@ rikka_binary(
         "//apps/system/browser/crates/browser-pages",
         "//apps/system/browser/crates/browser-preferences",
         "//apps/system/browser/crates/browser-reader",
-        "//apps/system/browser/crates/browser-restyle",
         "//apps/system/browser/crates/browser-store",
         "//apps/system/browser/crates/browser-translators",
         "//crates/desktop/rikka-dialog",

@@ -14,7 +14,6 @@ use crate::process::launch::{Endpoints, launch};
 use crate::process::locate;
 use crate::process::profile::{Profile, ProfileFolder};
 use crate::process::supervise::{self, Exit, Lifetime};
-use crate::restyle::Restyler;
 use crate::runtime::core::RuntimeCore;
 use crate::runtime::dispatch::LISTENED;
 use crate::runtime::handle::Runtime;
@@ -28,7 +27,6 @@ pub struct RuntimeBuilder {
     profile: Profile,
     locales: Locales,
     preferences: Preferences,
-    restyler: Option<Restyler>,
     gpu: Option<SharedGpu>,
     clipboard: Option<Clipboard>,
 }
@@ -46,11 +44,6 @@ impl RuntimeBuilder {
 
     pub fn preferences(mut self, preferences: Preferences) -> RuntimeBuilder {
         self.preferences = preferences;
-        self
-    }
-
-    pub fn restyler(mut self, restyler: Option<Restyler>) -> RuntimeBuilder {
-        self.restyler = restyler;
         self
     }
 
@@ -95,9 +88,6 @@ impl RuntimeBuilder {
         link.send(Target::Runtime, &preferences.defaults());
         if !self.locales.is_empty() {
             link.send(Target::Runtime, &self.locales.wire());
-        }
-        if let Some(restyler) = &self.restyler {
-            link.send(Target::Runtime, &Restyler::wire(Some(restyler)));
         }
 
         let weak_core = Arc::downgrade(&core);

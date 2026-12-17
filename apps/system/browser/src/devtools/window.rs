@@ -57,7 +57,7 @@ pub(super) fn window(browser: &Rc<Browser>, key: ToolboxKey, private: bool) -> W
             })
         });
     match private {
-        true => window.theme(|_| Some(crate::page_theme::private_theme())),
+        true => window.theme(|_| Some(crate::scheme::private_theme())),
         false => window,
     }
 }
