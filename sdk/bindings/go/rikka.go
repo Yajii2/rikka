@@ -15,7 +15,8 @@ extern void rikkaBoolFn0(rk_context *context, bool value, void *userdata);
 extern void rikkaDoubleFn0(rk_context *context, double value, void *userdata);
 extern void rikkaIndexFn0(rk_context *context, size_t index, void *userdata);
 extern void rikkaShapeFn0(rk_context *context, float width, float height, bool maximized, bool fullscreen, void *userdata);
-extern void rikkaLaunchFn0(rk_context *context, const rk_str *arguments, size_t arguments_count, void *userdata);
+extern void rikkaActivationFn0(rk_running_app *app, rk_activation *activation, void *userdata);
+extern void rikkaSettingFn0(rk_str key, void *userdata);
 extern void rikkaTextFn0(rk_context *context, bool present, rk_str text, void *userdata);
 extern void rikkaFilesFn0(rk_context *context, rk_status status, const rk_str *paths, size_t paths_count, void *userdata);
 extern void rikkaPathsFn0(rk_context *context, const rk_str *paths, size_t paths_count, void *userdata);
@@ -38,7 +39,7 @@ import (
 
 // BindingVersion is the version of librikka this package binds, packed as
 // major << 22 | minor << 12 | patch.
-const BindingVersion uint32 = 12288
+const BindingVersion uint32 = 16384
 
 // None: As an index: nothing is selected.
 const None int = -1
@@ -163,6 +164,10 @@ const (
 	StatusCancelled Status = 5
 	// It failed for another reason; [LastError] says why.
 	StatusFailed Status = 6
+	// An administrator locked the setting.
+	StatusLocked Status = 7
+	// The value is outside what the setting accepts.
+	StatusInvalid Status = 8
 )
 
 // String names the constant value holds.
@@ -182,6 +187,10 @@ func (value Status) String() string {
 		return "StatusCancelled"
 	case StatusFailed:
 		return "StatusFailed"
+	case StatusLocked:
+		return "StatusLocked"
+	case StatusInvalid:
+		return "StatusInvalid"
 	}
 	return fmt.Sprintf("Status(%#x)", uint32(value))
 }
@@ -769,6 +778,164 @@ func (value PlaybackState) String() string {
 	return fmt.Sprintf("PlaybackState(%#x)", uint32(value))
 }
 
+// ActivationTrigger describes what started an application or brought it forward.
+type ActivationTrigger uint32
+
+const (
+	// The person started it without asking for anything in particular.
+	ActivationTriggerLaunch ActivationTrigger = 0
+	// It was asked to open local files; [Activation.File] names them.
+	ActivationTriggerFiles ActivationTrigger = 1
+	// It was asked to open an address of a scheme it handles; [Activation.URI] names it.
+	ActivationTriggerURI ActivationTrigger = 2
+	// The person picked an action its manifest declares; [Activation.Action] names it.
+	ActivationTriggerAction ActivationTrigger = 3
+	// The desktop started it at login.
+	ActivationTriggerStartup ActivationTrigger = 4
+)
+
+// String names the constant value holds.
+func (value ActivationTrigger) String() string {
+	switch value {
+	case ActivationTriggerLaunch:
+		return "ActivationTriggerLaunch"
+	case ActivationTriggerFiles:
+		return "ActivationTriggerFiles"
+	case ActivationTriggerURI:
+		return "ActivationTriggerURI"
+	case ActivationTriggerAction:
+		return "ActivationTriggerAction"
+	case ActivationTriggerStartup:
+		return "ActivationTriggerStartup"
+	}
+	return fmt.Sprintf("ActivationTrigger(%#x)", uint32(value))
+}
+
+// WakeKind describes what a [WakeLock] keeps awake.
+type WakeKind uint32
+
+const (
+	// The display stays on, the session stays unlocked and the computer does not sleep.
+	WakeKindDisplay WakeKind = 0
+	// The computer does not sleep; the display may still turn off.
+	WakeKindSystem WakeKind = 1
+)
+
+// String names the constant value holds.
+func (value WakeKind) String() string {
+	switch value {
+	case WakeKindDisplay:
+		return "WakeKindDisplay"
+	case WakeKindSystem:
+		return "WakeKindSystem"
+	}
+	return fmt.Sprintf("WakeKind(%#x)", uint32(value))
+}
+
+// DateLength describes how long a formatted date or time reads.
+type DateLength uint32
+
+const (
+	// Numeric, as in 3/14/24, or hours and minutes.
+	DateLengthShort DateLength = 0
+	// Abbreviated, as in Mar 14, 2024, or hours, minutes and seconds.
+	DateLengthMedium DateLength = 1
+	// Spelled out, as in March 14, 2024.
+	DateLengthLong DateLength = 2
+	// Spelled out with the weekday, as in Thursday, March 14, 2024.
+	DateLengthFull DateLength = 3
+)
+
+// String names the constant value holds.
+func (value DateLength) String() string {
+	switch value {
+	case DateLengthShort:
+		return "DateLengthShort"
+	case DateLengthMedium:
+		return "DateLengthMedium"
+	case DateLengthLong:
+		return "DateLengthLong"
+	case DateLengthFull:
+		return "DateLengthFull"
+	}
+	return fmt.Sprintf("DateLength(%#x)", uint32(value))
+}
+
+// ByteUnits is the units a byte count is shown in.
+type ByteUnits uint32
+
+const (
+	// Powers of 1000: kB, MB, GB.
+	ByteUnitsDecimal ByteUnits = 0
+	// Powers of 1024: KiB, MiB, GiB.
+	ByteUnitsBinary ByteUnits = 1
+)
+
+// String names the constant value holds.
+func (value ByteUnits) String() string {
+	switch value {
+	case ByteUnitsDecimal:
+		return "ByteUnitsDecimal"
+	case ByteUnitsBinary:
+		return "ByteUnitsBinary"
+	}
+	return fmt.Sprintf("ByteUnits(%#x)", uint32(value))
+}
+
+// DurationStyle describes how a formatted duration reads.
+type DurationStyle uint32
+
+const (
+	// As in 1 hour, 2 minutes, 3 seconds.
+	DurationStyleLong DurationStyle = 0
+	// As in 1 hr, 2 min, 3 sec.
+	DurationStyleShort DurationStyle = 1
+	// As in 1h 2m 3s.
+	DurationStyleNarrow DurationStyle = 2
+	// As in 1:02:03.
+	DurationStyleDigital DurationStyle = 3
+)
+
+// String names the constant value holds.
+func (value DurationStyle) String() string {
+	switch value {
+	case DurationStyleLong:
+		return "DurationStyleLong"
+	case DurationStyleShort:
+		return "DurationStyleShort"
+	case DurationStyleNarrow:
+		return "DurationStyleNarrow"
+	case DurationStyleDigital:
+		return "DurationStyleDigital"
+	}
+	return fmt.Sprintf("DurationStyle(%#x)", uint32(value))
+}
+
+// ListStyle describes how the items of a [TextList] join.
+type ListStyle uint32
+
+const (
+	// All of them, as in a, b, and c.
+	ListStyleConjunction ListStyle = 0
+	// One of them, as in a, b, or c.
+	ListStyleDisjunction ListStyle = 1
+	// Measurements, as in 5 ft, 2 in.
+	ListStyleUnit ListStyle = 2
+)
+
+// String names the constant value holds.
+func (value ListStyle) String() string {
+	switch value {
+	case ListStyleConjunction:
+		return "ListStyleConjunction"
+	case ListStyleDisjunction:
+		return "ListStyleDisjunction"
+	case ListStyleUnit:
+		return "ListStyleUnit"
+	}
+	return fmt.Sprintf("ListStyle(%#x)", uint32(value))
+}
+
 // Command is a standard command, bound to the desktop's usual keys.
 type Command uint32
 
@@ -1168,6 +1335,10 @@ func (status Status) Error() string {
 		return "rikka: cancelled"
 	case StatusFailed:
 		return "rikka: failed"
+	case StatusLocked:
+		return "rikka: locked"
+	case StatusInvalid:
+		return "rikka: invalid"
 	}
 	return fmt.Sprintf("rikka: status %d", uint32(status))
 }
@@ -1205,7 +1376,8 @@ func statusError(status Status) error {
 	return status
 }
 
-// App is an application: its identity and first windows.
+// App is an application: its identity, first windows and services. It runs once per person:
+// starting it again activates the running one through [App.OnActivate].
 //
 // It owns its native object until it is handed over; the garbage collector frees an object
 // never handed over.
@@ -1237,7 +1409,8 @@ func (x *App) take() *C.rk_app {
 	return raw
 }
 
-// NewApp makes an application.
+// NewApp makes an application without a manifest. Its only setting is language, and the desktop
+// lists it only through a desktop entry installed by other means.
 //
 //   - id: The reverse-DNS application id, such as org.example.notes; it names the desktop entry and
 //     the bus name on Linux, and the AppUserModelID and instance pipe on Windows.
@@ -1245,15 +1418,40 @@ func NewApp(id string) *App {
 	return newApp(C.rk_app_new(cStr(id)))
 }
 
-// SingleInstance makes later starts hand their arguments to the running instance's
-// [WindowBuilder.OnLaunch] callback instead of starting anew.
-func (a *App) SingleInstance(single bool) *App {
-	C.rk_app_set_single_instance(a.handle(), C.bool(single))
+// NewAppFromManifest makes an application from its manifest: id, name, icon, settings, actions,
+// file types and URI schemes. When it runs, it registers whatever of that the desktop lacks,
+// for the person running it, unless the system already lists it.
+//
+//   - manifest: The TOML text of the manifest, usually embedded in the program; an invalid manifest
+//     aborts.
+func NewAppFromManifest(manifest string) *App {
+	return newApp(C.rk_app_new_manifest(cStr(manifest)))
+}
+
+// OnActivate runs a callback each time the application starts or is started again, after the
+// windows of [App.AddWindow] opened on its first start. Without a callback, a later start
+// brings the first window forward, or opens those windows again when none is open.
+//
+//   - callback: Reacts to the application starting or being started again.
+func (a *App) OnActivate(callback func(app *RunningApp, activation *Activation)) *App {
+	if callback == nil {
+		panic("rikka: callback is nil")
+	}
+	userdata := retain(callback)
+	C.rk_app_on_activate(a.handle(), C.rk_activation_fn(C.rikkaActivationFn0), userdata, C.rk_destroy_fn(C.rikkaDestroy))
 	runtime.KeepAlive(a)
 	return a
 }
 
-// AddWindow adds a window opened when the application starts.
+// KeepRunning sets whether the application keeps running without windows until [Quit]; false
+// unless set, so it ends when its last window closes.
+func (a *App) KeepRunning(keep bool) *App {
+	C.rk_app_set_keep_running(a.handle(), C.bool(keep))
+	runtime.KeepAlive(a)
+	return a
+}
+
+// AddWindow adds a window opened when the application first starts.
 //
 //   - window: It is consumed.
 func (a *App) AddWindow(window *WindowBuilder) *App {
@@ -1263,7 +1461,63 @@ func (a *App) AddWindow(window *WindowBuilder) *App {
 	return a
 }
 
-// Run runs the application on the calling thread until its last window closes.
+// AddCatalog adds a translation catalog for [Tr]: TOML whose keys are message keys.
+//
+//   - name: The catalog's file name, such as ja.toml or pt-BR.toml, which names its language.
+//   - text: The catalog; invalid TOML or messages abort.
+func (a *App) AddCatalog(name string, text string) *App {
+	C.rk_app_add_catalog(a.handle(), cStr(name), cStr(text))
+	runtime.KeepAlive(a)
+	return a
+}
+
+// AddCatalogFolder adds the translation catalogs of a folder: every file named like a catalog
+// of [App.AddCatalog]. Files that cannot be read are skipped and logged.
+func (a *App) AddCatalogFolder(path string) *App {
+	C.rk_app_add_catalog_folder(a.handle(), cStr(path))
+	runtime.KeepAlive(a)
+	return a
+}
+
+// Settings returns the application's settings.
+func (a *App) Settings() *Settings {
+	result := newSettings(C.rk_app_settings(a.handle()))
+	runtime.KeepAlive(a)
+	return result
+}
+
+// Credentials returns the secrets the application keeps.
+func (a *App) Credentials() *Credentials {
+	result := newCredentials(C.rk_app_credentials(a.handle()))
+	runtime.KeepAlive(a)
+	return result
+}
+
+// DataFolder returns the folder for the application's files the person would miss, created on
+// first read.
+func (a *App) DataFolder() string {
+	result := takeString(C.rk_app_data_folder(a.handle()))
+	runtime.KeepAlive(a)
+	return result
+}
+
+// CacheFolder returns the folder for files the application can make again, created on first
+// read.
+func (a *App) CacheFolder() string {
+	result := takeString(C.rk_app_cache_folder(a.handle()))
+	runtime.KeepAlive(a)
+	return result
+}
+
+// StateFolder returns the folder for state kept across starts, such as history and window
+// positions, created on first read.
+func (a *App) StateFolder() string {
+	result := takeString(C.rk_app_state_folder(a.handle()))
+	runtime.KeepAlive(a)
+	return result
+}
+
+// Run runs the application on the calling thread until it ends.
 //
 // It returns an [*Error] carrying the failing status.
 func (a *App) Run() error {
@@ -1416,20 +1670,6 @@ func (w *WindowBuilder) OnShape(callback func(context *Context, width float32, h
 	}
 	userdata := retain(callback)
 	C.rk_window_builder_on_shape(w.handle(), C.rk_shape_fn(C.rikkaShapeFn0), userdata, C.rk_destroy_fn(C.rikkaDestroy))
-	runtime.KeepAlive(w)
-	return w
-}
-
-// OnLaunch receives later starts of a single-instance application; the first window with this
-// callback gets them.
-//
-//   - callback: Receives the arguments of a later start of a single-instance application.
-func (w *WindowBuilder) OnLaunch(callback func(context *Context, arguments []string)) *WindowBuilder {
-	if callback == nil {
-		panic("rikka: callback is nil")
-	}
-	userdata := retain(callback)
-	C.rk_window_builder_on_launch(w.handle(), C.rk_launch_fn(C.rikkaLaunchFn0), userdata, C.rk_destroy_fn(C.rikkaDestroy))
 	runtime.KeepAlive(w)
 	return w
 }
@@ -1622,6 +1862,631 @@ func (w *Window) IsOpen() bool {
 func (w *Window) SetTitle(title string) {
 	C.rk_window_set_title(w.handle(), cStr(title))
 	runtime.KeepAlive(w)
+}
+
+// Present brings the window forward and focuses it, as far as the desktop allows.
+//
+// Thread-safe.
+func (w *Window) Present() {
+	C.rk_window_present(w.handle())
+	runtime.KeepAlive(w)
+}
+
+// Activation describes why the application started or was brought forward.
+//
+// It is lent to a callback and valid only while the callback runs.
+type Activation struct {
+	raw *C.rk_activation
+}
+
+func (x *Activation) handle() *C.rk_activation {
+	if x.raw == nil {
+		panic(expired("Activation"))
+	}
+	return x.raw
+}
+
+func (x *Activation) expire() {
+	x.raw = nil
+}
+
+// Kind what it was asked to do.
+func (a *Activation) Kind() ActivationTrigger {
+	return ActivationTrigger(C.rk_activation_kind(a.handle()))
+}
+
+// IsFirst reports whether this is the application's first activation since it started.
+func (a *Activation) IsFirst() bool {
+	return bool(C.rk_activation_is_first(a.handle()))
+}
+
+// ArgumentCount how many command-line arguments came with it, the SDK's own excluded.
+func (a *Activation) ArgumentCount() int {
+	return int(C.rk_activation_argument_count(a.handle()))
+}
+
+// Argument returns a command-line argument.
+//
+//   - index: Below [Activation.ArgumentCount].
+func (a *Activation) Argument(index int) string {
+	return takeString(C.rk_activation_argument(a.handle(), C.size_t(index)))
+}
+
+// FileCount how many local files it was asked to open.
+func (a *Activation) FileCount() int {
+	return int(C.rk_activation_file_count(a.handle()))
+}
+
+// File returns the absolute path of a file it was asked to open.
+//
+//   - index: Below [Activation.FileCount].
+func (a *Activation) File(index int) string {
+	return takeString(C.rk_activation_file(a.handle(), C.size_t(index)))
+}
+
+// URI returns the address it was asked to open; empty unless [Activation.Kind] is
+// [ActivationTriggerURI].
+func (a *Activation) URI() string {
+	return takeString(C.rk_activation_uri(a.handle()))
+}
+
+// Action returns the id of the manifest action picked; empty unless [Activation.Kind] is
+// [ActivationTriggerAction].
+func (a *Activation) Action() string {
+	return takeString(C.rk_activation_action(a.handle()))
+}
+
+// WorkingDirectory returns the working directory of the start that asked; empty when unknown.
+func (a *Activation) WorkingDirectory() string {
+	return takeString(C.rk_activation_working_directory(a.handle()))
+}
+
+// RunningApp is the running application.
+//
+// It is lent to a callback and valid only while the callback runs.
+type RunningApp struct {
+	raw *C.rk_running_app
+}
+
+func (x *RunningApp) handle() *C.rk_running_app {
+	if x.raw == nil {
+		panic(expired("RunningApp"))
+	}
+	return x.raw
+}
+
+func (x *RunningApp) expire() {
+	x.raw = nil
+}
+
+// OpenWindow opens a window; the first one opened comes forward with the activation.
+//
+//   - window: It is consumed.
+func (r *RunningApp) OpenWindow(window *WindowBuilder) {
+	windowRaw := window.take()
+	C.rk_running_app_open_window(r.handle(), windowRaw)
+}
+
+// WindowCount how many of the application's windows are open.
+func (r *RunningApp) WindowCount() int {
+	return int(C.rk_running_app_window_count(r.handle()))
+}
+
+// Window returns an open window, the earliest opened first.
+//
+//   - index: Below [RunningApp.WindowCount].
+func (r *RunningApp) Window(index int) *Window {
+	return newWindow(C.rk_running_app_window(r.handle(), C.size_t(index)))
+}
+
+// Settings is the application's settings: the keys its manifest declares, plus language, which
+// [SetLanguage] writes. They persist across starts, an administrator may preset or lock them,
+// and the desktop's Settings can edit them. Views run again when one changes. Naming a key the
+// manifest does not declare, or reading it as another type than its default's, aborts.
+//
+// It holds one reference to a native object usable from any goroutine; the garbage collector
+// drops the reference.
+type Settings struct {
+	raw     *C.rk_settings
+	cleanup runtime.Cleanup
+}
+
+func newSettings(raw *C.rk_settings) *Settings {
+	if raw == nil {
+		panic(unmade("Settings"))
+	}
+	value := &Settings{raw: raw}
+	value.cleanup = runtime.AddCleanup(value, func(raw *C.rk_settings) { C.rk_settings_unref(raw) }, raw)
+	return value
+}
+
+func (x *Settings) handle() *C.rk_settings {
+	if x == nil || x.raw == nil {
+		panic(consumed("Settings"))
+	}
+	return x.raw
+}
+
+// GetBool reads a setting whose default is true or false.
+//
+// Thread-safe.
+func (s *Settings) GetBool(key string) bool {
+	result := bool(C.rk_settings_get_bool(s.handle(), cStr(key)))
+	runtime.KeepAlive(s)
+	return result
+}
+
+// GetInt reads a setting whose default is a whole number.
+//
+// Thread-safe.
+func (s *Settings) GetInt(key string) int64 {
+	result := int64(C.rk_settings_get_int(s.handle(), cStr(key)))
+	runtime.KeepAlive(s)
+	return result
+}
+
+// GetDouble reads a setting whose default is a fractional number.
+//
+// Thread-safe.
+func (s *Settings) GetDouble(key string) float64 {
+	result := float64(C.rk_settings_get_double(s.handle(), cStr(key)))
+	runtime.KeepAlive(s)
+	return result
+}
+
+// GetString reads a setting whose default is text.
+//
+// Thread-safe.
+func (s *Settings) GetString(key string) string {
+	result := takeString(C.rk_settings_get_string(s.handle(), cStr(key)))
+	runtime.KeepAlive(s)
+	return result
+}
+
+// GetJSON reads a setting whose default is a list or table, as JSON.
+//
+// Thread-safe.
+func (s *Settings) GetJSON(key string) string {
+	result := takeString(C.rk_settings_get_json(s.handle(), cStr(key)))
+	runtime.KeepAlive(s)
+	return result
+}
+
+// SetBool writes a setting whose default is true or false.
+//
+// Thread-safe.
+//
+// It returns an [*Error] carrying the failing status.
+func (s *Settings) SetBool(key string, value bool) error {
+	result := checkStatus(C.rk_settings_set_bool(s.handle(), cStr(key), C.bool(value)))
+	runtime.KeepAlive(s)
+	return result
+}
+
+// SetInt writes a setting whose default is a whole number; [StatusInvalid] when outside its
+// range or choices.
+//
+// Thread-safe.
+//
+// It returns an [*Error] carrying the failing status.
+func (s *Settings) SetInt(key string, value int64) error {
+	result := checkStatus(C.rk_settings_set_int(s.handle(), cStr(key), C.int64_t(value)))
+	runtime.KeepAlive(s)
+	return result
+}
+
+// SetDouble writes a setting whose default is a fractional number; [StatusInvalid] when outside
+// its range or choices.
+//
+// Thread-safe.
+//
+// It returns an [*Error] carrying the failing status.
+func (s *Settings) SetDouble(key string, value float64) error {
+	result := checkStatus(C.rk_settings_set_double(s.handle(), cStr(key), C.double(value)))
+	runtime.KeepAlive(s)
+	return result
+}
+
+// SetString writes a setting whose default is text; [StatusInvalid] when not one of its
+// choices.
+//
+// Thread-safe.
+//
+// It returns an [*Error] carrying the failing status.
+func (s *Settings) SetString(key string, value string) error {
+	result := checkStatus(C.rk_settings_set_string(s.handle(), cStr(key), cStr(value)))
+	runtime.KeepAlive(s)
+	return result
+}
+
+// SetJSON writes a setting whose default is a list or table.
+//
+// Thread-safe.
+//
+//   - json: The value as JSON; [StatusInvalid] when it is not a value of the setting's type.
+//
+// It returns an [*Error] carrying the failing status.
+func (s *Settings) SetJSON(key string, json string) error {
+	result := checkStatus(C.rk_settings_set_json(s.handle(), cStr(key), cStr(json)))
+	runtime.KeepAlive(s)
+	return result
+}
+
+// Reset returns a setting to its default, or to the value an administrator presets.
+//
+// Thread-safe.
+//
+// It returns an [*Error] carrying the failing status.
+func (s *Settings) Reset(key string) error {
+	result := checkStatus(C.rk_settings_reset(s.handle(), cStr(key)))
+	runtime.KeepAlive(s)
+	return result
+}
+
+// IsLocked reports whether an administrator locked a setting, so writing it fails with
+// [StatusLocked].
+//
+// Thread-safe.
+func (s *Settings) IsLocked(key string) bool {
+	result := bool(C.rk_settings_is_locked(s.handle(), cStr(key)))
+	runtime.KeepAlive(s)
+	return result
+}
+
+// OnChange runs a callback on the application thread after any setting changes, replacing the
+// previous one.
+//
+// Thread-safe.
+//
+//   - callback: Reacts to a setting changing, whether this program, another one or the person
+//     changed it. It may run on any thread.
+func (s *Settings) OnChange(callback func(key string)) {
+	if callback == nil {
+		panic("rikka: callback is nil")
+	}
+	userdata := retain(callback)
+	C.rk_settings_on_change(s.handle(), C.rk_setting_fn(C.rikkaSettingFn0), userdata, C.rk_destroy_fn(C.rikkaDestroy))
+	runtime.KeepAlive(s)
+}
+
+// Credentials is the passwords, tokens and keys the application keeps in the desktop's keyring,
+// or Windows' Credential Manager, apart from other applications' secrets. Each call waits for
+// the keyring, which may first ask the person to unlock it, so call them on a background
+// thread.
+//
+// It holds one reference to a native object usable from any goroutine; the garbage collector
+// drops the reference.
+type Credentials struct {
+	raw     *C.rk_credentials
+	cleanup runtime.Cleanup
+}
+
+func newCredentials(raw *C.rk_credentials) *Credentials {
+	if raw == nil {
+		panic(unmade("Credentials"))
+	}
+	value := &Credentials{raw: raw}
+	value.cleanup = runtime.AddCleanup(value, func(raw *C.rk_credentials) { C.rk_credentials_unref(raw) }, raw)
+	return value
+}
+
+func (x *Credentials) handle() *C.rk_credentials {
+	if x == nil || x.raw == nil {
+		panic(consumed("Credentials"))
+	}
+	return x.raw
+}
+
+// Store keeps a secret, replacing the one kept under the same name. [StatusCancelled] when the
+// person declined to unlock the keyring.
+//
+// Thread-safe.
+//
+//   - name: Names the secret within the application, such as an account.
+//
+// It returns an [*Error] carrying the failing status.
+func (c *Credentials) Store(name string, secret string) error {
+	result := checkStatus(C.rk_credentials_store(c.handle(), cStr(name), cStr(secret)))
+	runtime.KeepAlive(c)
+	return result
+}
+
+// Lookup looks up a secret.
+//
+// Thread-safe.
+func (c *Credentials) Lookup(name string) *Credential {
+	result := newCredential(C.rk_credentials_lookup(c.handle(), cStr(name)))
+	runtime.KeepAlive(c)
+	return result
+}
+
+// Remove forgets a secret; forgetting a name nothing is kept under succeeds.
+//
+// Thread-safe.
+//
+// It returns an [*Error] carrying the failing status.
+func (c *Credentials) Remove(name string) error {
+	result := checkStatus(C.rk_credentials_remove(c.handle(), cStr(name)))
+	runtime.KeepAlive(c)
+	return result
+}
+
+// List lists the names secrets are kept under.
+//
+// Thread-safe.
+func (c *Credentials) List() *CredentialNames {
+	result := newCredentialNames(C.rk_credentials_list(c.handle()))
+	runtime.KeepAlive(c)
+	return result
+}
+
+// Credential is the outcome of [Credentials.Lookup].
+//
+// It holds one reference to a native object usable from any goroutine; the garbage collector
+// drops the reference.
+type Credential struct {
+	raw     *C.rk_credential
+	cleanup runtime.Cleanup
+}
+
+func newCredential(raw *C.rk_credential) *Credential {
+	if raw == nil {
+		panic(unmade("Credential"))
+	}
+	value := &Credential{raw: raw}
+	value.cleanup = runtime.AddCleanup(value, func(raw *C.rk_credential) { C.rk_credential_unref(raw) }, raw)
+	return value
+}
+
+func (x *Credential) handle() *C.rk_credential {
+	if x == nil || x.raw == nil {
+		panic(consumed("Credential"))
+	}
+	return x.raw
+}
+
+// Found reports whether a secret is kept under the name.
+//
+// Thread-safe.
+func (c *Credential) Found() bool {
+	result := bool(C.rk_credential_found(c.handle()))
+	runtime.KeepAlive(c)
+	return result
+}
+
+// Secret returns the secret; empty unless found.
+//
+// Thread-safe.
+func (c *Credential) Secret() string {
+	result := takeString(C.rk_credential_secret(c.handle()))
+	runtime.KeepAlive(c)
+	return result
+}
+
+// ErrorMessage why the keyring could not be read; empty when it was.
+//
+// Thread-safe.
+func (c *Credential) ErrorMessage() string {
+	result := takeString(C.rk_credential_error_message(c.handle()))
+	runtime.KeepAlive(c)
+	return result
+}
+
+// CredentialNames is the outcome of [Credentials.List].
+//
+// It holds one reference to a native object usable from any goroutine; the garbage collector
+// drops the reference.
+type CredentialNames struct {
+	raw     *C.rk_credential_names
+	cleanup runtime.Cleanup
+}
+
+func newCredentialNames(raw *C.rk_credential_names) *CredentialNames {
+	if raw == nil {
+		panic(unmade("CredentialNames"))
+	}
+	value := &CredentialNames{raw: raw}
+	value.cleanup = runtime.AddCleanup(value, func(raw *C.rk_credential_names) { C.rk_credential_names_unref(raw) }, raw)
+	return value
+}
+
+func (x *CredentialNames) handle() *C.rk_credential_names {
+	if x == nil || x.raw == nil {
+		panic(consumed("CredentialNames"))
+	}
+	return x.raw
+}
+
+// Count how many names there are.
+//
+// Thread-safe.
+func (c *CredentialNames) Count() int {
+	result := int(C.rk_credential_names_count(c.handle()))
+	runtime.KeepAlive(c)
+	return result
+}
+
+// Name returns a name, in alphabetical order.
+//
+// Thread-safe.
+//
+//   - index: Below [CredentialNames.Count].
+func (c *CredentialNames) Name(index int) string {
+	result := takeString(C.rk_credential_names_name(c.handle(), C.size_t(index)))
+	runtime.KeepAlive(c)
+	return result
+}
+
+// ErrorMessage why the keyring could not be read; empty when it was.
+//
+// Thread-safe.
+func (c *CredentialNames) ErrorMessage() string {
+	result := takeString(C.rk_credential_names_error_message(c.handle()))
+	runtime.KeepAlive(c)
+	return result
+}
+
+// WakeLock describes keeps the display or the computer awake while held, as during playback, a
+// presentation or a download.
+//
+// It holds one reference to a native object usable from any goroutine; the garbage collector
+// drops the reference.
+type WakeLock struct {
+	raw     *C.rk_wake_lock
+	cleanup runtime.Cleanup
+}
+
+func newWakeLock(raw *C.rk_wake_lock) *WakeLock {
+	if raw == nil {
+		panic(unmade("WakeLock"))
+	}
+	value := &WakeLock{raw: raw}
+	value.cleanup = runtime.AddCleanup(value, func(raw *C.rk_wake_lock) { C.rk_wake_lock_unref(raw) }, raw)
+	return value
+}
+
+func (x *WakeLock) handle() *C.rk_wake_lock {
+	if x == nil || x.raw == nil {
+		panic(consumed("WakeLock"))
+	}
+	return x.raw
+}
+
+// NewWakeLock starts keeping the display or the computer awake.
+//
+// Thread-safe.
+//
+//   - reason: Why, in words the desktop may show, such as Playing a video.
+func NewWakeLock(kind WakeKind, reason string) *WakeLock {
+	return newWakeLock(C.rk_wake_lock_new(C.rk_wake_kind(kind), cStr(reason)))
+}
+
+// Stop stops keeping it awake; releasing the last reference does too.
+//
+// Thread-safe.
+func (w *WakeLock) Stop() {
+	C.rk_wake_lock_stop(w.handle())
+	runtime.KeepAlive(w)
+}
+
+// IsHeld reports whether it keeps the display or computer awake: false once stopped, or when
+// the system refused.
+//
+// Thread-safe.
+func (w *WakeLock) IsHeld() bool {
+	result := bool(C.rk_wake_lock_is_held(w.handle()))
+	runtime.KeepAlive(w)
+	return result
+}
+
+// MessageArgs describes named arguments for [TrWith].
+//
+// It owns its native object until it is handed over; the garbage collector frees an object
+// never handed over.
+type MessageArgs struct {
+	raw     *C.rk_message_args
+	cleanup runtime.Cleanup
+}
+
+func newMessageArgs(raw *C.rk_message_args) *MessageArgs {
+	if raw == nil {
+		panic(unmade("MessageArgs"))
+	}
+	value := &MessageArgs{raw: raw}
+	value.cleanup = runtime.AddCleanup(value, func(raw *C.rk_message_args) { C.rk_message_args_free(raw) }, raw)
+	return value
+}
+
+func (x *MessageArgs) handle() *C.rk_message_args {
+	if x == nil || x.raw == nil {
+		panic(consumed("MessageArgs"))
+	}
+	return x.raw
+}
+
+func (x *MessageArgs) take() *C.rk_message_args {
+	raw := x.handle()
+	x.cleanup.Stop()
+	x.raw = nil
+	return raw
+}
+
+// NewMessageArgs makes an empty set of arguments.
+func NewMessageArgs() *MessageArgs {
+	return newMessageArgs(C.rk_message_args_new())
+}
+
+// Text sets a text argument, used as it is or chosen on by select.
+func (m *MessageArgs) Text(name string, value string) *MessageArgs {
+	C.rk_message_args_set_text(m.handle(), cStr(name), cStr(value))
+	runtime.KeepAlive(m)
+	return m
+}
+
+// Int sets a whole-number argument, for plural, number, or for date and time as milliseconds
+// since 1970-01-01 UTC.
+func (m *MessageArgs) Int(name string, value int64) *MessageArgs {
+	C.rk_message_args_set_int(m.handle(), cStr(name), C.int64_t(value))
+	runtime.KeepAlive(m)
+	return m
+}
+
+// Double sets a fractional argument, for plural and number.
+func (m *MessageArgs) Double(name string, value float64) *MessageArgs {
+	C.rk_message_args_set_double(m.handle(), cStr(name), C.double(value))
+	runtime.KeepAlive(m)
+	return m
+}
+
+// TextList describes items joined into one phrase by [TextList.Format].
+//
+// It owns its native object until it is handed over; the garbage collector frees an object
+// never handed over.
+type TextList struct {
+	raw     *C.rk_text_list
+	cleanup runtime.Cleanup
+}
+
+func newTextList(raw *C.rk_text_list) *TextList {
+	if raw == nil {
+		panic(unmade("TextList"))
+	}
+	value := &TextList{raw: raw}
+	value.cleanup = runtime.AddCleanup(value, func(raw *C.rk_text_list) { C.rk_text_list_free(raw) }, raw)
+	return value
+}
+
+func (x *TextList) handle() *C.rk_text_list {
+	if x == nil || x.raw == nil {
+		panic(consumed("TextList"))
+	}
+	return x.raw
+}
+
+func (x *TextList) take() *C.rk_text_list {
+	raw := x.handle()
+	x.cleanup.Stop()
+	x.raw = nil
+	return raw
+}
+
+// NewTextList makes an empty list.
+func NewTextList() *TextList {
+	return newTextList(C.rk_text_list_new())
+}
+
+// Append appends an item.
+func (t *TextList) Append(item string) *TextList {
+	C.rk_text_list_append(t.handle(), cStr(item))
+	runtime.KeepAlive(t)
+	return t
+}
+
+// Format joins the items in the application's language, as in a, b, and c.
+func (t *TextList) Format(style ListStyle) string {
+	result := takeString(C.rk_text_list_format(t.handle(), C.rk_list_style(style)))
+	runtime.KeepAlive(t)
+	return result
 }
 
 // Image is a picture to show: a file, encoded bytes or raw pixels.
@@ -4451,4 +5316,136 @@ func OpenFile(path string) error {
 //   - size: The text size in logical pixels; above 0.
 func TextWidth(text string, size float32) float32 {
 	return float32(C.rk_text_width(cStr(text), C.float(size)))
+}
+
+// Quit ends the application once the current callback returns, closing its windows.
+func Quit() {
+	C.rk_quit()
+}
+
+// Tr translates a message of the application's catalogs into its language.
+//
+// Thread-safe.
+//
+//   - key: The message's key; a key no catalog has reads as itself.
+func Tr(key string) string {
+	return takeString(C.rk_tr(cStr(key)))
+}
+
+// TrWith translates a message with arguments. Messages name them in braces: {name}, {count,
+// plural, one {# file} other {# files}}, {kind, select, folder {...} other {...}}, {total,
+// number}, {share, number, percent}, {when, date, long} or {when, time, short}.
+//
+// Thread-safe.
+//
+//   - key: The message's key; a key no catalog has reads as itself.
+func TrWith(key string, args *MessageArgs) string {
+	result := takeString(C.rk_tr_with(cStr(key), args.handle()))
+	runtime.KeepAlive(args)
+	return result
+}
+
+// Language returns the application's language, a BCP 47 tag such as ja or pt-BR.
+//
+// Thread-safe.
+func Language() string {
+	return takeString(C.rk_language())
+}
+
+// SetLanguage shows the application in another language than the desktop's and remembers the
+// choice in the language setting; views run again.
+//
+//   - tag: A BCP 47 tag such as ja; the closest language the catalogs offer is used. Empty follows
+//     the desktop's language again.
+func SetLanguage(tag string) {
+	C.rk_set_language(cStr(tag))
+}
+
+// FormatNumber formats a number in the application's language, as in 1,234.5 or 1.234,5.
+//
+// Thread-safe.
+//
+//   - minimumFractionDigits: At most maximum_fraction_digits.
+//   - maximumFractionDigits: At most 20; the number rounds half away from zero to it.
+func FormatNumber(value float64, minimumFractionDigits uint32, maximumFractionDigits uint32) string {
+	return takeString(C.rk_format_number(C.double(value), C.uint32_t(minimumFractionDigits), C.uint32_t(maximumFractionDigits)))
+}
+
+// FormatInteger formats a whole number in the application's language, as in 1,234,567.
+//
+// Thread-safe.
+func FormatInteger(value int64) string {
+	return takeString(C.rk_format_integer(C.int64_t(value)))
+}
+
+// FormatPercent formats a ratio as a percentage in the application's language: 0.25 reads as
+// 25%.
+//
+// Thread-safe.
+//
+//   - maximumFractionDigits: At most 20.
+func FormatPercent(ratio float64, maximumFractionDigits uint32) string {
+	return takeString(C.rk_format_percent(C.double(ratio), C.uint32_t(maximumFractionDigits)))
+}
+
+// FormatCurrency formats an amount of money in the application's language, as in $1,234.50.
+//
+// Thread-safe.
+//
+//   - currency: An ISO 4217 code such as EUR or JPY; anything else aborts.
+func FormatCurrency(amount float64, currency string) string {
+	return takeString(C.rk_format_currency(C.double(amount), cStr(currency)))
+}
+
+// FormatDate formats the date of a moment in the local time zone.
+//
+// Thread-safe.
+//
+//   - time: Milliseconds since 1970-01-01 UTC.
+func FormatDate(time int64, length DateLength) string {
+	return takeString(C.rk_format_date(C.int64_t(time), C.rk_date_length(length)))
+}
+
+// FormatTime formats the time of day of a moment in the local time zone.
+//
+// Thread-safe.
+//
+//   - time: Milliseconds since 1970-01-01 UTC.
+//   - length: [DateLengthShort] shows hours and minutes, longer ones seconds too.
+func FormatTime(time int64, length DateLength) string {
+	return takeString(C.rk_format_time(C.int64_t(time), C.rk_date_length(length)))
+}
+
+// FormatDateTime formats the date and time of day of a moment in the local time zone.
+//
+// Thread-safe.
+//
+//   - time: Milliseconds since 1970-01-01 UTC.
+//   - timeLength: [DateLengthShort] shows hours and minutes, longer ones seconds too.
+func FormatDateTime(time int64, dateLength DateLength, timeLength DateLength) string {
+	return takeString(C.rk_format_date_time(C.int64_t(time), C.rk_date_length(dateLength), C.rk_date_length(timeLength)))
+}
+
+// FormatRelativeTime formats a moment relative to now in its largest whole unit, as in 3 hours
+// ago, yesterday or in 2 weeks.
+//
+// Thread-safe.
+//
+//   - time: Milliseconds since 1970-01-01 UTC.
+func FormatRelativeTime(time int64) string {
+	return takeString(C.rk_format_relative_time(C.int64_t(time)))
+}
+
+// FormatBytes formats a size in bytes, as in 1.5 MB.
+//
+// Thread-safe.
+func FormatBytes(bytes uint64, units ByteUnits) string {
+	return takeString(C.rk_format_bytes(C.uint64_t(bytes), C.rk_byte_units(units)))
+}
+
+// FormatDuration formats a duration in hours, minutes and seconds, as in 1 hour, 2 minutes.
+//
+// Thread-safe.
+func FormatDuration(milliseconds uint64, style DurationStyle) string {
+	return takeString(C.rk_format_duration(C.uint64_t(milliseconds), C.rk_duration_style(style)))
 }

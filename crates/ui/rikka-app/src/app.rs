@@ -7,8 +7,9 @@ use rikka_ui_host::VideoPlayback;
 use crate::backend;
 use crate::device::{Device, RendererStart};
 use crate::error::Result;
-use crate::instance::{Inbox, Instance};
+use crate::instance::{Inbox, Instance, Policy};
 use crate::launch::Launch;
+use crate::lifecycle::{Lifetime, Residency};
 use crate::tasks;
 use crate::window::{IntoWindows, Opening};
 
@@ -20,6 +21,8 @@ pub struct App {
     theme: Option<Theme>,
     i18n: Option<I18nBuilder>,
     instance: Option<Instance>,
+    residency: Residency,
+    awaiting: bool,
     #[cfg(unix)]
     arriving: Option<String>,
     windows: Vec<Opening>,
@@ -34,6 +37,8 @@ impl App {
             theme: None,
             i18n: None,
             instance: None,
+            residency: Residency::default(),
+            awaiting: false,
             #[cfg(unix)]
             arriving: backend::token::arriving_token(),
             windows: Vec::new(),
@@ -82,6 +87,22 @@ impl App {
         self
     }
 
+    pub fn on_activate(self, handler: impl Fn(LaunchRequest) + 'static) -> Self {
+        self.instance(Instance {
+            policy: Policy::Activate(Box::new(handler)),
+        })
+    }
+
+    pub fn residency(mut self, residency: Residency) -> Self {
+        self.residency = residency;
+        self
+    }
+
+    pub fn awaiting_activation(mut self) -> Self {
+        self.awaiting = true;
+        self
+    }
+
     pub fn windows<W: IntoWindows>(self, make: impl Fn(LaunchRequest) -> W + 'static) -> Self {
         let first = make(LaunchRequest::from_arguments(std::env::args_os()));
         self.instance(Instance::windows(make)).window(first)
@@ -100,11 +121,12 @@ impl App {
         let inbox = Inbox::default();
         let policy = self.instance.take().map(|instance| instance.policy);
         #[cfg(unix)]
-        let arriving = self.arriving.filter(|_| policy.is_some());
+        let mut arriving = self.arriving.filter(|_| policy.is_some());
         let mut primary_service = None;
         if policy.is_some() {
             match rikka_instance::claim(&name, inbox.sink()) {
                 Startup::Primary(service) => primary_service = Some(service),
+                Startup::Running(_) if self.awaiting => return Ok(()),
                 Startup::Running(peer) => {
                     #[cfg(unix)]
                     let request = forwarded_request(&name, arriving.clone());
@@ -117,6 +139,19 @@ impl App {
                 Startup::Standalone => {}
             }
         }
+        let initial = match &policy {
+            Some(Policy::Activate(_)) if !self.awaiting => {
+                let request = LaunchRequest::from_arguments(std::env::args_os());
+                #[cfg(unix)]
+                let request = match arriving.take() {
+                    Some(token) => request.with_token(token),
+                    None => request,
+                };
+                Some(request)
+            }
+            _ => None,
+        };
+        let lifetime = Lifetime::new(self.residency, self.awaiting);
         let renderer = RendererStart::begin(self.device, &name);
 
         #[cfg(unix)]
@@ -147,6 +182,8 @@ impl App {
             language,
             windows: self.windows,
             policy,
+            initial,
+            lifetime,
             #[cfg(unix)]
             arriving,
             proxy,

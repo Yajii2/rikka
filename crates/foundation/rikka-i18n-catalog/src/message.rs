@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use crate::args::Args;
+use crate::format::Formatting;
 use crate::parser::{self, SyntaxError};
 use crate::pattern::Pattern;
 
@@ -40,13 +41,13 @@ impl Message {
         &self.text
     }
 
-    pub fn format(&self, language: &str, args: &Args<'_>) -> Arc<str> {
+    pub fn format(&self, language: &str, args: &Args<'_>, formatting: Formatting<'_>) -> Arc<str> {
         let Some(pattern) = &self.pattern else {
             return self.text.clone();
         };
         let mut out = String::with_capacity(self.text.len());
         pattern
-            .format(language, args, None, &mut out)
+            .format(language, args, None, formatting, &mut out)
             .expect("formatting into a String is infallible");
         Arc::from(out)
     }

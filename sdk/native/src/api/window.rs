@@ -64,13 +64,6 @@ pub(crate) fn window_builder_on_shape(
     builder.on_shape(callback);
 }
 
-pub(crate) fn window_builder_on_launch(
-    builder: &mut WindowBuilder,
-    callback: Callback<ffi::LaunchFn>,
-) {
-    builder.on_launch(callback);
-}
-
 pub(crate) fn window_builder_add_shortcut(
     builder: &mut WindowBuilder,
     key: ffi::KeyCode,
@@ -109,4 +102,8 @@ pub(crate) fn window_is_open(window: &Window) -> bool {
 
 pub(crate) fn window_set_title(window: &Window, title: &str) {
     window.set_title(title);
+}
+
+pub(crate) fn window_present(window: &Window) {
+    window.present();
 }

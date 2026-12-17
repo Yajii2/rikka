@@ -6,6 +6,7 @@ package os.rikka;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SegmentAllocator;
+import java.lang.ref.Reference;
 import java.util.Objects;
 
 /**
@@ -20,7 +21,7 @@ public final class Rikka {
      * The version of librikka this binding declares, packed as
      * major &lt;&lt; 22 | minor &lt;&lt; 12 | patch.
      */
-    public static final int BINDING_VERSION = 12288;
+    public static final int BINDING_VERSION = 16384;
 
     /**
      * The system property naming the native library file to load, such as an absolute path to
@@ -176,6 +177,253 @@ public final class Rikka {
         Objects.requireNonNull(text, "text");
         try (Arena arena = Arena.ofConfined()) {
             return (float) Native.RK_TEXT_WIDTH.invokeExact(Native.str(arena, text), size);
+        } catch (Throwable failure) {
+            throw Native.rethrow(failure);
+        }
+    }
+
+    /**
+     * Ends the application once the current callback returns, closing its windows.
+     */
+    public static void quit() {
+        try {
+            Native.RK_QUIT.invokeExact();
+        } catch (Throwable failure) {
+            throw Native.rethrow(failure);
+        }
+    }
+
+    /**
+     * Translates a message of the application's catalogs into its language.
+     *
+     * <p>Thread-safe.
+     *
+     * @param key The message's key; a key no catalog has reads as itself.
+     */
+    public static String tr(String key) {
+        Objects.requireNonNull(key, "key");
+        try (Arena arena = Arena.ofConfined()) {
+            return Native.take((MemorySegment) Native.RK_TR.invokeExact((SegmentAllocator) arena, Native.str(arena, key)));
+        } catch (Throwable failure) {
+            throw Native.rethrow(failure);
+        }
+    }
+
+    /**
+     * Translates a message with arguments. Messages name them in braces: {name}, {count,
+     * plural, one {# file} other {# files}}, {kind, select, folder {...} other {...}}, {total,
+     * number}, {share, number, percent}, {when, date, long} or {when, time, short}.
+     *
+     * <p>Thread-safe.
+     *
+     * @param key The message's key; a key no catalog has reads as itself.
+     * @param args the args
+     */
+    public static String trWith(String key, MessageArgs args) {
+        Objects.requireNonNull(key, "key");
+        Objects.requireNonNull(args, "args");
+        try (Arena arena = Arena.ofConfined()) {
+            return Native.take((MemorySegment) Native.RK_TR_WITH.invokeExact((SegmentAllocator) arena, Native.str(arena, key), args.handle.raw()));
+        } catch (Throwable failure) {
+            throw Native.rethrow(failure);
+        } finally {
+            Reference.reachabilityFence(args);
+        }
+    }
+
+    /**
+     * The application's language, a BCP 47 tag such as ja or pt-BR.
+     *
+     * <p>Thread-safe.
+     */
+    public static String language() {
+        try (Arena arena = Arena.ofConfined()) {
+            return Native.take((MemorySegment) Native.RK_LANGUAGE.invokeExact((SegmentAllocator) arena));
+        } catch (Throwable failure) {
+            throw Native.rethrow(failure);
+        }
+    }
+
+    /**
+     * Shows the application in another language than the desktop's and remembers the choice in
+     * the language setting; views run again.
+     *
+     * @param tag A BCP 47 tag such as ja; the closest language the catalogs offer is used.
+     * Empty follows the desktop's language again.
+     */
+    public static void setLanguage(String tag) {
+        Objects.requireNonNull(tag, "tag");
+        try (Arena arena = Arena.ofConfined()) {
+            Native.RK_SET_LANGUAGE.invokeExact(Native.str(arena, tag));
+        } catch (Throwable failure) {
+            throw Native.rethrow(failure);
+        }
+    }
+
+    /**
+     * Formats a number in the application's language, as in 1,234.5 or 1.234,5.
+     *
+     * <p>Thread-safe.
+     *
+     * @param value the value
+     * @param minimumFractionDigits At most maximum_fraction_digits.
+     * @param maximumFractionDigits At most 20; the number rounds half away from zero to it.
+     */
+    public static String formatNumber(double value, int minimumFractionDigits, int maximumFractionDigits) {
+        try (Arena arena = Arena.ofConfined()) {
+            return Native.take((MemorySegment) Native.RK_FORMAT_NUMBER.invokeExact((SegmentAllocator) arena, value, minimumFractionDigits, maximumFractionDigits));
+        } catch (Throwable failure) {
+            throw Native.rethrow(failure);
+        }
+    }
+
+    /**
+     * Formats a whole number in the application's language, as in 1,234,567.
+     *
+     * <p>Thread-safe.
+     *
+     * @param value the value
+     */
+    public static String formatInteger(long value) {
+        try (Arena arena = Arena.ofConfined()) {
+            return Native.take((MemorySegment) Native.RK_FORMAT_INTEGER.invokeExact((SegmentAllocator) arena, value));
+        } catch (Throwable failure) {
+            throw Native.rethrow(failure);
+        }
+    }
+
+    /**
+     * Formats a ratio as a percentage in the application's language: 0.25 reads as 25%.
+     *
+     * <p>Thread-safe.
+     *
+     * @param ratio the ratio
+     * @param maximumFractionDigits At most 20.
+     */
+    public static String formatPercent(double ratio, int maximumFractionDigits) {
+        try (Arena arena = Arena.ofConfined()) {
+            return Native.take((MemorySegment) Native.RK_FORMAT_PERCENT.invokeExact((SegmentAllocator) arena, ratio, maximumFractionDigits));
+        } catch (Throwable failure) {
+            throw Native.rethrow(failure);
+        }
+    }
+
+    /**
+     * Formats an amount of money in the application's language, as in $1,234.50.
+     *
+     * <p>Thread-safe.
+     *
+     * @param amount the amount
+     * @param currency An ISO 4217 code such as EUR or JPY; anything else aborts.
+     */
+    public static String formatCurrency(double amount, String currency) {
+        Objects.requireNonNull(currency, "currency");
+        try (Arena arena = Arena.ofConfined()) {
+            return Native.take((MemorySegment) Native.RK_FORMAT_CURRENCY.invokeExact((SegmentAllocator) arena, amount, Native.str(arena, currency)));
+        } catch (Throwable failure) {
+            throw Native.rethrow(failure);
+        }
+    }
+
+    /**
+     * Formats the date of a moment in the local time zone.
+     *
+     * <p>Thread-safe.
+     *
+     * @param time Milliseconds since 1970-01-01 UTC.
+     * @param length the length
+     */
+    public static String formatDate(long time, DateLength length) {
+        Objects.requireNonNull(length, "length");
+        try (Arena arena = Arena.ofConfined()) {
+            return Native.take((MemorySegment) Native.RK_FORMAT_DATE.invokeExact((SegmentAllocator) arena, time, length.value()));
+        } catch (Throwable failure) {
+            throw Native.rethrow(failure);
+        }
+    }
+
+    /**
+     * Formats the time of day of a moment in the local time zone.
+     *
+     * <p>Thread-safe.
+     *
+     * @param time Milliseconds since 1970-01-01 UTC.
+     * @param length {@link DateLength#SHORT} shows hours and minutes, longer ones seconds too.
+     */
+    public static String formatTime(long time, DateLength length) {
+        Objects.requireNonNull(length, "length");
+        try (Arena arena = Arena.ofConfined()) {
+            return Native.take((MemorySegment) Native.RK_FORMAT_TIME.invokeExact((SegmentAllocator) arena, time, length.value()));
+        } catch (Throwable failure) {
+            throw Native.rethrow(failure);
+        }
+    }
+
+    /**
+     * Formats the date and time of day of a moment in the local time zone.
+     *
+     * <p>Thread-safe.
+     *
+     * @param time Milliseconds since 1970-01-01 UTC.
+     * @param dateLength the date length
+     * @param timeLength {@link DateLength#SHORT} shows hours and minutes, longer ones seconds
+     * too.
+     */
+    public static String formatDateTime(long time, DateLength dateLength, DateLength timeLength) {
+        Objects.requireNonNull(dateLength, "dateLength");
+        Objects.requireNonNull(timeLength, "timeLength");
+        try (Arena arena = Arena.ofConfined()) {
+            return Native.take((MemorySegment) Native.RK_FORMAT_DATE_TIME.invokeExact((SegmentAllocator) arena, time, dateLength.value(), timeLength.value()));
+        } catch (Throwable failure) {
+            throw Native.rethrow(failure);
+        }
+    }
+
+    /**
+     * Formats a moment relative to now in its largest whole unit, as in 3 hours ago, yesterday
+     * or in 2 weeks.
+     *
+     * <p>Thread-safe.
+     *
+     * @param time Milliseconds since 1970-01-01 UTC.
+     */
+    public static String formatRelativeTime(long time) {
+        try (Arena arena = Arena.ofConfined()) {
+            return Native.take((MemorySegment) Native.RK_FORMAT_RELATIVE_TIME.invokeExact((SegmentAllocator) arena, time));
+        } catch (Throwable failure) {
+            throw Native.rethrow(failure);
+        }
+    }
+
+    /**
+     * Formats a size in bytes, as in 1.5 MB.
+     *
+     * <p>Thread-safe.
+     *
+     * @param bytes the bytes
+     * @param units the units
+     */
+    public static String formatBytes(long bytes, ByteUnits units) {
+        Objects.requireNonNull(units, "units");
+        try (Arena arena = Arena.ofConfined()) {
+            return Native.take((MemorySegment) Native.RK_FORMAT_BYTES.invokeExact((SegmentAllocator) arena, bytes, units.value()));
+        } catch (Throwable failure) {
+            throw Native.rethrow(failure);
+        }
+    }
+
+    /**
+     * Formats a duration in hours, minutes and seconds, as in 1 hour, 2 minutes.
+     *
+     * <p>Thread-safe.
+     *
+     * @param milliseconds the milliseconds
+     * @param style the style
+     */
+    public static String formatDuration(long milliseconds, DurationStyle style) {
+        Objects.requireNonNull(style, "style");
+        try (Arena arena = Arena.ofConfined()) {
+            return Native.take((MemorySegment) Native.RK_FORMAT_DURATION.invokeExact((SegmentAllocator) arena, milliseconds, style.value()));
         } catch (Throwable failure) {
             throw Native.rethrow(failure);
         }

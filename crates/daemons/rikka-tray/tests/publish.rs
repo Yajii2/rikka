@@ -2,9 +2,9 @@ use std::sync::Arc;
 use std::sync::mpsc;
 
 use futures_util::StreamExt;
-use rikka_bus::Picture;
+use rikka_bus::{Bus, Picture};
 use rikka_test_bus::{PrivateBus, TIMEOUT};
-use rikka_tray::{Bus, Icon, Item, Press, Pressed, PublishedItem, Publisher, Scroll, State, Tray};
+use rikka_tray::{Icon, Item, Press, Pressed, PublishedItem, Publisher, Scroll, State, Tray};
 use tokio::runtime::Runtime;
 
 const KEY: u64 = 7;

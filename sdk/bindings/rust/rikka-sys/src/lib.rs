@@ -20,11 +20,11 @@ use core::marker::{PhantomData, PhantomPinned};
 /// The major version these bindings declare.
 pub const RK_VERSION_MAJOR: u32 = 0;
 /// The minor version these bindings declare.
-pub const RK_VERSION_MINOR: u32 = 3;
+pub const RK_VERSION_MINOR: u32 = 4;
 /// The patch version these bindings declare.
 pub const RK_VERSION_PATCH: u32 = 0;
 /// The version these bindings declare, packed as major << 22 | minor << 12 | patch.
-pub const RK_HEADER_VERSION: u32 = 12288;
+pub const RK_HEADER_VERSION: u32 = 16384;
 
 /// As a rk_str length: the string is NUL-terminated.
 pub const RK_STRLEN: usize = usize::MAX;
@@ -137,6 +137,10 @@ pub const RK_STATUS_CLOSED: rk_status = 4;
 pub const RK_STATUS_CANCELLED: rk_status = 5;
 /// It failed for another reason; rk_last_error() says why.
 pub const RK_STATUS_FAILED: rk_status = 6;
+/// An administrator locked the setting.
+pub const RK_STATUS_LOCKED: rk_status = 7;
+/// The value is outside what the setting accepts.
+pub const RK_STATUS_INVALID: rk_status = 8;
 
 /// Placement across a container's axis.
 pub type rk_align = u32;
@@ -323,6 +327,64 @@ pub const RK_PLAYBACK_STATE_ENDED: rk_playback_state = 3;
 /// It cannot be played; its error message says why.
 pub const RK_PLAYBACK_STATE_FAILED: rk_playback_state = 4;
 
+/// What started an application or brought it forward.
+pub type rk_activation_trigger = u32;
+/// The person started it without asking for anything in particular.
+pub const RK_ACTIVATION_TRIGGER_LAUNCH: rk_activation_trigger = 0;
+/// It was asked to open local files; rk_activation_file() names them.
+pub const RK_ACTIVATION_TRIGGER_FILES: rk_activation_trigger = 1;
+/// It was asked to open an address of a scheme it handles; rk_activation_uri() names it.
+pub const RK_ACTIVATION_TRIGGER_URI: rk_activation_trigger = 2;
+/// The person picked an action its manifest declares; rk_activation_action() names it.
+pub const RK_ACTIVATION_TRIGGER_ACTION: rk_activation_trigger = 3;
+/// The desktop started it at login.
+pub const RK_ACTIVATION_TRIGGER_STARTUP: rk_activation_trigger = 4;
+
+/// What a rk_wake_lock keeps awake.
+pub type rk_wake_kind = u32;
+/// The display stays on, the session stays unlocked and the computer does not sleep.
+pub const RK_WAKE_KIND_DISPLAY: rk_wake_kind = 0;
+/// The computer does not sleep; the display may still turn off.
+pub const RK_WAKE_KIND_SYSTEM: rk_wake_kind = 1;
+
+/// How long a formatted date or time reads.
+pub type rk_date_length = u32;
+/// Numeric, as in 3/14/24, or hours and minutes.
+pub const RK_DATE_LENGTH_SHORT: rk_date_length = 0;
+/// Abbreviated, as in Mar 14, 2024, or hours, minutes and seconds.
+pub const RK_DATE_LENGTH_MEDIUM: rk_date_length = 1;
+/// Spelled out, as in March 14, 2024.
+pub const RK_DATE_LENGTH_LONG: rk_date_length = 2;
+/// Spelled out with the weekday, as in Thursday, March 14, 2024.
+pub const RK_DATE_LENGTH_FULL: rk_date_length = 3;
+
+/// The units a byte count is shown in.
+pub type rk_byte_units = u32;
+/// Powers of 1000: kB, MB, GB.
+pub const RK_BYTE_UNITS_DECIMAL: rk_byte_units = 0;
+/// Powers of 1024: KiB, MiB, GiB.
+pub const RK_BYTE_UNITS_BINARY: rk_byte_units = 1;
+
+/// How a formatted duration reads.
+pub type rk_duration_style = u32;
+/// As in 1 hour, 2 minutes, 3 seconds.
+pub const RK_DURATION_STYLE_LONG: rk_duration_style = 0;
+/// As in 1 hr, 2 min, 3 sec.
+pub const RK_DURATION_STYLE_SHORT: rk_duration_style = 1;
+/// As in 1h 2m 3s.
+pub const RK_DURATION_STYLE_NARROW: rk_duration_style = 2;
+/// As in 1:02:03.
+pub const RK_DURATION_STYLE_DIGITAL: rk_duration_style = 3;
+
+/// How the items of a rk_text_list join.
+pub type rk_list_style = u32;
+/// All of them, as in a, b, and c.
+pub const RK_LIST_STYLE_CONJUNCTION: rk_list_style = 0;
+/// One of them, as in a, b, or c.
+pub const RK_LIST_STYLE_DISJUNCTION: rk_list_style = 1;
+/// Measurements, as in 5 ft, 2 in.
+pub const RK_LIST_STYLE_UNIT: rk_list_style = 2;
+
 /// A standard command, bound to the desktop's usual keys.
 pub type rk_command = u32;
 pub const RK_COMMAND_BACK: rk_command = 0;
@@ -442,7 +504,8 @@ pub const RK_MODIFIER_ALT: rk_modifiers = 0x4;
 /// The Super or Windows key.
 pub const RK_MODIFIER_LOGO: rk_modifiers = 0x8;
 
-/// An application: its identity and first windows.
+/// An application: its identity, first windows and services. It runs once per person: starting it
+/// again activates the running one through rk_app_on_activate().
 ///
 /// Owned by whoever holds it until handed over; rk_app_free() destroys one that never was.
 #[repr(C)]
@@ -479,6 +542,103 @@ pub struct rk_file_chooser {
 #[repr(C)]
 #[derive(Debug)]
 pub struct rk_window {
+    _opaque: [u8; 0],
+    _marker: PhantomData<(*mut u8, PhantomPinned)>,
+}
+
+/// Why the application started or was brought forward.
+///
+/// Borrowed for the duration of the callback that receives it.
+#[repr(C)]
+#[derive(Debug)]
+pub struct rk_activation {
+    _opaque: [u8; 0],
+    _marker: PhantomData<(*mut u8, PhantomPinned)>,
+}
+
+/// The running application.
+///
+/// Borrowed for the duration of the callback that receives it.
+#[repr(C)]
+#[derive(Debug)]
+pub struct rk_running_app {
+    _opaque: [u8; 0],
+    _marker: PhantomData<(*mut u8, PhantomPinned)>,
+}
+
+/// The application's settings: the keys its manifest declares, plus language, which
+/// rk_set_language() writes. They persist across starts, an administrator may preset or lock them,
+/// and the desktop's Settings can edit them. Views run again when one changes. Naming a key the
+/// manifest does not declare, or reading it as another type than its default's, aborts.
+///
+/// Reference-counted with rk_settings_ref() and rk_settings_unref(); usable from any thread.
+#[repr(C)]
+#[derive(Debug)]
+pub struct rk_settings {
+    _opaque: [u8; 0],
+    _marker: PhantomData<(*mut u8, PhantomPinned)>,
+}
+
+/// The passwords, tokens and keys the application keeps in the desktop's keyring, or Windows'
+/// Credential Manager, apart from other applications' secrets. Each call waits for the keyring,
+/// which may first ask the person to unlock it, so call them on a background thread.
+///
+/// Reference-counted with rk_credentials_ref() and rk_credentials_unref(); usable from any thread.
+#[repr(C)]
+#[derive(Debug)]
+pub struct rk_credentials {
+    _opaque: [u8; 0],
+    _marker: PhantomData<(*mut u8, PhantomPinned)>,
+}
+
+/// The outcome of rk_credentials_lookup().
+///
+/// Reference-counted with rk_credential_ref() and rk_credential_unref(); usable from any thread.
+#[repr(C)]
+#[derive(Debug)]
+pub struct rk_credential {
+    _opaque: [u8; 0],
+    _marker: PhantomData<(*mut u8, PhantomPinned)>,
+}
+
+/// The outcome of rk_credentials_list().
+///
+/// Reference-counted with rk_credential_names_ref() and rk_credential_names_unref(); usable from
+/// any thread.
+#[repr(C)]
+#[derive(Debug)]
+pub struct rk_credential_names {
+    _opaque: [u8; 0],
+    _marker: PhantomData<(*mut u8, PhantomPinned)>,
+}
+
+/// Keeps the display or the computer awake while held, as during playback, a presentation or a
+/// download.
+///
+/// Reference-counted with rk_wake_lock_ref() and rk_wake_lock_unref(); usable from any thread.
+#[repr(C)]
+#[derive(Debug)]
+pub struct rk_wake_lock {
+    _opaque: [u8; 0],
+    _marker: PhantomData<(*mut u8, PhantomPinned)>,
+}
+
+/// Named arguments for rk_tr_with().
+///
+/// Owned by whoever holds it until handed over; rk_message_args_free() destroys one that never was.
+#[repr(C)]
+#[derive(Debug)]
+pub struct rk_message_args {
+    _opaque: [u8; 0],
+    _marker: PhantomData<(*mut u8, PhantomPinned)>,
+}
+
+/// Items joined into one phrase by rk_text_list_format().
+///
+/// Owned by whoever holds it until handed over; rk_text_list_free() destroys one that never was.
+#[repr(C)]
+#[derive(Debug)]
+pub struct rk_text_list {
     _opaque: [u8; 0],
     _marker: PhantomData<(*mut u8, PhantomPinned)>,
 }
@@ -708,19 +868,27 @@ pub type rk_shape_fn = Option<
     ),
 >;
 
-/// Receives the arguments of a later start of a single-instance application.
+/// Reacts to the application starting or being started again.
 ///
-/// @param arguments The command-line arguments, program name excluded.
+/// @param app The running application.
+///
+/// @param activation Why it was started.
 ///
 /// @param userdata The userdata given with the closure.
-pub type rk_launch_fn = Option<
+pub type rk_activation_fn = Option<
     unsafe extern "C" fn(
-        context: *mut rk_context,
-        arguments: *const rk_str,
-        arguments_count: usize,
+        app: *mut rk_running_app,
+        activation: *mut rk_activation,
         userdata: *mut c_void,
     ),
 >;
+
+/// Reacts to a setting changing, whether this program, another one or the person changed it.
+///
+/// @param key The setting's key.
+///
+/// @param userdata The userdata given with the closure.
+pub type rk_setting_fn = Option<unsafe extern "C" fn(key: rk_str, userdata: *mut c_void)>;
 
 /// Receives text that may be absent.
 ///
@@ -850,7 +1018,144 @@ unsafe extern "C" {
     /// @param size The text size in logical pixels; above 0.
     pub fn rk_text_width(text: rk_str, size: f32) -> f32;
 
-    /// Makes an application.
+    /// Ends the application once the current callback returns, closing its windows.
+    pub fn rk_quit();
+
+    /// Translates a message of the application's catalogs into its language.
+    ///
+    /// Thread-safe.
+    ///
+    /// @param key The message's key; a key no catalog has reads as itself.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_tr(key: rk_str) -> rk_string;
+
+    /// Translates a message with arguments. Messages name them in braces: {name}, {count, plural,
+    /// one {# file} other {# files}}, {kind, select, folder {...} other {...}}, {total, number},
+    /// {share, number, percent}, {when, date, long} or {when, time, short}.
+    ///
+    /// Thread-safe.
+    ///
+    /// @param key The message's key; a key no catalog has reads as itself.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_tr_with(key: rk_str, args: *mut rk_message_args) -> rk_string;
+
+    /// The application's language, a BCP 47 tag such as ja or pt-BR.
+    ///
+    /// Thread-safe.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_language() -> rk_string;
+
+    /// Shows the application in another language than the desktop's and remembers the choice in the
+    /// language setting; views run again.
+    ///
+    /// @param tag A BCP 47 tag such as ja; the closest language the catalogs offer is used. Empty
+    /// follows the desktop's language again.
+    pub fn rk_set_language(tag: rk_str);
+
+    /// Formats a number in the application's language, as in 1,234.5 or 1.234,5.
+    ///
+    /// Thread-safe.
+    ///
+    /// @param minimum_fraction_digits At most maximum_fraction_digits.
+    ///
+    /// @param maximum_fraction_digits At most 20; the number rounds half away from zero to it.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_format_number(
+        value: f64,
+        minimum_fraction_digits: u32,
+        maximum_fraction_digits: u32,
+    ) -> rk_string;
+
+    /// Formats a whole number in the application's language, as in 1,234,567.
+    ///
+    /// Thread-safe.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_format_integer(value: i64) -> rk_string;
+
+    /// Formats a ratio as a percentage in the application's language: 0.25 reads as 25%.
+    ///
+    /// Thread-safe.
+    ///
+    /// @param maximum_fraction_digits At most 20.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_format_percent(ratio: f64, maximum_fraction_digits: u32) -> rk_string;
+
+    /// Formats an amount of money in the application's language, as in $1,234.50.
+    ///
+    /// Thread-safe.
+    ///
+    /// @param currency An ISO 4217 code such as EUR or JPY; anything else aborts.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_format_currency(amount: f64, currency: rk_str) -> rk_string;
+
+    /// Formats the date of a moment in the local time zone.
+    ///
+    /// Thread-safe.
+    ///
+    /// @param time Milliseconds since 1970-01-01 UTC.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_format_date(time: i64, length: rk_date_length) -> rk_string;
+
+    /// Formats the time of day of a moment in the local time zone.
+    ///
+    /// Thread-safe.
+    ///
+    /// @param time Milliseconds since 1970-01-01 UTC.
+    ///
+    /// @param length RK_DATE_LENGTH_SHORT shows hours and minutes, longer ones seconds too.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_format_time(time: i64, length: rk_date_length) -> rk_string;
+
+    /// Formats the date and time of day of a moment in the local time zone.
+    ///
+    /// Thread-safe.
+    ///
+    /// @param time Milliseconds since 1970-01-01 UTC.
+    ///
+    /// @param time_length RK_DATE_LENGTH_SHORT shows hours and minutes, longer ones seconds too.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_format_date_time(
+        time: i64,
+        date_length: rk_date_length,
+        time_length: rk_date_length,
+    ) -> rk_string;
+
+    /// Formats a moment relative to now in its largest whole unit, as in 3 hours ago, yesterday or
+    /// in 2 weeks.
+    ///
+    /// Thread-safe.
+    ///
+    /// @param time Milliseconds since 1970-01-01 UTC.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_format_relative_time(time: i64) -> rk_string;
+
+    /// Formats a size in bytes, as in 1.5 MB.
+    ///
+    /// Thread-safe.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_format_bytes(bytes: u64, units: rk_byte_units) -> rk_string;
+
+    /// Formats a duration in hours, minutes and seconds, as in 1 hour, 2 minutes.
+    ///
+    /// Thread-safe.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_format_duration(milliseconds: u64, style: rk_duration_style) -> rk_string;
+
+    /// Makes an application without a manifest. Its only setting is language, and the desktop lists
+    /// it only through a desktop entry installed by other means.
     ///
     /// @param id The reverse-DNS application id, such as org.example.notes; it names the desktop
     /// entry and the bus name on Linux, and the AppUserModelID and instance pipe on Windows.
@@ -858,16 +1163,80 @@ unsafe extern "C" {
     /// @return The caller owns the result; release it with rk_app_free().
     pub fn rk_app_new(id: rk_str) -> *mut rk_app;
 
-    /// Makes later starts hand their arguments to the running instance's
-    /// rk_window_builder_on_launch() callback instead of starting anew.
-    pub fn rk_app_set_single_instance(app: *mut rk_app, single: bool);
+    /// Makes an application from its manifest: id, name, icon, settings, actions, file types and
+    /// URI schemes. When it runs, it registers whatever of that the desktop lacks, for the person
+    /// running it, unless the system already lists it.
+    ///
+    /// @param manifest The TOML text of the manifest, usually embedded in the program; an invalid
+    /// manifest aborts.
+    ///
+    /// @return The caller owns the result; release it with rk_app_free().
+    pub fn rk_app_new_manifest(manifest: rk_str) -> *mut rk_app;
 
-    /// Adds a window opened when the application starts.
+    /// Runs a callback each time the application starts or is started again, after the windows of
+    /// rk_app_add_window() opened on its first start. Without a callback, a later start brings the
+    /// first window forward, or opens those windows again when none is open.
+    ///
+    /// @param callback Reacts to the application starting or being started again.
+    ///
+    /// @param userdata Passed to `callback`.
+    ///
+    /// @param destroy Called with `userdata` once the SDK no longer needs it; may be NULL.
+    pub fn rk_app_on_activate(
+        app: *mut rk_app,
+        callback: rk_activation_fn,
+        userdata: *mut c_void,
+        destroy: rk_destroy_fn,
+    );
+
+    /// Sets whether the application keeps running without windows until rk_quit(); false unless
+    /// set, so it ends when its last window closes.
+    pub fn rk_app_set_keep_running(app: *mut rk_app, keep: bool);
+
+    /// Adds a window opened when the application first starts.
     ///
     /// @param window Ownership passes to the SDK.
     pub fn rk_app_add_window(app: *mut rk_app, window: *mut rk_window_builder);
 
-    /// Runs the application on the calling thread until its last window closes.
+    /// Adds a translation catalog for rk_tr(): TOML whose keys are message keys.
+    ///
+    /// @param name The catalog's file name, such as ja.toml or pt-BR.toml, which names its
+    /// language.
+    ///
+    /// @param text The catalog; invalid TOML or messages abort.
+    pub fn rk_app_add_catalog(app: *mut rk_app, name: rk_str, text: rk_str);
+
+    /// Adds the translation catalogs of a folder: every file named like a catalog of
+    /// rk_app_add_catalog(). Files that cannot be read are skipped and logged.
+    pub fn rk_app_add_catalog_folder(app: *mut rk_app, path: rk_str);
+
+    /// The application's settings.
+    ///
+    /// @return The caller owns the result; release it with rk_settings_unref().
+    pub fn rk_app_settings(app: *mut rk_app) -> *mut rk_settings;
+
+    /// The secrets the application keeps.
+    ///
+    /// @return The caller owns the result; release it with rk_credentials_unref().
+    pub fn rk_app_credentials(app: *mut rk_app) -> *mut rk_credentials;
+
+    /// The folder for the application's files the person would miss, created on first read.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_app_data_folder(app: *mut rk_app) -> rk_string;
+
+    /// The folder for files the application can make again, created on first read.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_app_cache_folder(app: *mut rk_app) -> rk_string;
+
+    /// The folder for state kept across starts, such as history and window positions, created on
+    /// first read.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_app_state_folder(app: *mut rk_app) -> rk_string;
+
+    /// Runs the application on the calling thread until it ends.
     ///
     /// @param app Ownership passes to the SDK.
     ///
@@ -969,21 +1338,6 @@ unsafe extern "C" {
     pub fn rk_window_builder_on_shape(
         builder: *mut rk_window_builder,
         callback: rk_shape_fn,
-        userdata: *mut c_void,
-        destroy: rk_destroy_fn,
-    );
-
-    /// Receives later starts of a single-instance application; the first window with this callback
-    /// gets them.
-    ///
-    /// @param callback Receives the arguments of a later start of a single-instance application.
-    ///
-    /// @param userdata Passed to `callback`.
-    ///
-    /// @param destroy Called with `userdata` once the SDK no longer needs it; may be NULL.
-    pub fn rk_window_builder_on_launch(
-        builder: *mut rk_window_builder,
-        callback: rk_launch_fn,
         userdata: *mut c_void,
         destroy: rk_destroy_fn,
     );
@@ -1096,6 +1450,11 @@ unsafe extern "C" {
     /// Thread-safe.
     pub fn rk_window_set_title(window: *mut rk_window, title: rk_str);
 
+    /// Brings the window forward and focuses it, as far as the desktop allows.
+    ///
+    /// Thread-safe.
+    pub fn rk_window_present(window: *mut rk_window);
+
     /// Adds a reference to a window. Passing NULL returns NULL.
     ///
     /// Thread-safe.
@@ -1107,6 +1466,363 @@ unsafe extern "C" {
     ///
     /// Thread-safe.
     pub fn rk_window_unref(window: *mut rk_window);
+
+    /// What it was asked to do.
+    pub fn rk_activation_kind(activation: *mut rk_activation) -> rk_activation_trigger;
+
+    /// Whether this is the application's first activation since it started.
+    pub fn rk_activation_is_first(activation: *mut rk_activation) -> bool;
+
+    /// How many command-line arguments came with it, the SDK's own excluded.
+    pub fn rk_activation_argument_count(activation: *mut rk_activation) -> usize;
+
+    /// A command-line argument.
+    ///
+    /// @param index Below rk_activation_argument_count().
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_activation_argument(activation: *mut rk_activation, index: usize) -> rk_string;
+
+    /// How many local files it was asked to open.
+    pub fn rk_activation_file_count(activation: *mut rk_activation) -> usize;
+
+    /// The absolute path of a file it was asked to open.
+    ///
+    /// @param index Below rk_activation_file_count().
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_activation_file(activation: *mut rk_activation, index: usize) -> rk_string;
+
+    /// The address it was asked to open; empty unless rk_activation_kind() is
+    /// RK_ACTIVATION_TRIGGER_URI.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_activation_uri(activation: *mut rk_activation) -> rk_string;
+
+    /// The id of the manifest action picked; empty unless rk_activation_kind() is
+    /// RK_ACTIVATION_TRIGGER_ACTION.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_activation_action(activation: *mut rk_activation) -> rk_string;
+
+    /// The working directory of the start that asked; empty when unknown.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_activation_working_directory(activation: *mut rk_activation) -> rk_string;
+
+    /// Opens a window; the first one opened comes forward with the activation.
+    ///
+    /// @param window Ownership passes to the SDK.
+    pub fn rk_running_app_open_window(app: *mut rk_running_app, window: *mut rk_window_builder);
+
+    /// How many of the application's windows are open.
+    pub fn rk_running_app_window_count(app: *mut rk_running_app) -> usize;
+
+    /// An open window, the earliest opened first.
+    ///
+    /// @param index Below rk_running_app_window_count().
+    ///
+    /// @return The caller owns the result; release it with rk_window_unref().
+    pub fn rk_running_app_window(app: *mut rk_running_app, index: usize) -> *mut rk_window;
+
+    /// Reads a setting whose default is true or false.
+    ///
+    /// Thread-safe.
+    pub fn rk_settings_get_bool(settings: *mut rk_settings, key: rk_str) -> bool;
+
+    /// Reads a setting whose default is a whole number.
+    ///
+    /// Thread-safe.
+    pub fn rk_settings_get_int(settings: *mut rk_settings, key: rk_str) -> i64;
+
+    /// Reads a setting whose default is a fractional number.
+    ///
+    /// Thread-safe.
+    pub fn rk_settings_get_double(settings: *mut rk_settings, key: rk_str) -> f64;
+
+    /// Reads a setting whose default is text.
+    ///
+    /// Thread-safe.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_settings_get_string(settings: *mut rk_settings, key: rk_str) -> rk_string;
+
+    /// Reads a setting whose default is a list or table, as JSON.
+    ///
+    /// Thread-safe.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_settings_get_json(settings: *mut rk_settings, key: rk_str) -> rk_string;
+
+    /// Writes a setting whose default is true or false.
+    ///
+    /// Thread-safe.
+    ///
+    /// @return RK_STATUS_OK, or the failure; rk_last_error() describes it.
+    pub fn rk_settings_set_bool(settings: *mut rk_settings, key: rk_str, value: bool) -> rk_status;
+
+    /// Writes a setting whose default is a whole number; RK_STATUS_INVALID when outside its range
+    /// or choices.
+    ///
+    /// Thread-safe.
+    ///
+    /// @return RK_STATUS_OK, or the failure; rk_last_error() describes it.
+    pub fn rk_settings_set_int(settings: *mut rk_settings, key: rk_str, value: i64) -> rk_status;
+
+    /// Writes a setting whose default is a fractional number; RK_STATUS_INVALID when outside its
+    /// range or choices.
+    ///
+    /// Thread-safe.
+    ///
+    /// @return RK_STATUS_OK, or the failure; rk_last_error() describes it.
+    pub fn rk_settings_set_double(settings: *mut rk_settings, key: rk_str, value: f64)
+    -> rk_status;
+
+    /// Writes a setting whose default is text; RK_STATUS_INVALID when not one of its choices.
+    ///
+    /// Thread-safe.
+    ///
+    /// @return RK_STATUS_OK, or the failure; rk_last_error() describes it.
+    pub fn rk_settings_set_string(
+        settings: *mut rk_settings,
+        key: rk_str,
+        value: rk_str,
+    ) -> rk_status;
+
+    /// Writes a setting whose default is a list or table.
+    ///
+    /// Thread-safe.
+    ///
+    /// @param json The value as JSON; RK_STATUS_INVALID when it is not a value of the setting's
+    /// type.
+    ///
+    /// @return RK_STATUS_OK, or the failure; rk_last_error() describes it.
+    pub fn rk_settings_set_json(settings: *mut rk_settings, key: rk_str, json: rk_str)
+    -> rk_status;
+
+    /// Returns a setting to its default, or to the value an administrator presets.
+    ///
+    /// Thread-safe.
+    ///
+    /// @return RK_STATUS_OK, or the failure; rk_last_error() describes it.
+    pub fn rk_settings_reset(settings: *mut rk_settings, key: rk_str) -> rk_status;
+
+    /// Whether an administrator locked a setting, so writing it fails with RK_STATUS_LOCKED.
+    ///
+    /// Thread-safe.
+    pub fn rk_settings_is_locked(settings: *mut rk_settings, key: rk_str) -> bool;
+
+    /// Runs a callback on the application thread after any setting changes, replacing the previous
+    /// one.
+    ///
+    /// Thread-safe.
+    ///
+    /// @param callback Reacts to a setting changing, whether this program, another one or the
+    /// person changed it.
+    ///
+    /// @param userdata Passed to `callback`.
+    ///
+    /// @param destroy Called with `userdata` once the SDK no longer needs it; may be NULL. It may
+    /// run on any thread.
+    pub fn rk_settings_on_change(
+        settings: *mut rk_settings,
+        callback: rk_setting_fn,
+        userdata: *mut c_void,
+        destroy: rk_destroy_fn,
+    );
+
+    /// Adds a reference to a settings. Passing NULL returns NULL.
+    ///
+    /// Thread-safe.
+    ///
+    /// @return `settings` itself.
+    pub fn rk_settings_ref(settings: *mut rk_settings) -> *mut rk_settings;
+
+    /// Drops a reference to a settings; the last one destroys it. Passing NULL does nothing.
+    ///
+    /// Thread-safe.
+    pub fn rk_settings_unref(settings: *mut rk_settings);
+
+    /// Keeps a secret, replacing the one kept under the same name. RK_STATUS_CANCELLED when the
+    /// person declined to unlock the keyring.
+    ///
+    /// Thread-safe.
+    ///
+    /// @param name Names the secret within the application, such as an account.
+    ///
+    /// @return RK_STATUS_OK, or the failure; rk_last_error() describes it.
+    pub fn rk_credentials_store(
+        credentials: *mut rk_credentials,
+        name: rk_str,
+        secret: rk_str,
+    ) -> rk_status;
+
+    /// Looks up a secret.
+    ///
+    /// Thread-safe.
+    ///
+    /// @return The caller owns the result; release it with rk_credential_unref().
+    pub fn rk_credentials_lookup(
+        credentials: *mut rk_credentials,
+        name: rk_str,
+    ) -> *mut rk_credential;
+
+    /// Forgets a secret; forgetting a name nothing is kept under succeeds.
+    ///
+    /// Thread-safe.
+    ///
+    /// @return RK_STATUS_OK, or the failure; rk_last_error() describes it.
+    pub fn rk_credentials_remove(credentials: *mut rk_credentials, name: rk_str) -> rk_status;
+
+    /// Lists the names secrets are kept under.
+    ///
+    /// Thread-safe.
+    ///
+    /// @return The caller owns the result; release it with rk_credential_names_unref().
+    pub fn rk_credentials_list(credentials: *mut rk_credentials) -> *mut rk_credential_names;
+
+    /// Adds a reference to a credentials. Passing NULL returns NULL.
+    ///
+    /// Thread-safe.
+    ///
+    /// @return `credentials` itself.
+    pub fn rk_credentials_ref(credentials: *mut rk_credentials) -> *mut rk_credentials;
+
+    /// Drops a reference to a credentials; the last one destroys it. Passing NULL does nothing.
+    ///
+    /// Thread-safe.
+    pub fn rk_credentials_unref(credentials: *mut rk_credentials);
+
+    /// Whether a secret is kept under the name.
+    ///
+    /// Thread-safe.
+    pub fn rk_credential_found(credential: *mut rk_credential) -> bool;
+
+    /// The secret; empty unless found.
+    ///
+    /// Thread-safe.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_credential_secret(credential: *mut rk_credential) -> rk_string;
+
+    /// Why the keyring could not be read; empty when it was.
+    ///
+    /// Thread-safe.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_credential_error_message(credential: *mut rk_credential) -> rk_string;
+
+    /// Adds a reference to a credential. Passing NULL returns NULL.
+    ///
+    /// Thread-safe.
+    ///
+    /// @return `credential` itself.
+    pub fn rk_credential_ref(credential: *mut rk_credential) -> *mut rk_credential;
+
+    /// Drops a reference to a credential; the last one destroys it. Passing NULL does nothing.
+    ///
+    /// Thread-safe.
+    pub fn rk_credential_unref(credential: *mut rk_credential);
+
+    /// How many names there are.
+    ///
+    /// Thread-safe.
+    pub fn rk_credential_names_count(names: *mut rk_credential_names) -> usize;
+
+    /// A name, in alphabetical order.
+    ///
+    /// Thread-safe.
+    ///
+    /// @param index Below rk_credential_names_count().
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_credential_names_name(names: *mut rk_credential_names, index: usize) -> rk_string;
+
+    /// Why the keyring could not be read; empty when it was.
+    ///
+    /// Thread-safe.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_credential_names_error_message(names: *mut rk_credential_names) -> rk_string;
+
+    /// Adds a reference to a credential names. Passing NULL returns NULL.
+    ///
+    /// Thread-safe.
+    ///
+    /// @return `names` itself.
+    pub fn rk_credential_names_ref(names: *mut rk_credential_names) -> *mut rk_credential_names;
+
+    /// Drops a reference to a credential names; the last one destroys it. Passing NULL does
+    /// nothing.
+    ///
+    /// Thread-safe.
+    pub fn rk_credential_names_unref(names: *mut rk_credential_names);
+
+    /// Starts keeping the display or the computer awake.
+    ///
+    /// Thread-safe.
+    ///
+    /// @param reason Why, in words the desktop may show, such as Playing a video.
+    ///
+    /// @return The caller owns the result; release it with rk_wake_lock_unref().
+    pub fn rk_wake_lock_new(kind: rk_wake_kind, reason: rk_str) -> *mut rk_wake_lock;
+
+    /// Stops keeping it awake; releasing the last reference does too.
+    ///
+    /// Thread-safe.
+    pub fn rk_wake_lock_stop(lock: *mut rk_wake_lock);
+
+    /// Whether it keeps the display or computer awake: false once stopped, or when the system
+    /// refused.
+    ///
+    /// Thread-safe.
+    pub fn rk_wake_lock_is_held(lock: *mut rk_wake_lock) -> bool;
+
+    /// Adds a reference to a wake lock. Passing NULL returns NULL.
+    ///
+    /// Thread-safe.
+    ///
+    /// @return `lock` itself.
+    pub fn rk_wake_lock_ref(lock: *mut rk_wake_lock) -> *mut rk_wake_lock;
+
+    /// Drops a reference to a wake lock; the last one destroys it. Passing NULL does nothing.
+    ///
+    /// Thread-safe.
+    pub fn rk_wake_lock_unref(lock: *mut rk_wake_lock);
+
+    /// Makes an empty set of arguments.
+    ///
+    /// @return The caller owns the result; release it with rk_message_args_free().
+    pub fn rk_message_args_new() -> *mut rk_message_args;
+
+    /// Sets a text argument, used as it is or chosen on by select.
+    pub fn rk_message_args_set_text(args: *mut rk_message_args, name: rk_str, value: rk_str);
+
+    /// Sets a whole-number argument, for plural, number, or for date and time as milliseconds since
+    /// 1970-01-01 UTC.
+    pub fn rk_message_args_set_int(args: *mut rk_message_args, name: rk_str, value: i64);
+
+    /// Sets a fractional argument, for plural and number.
+    pub fn rk_message_args_set_double(args: *mut rk_message_args, name: rk_str, value: f64);
+
+    /// Destroys a message args that was never handed over. Passing NULL does nothing.
+    pub fn rk_message_args_free(args: *mut rk_message_args);
+
+    /// Makes an empty list.
+    ///
+    /// @return The caller owns the result; release it with rk_text_list_free().
+    pub fn rk_text_list_new() -> *mut rk_text_list;
+
+    /// Appends an item.
+    pub fn rk_text_list_append(list: *mut rk_text_list, item: rk_str);
+
+    /// Joins the items in the application's language, as in a, b, and c.
+    ///
+    /// @return The caller owns the string; release it with rk_string_free().
+    pub fn rk_text_list_format(list: *mut rk_text_list, style: rk_list_style) -> rk_string;
+
+    /// Destroys a text list that was never handed over. Passing NULL does nothing.
+    pub fn rk_text_list_free(list: *mut rk_text_list);
 
     /// Refers to a picture file, decoded when first shown. SVG files stay sharp at every size.
     ///

@@ -45,6 +45,15 @@ impl Route {
         }
     }
 
+    fn present(&self) -> bool {
+        match self {
+            Route::Window { proxy, window } => {
+                proxy.send_event(LoopEvent::Present(*window)).is_ok()
+            }
+            Route::Embedded { .. } => true,
+        }
+    }
+
     fn deliver(&self, inbound: RuntimeMessage) -> bool {
         match self {
             Route::Window { proxy, window } => proxy
@@ -84,6 +93,13 @@ impl<S: State> Sender<S> {
     #[must_use]
     pub fn is_alive(&self) -> bool {
         self.alive.load(Ordering::Acquire)
+    }
+
+    pub fn present(&self) -> Result<(), SendError> {
+        match self.is_alive() && self.route.present() {
+            true => Ok(()),
+            false => Err(SendError),
+        }
     }
 
     pub fn send(&self, update: impl FnOnce(&mut S) + Send + 'static) -> Result<(), SendError> {

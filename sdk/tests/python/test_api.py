@@ -106,7 +106,7 @@ class Builders(unittest.TestCase):
         self.assertTrue(callable(started))
 
     def test_handing_over_consumes_the_builder(self) -> None:
-        app = rikka.App("org.rikka.sdk.test", single_instance=False)
+        app = rikka.App("org.rikka.sdk.test", keep_running=False)
         window = rikka.WindowBuilder(lambda view: None)
         app.add_window(window)
         with self.assertRaises(ValueError):
@@ -139,6 +139,76 @@ class Media(unittest.TestCase):
         sound.looping = True
         self.assertEqual(sound.volume, 0.5)
         self.assertTrue(sound.looping)
+
+
+SETTINGS_MANIFEST = """
+id = "org.rikka.sdk.Settings"
+name = "Settings test"
+
+[[settings]]
+key = "font_size"
+default = 14
+minimum = 8
+maximum = 72
+"""
+
+ENGLISH = """
+greeting = "Hello, {name}"
+files = "{count, plural, one {# file} other {# files}}"
+"""
+
+JAPANESE = """
+greeting = "こんにちは、{name}"
+files = "{count, plural, other {# 件}}"
+"""
+
+
+class Services(unittest.TestCase):
+    def test_settings_keep_values_within_their_range(self) -> None:
+        settings = rikka.App.from_manifest(SETTINGS_MANIFEST).settings
+        self.assertEqual(settings.get_int("font_size"), 14)
+        settings.set_int("font_size", 20)
+        self.assertEqual(settings.get_int("font_size"), 20)
+        with self.assertRaises(rikka.Error) as raised:
+            settings.set_int("font_size", 200)
+        self.assertIs(raised.exception.status, rikka.Status.INVALID)
+        self.assertEqual(settings.get_int("font_size"), 20)
+        settings.reset("font_size")
+        self.assertEqual(settings.get_int("font_size"), 14)
+        self.assertFalse(settings.is_locked("font_size"))
+
+    def test_messages_and_numbers_follow_the_chosen_language(self) -> None:
+        app = rikka.App("org.rikka.sdk.test")
+        app.add_catalog("en.toml", ENGLISH)
+        app.add_catalog("ja.toml", JAPANESE)
+        rikka.set_language("en")
+        self.assertEqual(rikka.language(), "en")
+        args = rikka.MessageArgs(text=("name", "Rikka"), int=("count", 1200))
+        self.assertEqual(rikka.tr_with("greeting", args), "Hello, Rikka")
+        self.assertEqual(rikka.tr_with("files", args), "1,200 files")
+        self.assertEqual(rikka.tr("missing.key"), "missing.key")
+        self.assertEqual(rikka.format_number(1234.5, 0, 2), "1,234.5")
+        self.assertEqual(rikka.format_percent(0.25, 0), "25%")
+        self.assertEqual(rikka.format_currency(9.5, "USD"), "$9.50")
+        self.assertEqual(rikka.format_bytes(1536, rikka.ByteUnits.BINARY), "1.5\u00a0KiB")
+        self.assertEqual(rikka.format_duration(3_723_000, rikka.DurationStyle.DIGITAL), "1:02:03")
+        fruit = rikka.TextList()
+        for item in ("apples", "pears", "plums"):
+            fruit.append(item)
+        self.assertEqual(fruit.format(rikka.ListStyle.CONJUNCTION), "apples, pears, and plums")
+        rikka.set_language("ja-JP")
+        self.assertEqual(rikka.language(), "ja")
+        self.assertEqual(rikka.tr_with("files", args), "1,200 件")
+        rikka.set_language("en")
+
+    def test_credentials_without_a_keyring_say_why(self) -> None:
+        credentials = rikka.App("org.rikka.sdk.test").credentials
+        credential = credentials.lookup("account")
+        self.assertFalse(credential.found)
+        self.assertNotEqual(credential.error_message, "")
+        with self.assertRaises(rikka.Error) as raised:
+            credentials.store("account", "secret")
+        self.assertIs(raised.exception.status, rikka.Status.FAILED)
 
 
 class Opening(unittest.TestCase):

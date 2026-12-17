@@ -3,7 +3,7 @@ use std::sync::Arc;
 use rikka_bus::Picture;
 use rikka_compositor_reactor::Reactor;
 use rikka_compositor_xwm::{TrayButton, TrayPicture, XWindowId};
-use rikka_tray::{Bus, Press, Pressed, PublishedItem, Publisher, Scroll};
+use rikka_tray::{Press, Pressed, PublishedItem, Publisher, Scroll};
 
 use super::X11;
 use crate::session::SessionKind;
@@ -23,11 +23,7 @@ impl TrayItems {
         session: &SessionKind,
     ) -> Option<&Publisher> {
         if self.publisher.is_none() {
-            let bus = match (session.is_login(), session.bus_address()) {
-                (true, _) => Bus::Session,
-                (false, Some(address)) => Bus::Address(address.to_owned()),
-                (false, None) => return None,
-            };
+            let bus = session.bus()?;
             let presses = reactor
                 .mailbox(|compositor: &mut Compositor, pressed: Pressed| {
                     compositor.tray_icon_pressed(pressed);

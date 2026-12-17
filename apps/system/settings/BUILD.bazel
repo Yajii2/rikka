@@ -26,6 +26,7 @@ rikka_binary(
         "//crates/daemons/rikka-power-profiles",
         "//crates/daemons/rikka-sound",
         "//crates/daemons/rikka-timedate",
+        "//crates/desktop/rikka-app-manifest",
         "//crates/desktop/rikka-dialog",
         "//crates/desktop/rikka-mime",
         "//crates/desktop/rikka-open",

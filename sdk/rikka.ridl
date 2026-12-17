@@ -3,7 +3,7 @@
 /// invalid UTF-8, an unknown enum value, an element function outside a view, a handle used on the
 /// wrong thread) prints a diagnostic and aborts the process. Failures the caller cannot rule out
 /// are reported through [status] and [last_error].
-library rikka version "0.3.0" abi_prefix rk;
+library rikka version "0.4.0" abi_prefix rk;
 
 /// As an index: nothing is selected.
 const none: usize = max;
@@ -60,6 +60,10 @@ enum status {
     cancelled,
     /// It failed for another reason; [last_error] says why.
     failed,
+    /// An administrator locked the setting.
+    locked,
+    /// The value is outside what the setting accepts.
+    invalid,
 }
 
 /// Placement across a container's axis.
@@ -269,6 +273,70 @@ enum playback_state {
     failed,
 }
 
+/// What started an application or brought it forward.
+enum activation_trigger {
+    /// The person started it without asking for anything in particular.
+    launch,
+    /// It was asked to open local files; [activation.file] names them.
+    files,
+    /// It was asked to open an address of a scheme it handles; [activation.uri] names it.
+    uri,
+    /// The person picked an action its manifest declares; [activation.action] names it.
+    action,
+    /// The desktop started it at login.
+    startup,
+}
+
+/// What a [wake_lock] keeps awake.
+enum wake_kind {
+    /// The display stays on, the session stays unlocked and the computer does not sleep.
+    display,
+    /// The computer does not sleep; the display may still turn off.
+    system,
+}
+
+/// How long a formatted date or time reads.
+enum date_length {
+    /// Numeric, as in 3/14/24, or hours and minutes.
+    short,
+    /// Abbreviated, as in Mar 14, 2024, or hours, minutes and seconds.
+    medium,
+    /// Spelled out, as in March 14, 2024.
+    long,
+    /// Spelled out with the weekday, as in Thursday, March 14, 2024.
+    full,
+}
+
+/// The units a byte count is shown in.
+enum byte_units {
+    /// Powers of 1000: kB, MB, GB.
+    decimal,
+    /// Powers of 1024: KiB, MiB, GiB.
+    binary,
+}
+
+/// How a formatted duration reads.
+enum duration_style {
+    /// As in 1 hour, 2 minutes, 3 seconds.
+    long,
+    /// As in 1 hr, 2 min, 3 sec.
+    short,
+    /// As in 1h 2m 3s.
+    narrow,
+    /// As in 1:02:03.
+    digital,
+}
+
+/// How the items of a [text_list] join.
+enum list_style {
+    /// All of them, as in a, b, and c.
+    conjunction,
+    /// One of them, as in a, b, or c.
+    disjunction,
+    /// Measurements, as in 5 ft, 2 in.
+    unit,
+}
+
 /// A standard command, bound to the desktop's usual keys.
 enum command {
     back,
@@ -454,9 +522,14 @@ callback index_fn(context: context, index: usize);
 /// @param height Logical height.
 callback shape_fn(context: context, width: f32, height: f32, maximized: bool, fullscreen: bool);
 
-/// Receives the arguments of a later start of a single-instance application.
-/// @param arguments The command-line arguments, program name excluded.
-callback launch_fn(context: context, arguments: [string]);
+/// Reacts to the application starting or being started again.
+/// @param app The running application.
+/// @param activation Why it was started.
+callback activation_fn(app: running_app, activation: activation);
+
+/// Reacts to a setting changing, whether this program, another one or the person changed it.
+/// @param key The setting's key.
+callback setting_fn(key: string);
 
 /// Receives text that may be absent.
 /// @param present Whether there was text.
@@ -515,22 +588,138 @@ fn open_file(path: string) throws status;
 /// @param size The text size in logical pixels; above 0.
 fn text_width(text: string, size: f32) -> f32;
 
-/// An application: its identity and first windows.
+/// Ends the application once the current callback returns, closing its windows.
+fn quit();
+
+/// Translates a message of the application's catalogs into its language.
+/// @param key The message's key; a key no catalog has reads as itself.
+@thread_safe
+fn tr(key: string) -> string;
+
+/// Translates a message with arguments. Messages name them in braces: {name},
+/// {count, plural, one {# file} other {# files}}, {kind, select, folder {...} other {...}},
+/// {total, number}, {share, number, percent}, {when, date, long} or {when, time, short}.
+/// @param key The message's key; a key no catalog has reads as itself.
+@thread_safe
+fn tr_with(key: string, args: message_args) -> string;
+
+/// The application's language, a BCP 47 tag such as ja or pt-BR.
+@thread_safe
+fn language() -> string;
+
+/// Shows the application in another language than the desktop's and remembers the choice in the
+/// language setting; views run again.
+/// @param tag A BCP 47 tag such as ja; the closest language the catalogs offer is used. Empty
+/// follows the desktop's language again.
+fn set_language(tag: string);
+
+/// Formats a number in the application's language, as in 1,234.5 or 1.234,5.
+/// @param minimum_fraction_digits At most maximum_fraction_digits.
+/// @param maximum_fraction_digits At most 20; the number rounds half away from zero to it.
+@thread_safe
+fn format_number(value: f64, minimum_fraction_digits: u32, maximum_fraction_digits: u32) -> string;
+
+/// Formats a whole number in the application's language, as in 1,234,567.
+@thread_safe
+fn format_integer(value: i64) -> string;
+
+/// Formats a ratio as a percentage in the application's language: 0.25 reads as 25%.
+/// @param maximum_fraction_digits At most 20.
+@thread_safe
+fn format_percent(ratio: f64, maximum_fraction_digits: u32) -> string;
+
+/// Formats an amount of money in the application's language, as in $1,234.50.
+/// @param currency An ISO 4217 code such as EUR or JPY; anything else aborts.
+@thread_safe
+fn format_currency(amount: f64, currency: string) -> string;
+
+/// Formats the date of a moment in the local time zone.
+/// @param time Milliseconds since 1970-01-01 UTC.
+@thread_safe
+fn format_date(time: i64, length: date_length) -> string;
+
+/// Formats the time of day of a moment in the local time zone.
+/// @param time Milliseconds since 1970-01-01 UTC.
+/// @param length [date_length.short] shows hours and minutes, longer ones seconds too.
+@thread_safe
+fn format_time(time: i64, length: date_length) -> string;
+
+/// Formats the date and time of day of a moment in the local time zone.
+/// @param time Milliseconds since 1970-01-01 UTC.
+/// @param time_length [date_length.short] shows hours and minutes, longer ones seconds too.
+@thread_safe
+fn format_date_time(time: i64, date_length: date_length, time_length: date_length) -> string;
+
+/// Formats a moment relative to now in its largest whole unit, as in 3 hours ago, yesterday or
+/// in 2 weeks.
+/// @param time Milliseconds since 1970-01-01 UTC.
+@thread_safe
+fn format_relative_time(time: i64) -> string;
+
+/// Formats a size in bytes, as in 1.5 MB.
+@thread_safe
+fn format_bytes(bytes: u64, units: byte_units) -> string;
+
+/// Formats a duration in hours, minutes and seconds, as in 1 hour, 2 minutes.
+@thread_safe
+fn format_duration(milliseconds: u64, style: duration_style) -> string;
+
+/// An application: its identity, first windows and services. It runs once per person: starting
+/// it again activates the running one through [app.on_activate].
 @builder
 owned class app {
-    /// Makes an application.
+    /// Makes an application without a manifest. Its only setting is language, and the desktop
+    /// lists it only through a desktop entry installed by other means.
     /// @param id The reverse-DNS application id, such as org.example.notes; it names the desktop
     /// entry and the bus name on Linux, and the AppUserModelID and instance pipe on Windows.
     constructor(id: string);
 
-    /// Makes later starts hand their arguments to the running instance's
-    /// [window_builder.on_launch] callback instead of starting anew.
-    fn set_single_instance(single: bool);
+    /// Makes an application from its manifest: id, name, icon, settings, actions, file types and
+    /// URI schemes. When it runs, it registers whatever of that the desktop lacks, for the person
+    /// running it, unless the system already lists it.
+    /// @param manifest The TOML text of the manifest, usually embedded in the program; an invalid
+    /// manifest aborts.
+    constructor manifest(manifest: string);
 
-    /// Adds a window opened when the application starts.
+    /// Runs a callback each time the application starts or is started again, after the windows
+    /// of [app.add_window] opened on its first start. Without a callback, a later start brings
+    /// the first window forward, or opens those windows again when none is open.
+    fn on_activate(callback: activation_fn);
+
+    /// Sets whether the application keeps running without windows until [quit]; false unless
+    /// set, so it ends when its last window closes.
+    fn set_keep_running(keep: bool);
+
+    /// Adds a window opened when the application first starts.
     fn add_window(window: owned window_builder);
 
-    /// Runs the application on the calling thread until its last window closes.
+    /// Adds a translation catalog for [tr]: TOML whose keys are message keys.
+    /// @param name The catalog's file name, such as ja.toml or pt-BR.toml, which names its
+    /// language.
+    /// @param text The catalog; invalid TOML or messages abort.
+    fn add_catalog(name: string, text: string);
+
+    /// Adds the translation catalogs of a folder: every file named like a catalog of
+    /// [app.add_catalog]. Files that cannot be read are skipped and logged.
+    fn add_catalog_folder(path: string);
+
+    /// The application's settings.
+    readonly property settings: settings;
+
+    /// The secrets the application keeps.
+    readonly property credentials: credentials;
+
+    /// The folder for the application's files the person would miss, created on first read.
+    readonly property data_folder: string;
+
+    /// The folder for files the application can make again, created on first read.
+    readonly property cache_folder: string;
+
+    /// The folder for state kept across starts, such as history and window positions, created
+    /// on first read.
+    readonly property state_folder: string;
+
+    /// Runs the application on the calling thread until it ends.
     fn run(owned self) throws status;
 }
 
@@ -576,10 +765,6 @@ owned class window_builder {
 
     /// Runs when the window first shows and whenever its size or state changes.
     fn on_shape(callback: shape_fn);
-
-    /// Receives later starts of a single-instance application; the first window with this
-    /// callback gets them.
-    fn on_launch(callback: launch_fn);
 
     /// Binds a key chord anywhere in the window.
     fn add_shortcut(key: key_code, modifiers: modifiers, callback: action_fn);
@@ -639,6 +824,222 @@ shared class window {
     /// Sets the window's title.
     @thread_safe
     fn set_title(title: string);
+
+    /// Brings the window forward and focuses it, as far as the desktop allows.
+    @thread_safe
+    fn present();
+}
+
+/// Why the application started or was brought forward.
+scoped class activation {
+    /// What it was asked to do.
+    readonly property kind: activation_trigger;
+
+    /// Whether this is the application's first activation since it started.
+    readonly property is_first: bool;
+
+    /// How many command-line arguments came with it, the SDK's own excluded.
+    readonly property argument_count: usize;
+
+    /// A command-line argument.
+    /// @param index Below [activation.argument_count].
+    fn argument(index: usize) -> string;
+
+    /// How many local files it was asked to open.
+    readonly property file_count: usize;
+
+    /// The absolute path of a file it was asked to open.
+    /// @param index Below [activation.file_count].
+    fn file(index: usize) -> string;
+
+    /// The address it was asked to open; empty unless [activation.kind] is
+    /// [activation_trigger.uri].
+    readonly property uri: string;
+
+    /// The id of the manifest action picked; empty unless [activation.kind] is
+    /// [activation_trigger.action].
+    readonly property action: string;
+
+    /// The working directory of the start that asked; empty when unknown.
+    readonly property working_directory: string;
+}
+
+/// The running application.
+scoped class running_app {
+    /// Opens a window; the first one opened comes forward with the activation.
+    fn open_window(window: owned window_builder);
+
+    /// How many of the application's windows are open.
+    readonly property window_count: usize;
+
+    /// An open window, the earliest opened first.
+    /// @param index Below [running_app.window_count].
+    fn window(index: usize) -> window;
+}
+
+/// The application's settings: the keys its manifest declares, plus language, which
+/// [set_language] writes. They persist across starts, an administrator may preset or lock them,
+/// and the desktop's Settings can edit them. Views run again when one changes. Naming a key the
+/// manifest does not declare, or reading it as another type than its default's, aborts.
+shared class settings {
+    /// Reads a setting whose default is true or false.
+    @thread_safe
+    fn get_bool(key: string) -> bool;
+
+    /// Reads a setting whose default is a whole number.
+    @thread_safe
+    fn get_int(key: string) -> i64;
+
+    /// Reads a setting whose default is a fractional number.
+    @thread_safe
+    fn get_double(key: string) -> f64;
+
+    /// Reads a setting whose default is text.
+    @thread_safe
+    fn get_string(key: string) -> string;
+
+    /// Reads a setting whose default is a list or table, as JSON.
+    @thread_safe
+    fn get_json(key: string) -> string;
+
+    /// Writes a setting whose default is true or false.
+    @thread_safe
+    fn set_bool(key: string, value: bool) throws status;
+
+    /// Writes a setting whose default is a whole number; [status.invalid] when outside its
+    /// range or choices.
+    @thread_safe
+    fn set_int(key: string, value: i64) throws status;
+
+    /// Writes a setting whose default is a fractional number; [status.invalid] when outside its
+    /// range or choices.
+    @thread_safe
+    fn set_double(key: string, value: f64) throws status;
+
+    /// Writes a setting whose default is text; [status.invalid] when not one of its choices.
+    @thread_safe
+    fn set_string(key: string, value: string) throws status;
+
+    /// Writes a setting whose default is a list or table.
+    /// @param json The value as JSON; [status.invalid] when it is not a value of the setting's
+    /// type.
+    @thread_safe
+    fn set_json(key: string, json: string) throws status;
+
+    /// Returns a setting to its default, or to the value an administrator presets.
+    @thread_safe
+    fn reset(key: string) throws status;
+
+    /// Whether an administrator locked a setting, so writing it fails with [status.locked].
+    @thread_safe
+    fn is_locked(key: string) -> bool;
+
+    /// Runs a callback on the application thread after any setting changes, replacing the
+    /// previous one.
+    @thread_safe
+    fn on_change(@any_thread callback: setting_fn);
+}
+
+/// The passwords, tokens and keys the application keeps in the desktop's keyring, or Windows'
+/// Credential Manager, apart from other applications' secrets. Each call waits for the keyring,
+/// which may first ask the person to unlock it, so call them on a background thread.
+shared class credentials {
+    /// Keeps a secret, replacing the one kept under the same name. [status.cancelled] when the
+    /// person declined to unlock the keyring.
+    /// @param name Names the secret within the application, such as an account.
+    @thread_safe
+    fn store(name: string, secret: string) throws status;
+
+    /// Looks up a secret.
+    @thread_safe
+    fn lookup(name: string) -> credential;
+
+    /// Forgets a secret; forgetting a name nothing is kept under succeeds.
+    @thread_safe
+    fn remove(name: string) throws status;
+
+    /// Lists the names secrets are kept under.
+    @thread_safe
+    fn list() -> credential_names;
+}
+
+/// The outcome of [credentials.lookup].
+shared class credential {
+    /// Whether a secret is kept under the name.
+    @thread_safe
+    readonly property found: bool;
+
+    /// The secret; empty unless found.
+    @thread_safe
+    readonly property secret: string;
+
+    /// Why the keyring could not be read; empty when it was.
+    @thread_safe
+    readonly property error_message: string;
+}
+
+/// The outcome of [credentials.list].
+shared class credential_names {
+    /// How many names there are.
+    @thread_safe
+    readonly property count: usize;
+
+    /// A name, in alphabetical order.
+    /// @param index Below [credential_names.count].
+    @thread_safe
+    fn name(index: usize) -> string;
+
+    /// Why the keyring could not be read; empty when it was.
+    @thread_safe
+    readonly property error_message: string;
+}
+
+/// Keeps the display or the computer awake while held, as during playback, a presentation or a
+/// download.
+shared class wake_lock {
+    /// Starts keeping the display or the computer awake.
+    /// @param reason Why, in words the desktop may show, such as Playing a video.
+    @thread_safe
+    constructor(kind: wake_kind, reason: string);
+
+    /// Stops keeping it awake; releasing the last reference does too.
+    @thread_safe
+    fn stop();
+
+    /// Whether it keeps the display or computer awake: false once stopped, or when the system
+    /// refused.
+    @thread_safe
+    readonly property is_held: bool;
+}
+
+/// Named arguments for [tr_with].
+@builder
+owned class message_args {
+    /// Makes an empty set of arguments.
+    constructor();
+
+    /// Sets a text argument, used as it is or chosen on by select.
+    fn set_text(name: string, value: string);
+
+    /// Sets a whole-number argument, for plural, number, or for date and time as milliseconds
+    /// since 1970-01-01 UTC.
+    fn set_int(name: string, value: i64);
+
+    /// Sets a fractional argument, for plural and number.
+    fn set_double(name: string, value: f64);
+}
+
+/// Items joined into one phrase by [text_list.format].
+@builder
+owned class text_list {
+    /// Makes an empty list.
+    constructor();
+
+    /// Appends an item.
+    fn append(item: string);
+
+    /// Joins the items in the application's language, as in a, b, and c.
+    fn format(style: list_style) -> string;
 }
 
 /// A picture to show: a file, encoded bytes or raw pixels.

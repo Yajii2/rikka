@@ -19,7 +19,7 @@ pub use icon::Icon;
 pub use id::ItemId;
 pub use item::Item;
 pub use menu::{Entry, Menu, Row, Toggle};
-pub use publish::{Bus, Press, Pressed, PublishedItem, Publisher};
+pub use publish::{Press, Pressed, PublishedItem, Publisher};
 pub use request::Scroll;
 pub use state::{State, Tray};
 pub use status::Status;

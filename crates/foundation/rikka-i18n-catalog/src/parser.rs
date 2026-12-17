@@ -1,3 +1,4 @@
+use crate::format::Style;
 use crate::pattern::{Part, Pattern, PluralArm, SelectArm, Selector};
 use crate::plural::{PluralCategory, PluralKind};
 
@@ -140,6 +141,9 @@ impl<'a> Parser<'a> {
         self.skip_whitespace();
         let kind = self.name()?;
         self.skip_whitespace();
+        if Style::KINDS.contains(&&*kind) {
+            return self.formatted(name, &kind);
+        }
         if !self.eat(',') {
             return Err(self.error(format!("expected `,` after `{kind}`")));
         }
@@ -150,8 +154,8 @@ impl<'a> Parser<'a> {
             "select" => self.select(name, scope)?,
             other => {
                 return Err(self.error(format!(
-                    "unknown placeholder type `{other}`: expected `plural`, `selectordinal` \
-                     or `select`"
+                    "unknown placeholder type `{other}`: expected `number`, `date`, `time`, \
+                     `plural`, `selectordinal` or `select`"
                 )));
             }
         };
@@ -161,6 +165,22 @@ impl<'a> Parser<'a> {
             return Err(self.error("expected `}` to close the placeholder"));
         }
         Ok(part)
+    }
+
+    fn formatted(&mut self, arg: Box<str>, kind: &str) -> Result<Part, SyntaxError> {
+        let style = if self.eat(',') {
+            self.skip_whitespace();
+            let style = self.name()?;
+            self.skip_whitespace();
+            Some(style)
+        } else {
+            None
+        };
+        let style = Style::parse(kind, style.as_deref()).map_err(|reason| self.error(reason))?;
+        if !self.eat('}') {
+            return Err(self.error("expected `}` to close the placeholder"));
+        }
+        Ok(Part::Formatted { arg, style })
     }
 
     fn plural(

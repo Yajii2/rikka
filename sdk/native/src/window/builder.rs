@@ -1,16 +1,17 @@
 use std::rc::Rc;
 
-use rikka_app::{LaunchRequest, Sender, WindowShape};
+use rikka_app::{Sender, WindowShape};
 use rikka_ui::{Command, Handler, Key, Modifiers, WindowRef};
 
 use crate::abi;
 use crate::ffi;
 use crate::handlers::{Callback, action, fixed_flag};
-use crate::window::Model;
+use crate::window::{self, Model};
 
-#[derive(Debug)]
+/// A window's description; a clone describes the same window, sharing its callbacks.
+#[derive(Clone, Debug)]
 pub(crate) struct WindowBuilder {
-    view: Callback<ffi::ViewFn>,
+    view: Rc<Callback<ffi::ViewFn>>,
     title: String,
     size: Option<(f32, f32)>,
     min_size: Option<(f32, f32)>,
@@ -21,8 +22,7 @@ pub(crate) struct WindowBuilder {
     start: Option<Handler>,
     close: Option<Handler>,
     focus: Option<Rc<Callback<ffi::BoolFn>>>,
-    shape: Option<Callback<ffi::ShapeFn>>,
-    launch: Option<Callback<ffi::LaunchFn>>,
+    shape: Option<Rc<Callback<ffi::ShapeFn>>>,
     shortcuts: Vec<(Key, Modifiers, Handler)>,
     commands: Vec<(Command, Handler)>,
 }
@@ -30,7 +30,7 @@ pub(crate) struct WindowBuilder {
 impl WindowBuilder {
     pub(crate) fn new(view: Callback<ffi::ViewFn>) -> Self {
         Self {
-            view,
+            view: Rc::new(view),
             title: String::new(),
             size: None,
             min_size: None,
@@ -42,7 +42,6 @@ impl WindowBuilder {
             close: None,
             focus: None,
             shape: None,
-            launch: None,
             shortcuts: Vec::new(),
             commands: Vec::new(),
         }
@@ -89,11 +88,7 @@ impl WindowBuilder {
     }
 
     pub(crate) fn on_shape(&mut self, callback: Callback<ffi::ShapeFn>) {
-        self.shape = Some(callback);
-    }
-
-    pub(crate) fn on_launch(&mut self, callback: Callback<ffi::LaunchFn>) {
-        self.launch = Some(callback);
+        self.shape = Some(Rc::new(callback));
     }
 
     pub(crate) fn add_shortcut(&mut self, key: Key, modifiers: Modifiers, handler: Handler) {
@@ -118,13 +113,16 @@ impl WindowBuilder {
             close,
             focus,
             shape,
-            launch,
             shortcuts,
             commands,
         } = self;
         let initial = title.clone();
         let mut window = rikka_app::Window::new(
-            move |sender: Sender<Model>| Model::new(sender, title),
+            move |sender: Sender<Model>| {
+                let model = Model::new(sender, title);
+                window::list(model.window());
+                model
+            },
             move |model: &Model| model.render(&view),
         )
         .title(initial)
@@ -161,17 +159,6 @@ impl WindowBuilder {
                     shaped.maximized,
                     shaped.fullscreen,
                 );
-            });
-        }
-        if let Some(launch) = launch {
-            window = window.on_open(move |model: &mut Model, request: LaunchRequest| {
-                let arguments: Vec<String> = request
-                    .arguments()
-                    .iter()
-                    .map(|argument| argument.to_string_lossy().into_owned())
-                    .collect();
-                let borrowed: Vec<&str> = arguments.iter().map(String::as_str).collect();
-                launch.call(&mut model.context(), &borrowed);
             });
         }
         for (key, modifiers, handler) in shortcuts {

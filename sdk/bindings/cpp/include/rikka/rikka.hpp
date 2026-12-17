@@ -195,6 +195,14 @@ enum class Status : std::uint32_t {
      * It failed for another reason; rikka::last_error() says why.
      */
     failed = RK_STATUS_FAILED,
+    /**
+     * An administrator locked the setting.
+     */
+    locked = RK_STATUS_LOCKED,
+    /**
+     * The value is outside what the setting accepts.
+     */
+    invalid = RK_STATUS_INVALID,
 };
 
 /**
@@ -486,6 +494,123 @@ enum class PlaybackState : std::uint32_t {
 };
 
 /**
+ * What started an application or brought it forward.
+ */
+enum class ActivationTrigger : std::uint32_t {
+    /**
+     * The person started it without asking for anything in particular.
+     */
+    launch = RK_ACTIVATION_TRIGGER_LAUNCH,
+    /**
+     * It was asked to open local files; rikka::Activation::file() names them.
+     */
+    files = RK_ACTIVATION_TRIGGER_FILES,
+    /**
+     * It was asked to open an address of a scheme it handles; rikka::Activation::uri() names
+     * it.
+     */
+    uri = RK_ACTIVATION_TRIGGER_URI,
+    /**
+     * The person picked an action its manifest declares; rikka::Activation::action() names it.
+     */
+    action = RK_ACTIVATION_TRIGGER_ACTION,
+    /**
+     * The desktop started it at login.
+     */
+    startup = RK_ACTIVATION_TRIGGER_STARTUP,
+};
+
+/**
+ * What a rikka::WakeLock keeps awake.
+ */
+enum class WakeKind : std::uint32_t {
+    /**
+     * The display stays on, the session stays unlocked and the computer does not sleep.
+     */
+    display = RK_WAKE_KIND_DISPLAY,
+    /**
+     * The computer does not sleep; the display may still turn off.
+     */
+    system = RK_WAKE_KIND_SYSTEM,
+};
+
+/**
+ * How long a formatted date or time reads.
+ */
+enum class DateLength : std::uint32_t {
+    /**
+     * Numeric, as in 3/14/24, or hours and minutes.
+     */
+    short_ = RK_DATE_LENGTH_SHORT,
+    /**
+     * Abbreviated, as in Mar 14, 2024, or hours, minutes and seconds.
+     */
+    medium = RK_DATE_LENGTH_MEDIUM,
+    /**
+     * Spelled out, as in March 14, 2024.
+     */
+    long_ = RK_DATE_LENGTH_LONG,
+    /**
+     * Spelled out with the weekday, as in Thursday, March 14, 2024.
+     */
+    full = RK_DATE_LENGTH_FULL,
+};
+
+/**
+ * The units a byte count is shown in.
+ */
+enum class ByteUnits : std::uint32_t {
+    /**
+     * Powers of 1000: kB, MB, GB.
+     */
+    decimal = RK_BYTE_UNITS_DECIMAL,
+    /**
+     * Powers of 1024: KiB, MiB, GiB.
+     */
+    binary = RK_BYTE_UNITS_BINARY,
+};
+
+/**
+ * How a formatted duration reads.
+ */
+enum class DurationStyle : std::uint32_t {
+    /**
+     * As in 1 hour, 2 minutes, 3 seconds.
+     */
+    long_ = RK_DURATION_STYLE_LONG,
+    /**
+     * As in 1 hr, 2 min, 3 sec.
+     */
+    short_ = RK_DURATION_STYLE_SHORT,
+    /**
+     * As in 1h 2m 3s.
+     */
+    narrow = RK_DURATION_STYLE_NARROW,
+    /**
+     * As in 1:02:03.
+     */
+    digital = RK_DURATION_STYLE_DIGITAL,
+};
+
+/**
+ * How the items of a rikka::TextList join.
+ */
+enum class ListStyle : std::uint32_t {
+    /**
+     * All of them, as in a, b, and c.
+     */
+    conjunction = RK_LIST_STYLE_CONJUNCTION,
+    /**
+     * One of them, as in a, b, or c.
+     */
+    disjunction = RK_LIST_STYLE_DISJUNCTION,
+    /**
+     * Measurements, as in 5 ft, 2 in.
+     */
+    unit = RK_LIST_STYLE_UNIT,
+};
+
+/**
  * A standard command, bound to the desktop's usual keys.
  */
 enum class Command : std::uint32_t {
@@ -676,6 +801,15 @@ class App;
 class WindowBuilder;
 class FileChooser;
 class Window;
+class Activation;
+class RunningApp;
+class Settings;
+class Credentials;
+class Credential;
+class CredentialNames;
+class WakeLock;
+class MessageArgs;
+class TextList;
 class Image;
 class Gradient;
 class Sound;
@@ -754,7 +888,8 @@ void destroy(void* userdata) noexcept {
 }  // namespace detail
 
 /**
- * An application: its identity and first windows.
+ * An application: its identity, first windows and services. It runs once per person: starting
+ * it again activates the running one through rikka::App::on_activate().
  *
  * Move-only; destroying it releases what it owns.
  */
@@ -800,7 +935,8 @@ public:
     }
 
     /**
-     * Makes an application.
+     * Makes an application without a manifest. Its only setting is language, and the desktop
+     * lists it only through a desktop entry installed by other means.
      *
      * @param id The reverse-DNS application id, such as org.example.notes; it names the desktop
      * entry and the bus name on Linux, and the AppUserModelID and instance pipe on Windows.
@@ -808,15 +944,40 @@ public:
     explicit App(std::string_view id);
 
     /**
-     * Makes later starts hand their arguments to the running instance's
-     * rikka::WindowBuilder::on_launch() callback instead of starting anew.
+     * Makes an application from its manifest: id, name, icon, settings, actions, file types and
+     * URI schemes. When it runs, it registers whatever of that the desktop lacks, for the
+     * person running it, unless the system already lists it.
+     *
+     * @param manifest The TOML text of the manifest, usually embedded in the program; an
+     * invalid manifest aborts.
      */
-    App& single_instance(bool single) &;
-
-    App&& single_instance(bool single) &&;
+    [[nodiscard]] static App from_manifest(std::string_view manifest);
 
     /**
-     * Adds a window opened when the application starts.
+     * Runs a callback each time the application starts or is started again, after the windows
+     * of rikka::App::add_window() opened on its first start. Without a callback, a later start
+     * brings the first window forward, or opens those windows again when none is open.
+     *
+     * @param callback Reacts to the application starting or being started again.
+     */
+    template <class F>
+        requires std::invocable<F&, RunningApp&, Activation&>
+    App& on_activate(F&& callback) &;
+
+    template <class F>
+        requires std::invocable<F&, RunningApp&, Activation&>
+    App&& on_activate(F&& callback) &&;
+
+    /**
+     * Sets whether the application keeps running without windows until rikka::quit(); false
+     * unless set, so it ends when its last window closes.
+     */
+    App& keep_running(bool keep) &;
+
+    App&& keep_running(bool keep) &&;
+
+    /**
+     * Adds a window opened when the application first starts.
      *
      * @param window Ownership passes to the SDK.
      */
@@ -825,7 +986,52 @@ public:
     App&& add_window(WindowBuilder window) &&;
 
     /**
-     * Runs the application on the calling thread until its last window closes.
+     * Adds a translation catalog for rikka::tr(): TOML whose keys are message keys.
+     *
+     * @param name The catalog's file name, such as ja.toml or pt-BR.toml, which names its
+     * language.
+     * @param text The catalog; invalid TOML or messages abort.
+     */
+    App& add_catalog(std::string_view name, std::string_view text) &;
+
+    App&& add_catalog(std::string_view name, std::string_view text) &&;
+
+    /**
+     * Adds the translation catalogs of a folder: every file named like a catalog of
+     * rikka::App::add_catalog(). Files that cannot be read are skipped and logged.
+     */
+    App& add_catalog_folder(std::string_view path) &;
+
+    App&& add_catalog_folder(std::string_view path) &&;
+
+    /**
+     * The application's settings.
+     */
+    [[nodiscard]] Settings settings() const;
+
+    /**
+     * The secrets the application keeps.
+     */
+    [[nodiscard]] Credentials credentials() const;
+
+    /**
+     * The folder for the application's files the person would miss, created on first read.
+     */
+    [[nodiscard]] std::string data_folder() const;
+
+    /**
+     * The folder for files the application can make again, created on first read.
+     */
+    [[nodiscard]] std::string cache_folder() const;
+
+    /**
+     * The folder for state kept across starts, such as history and window positions, created on
+     * first read.
+     */
+    [[nodiscard]] std::string state_folder() const;
+
+    /**
+     * Runs the application on the calling thread until it ends.
      *
      * @throws rikka::Error with the failing status.
      */
@@ -996,20 +1202,6 @@ public:
     template <class F>
         requires std::invocable<F&, Context&, float, float, bool, bool>
     WindowBuilder&& on_shape(F&& callback) &&;
-
-    /**
-     * Receives later starts of a single-instance application; the first window with this
-     * callback gets them.
-     *
-     * @param callback Receives the arguments of a later start of a single-instance application.
-     */
-    template <class F>
-        requires std::invocable<F&, Context&, std::span<const std::string_view>>
-    WindowBuilder& on_launch(F&& callback) &;
-
-    template <class F>
-        requires std::invocable<F&, Context&, std::span<const std::string_view>>
-    WindowBuilder&& on_launch(F&& callback) &&;
 
     /**
      * Binds a key chord anywhere in the window.
@@ -1239,10 +1431,759 @@ public:
      */
     void set_title(std::string_view title);
 
+    /**
+     * Brings the window forward and focuses it, as far as the desktop allows.
+     *
+     * Thread-safe.
+     */
+    void present();
+
 private:
     Window(detail::Adopt, rk_window* raw) noexcept : raw_(raw) {}
 
     rk_window* raw_ = nullptr;
+};
+
+/**
+ * Why the application started or was brought forward.
+ *
+ * Lent to a callback; valid only while the callback runs.
+ */
+class Activation {
+public:
+    explicit Activation(rk_activation* raw) noexcept : raw_(raw) {}
+
+    Activation(const Activation&) = delete;
+    Activation& operator=(const Activation&) = delete;
+
+    /**
+     * The handle for the C API, lent for as long as this object.
+     */
+    [[nodiscard]] rk_activation* raw() const noexcept {
+        return raw_;
+    }
+
+    /**
+     * What it was asked to do.
+     */
+    [[nodiscard]] ActivationTrigger kind() const;
+
+    /**
+     * Whether this is the application's first activation since it started.
+     */
+    [[nodiscard]] bool is_first() const;
+
+    /**
+     * How many command-line arguments came with it, the SDK's own excluded.
+     */
+    [[nodiscard]] std::size_t argument_count() const;
+
+    /**
+     * A command-line argument.
+     *
+     * @param index Below rikka::Activation::argument_count().
+     */
+    [[nodiscard]] std::string argument(std::size_t index);
+
+    /**
+     * How many local files it was asked to open.
+     */
+    [[nodiscard]] std::size_t file_count() const;
+
+    /**
+     * The absolute path of a file it was asked to open.
+     *
+     * @param index Below rikka::Activation::file_count().
+     */
+    [[nodiscard]] std::string file(std::size_t index);
+
+    /**
+     * The address it was asked to open; empty unless rikka::Activation::kind() is
+     * rikka::ActivationTrigger::uri.
+     */
+    [[nodiscard]] std::string uri() const;
+
+    /**
+     * The id of the manifest action picked; empty unless rikka::Activation::kind() is
+     * rikka::ActivationTrigger::action.
+     */
+    [[nodiscard]] std::string action() const;
+
+    /**
+     * The working directory of the start that asked; empty when unknown.
+     */
+    [[nodiscard]] std::string working_directory() const;
+
+private:
+    rk_activation* raw_;
+};
+
+/**
+ * The running application.
+ *
+ * Lent to a callback; valid only while the callback runs.
+ */
+class RunningApp {
+public:
+    explicit RunningApp(rk_running_app* raw) noexcept : raw_(raw) {}
+
+    RunningApp(const RunningApp&) = delete;
+    RunningApp& operator=(const RunningApp&) = delete;
+
+    /**
+     * The handle for the C API, lent for as long as this object.
+     */
+    [[nodiscard]] rk_running_app* raw() const noexcept {
+        return raw_;
+    }
+
+    /**
+     * Opens a window; the first one opened comes forward with the activation.
+     *
+     * @param window Ownership passes to the SDK.
+     */
+    void open_window(WindowBuilder window);
+
+    /**
+     * How many of the application's windows are open.
+     */
+    [[nodiscard]] std::size_t window_count() const;
+
+    /**
+     * An open window, the earliest opened first.
+     *
+     * @param index Below rikka::RunningApp::window_count().
+     */
+    [[nodiscard]] Window window(std::size_t index);
+
+private:
+    rk_running_app* raw_;
+};
+
+/**
+ * The application's settings: the keys its manifest declares, plus language, which
+ * rikka::set_language() writes. They persist across starts, an administrator may preset or lock
+ * them, and the desktop's Settings can edit them. Views run again when one changes. Naming a
+ * key the manifest does not declare, or reading it as another type than its default's, aborts.
+ *
+ * Copies share one reference-counted object, usable from any thread.
+ */
+class Settings {
+public:
+    Settings(const Settings& other) noexcept : raw_(rk_settings_ref(other.raw_)) {}
+
+    Settings(Settings&& other) noexcept : raw_(std::exchange(other.raw_, nullptr)) {}
+
+    Settings& operator=(Settings other) noexcept {
+        swap(other);
+        return *this;
+    }
+
+    ~Settings() {
+        rk_settings_unref(raw_);
+    }
+
+    /**
+     * Takes over one reference to a handle from the C API.
+     */
+    [[nodiscard]] static Settings adopt(rk_settings* raw) noexcept {
+        return Settings(detail::Adopt{}, raw);
+    }
+
+    /**
+     * The handle for the C API; this object keeps its reference.
+     */
+    [[nodiscard]] rk_settings* raw() const noexcept {
+        return raw_;
+    }
+
+    /**
+     * Gives this object's reference to the caller, leaving it empty.
+     */
+    [[nodiscard]] rk_settings* release() noexcept {
+        return std::exchange(raw_, nullptr);
+    }
+
+    void swap(Settings& other) noexcept {
+        std::swap(raw_, other.raw_);
+    }
+
+    /**
+     * Reads a setting whose default is true or false.
+     *
+     * Thread-safe.
+     */
+    bool get_bool(std::string_view key);
+
+    /**
+     * Reads a setting whose default is a whole number.
+     *
+     * Thread-safe.
+     */
+    std::int64_t get_int(std::string_view key);
+
+    /**
+     * Reads a setting whose default is a fractional number.
+     *
+     * Thread-safe.
+     */
+    double get_double(std::string_view key);
+
+    /**
+     * Reads a setting whose default is text.
+     *
+     * Thread-safe.
+     */
+    [[nodiscard]] std::string get_string(std::string_view key);
+
+    /**
+     * Reads a setting whose default is a list or table, as JSON.
+     *
+     * Thread-safe.
+     */
+    [[nodiscard]] std::string get_json(std::string_view key);
+
+    /**
+     * Writes a setting whose default is true or false.
+     *
+     * Thread-safe.
+     *
+     * @throws rikka::Error with the failing status.
+     */
+    void set_bool(std::string_view key, bool value);
+
+    /**
+     * Writes a setting whose default is a whole number; rikka::Status::invalid when outside its
+     * range or choices.
+     *
+     * Thread-safe.
+     *
+     * @throws rikka::Error with the failing status.
+     */
+    void set_int(std::string_view key, std::int64_t value);
+
+    /**
+     * Writes a setting whose default is a fractional number; rikka::Status::invalid when
+     * outside its range or choices.
+     *
+     * Thread-safe.
+     *
+     * @throws rikka::Error with the failing status.
+     */
+    void set_double(std::string_view key, double value);
+
+    /**
+     * Writes a setting whose default is text; rikka::Status::invalid when not one of its
+     * choices.
+     *
+     * Thread-safe.
+     *
+     * @throws rikka::Error with the failing status.
+     */
+    void set_string(std::string_view key, std::string_view value);
+
+    /**
+     * Writes a setting whose default is a list or table.
+     *
+     * Thread-safe.
+     *
+     * @param json The value as JSON; rikka::Status::invalid when it is not a value of the
+     * setting's type.
+     * @throws rikka::Error with the failing status.
+     */
+    void set_json(std::string_view key, std::string_view json);
+
+    /**
+     * Returns a setting to its default, or to the value an administrator presets.
+     *
+     * Thread-safe.
+     *
+     * @throws rikka::Error with the failing status.
+     */
+    void reset(std::string_view key);
+
+    /**
+     * Whether an administrator locked a setting, so writing it fails with
+     * rikka::Status::locked.
+     *
+     * Thread-safe.
+     */
+    bool is_locked(std::string_view key);
+
+    /**
+     * Runs a callback on the application thread after any setting changes, replacing the
+     * previous one.
+     *
+     * Thread-safe.
+     *
+     * @param callback Reacts to a setting changing, whether this program, another one or the
+     * person changed it. It may run on any thread.
+     */
+    template <class F>
+        requires std::invocable<F&, std::string_view>
+    void on_change(F&& callback);
+
+private:
+    Settings(detail::Adopt, rk_settings* raw) noexcept : raw_(raw) {}
+
+    rk_settings* raw_ = nullptr;
+};
+
+/**
+ * The passwords, tokens and keys the application keeps in the desktop's keyring, or Windows'
+ * Credential Manager, apart from other applications' secrets. Each call waits for the keyring,
+ * which may first ask the person to unlock it, so call them on a background thread.
+ *
+ * Copies share one reference-counted object, usable from any thread.
+ */
+class Credentials {
+public:
+    Credentials(const Credentials& other) noexcept : raw_(rk_credentials_ref(other.raw_)) {}
+
+    Credentials(Credentials&& other) noexcept : raw_(std::exchange(other.raw_, nullptr)) {}
+
+    Credentials& operator=(Credentials other) noexcept {
+        swap(other);
+        return *this;
+    }
+
+    ~Credentials() {
+        rk_credentials_unref(raw_);
+    }
+
+    /**
+     * Takes over one reference to a handle from the C API.
+     */
+    [[nodiscard]] static Credentials adopt(rk_credentials* raw) noexcept {
+        return Credentials(detail::Adopt{}, raw);
+    }
+
+    /**
+     * The handle for the C API; this object keeps its reference.
+     */
+    [[nodiscard]] rk_credentials* raw() const noexcept {
+        return raw_;
+    }
+
+    /**
+     * Gives this object's reference to the caller, leaving it empty.
+     */
+    [[nodiscard]] rk_credentials* release() noexcept {
+        return std::exchange(raw_, nullptr);
+    }
+
+    void swap(Credentials& other) noexcept {
+        std::swap(raw_, other.raw_);
+    }
+
+    /**
+     * Keeps a secret, replacing the one kept under the same name. rikka::Status::cancelled when
+     * the person declined to unlock the keyring.
+     *
+     * Thread-safe.
+     *
+     * @param name Names the secret within the application, such as an account.
+     * @throws rikka::Error with the failing status.
+     */
+    void store(std::string_view name, std::string_view secret);
+
+    /**
+     * Looks up a secret.
+     *
+     * Thread-safe.
+     */
+    [[nodiscard]] Credential lookup(std::string_view name);
+
+    /**
+     * Forgets a secret; forgetting a name nothing is kept under succeeds.
+     *
+     * Thread-safe.
+     *
+     * @throws rikka::Error with the failing status.
+     */
+    void remove(std::string_view name);
+
+    /**
+     * Lists the names secrets are kept under.
+     *
+     * Thread-safe.
+     */
+    [[nodiscard]] CredentialNames list();
+
+private:
+    Credentials(detail::Adopt, rk_credentials* raw) noexcept : raw_(raw) {}
+
+    rk_credentials* raw_ = nullptr;
+};
+
+/**
+ * The outcome of rikka::Credentials::lookup().
+ *
+ * Copies share one reference-counted object, usable from any thread.
+ */
+class Credential {
+public:
+    Credential(const Credential& other) noexcept : raw_(rk_credential_ref(other.raw_)) {}
+
+    Credential(Credential&& other) noexcept : raw_(std::exchange(other.raw_, nullptr)) {}
+
+    Credential& operator=(Credential other) noexcept {
+        swap(other);
+        return *this;
+    }
+
+    ~Credential() {
+        rk_credential_unref(raw_);
+    }
+
+    /**
+     * Takes over one reference to a handle from the C API.
+     */
+    [[nodiscard]] static Credential adopt(rk_credential* raw) noexcept {
+        return Credential(detail::Adopt{}, raw);
+    }
+
+    /**
+     * The handle for the C API; this object keeps its reference.
+     */
+    [[nodiscard]] rk_credential* raw() const noexcept {
+        return raw_;
+    }
+
+    /**
+     * Gives this object's reference to the caller, leaving it empty.
+     */
+    [[nodiscard]] rk_credential* release() noexcept {
+        return std::exchange(raw_, nullptr);
+    }
+
+    void swap(Credential& other) noexcept {
+        std::swap(raw_, other.raw_);
+    }
+
+    /**
+     * Whether a secret is kept under the name.
+     *
+     * Thread-safe.
+     */
+    [[nodiscard]] bool found() const;
+
+    /**
+     * The secret; empty unless found.
+     *
+     * Thread-safe.
+     */
+    [[nodiscard]] std::string secret() const;
+
+    /**
+     * Why the keyring could not be read; empty when it was.
+     *
+     * Thread-safe.
+     */
+    [[nodiscard]] std::string error_message() const;
+
+private:
+    Credential(detail::Adopt, rk_credential* raw) noexcept : raw_(raw) {}
+
+    rk_credential* raw_ = nullptr;
+};
+
+/**
+ * The outcome of rikka::Credentials::list().
+ *
+ * Copies share one reference-counted object, usable from any thread.
+ */
+class CredentialNames {
+public:
+    CredentialNames(const CredentialNames& other) noexcept : raw_(rk_credential_names_ref(other.raw_)) {}
+
+    CredentialNames(CredentialNames&& other) noexcept : raw_(std::exchange(other.raw_, nullptr)) {}
+
+    CredentialNames& operator=(CredentialNames other) noexcept {
+        swap(other);
+        return *this;
+    }
+
+    ~CredentialNames() {
+        rk_credential_names_unref(raw_);
+    }
+
+    /**
+     * Takes over one reference to a handle from the C API.
+     */
+    [[nodiscard]] static CredentialNames adopt(rk_credential_names* raw) noexcept {
+        return CredentialNames(detail::Adopt{}, raw);
+    }
+
+    /**
+     * The handle for the C API; this object keeps its reference.
+     */
+    [[nodiscard]] rk_credential_names* raw() const noexcept {
+        return raw_;
+    }
+
+    /**
+     * Gives this object's reference to the caller, leaving it empty.
+     */
+    [[nodiscard]] rk_credential_names* release() noexcept {
+        return std::exchange(raw_, nullptr);
+    }
+
+    void swap(CredentialNames& other) noexcept {
+        std::swap(raw_, other.raw_);
+    }
+
+    /**
+     * How many names there are.
+     *
+     * Thread-safe.
+     */
+    [[nodiscard]] std::size_t count() const;
+
+    /**
+     * A name, in alphabetical order.
+     *
+     * Thread-safe.
+     *
+     * @param index Below rikka::CredentialNames::count().
+     */
+    [[nodiscard]] std::string name(std::size_t index);
+
+    /**
+     * Why the keyring could not be read; empty when it was.
+     *
+     * Thread-safe.
+     */
+    [[nodiscard]] std::string error_message() const;
+
+private:
+    CredentialNames(detail::Adopt, rk_credential_names* raw) noexcept : raw_(raw) {}
+
+    rk_credential_names* raw_ = nullptr;
+};
+
+/**
+ * Keeps the display or the computer awake while held, as during playback, a presentation or a
+ * download.
+ *
+ * Copies share one reference-counted object, usable from any thread.
+ */
+class WakeLock {
+public:
+    WakeLock(const WakeLock& other) noexcept : raw_(rk_wake_lock_ref(other.raw_)) {}
+
+    WakeLock(WakeLock&& other) noexcept : raw_(std::exchange(other.raw_, nullptr)) {}
+
+    WakeLock& operator=(WakeLock other) noexcept {
+        swap(other);
+        return *this;
+    }
+
+    ~WakeLock() {
+        rk_wake_lock_unref(raw_);
+    }
+
+    /**
+     * Takes over one reference to a handle from the C API.
+     */
+    [[nodiscard]] static WakeLock adopt(rk_wake_lock* raw) noexcept {
+        return WakeLock(detail::Adopt{}, raw);
+    }
+
+    /**
+     * The handle for the C API; this object keeps its reference.
+     */
+    [[nodiscard]] rk_wake_lock* raw() const noexcept {
+        return raw_;
+    }
+
+    /**
+     * Gives this object's reference to the caller, leaving it empty.
+     */
+    [[nodiscard]] rk_wake_lock* release() noexcept {
+        return std::exchange(raw_, nullptr);
+    }
+
+    void swap(WakeLock& other) noexcept {
+        std::swap(raw_, other.raw_);
+    }
+
+    /**
+     * Starts keeping the display or the computer awake.
+     *
+     * Thread-safe.
+     *
+     * @param reason Why, in words the desktop may show, such as Playing a video.
+     */
+    explicit WakeLock(WakeKind kind, std::string_view reason);
+
+    /**
+     * Stops keeping it awake; releasing the last reference does too.
+     *
+     * Thread-safe.
+     */
+    void stop();
+
+    /**
+     * Whether it keeps the display or computer awake: false once stopped, or when the system
+     * refused.
+     *
+     * Thread-safe.
+     */
+    [[nodiscard]] bool is_held() const;
+
+private:
+    WakeLock(detail::Adopt, rk_wake_lock* raw) noexcept : raw_(raw) {}
+
+    rk_wake_lock* raw_ = nullptr;
+};
+
+/**
+ * Named arguments for rikka::tr_with().
+ *
+ * Move-only; destroying it releases what it owns.
+ */
+class MessageArgs {
+public:
+    MessageArgs(MessageArgs&& other) noexcept : raw_(std::exchange(other.raw_, nullptr)) {}
+
+    MessageArgs& operator=(MessageArgs&& other) noexcept {
+        MessageArgs(std::move(other)).swap(*this);
+        return *this;
+    }
+
+    MessageArgs(const MessageArgs&) = delete;
+    MessageArgs& operator=(const MessageArgs&) = delete;
+
+    ~MessageArgs() {
+        rk_message_args_free(raw_);
+    }
+
+    /**
+     * Takes ownership of a handle from the C API.
+     */
+    [[nodiscard]] static MessageArgs adopt(rk_message_args* raw) noexcept {
+        return MessageArgs(detail::Adopt{}, raw);
+    }
+
+    /**
+     * The handle for the C API, still owned by this object.
+     */
+    [[nodiscard]] rk_message_args* raw() const noexcept {
+        return raw_;
+    }
+
+    /**
+     * Gives up ownership of the handle to the caller, leaving this object empty.
+     */
+    [[nodiscard]] rk_message_args* release() noexcept {
+        return std::exchange(raw_, nullptr);
+    }
+
+    void swap(MessageArgs& other) noexcept {
+        std::swap(raw_, other.raw_);
+    }
+
+    /**
+     * Makes an empty set of arguments.
+     */
+    explicit MessageArgs();
+
+    /**
+     * Sets a text argument, used as it is or chosen on by select.
+     */
+    MessageArgs& text(std::string_view name, std::string_view value) &;
+
+    MessageArgs&& text(std::string_view name, std::string_view value) &&;
+
+    /**
+     * Sets a whole-number argument, for plural, number, or for date and time as milliseconds
+     * since 1970-01-01 UTC.
+     */
+    MessageArgs& int_(std::string_view name, std::int64_t value) &;
+
+    MessageArgs&& int_(std::string_view name, std::int64_t value) &&;
+
+    /**
+     * Sets a fractional argument, for plural and number.
+     */
+    MessageArgs& double_(std::string_view name, double value) &;
+
+    MessageArgs&& double_(std::string_view name, double value) &&;
+
+private:
+    MessageArgs(detail::Adopt, rk_message_args* raw) noexcept : raw_(raw) {}
+
+    rk_message_args* raw_ = nullptr;
+};
+
+/**
+ * Items joined into one phrase by rikka::TextList::format().
+ *
+ * Move-only; destroying it releases what it owns.
+ */
+class TextList {
+public:
+    TextList(TextList&& other) noexcept : raw_(std::exchange(other.raw_, nullptr)) {}
+
+    TextList& operator=(TextList&& other) noexcept {
+        TextList(std::move(other)).swap(*this);
+        return *this;
+    }
+
+    TextList(const TextList&) = delete;
+    TextList& operator=(const TextList&) = delete;
+
+    ~TextList() {
+        rk_text_list_free(raw_);
+    }
+
+    /**
+     * Takes ownership of a handle from the C API.
+     */
+    [[nodiscard]] static TextList adopt(rk_text_list* raw) noexcept {
+        return TextList(detail::Adopt{}, raw);
+    }
+
+    /**
+     * The handle for the C API, still owned by this object.
+     */
+    [[nodiscard]] rk_text_list* raw() const noexcept {
+        return raw_;
+    }
+
+    /**
+     * Gives up ownership of the handle to the caller, leaving this object empty.
+     */
+    [[nodiscard]] rk_text_list* release() noexcept {
+        return std::exchange(raw_, nullptr);
+    }
+
+    void swap(TextList& other) noexcept {
+        std::swap(raw_, other.raw_);
+    }
+
+    /**
+     * Makes an empty list.
+     */
+    explicit TextList();
+
+    /**
+     * Appends an item.
+     */
+    TextList& append(std::string_view item) &;
+
+    TextList&& append(std::string_view item) &&;
+
+    /**
+     * Joins the items in the application's language, as in a, b, and c.
+     */
+    [[nodiscard]] std::string format(ListStyle style);
+
+private:
+    TextList(detail::Adopt, rk_text_list* raw) noexcept : raw_(raw) {}
+
+    rk_text_list* raw_ = nullptr;
 };
 
 /**
@@ -3897,14 +4838,15 @@ void shape_fn(rk_context* context, float width, float height, bool maximized, bo
 }
 
 template <class Pack, std::size_t Index>
-void launch_fn(rk_context* context, const rk_str* arguments, std::size_t arguments_count, void* userdata) noexcept {
-    Context context_object(context);
-    std::vector<std::string_view> arguments_views;
-    arguments_views.reserve(arguments_count);
-    for (std::size_t index_ = 0; index_ < arguments_count; ++index_) {
-        arguments_views.push_back(detail::view(arguments[index_]));
-    }
-    std::get<Index>(*static_cast<Pack*>(userdata))(context_object, std::span<const std::string_view>(arguments_views));
+void activation_fn(rk_running_app* app, rk_activation* activation, void* userdata) noexcept {
+    RunningApp app_object(app);
+    Activation activation_object(activation);
+    std::get<Index>(*static_cast<Pack*>(userdata))(app_object, activation_object);
+}
+
+template <class Pack, std::size_t Index>
+void setting_fn(rk_str key, void* userdata) noexcept {
+    std::get<Index>(*static_cast<Pack*>(userdata))(detail::view(key));
 }
 
 template <class Pack, std::size_t Index>
@@ -3968,13 +4910,32 @@ inline App::App(std::string_view id) {
     raw_ = rk_app_new(detail::str(id));
 }
 
-inline App& App::single_instance(bool single) & {
-    rk_app_set_single_instance(raw_, single);
+inline App App::from_manifest(std::string_view manifest) {
+    return App::adopt(rk_app_new_manifest(detail::str(manifest)));
+}
+
+template <class F>
+    requires std::invocable<F&, RunningApp&, Activation&>
+inline App& App::on_activate(F&& callback) & {
+    using Pack = std::tuple<std::decay_t<F>>;
+    auto userdata = std::make_unique<Pack>(std::forward<F>(callback));
+    rk_app_on_activate(raw_, detail::activation_fn<Pack, 0>, userdata.release(), detail::destroy<Pack>);
     return *this;
 }
 
-inline App&& App::single_instance(bool single) && {
-    return std::move(this->single_instance(single));
+template <class F>
+    requires std::invocable<F&, RunningApp&, Activation&>
+inline App&& App::on_activate(F&& callback) && {
+    return std::move(this->on_activate(std::forward<F>(callback)));
+}
+
+inline App& App::keep_running(bool keep) & {
+    rk_app_set_keep_running(raw_, keep);
+    return *this;
+}
+
+inline App&& App::keep_running(bool keep) && {
+    return std::move(this->keep_running(keep));
 }
 
 inline App& App::add_window(WindowBuilder window) & {
@@ -3984,6 +4945,44 @@ inline App& App::add_window(WindowBuilder window) & {
 
 inline App&& App::add_window(WindowBuilder window) && {
     return std::move(this->add_window(std::move(window)));
+}
+
+inline App& App::add_catalog(std::string_view name, std::string_view text) & {
+    rk_app_add_catalog(raw_, detail::str(name), detail::str(text));
+    return *this;
+}
+
+inline App&& App::add_catalog(std::string_view name, std::string_view text) && {
+    return std::move(this->add_catalog(name, text));
+}
+
+inline App& App::add_catalog_folder(std::string_view path) & {
+    rk_app_add_catalog_folder(raw_, detail::str(path));
+    return *this;
+}
+
+inline App&& App::add_catalog_folder(std::string_view path) && {
+    return std::move(this->add_catalog_folder(path));
+}
+
+inline Settings App::settings() const {
+    return Settings::adopt(rk_app_settings(raw_));
+}
+
+inline Credentials App::credentials() const {
+    return Credentials::adopt(rk_app_credentials(raw_));
+}
+
+inline std::string App::data_folder() const {
+    return detail::take(rk_app_data_folder(raw_));
+}
+
+inline std::string App::cache_folder() const {
+    return detail::take(rk_app_cache_folder(raw_));
+}
+
+inline std::string App::state_folder() const {
+    return detail::take(rk_app_state_folder(raw_));
 }
 
 inline void App::run() && {
@@ -4122,21 +5121,6 @@ inline WindowBuilder&& WindowBuilder::on_shape(F&& callback) && {
 }
 
 template <class F>
-    requires std::invocable<F&, Context&, std::span<const std::string_view>>
-inline WindowBuilder& WindowBuilder::on_launch(F&& callback) & {
-    using Pack = std::tuple<std::decay_t<F>>;
-    auto userdata = std::make_unique<Pack>(std::forward<F>(callback));
-    rk_window_builder_on_launch(raw_, detail::launch_fn<Pack, 0>, userdata.release(), detail::destroy<Pack>);
-    return *this;
-}
-
-template <class F>
-    requires std::invocable<F&, Context&, std::span<const std::string_view>>
-inline WindowBuilder&& WindowBuilder::on_launch(F&& callback) && {
-    return std::move(this->on_launch(std::forward<F>(callback)));
-}
-
-template <class F>
     requires std::invocable<F&, Context&>
 inline WindowBuilder& WindowBuilder::add_shortcut(KeyCode key, Modifiers modifiers, F&& callback) & {
     using Pack = std::tuple<std::decay_t<F>>;
@@ -4260,6 +5244,214 @@ inline bool Window::is_open() const {
 
 inline void Window::set_title(std::string_view title) {
     rk_window_set_title(raw_, detail::str(title));
+}
+
+inline void Window::present() {
+    rk_window_present(raw_);
+}
+
+inline ActivationTrigger Activation::kind() const {
+    return static_cast<ActivationTrigger>(rk_activation_kind(raw_));
+}
+
+inline bool Activation::is_first() const {
+    return rk_activation_is_first(raw_);
+}
+
+inline std::size_t Activation::argument_count() const {
+    return rk_activation_argument_count(raw_);
+}
+
+inline std::string Activation::argument(std::size_t index) {
+    return detail::take(rk_activation_argument(raw_, index));
+}
+
+inline std::size_t Activation::file_count() const {
+    return rk_activation_file_count(raw_);
+}
+
+inline std::string Activation::file(std::size_t index) {
+    return detail::take(rk_activation_file(raw_, index));
+}
+
+inline std::string Activation::uri() const {
+    return detail::take(rk_activation_uri(raw_));
+}
+
+inline std::string Activation::action() const {
+    return detail::take(rk_activation_action(raw_));
+}
+
+inline std::string Activation::working_directory() const {
+    return detail::take(rk_activation_working_directory(raw_));
+}
+
+inline void RunningApp::open_window(WindowBuilder window) {
+    rk_running_app_open_window(raw_, window.release());
+}
+
+inline std::size_t RunningApp::window_count() const {
+    return rk_running_app_window_count(raw_);
+}
+
+inline Window RunningApp::window(std::size_t index) {
+    return Window::adopt(rk_running_app_window(raw_, index));
+}
+
+inline bool Settings::get_bool(std::string_view key) {
+    return rk_settings_get_bool(raw_, detail::str(key));
+}
+
+inline std::int64_t Settings::get_int(std::string_view key) {
+    return rk_settings_get_int(raw_, detail::str(key));
+}
+
+inline double Settings::get_double(std::string_view key) {
+    return rk_settings_get_double(raw_, detail::str(key));
+}
+
+inline std::string Settings::get_string(std::string_view key) {
+    return detail::take(rk_settings_get_string(raw_, detail::str(key)));
+}
+
+inline std::string Settings::get_json(std::string_view key) {
+    return detail::take(rk_settings_get_json(raw_, detail::str(key)));
+}
+
+inline void Settings::set_bool(std::string_view key, bool value) {
+    detail::check(rk_settings_set_bool(raw_, detail::str(key), value));
+}
+
+inline void Settings::set_int(std::string_view key, std::int64_t value) {
+    detail::check(rk_settings_set_int(raw_, detail::str(key), value));
+}
+
+inline void Settings::set_double(std::string_view key, double value) {
+    detail::check(rk_settings_set_double(raw_, detail::str(key), value));
+}
+
+inline void Settings::set_string(std::string_view key, std::string_view value) {
+    detail::check(rk_settings_set_string(raw_, detail::str(key), detail::str(value)));
+}
+
+inline void Settings::set_json(std::string_view key, std::string_view json) {
+    detail::check(rk_settings_set_json(raw_, detail::str(key), detail::str(json)));
+}
+
+inline void Settings::reset(std::string_view key) {
+    detail::check(rk_settings_reset(raw_, detail::str(key)));
+}
+
+inline bool Settings::is_locked(std::string_view key) {
+    return rk_settings_is_locked(raw_, detail::str(key));
+}
+
+template <class F>
+    requires std::invocable<F&, std::string_view>
+inline void Settings::on_change(F&& callback) {
+    using Pack = std::tuple<std::decay_t<F>>;
+    auto userdata = std::make_unique<Pack>(std::forward<F>(callback));
+    rk_settings_on_change(raw_, detail::setting_fn<Pack, 0>, userdata.release(), detail::destroy<Pack>);
+}
+
+inline void Credentials::store(std::string_view name, std::string_view secret) {
+    detail::check(rk_credentials_store(raw_, detail::str(name), detail::str(secret)));
+}
+
+inline Credential Credentials::lookup(std::string_view name) {
+    return Credential::adopt(rk_credentials_lookup(raw_, detail::str(name)));
+}
+
+inline void Credentials::remove(std::string_view name) {
+    detail::check(rk_credentials_remove(raw_, detail::str(name)));
+}
+
+inline CredentialNames Credentials::list() {
+    return CredentialNames::adopt(rk_credentials_list(raw_));
+}
+
+inline bool Credential::found() const {
+    return rk_credential_found(raw_);
+}
+
+inline std::string Credential::secret() const {
+    return detail::take(rk_credential_secret(raw_));
+}
+
+inline std::string Credential::error_message() const {
+    return detail::take(rk_credential_error_message(raw_));
+}
+
+inline std::size_t CredentialNames::count() const {
+    return rk_credential_names_count(raw_);
+}
+
+inline std::string CredentialNames::name(std::size_t index) {
+    return detail::take(rk_credential_names_name(raw_, index));
+}
+
+inline std::string CredentialNames::error_message() const {
+    return detail::take(rk_credential_names_error_message(raw_));
+}
+
+inline WakeLock::WakeLock(WakeKind kind, std::string_view reason) {
+    raw_ = rk_wake_lock_new(static_cast<rk_wake_kind>(kind), detail::str(reason));
+}
+
+inline void WakeLock::stop() {
+    rk_wake_lock_stop(raw_);
+}
+
+inline bool WakeLock::is_held() const {
+    return rk_wake_lock_is_held(raw_);
+}
+
+inline MessageArgs::MessageArgs() {
+    raw_ = rk_message_args_new();
+}
+
+inline MessageArgs& MessageArgs::text(std::string_view name, std::string_view value) & {
+    rk_message_args_set_text(raw_, detail::str(name), detail::str(value));
+    return *this;
+}
+
+inline MessageArgs&& MessageArgs::text(std::string_view name, std::string_view value) && {
+    return std::move(this->text(name, value));
+}
+
+inline MessageArgs& MessageArgs::int_(std::string_view name, std::int64_t value) & {
+    rk_message_args_set_int(raw_, detail::str(name), value);
+    return *this;
+}
+
+inline MessageArgs&& MessageArgs::int_(std::string_view name, std::int64_t value) && {
+    return std::move(this->int_(name, value));
+}
+
+inline MessageArgs& MessageArgs::double_(std::string_view name, double value) & {
+    rk_message_args_set_double(raw_, detail::str(name), value);
+    return *this;
+}
+
+inline MessageArgs&& MessageArgs::double_(std::string_view name, double value) && {
+    return std::move(this->double_(name, value));
+}
+
+inline TextList::TextList() {
+    raw_ = rk_text_list_new();
+}
+
+inline TextList& TextList::append(std::string_view item) & {
+    rk_text_list_append(raw_, detail::str(item));
+    return *this;
+}
+
+inline TextList&& TextList::append(std::string_view item) && {
+    return std::move(this->append(item));
+}
+
+inline std::string TextList::format(ListStyle style) {
+    return detail::take(rk_text_list_format(raw_, static_cast<rk_list_style>(style)));
 }
 
 inline Image Image::from_file(std::string_view path) {
@@ -5869,6 +7061,166 @@ inline void open_file(std::string_view path) {
  */
 inline float text_width(std::string_view text, float size) {
     return rk_text_width(detail::str(text), size);
+}
+
+/**
+ * Ends the application once the current callback returns, closing its windows.
+ */
+inline void quit() {
+    rk_quit();
+}
+
+/**
+ * Translates a message of the application's catalogs into its language.
+ *
+ * Thread-safe.
+ *
+ * @param key The message's key; a key no catalog has reads as itself.
+ */
+[[nodiscard]] inline std::string tr(std::string_view key) {
+    return detail::take(rk_tr(detail::str(key)));
+}
+
+/**
+ * Translates a message with arguments. Messages name them in braces: {name}, {count, plural,
+ * one {# file} other {# files}}, {kind, select, folder {...} other {...}}, {total, number},
+ * {share, number, percent}, {when, date, long} or {when, time, short}.
+ *
+ * Thread-safe.
+ *
+ * @param key The message's key; a key no catalog has reads as itself.
+ */
+[[nodiscard]] inline std::string tr_with(std::string_view key, const MessageArgs& args) {
+    return detail::take(rk_tr_with(detail::str(key), args.raw()));
+}
+
+/**
+ * The application's language, a BCP 47 tag such as ja or pt-BR.
+ *
+ * Thread-safe.
+ */
+[[nodiscard]] inline std::string language() {
+    return detail::take(rk_language());
+}
+
+/**
+ * Shows the application in another language than the desktop's and remembers the choice in the
+ * language setting; views run again.
+ *
+ * @param tag A BCP 47 tag such as ja; the closest language the catalogs offer is used. Empty
+ * follows the desktop's language again.
+ */
+inline void set_language(std::string_view tag) {
+    rk_set_language(detail::str(tag));
+}
+
+/**
+ * Formats a number in the application's language, as in 1,234.5 or 1.234,5.
+ *
+ * Thread-safe.
+ *
+ * @param minimum_fraction_digits At most maximum_fraction_digits.
+ * @param maximum_fraction_digits At most 20; the number rounds half away from zero to it.
+ */
+[[nodiscard]] inline std::string format_number(double value, std::uint32_t minimum_fraction_digits, std::uint32_t maximum_fraction_digits) {
+    return detail::take(rk_format_number(value, minimum_fraction_digits, maximum_fraction_digits));
+}
+
+/**
+ * Formats a whole number in the application's language, as in 1,234,567.
+ *
+ * Thread-safe.
+ */
+[[nodiscard]] inline std::string format_integer(std::int64_t value) {
+    return detail::take(rk_format_integer(value));
+}
+
+/**
+ * Formats a ratio as a percentage in the application's language: 0.25 reads as 25%.
+ *
+ * Thread-safe.
+ *
+ * @param maximum_fraction_digits At most 20.
+ */
+[[nodiscard]] inline std::string format_percent(double ratio, std::uint32_t maximum_fraction_digits) {
+    return detail::take(rk_format_percent(ratio, maximum_fraction_digits));
+}
+
+/**
+ * Formats an amount of money in the application's language, as in $1,234.50.
+ *
+ * Thread-safe.
+ *
+ * @param currency An ISO 4217 code such as EUR or JPY; anything else aborts.
+ */
+[[nodiscard]] inline std::string format_currency(double amount, std::string_view currency) {
+    return detail::take(rk_format_currency(amount, detail::str(currency)));
+}
+
+/**
+ * Formats the date of a moment in the local time zone.
+ *
+ * Thread-safe.
+ *
+ * @param time Milliseconds since 1970-01-01 UTC.
+ */
+[[nodiscard]] inline std::string format_date(std::int64_t time, DateLength length) {
+    return detail::take(rk_format_date(time, static_cast<rk_date_length>(length)));
+}
+
+/**
+ * Formats the time of day of a moment in the local time zone.
+ *
+ * Thread-safe.
+ *
+ * @param time Milliseconds since 1970-01-01 UTC.
+ * @param length rikka::DateLength::short_ shows hours and minutes, longer ones seconds too.
+ */
+[[nodiscard]] inline std::string format_time(std::int64_t time, DateLength length) {
+    return detail::take(rk_format_time(time, static_cast<rk_date_length>(length)));
+}
+
+/**
+ * Formats the date and time of day of a moment in the local time zone.
+ *
+ * Thread-safe.
+ *
+ * @param time Milliseconds since 1970-01-01 UTC.
+ * @param time_length rikka::DateLength::short_ shows hours and minutes, longer ones seconds
+ * too.
+ */
+[[nodiscard]] inline std::string format_date_time(std::int64_t time, DateLength date_length, DateLength time_length) {
+    return detail::take(rk_format_date_time(time, static_cast<rk_date_length>(date_length), static_cast<rk_date_length>(time_length)));
+}
+
+/**
+ * Formats a moment relative to now in its largest whole unit, as in 3 hours ago, yesterday or
+ * in 2 weeks.
+ *
+ * Thread-safe.
+ *
+ * @param time Milliseconds since 1970-01-01 UTC.
+ */
+[[nodiscard]] inline std::string format_relative_time(std::int64_t time) {
+    return detail::take(rk_format_relative_time(time));
+}
+
+/**
+ * Formats a size in bytes, as in 1.5 MB.
+ *
+ * Thread-safe.
+ */
+[[nodiscard]] inline std::string format_bytes(std::uint64_t bytes, ByteUnits units) {
+    return detail::take(rk_format_bytes(bytes, static_cast<rk_byte_units>(units)));
+}
+
+/**
+ * Formats a duration in hours, minutes and seconds, as in 1 hour, 2 minutes.
+ *
+ * Thread-safe.
+ */
+[[nodiscard]] inline std::string format_duration(std::uint64_t milliseconds, DurationStyle style) {
+    return detail::take(rk_format_duration(milliseconds, static_cast<rk_duration_style>(style)));
 }
 
 }  // namespace rikka

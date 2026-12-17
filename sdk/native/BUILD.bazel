@@ -28,9 +28,13 @@ rikka_native_library(
         "//sdk:__pkg__",
     ],
     deps = [
+        "//crates/desktop/rikka-app-manifest",
         "//crates/desktop/rikka-dialog",
         "//crates/desktop/rikka-open",
+        "//crates/desktop/rikka-secrets",
+        "//crates/foundation/rikka-dirs",
         "//crates/foundation/rikka-i18n",
+        "//crates/foundation/rikka-i18n-format",
         "//crates/foundation/rikka-sync",
         "//crates/foundation/rikka-types",
         "//crates/graphics/rikka-gpu",
@@ -41,14 +45,20 @@ rikka_native_library(
         "//crates/media/rikka-audio-tags",
         "//crates/media/rikka-movie",
         "//crates/session/rikka-appearance",
+        "//crates/session/rikka-seam",
+        "//crates/session/rikka-settings",
         "//crates/ui/rikka-app",
         "//crates/ui/rikka-syntax",
         "//crates/ui/rikka-ui",
         "//crates/ui/rikka-ui-video",
         "//crates/ui/rikka-widgets",
         "@crates//:ash",
+        "@crates//:serde_json",
         "@crates//:tracing",
-    ],
+    ] + select({
+        "@platforms//os:linux": ["@crates//:zbus"],
+        "@platforms//os:windows": ["@crates//:windows"],
+    }),
 )
 
 copy_file(

@@ -96,8 +96,18 @@ def window(notes: Notes) -> rikka.WindowBuilder:
 
 
 def main() -> None:
-    app = rikka.App("org.rikka.notes", single_instance=True)
+    app = rikka.App("org.rikka.notes", keep_running=False)
     app.add_window(window(Notes()))
+
+    @app.on_activate
+    def activated(running: rikka.RunningApp, activation: rikka.Activation) -> None:
+        if activation.kind is rikka.ActivationTrigger.FILES and not activation.is_first:
+            running.open_window(window(Notes()))
+        elif running.window_count > 0:
+            running.window(0).present()
+
+    settings: rikka.Settings = app.settings
+    settings.on_change(lambda key: print(key, rikka.tr("notes.changed")))
     try:
         app.run()
     except rikka.Error as error:

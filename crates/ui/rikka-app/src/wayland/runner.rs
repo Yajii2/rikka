@@ -14,6 +14,7 @@ use rikka_wayland_client::Queue;
 use crate::device::RendererStart;
 use crate::error::{Error, Result};
 use crate::instance::Policy;
+use crate::lifecycle::{self, Lifetime};
 use crate::tasks::{LoopEvent, LoopProxy, LoopSink, WindowId};
 use crate::wayland::client::Client;
 use crate::wayland::drag::Dragging;
@@ -32,6 +33,9 @@ pub(crate) struct Runner {
     session: Session,
     dragging: Dragging,
     policy: Option<Policy>,
+    initial: Option<LaunchRequest>,
+    lifetime: Lifetime,
+    token: Option<String>,
     proxy: LoopProxy,
     pub(crate) client: Client,
     next_id: WindowId,
@@ -50,6 +54,8 @@ pub(crate) struct RunnerConfig {
     pub(crate) theme: Theme,
     pub(crate) windows: Vec<Opening>,
     pub(crate) policy: Option<Policy>,
+    pub(crate) initial: Option<LaunchRequest>,
+    pub(crate) lifetime: Lifetime,
     pub(crate) arriving: Option<String>,
     pub(crate) proxy: LoopProxy,
 }
@@ -63,6 +69,8 @@ impl Runner {
             theme,
             mut windows,
             policy,
+            initial,
+            lifetime,
             arriving,
             proxy,
         } = config;
@@ -84,6 +92,9 @@ impl Runner {
             session: Session::default(),
             dragging: Dragging::default(),
             policy,
+            initial,
+            lifetime,
+            token: None,
             proxy,
             client,
             next_id: WindowId::from(1),
@@ -103,11 +114,20 @@ impl Runner {
         self.client.host.set_serials(self.client.seats.serials());
         self.session = Session::open(&self.client.host, &self.proxy, &self.app_name);
         window::accept_window_requests();
+        lifecycle::install(&self.proxy);
         self.open_pending()?;
-        if self.hosting.is_empty() {
+        if let Some(initial) = self.initial.take() {
+            self.opened(initial);
+        }
+        self.settle_lifetime();
+        Ok(())
+    }
+
+    fn settle_lifetime(&mut self) {
+        let windowless = self.hosting.is_empty() && self.pending.is_empty();
+        if self.lifetime.ends(windowless, Instant::now()) {
             self.exiting = true;
         }
-        Ok(())
     }
 
     pub(crate) fn exiting(&self) -> bool {
@@ -123,6 +143,7 @@ impl Runner {
     }
 
     fn release(&mut self) {
+        lifecycle::uninstall();
         let Self {
             hosting,
             dragging,
@@ -316,15 +337,36 @@ impl Runner {
             self.reopened(open);
             return;
         }
-        let Some(Policy::Windows(make)) = &self.policy else {
+        match &self.policy {
+            Some(Policy::Windows(make)) => {
+                let token = open.token().map(str::to_owned);
+                let mut windows = make(open);
+                if let Some(first) = windows.first_mut() {
+                    first.look.token = token;
+                }
+                self.open_requested(windows);
+            }
+            Some(Policy::Activate(handler)) => {
+                self.token = open.token().map(str::to_owned);
+                handler(open);
+                self.lifetime.activated();
+                let mut windows = window::take_requested_windows();
+                if let Some(first) = windows.first_mut() {
+                    first.look.token = self.token.take();
+                }
+                self.open_requested(windows);
+            }
+            Some(Policy::Single) | None => {}
+        }
+    }
+
+    fn present(&mut self, id: WindowId) {
+        let Some(hosted) = self.hosting.get(&id) else {
             return;
         };
-        let token = open.token().map(str::to_owned);
-        let mut windows = make(open);
-        if let Some(first) = windows.first_mut() {
-            first.look.token = token;
-        }
-        self.open_requested(windows);
+        let surface = hosted.state.toplevel.surface();
+        self.session
+            .reactivate(Some(surface), self.token.take().as_deref(), &self.app_name);
     }
 
     fn reopened(&mut self, open: LaunchRequest) {
@@ -353,14 +395,13 @@ impl Runner {
         }
         self.dragging.window_gone(&self.session, id);
         drop(self.hosting.remove(&id));
-        if self.hosting.is_empty() {
-            self.exiting = true;
-        }
     }
 
     pub(crate) fn user_event(&mut self, event: LoopEvent) {
         match event {
             LoopEvent::Opened(open) => self.opened(*open),
+            LoopEvent::Run(work) => work(),
+            LoopEvent::Present(id) => self.present(id),
             LoopEvent::Message(message) => {
                 self.hosting.deliver(&message.window, message.inbound);
                 self.touch(message.window);
@@ -375,6 +416,9 @@ impl Runner {
     }
 
     pub(crate) fn turn(&mut self) -> Option<Instant> {
+        // An activation token serves only what its handler asked, which the mailbox delivered
+        // before this turn; a later present must not raise with an expired token.
+        self.token = None;
         Seats::flush(self);
         Seats::repeat(self, Instant::now());
         self.settle_windows();
@@ -401,6 +445,7 @@ impl Runner {
         let carried = self.dragging.paint_ghost(&mut self.hosting);
         self.windows(|windows| windows.service_all());
         self.follow_seats();
+        self.settle_lifetime();
         let hinted = outcome.wake.delay().map(|delay| Instant::now() + delay);
         let woken = hosting::next_wake(&self.hosting);
         hinted
@@ -408,6 +453,7 @@ impl Runner {
             .chain(woken)
             .chain(carried)
             .chain(self.client.seats.repeat_due())
+            .chain(self.lifetime.deadline())
             .min()
     }
 

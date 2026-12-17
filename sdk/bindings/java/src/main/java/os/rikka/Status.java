@@ -35,7 +35,15 @@ public enum Status {
     /**
      * It failed for another reason; {@link Rikka#lastError} says why.
      */
-    FAILED(6);
+    FAILED(6),
+    /**
+     * An administrator locked the setting.
+     */
+    LOCKED(7),
+    /**
+     * The value is outside what the setting accepts.
+     */
+    INVALID(8);
 
     private final int value;
 

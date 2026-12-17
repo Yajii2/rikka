@@ -230,6 +230,90 @@ func TestOpeningARelativeURLFails(t *testing.T) {
 	}
 }
 
+const settingsManifest = `
+id = "org.rikka.sdk.Settings"
+name = "Settings test"
+
+[[settings]]
+key = "font_size"
+default = 14
+minimum = 8
+maximum = 72
+`
+
+const english = `
+greeting = "Hello, {name}"
+files = "{count, plural, one {# file} other {# files}}"
+`
+
+const japanese = `
+greeting = "こんにちは、{name}"
+files = "{count, plural, other {# 件}}"
+`
+
+func TestSettingsKeepValuesWithinTheirRange(t *testing.T) {
+	settings := rikka.NewAppFromManifest(settingsManifest).Settings()
+	if size := settings.GetInt("font_size"); size != 14 {
+		t.Fatalf("GetInt() = %d, want the default 14", size)
+	}
+	if err := settings.SetInt("font_size", 20); err != nil {
+		t.Fatalf("SetInt(20) = %v", err)
+	}
+	if err := settings.SetInt("font_size", 200); !errors.Is(err, rikka.StatusInvalid) {
+		t.Fatalf("SetInt(200) = %v, want StatusInvalid", err)
+	}
+	if size := settings.GetInt("font_size"); size != 20 {
+		t.Fatalf("GetInt() = %d after a refused write, want 20", size)
+	}
+	if err := settings.Reset("font_size"); err != nil {
+		t.Fatalf("Reset() = %v", err)
+	}
+	if size := settings.GetInt("font_size"); size != 14 || settings.IsLocked("font_size") {
+		t.Fatalf("after Reset(): GetInt() = %d, IsLocked() = %v", size, settings.IsLocked("font_size"))
+	}
+}
+
+func TestMessagesAndNumbersFollowTheChosenLanguage(t *testing.T) {
+	runtime.LockOSThread()
+	rikka.NewApp("org.rikka.sdk.test").AddCatalog("en.toml", english).AddCatalog("ja.toml", japanese)
+	rikka.SetLanguage("en")
+	args := rikka.NewMessageArgs().Text("name", "Rikka").Int("count", 1200)
+	fruit := rikka.NewTextList().Append("apples").Append("pears").Append("plums")
+	checks := []struct{ got, want string }{
+		{rikka.Language(), "en"},
+		{rikka.TrWith("greeting", args), "Hello, Rikka"},
+		{rikka.TrWith("files", args), "1,200 files"},
+		{rikka.Tr("missing.key"), "missing.key"},
+		{rikka.FormatNumber(1234.5, 0, 2), "1,234.5"},
+		{rikka.FormatPercent(0.25, 0), "25%"},
+		{rikka.FormatCurrency(9.5, "USD"), "$9.50"},
+		{rikka.FormatBytes(1536, rikka.ByteUnitsBinary), "1.5\u00a0KiB"},
+		{rikka.FormatDuration(3_723_000, rikka.DurationStyleDigital), "1:02:03"},
+		{fruit.Format(rikka.ListStyleConjunction), "apples, pears, and plums"},
+	}
+	for _, check := range checks {
+		if check.got != check.want {
+			t.Errorf("got %q, want %q", check.got, check.want)
+		}
+	}
+	rikka.SetLanguage("ja-JP")
+	if language, files := rikka.Language(), rikka.TrWith("files", args); language != "ja" || files != "1,200 件" {
+		t.Errorf("in Japanese: Language() = %q, TrWith() = %q", language, files)
+	}
+	rikka.SetLanguage("en")
+}
+
+func TestCredentialsWithoutAKeyringSayWhy(t *testing.T) {
+	credentials := rikka.NewApp("org.rikka.sdk.test").Credentials()
+	credential := credentials.Lookup("account")
+	if credential.Found() || credential.ErrorMessage() == "" {
+		t.Fatalf("Lookup(): Found() = %v, ErrorMessage() = %q", credential.Found(), credential.ErrorMessage())
+	}
+	if err := credentials.Store("account", "secret"); !errors.Is(err, rikka.StatusFailed) {
+		t.Fatalf("Store() = %v, want StatusFailed", err)
+	}
+}
+
 func TestRunningWithoutADisplayFails(t *testing.T) {
 	runtime.LockOSThread()
 	done := make(chan struct{})

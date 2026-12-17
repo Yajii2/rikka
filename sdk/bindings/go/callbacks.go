@@ -79,12 +79,20 @@ func rikkaShapeFn0(context *C.rk_context, width C.float, height C.float, maximiz
 	retained[func(*Context, float32, float32, bool, bool)](userdata, 0)(contextLent, float32(width), float32(height), bool(maximized), bool(fullscreen))
 }
 
-//export rikkaLaunchFn0
-func rikkaLaunchFn0(context *C.rk_context, arguments *C.rk_str, argumentsCount C.size_t, userdata unsafe.Pointer) {
+//export rikkaActivationFn0
+func rikkaActivationFn0(app *C.rk_running_app, activation *C.rk_activation, userdata unsafe.Pointer) {
 	drainReleases()
-	contextLent := &Context{raw: context}
-	defer contextLent.expire()
-	retained[func(*Context, []string)](userdata, 0)(contextLent, goStrings(arguments, argumentsCount))
+	appLent := &RunningApp{raw: app}
+	defer appLent.expire()
+	activationLent := &Activation{raw: activation}
+	defer activationLent.expire()
+	retained[func(*RunningApp, *Activation)](userdata, 0)(appLent, activationLent)
+}
+
+//export rikkaSettingFn0
+func rikkaSettingFn0(key C.rk_str, userdata unsafe.Pointer) {
+	drainReleases()
+	retained[func(string)](userdata, 0)(goString(key))
 }
 
 //export rikkaTextFn0

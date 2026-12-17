@@ -3,9 +3,8 @@ use std::sync::Arc;
 use rikka_appearance::Appearance;
 use rikka_theme::{MaterialYou, Palette, Theme, ThemeRegistry, ThemeSpec};
 
-use crate::abi::violation;
 use crate::ffi;
-use crate::values::palette_color;
+use crate::values::{self, palette_color};
 
 #[derive(Debug)]
 struct Entry {
@@ -22,12 +21,7 @@ pub(crate) struct ThemeCatalog {
 
 impl ThemeCatalog {
     fn entry(&self, index: usize) -> &Entry {
-        self.entries.get(index).unwrap_or_else(|| {
-            violation(format!(
-                "theme {index} is past the {} installed",
-                self.entries.len()
-            ))
-        })
+        values::indexed(&self.entries, index, "theme")
     }
 }
 

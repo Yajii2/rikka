@@ -5,7 +5,7 @@ use std::ffi::c_void;
 
 use crate::runtime::{self, Part};
 use crate::sys;
-use crate::{Context, Error, UnsavedAnswer, View};
+use crate::{Activation, Context, Error, RunningApp, UnsavedAnswer, View};
 
 pub(crate) unsafe extern "C" fn view_fn<P, const N: usize>(
     view: *mut sys::rk_view,
@@ -100,19 +100,30 @@ pub(crate) unsafe extern "C" fn shape_fn<P, const N: usize>(
     function(&mut context, width, height, maximized, fullscreen);
 }
 
-pub(crate) unsafe extern "C" fn launch_fn<P, const N: usize>(
-    context: *mut sys::rk_context,
-    arguments: *const sys::rk_str,
-    arguments_count: usize,
+pub(crate) unsafe extern "C" fn activation_fn<P, const N: usize>(
+    app: *mut sys::rk_running_app,
+    activation: *mut sys::rk_activation,
     userdata: *mut c_void,
 ) where
     P: Part<N>,
-    P::Item: Fn(&mut Context, &[&str]),
+    P::Item: Fn(&mut RunningApp, &mut Activation),
 {
-    let mut context = unsafe { Context::lent(context) };
-    let arguments = unsafe { runtime::views(arguments, arguments_count) };
+    let mut app = unsafe { RunningApp::lent(app) };
+    let mut activation = unsafe { Activation::lent(activation) };
     let function = unsafe { runtime::part::<P, N>(userdata) };
-    function(&mut context, &arguments);
+    function(&mut app, &mut activation);
+}
+
+pub(crate) unsafe extern "C" fn setting_fn<P, const N: usize>(
+    key: sys::rk_str,
+    userdata: *mut c_void,
+) where
+    P: Part<N>,
+    P::Item: Fn(&str),
+{
+    let key = unsafe { runtime::view(key) };
+    let function = unsafe { runtime::part::<P, N>(userdata) };
+    function(key);
 }
 
 pub(crate) unsafe extern "C" fn text_fn<P, const N: usize>(

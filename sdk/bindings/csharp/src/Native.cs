@@ -83,14 +83,86 @@ internal static unsafe partial class Native
     [LibraryImport(Library, EntryPoint = "rk_text_width")]
     internal static partial float rk_text_width(Str text, float size);
 
+    [LibraryImport(Library, EntryPoint = "rk_quit")]
+    internal static partial void rk_quit();
+
+    [LibraryImport(Library, EntryPoint = "rk_tr")]
+    internal static partial OwnedString rk_tr(Str key);
+
+    [LibraryImport(Library, EntryPoint = "rk_tr_with")]
+    internal static partial OwnedString rk_tr_with(Str key, nint args);
+
+    [LibraryImport(Library, EntryPoint = "rk_language")]
+    internal static partial OwnedString rk_language();
+
+    [LibraryImport(Library, EntryPoint = "rk_set_language")]
+    internal static partial void rk_set_language(Str tag);
+
+    [LibraryImport(Library, EntryPoint = "rk_format_number")]
+    internal static partial OwnedString rk_format_number(double value, uint minimumFractionDigits, uint maximumFractionDigits);
+
+    [LibraryImport(Library, EntryPoint = "rk_format_integer")]
+    internal static partial OwnedString rk_format_integer(long value);
+
+    [LibraryImport(Library, EntryPoint = "rk_format_percent")]
+    internal static partial OwnedString rk_format_percent(double ratio, uint maximumFractionDigits);
+
+    [LibraryImport(Library, EntryPoint = "rk_format_currency")]
+    internal static partial OwnedString rk_format_currency(double amount, Str currency);
+
+    [LibraryImport(Library, EntryPoint = "rk_format_date")]
+    internal static partial OwnedString rk_format_date(long time, uint length);
+
+    [LibraryImport(Library, EntryPoint = "rk_format_time")]
+    internal static partial OwnedString rk_format_time(long time, uint length);
+
+    [LibraryImport(Library, EntryPoint = "rk_format_date_time")]
+    internal static partial OwnedString rk_format_date_time(long time, uint dateLength, uint timeLength);
+
+    [LibraryImport(Library, EntryPoint = "rk_format_relative_time")]
+    internal static partial OwnedString rk_format_relative_time(long time);
+
+    [LibraryImport(Library, EntryPoint = "rk_format_bytes")]
+    internal static partial OwnedString rk_format_bytes(ulong bytes, uint units);
+
+    [LibraryImport(Library, EntryPoint = "rk_format_duration")]
+    internal static partial OwnedString rk_format_duration(ulong milliseconds, uint style);
+
     [LibraryImport(Library, EntryPoint = "rk_app_new")]
     internal static partial nint rk_app_new(Str id);
 
-    [LibraryImport(Library, EntryPoint = "rk_app_set_single_instance")]
-    internal static partial void rk_app_set_single_instance(nint app, byte single);
+    [LibraryImport(Library, EntryPoint = "rk_app_new_manifest")]
+    internal static partial nint rk_app_new_manifest(Str manifest);
+
+    [LibraryImport(Library, EntryPoint = "rk_app_on_activate")]
+    internal static partial void rk_app_on_activate(nint app, delegate* unmanaged[Cdecl]<nint, nint, nint, void> callback, nint userdata, delegate* unmanaged[Cdecl]<nint, void> destroy);
+
+    [LibraryImport(Library, EntryPoint = "rk_app_set_keep_running")]
+    internal static partial void rk_app_set_keep_running(nint app, byte keep);
 
     [LibraryImport(Library, EntryPoint = "rk_app_add_window")]
     internal static partial void rk_app_add_window(nint app, nint window);
+
+    [LibraryImport(Library, EntryPoint = "rk_app_add_catalog")]
+    internal static partial void rk_app_add_catalog(nint app, Str name, Str text);
+
+    [LibraryImport(Library, EntryPoint = "rk_app_add_catalog_folder")]
+    internal static partial void rk_app_add_catalog_folder(nint app, Str path);
+
+    [LibraryImport(Library, EntryPoint = "rk_app_settings")]
+    internal static partial nint rk_app_settings(nint app);
+
+    [LibraryImport(Library, EntryPoint = "rk_app_credentials")]
+    internal static partial nint rk_app_credentials(nint app);
+
+    [LibraryImport(Library, EntryPoint = "rk_app_data_folder")]
+    internal static partial OwnedString rk_app_data_folder(nint app);
+
+    [LibraryImport(Library, EntryPoint = "rk_app_cache_folder")]
+    internal static partial OwnedString rk_app_cache_folder(nint app);
+
+    [LibraryImport(Library, EntryPoint = "rk_app_state_folder")]
+    internal static partial OwnedString rk_app_state_folder(nint app);
 
     [LibraryImport(Library, EntryPoint = "rk_app_run")]
     internal static partial uint rk_app_run(nint app);
@@ -133,9 +205,6 @@ internal static unsafe partial class Native
 
     [LibraryImport(Library, EntryPoint = "rk_window_builder_on_shape")]
     internal static partial void rk_window_builder_on_shape(nint builder, delegate* unmanaged[Cdecl]<nint, float, float, byte, byte, nint, void> callback, nint userdata, delegate* unmanaged[Cdecl]<nint, void> destroy);
-
-    [LibraryImport(Library, EntryPoint = "rk_window_builder_on_launch")]
-    internal static partial void rk_window_builder_on_launch(nint builder, delegate* unmanaged[Cdecl]<nint, Str*, nint, nint, void> callback, nint userdata, delegate* unmanaged[Cdecl]<nint, void> destroy);
 
     [LibraryImport(Library, EntryPoint = "rk_window_builder_add_shortcut")]
     internal static partial void rk_window_builder_add_shortcut(nint builder, uint key, uint modifiers, delegate* unmanaged[Cdecl]<nint, nint, void> callback, nint userdata, delegate* unmanaged[Cdecl]<nint, void> destroy);
@@ -188,11 +257,185 @@ internal static unsafe partial class Native
     [LibraryImport(Library, EntryPoint = "rk_window_set_title")]
     internal static partial void rk_window_set_title(nint window, Str title);
 
+    [LibraryImport(Library, EntryPoint = "rk_window_present")]
+    internal static partial void rk_window_present(nint window);
+
     [LibraryImport(Library, EntryPoint = "rk_window_ref")]
     internal static partial nint rk_window_ref(nint window);
 
     [LibraryImport(Library, EntryPoint = "rk_window_unref")]
     internal static partial void rk_window_unref(nint window);
+
+    [LibraryImport(Library, EntryPoint = "rk_activation_kind")]
+    internal static partial uint rk_activation_kind(nint activation);
+
+    [LibraryImport(Library, EntryPoint = "rk_activation_is_first")]
+    internal static partial byte rk_activation_is_first(nint activation);
+
+    [LibraryImport(Library, EntryPoint = "rk_activation_argument_count")]
+    internal static partial nint rk_activation_argument_count(nint activation);
+
+    [LibraryImport(Library, EntryPoint = "rk_activation_argument")]
+    internal static partial OwnedString rk_activation_argument(nint activation, nint index);
+
+    [LibraryImport(Library, EntryPoint = "rk_activation_file_count")]
+    internal static partial nint rk_activation_file_count(nint activation);
+
+    [LibraryImport(Library, EntryPoint = "rk_activation_file")]
+    internal static partial OwnedString rk_activation_file(nint activation, nint index);
+
+    [LibraryImport(Library, EntryPoint = "rk_activation_uri")]
+    internal static partial OwnedString rk_activation_uri(nint activation);
+
+    [LibraryImport(Library, EntryPoint = "rk_activation_action")]
+    internal static partial OwnedString rk_activation_action(nint activation);
+
+    [LibraryImport(Library, EntryPoint = "rk_activation_working_directory")]
+    internal static partial OwnedString rk_activation_working_directory(nint activation);
+
+    [LibraryImport(Library, EntryPoint = "rk_running_app_open_window")]
+    internal static partial void rk_running_app_open_window(nint app, nint window);
+
+    [LibraryImport(Library, EntryPoint = "rk_running_app_window_count")]
+    internal static partial nint rk_running_app_window_count(nint app);
+
+    [LibraryImport(Library, EntryPoint = "rk_running_app_window")]
+    internal static partial nint rk_running_app_window(nint app, nint index);
+
+    [LibraryImport(Library, EntryPoint = "rk_settings_get_bool")]
+    internal static partial byte rk_settings_get_bool(nint settings, Str key);
+
+    [LibraryImport(Library, EntryPoint = "rk_settings_get_int")]
+    internal static partial long rk_settings_get_int(nint settings, Str key);
+
+    [LibraryImport(Library, EntryPoint = "rk_settings_get_double")]
+    internal static partial double rk_settings_get_double(nint settings, Str key);
+
+    [LibraryImport(Library, EntryPoint = "rk_settings_get_string")]
+    internal static partial OwnedString rk_settings_get_string(nint settings, Str key);
+
+    [LibraryImport(Library, EntryPoint = "rk_settings_get_json")]
+    internal static partial OwnedString rk_settings_get_json(nint settings, Str key);
+
+    [LibraryImport(Library, EntryPoint = "rk_settings_set_bool")]
+    internal static partial uint rk_settings_set_bool(nint settings, Str key, byte value);
+
+    [LibraryImport(Library, EntryPoint = "rk_settings_set_int")]
+    internal static partial uint rk_settings_set_int(nint settings, Str key, long value);
+
+    [LibraryImport(Library, EntryPoint = "rk_settings_set_double")]
+    internal static partial uint rk_settings_set_double(nint settings, Str key, double value);
+
+    [LibraryImport(Library, EntryPoint = "rk_settings_set_string")]
+    internal static partial uint rk_settings_set_string(nint settings, Str key, Str value);
+
+    [LibraryImport(Library, EntryPoint = "rk_settings_set_json")]
+    internal static partial uint rk_settings_set_json(nint settings, Str key, Str json);
+
+    [LibraryImport(Library, EntryPoint = "rk_settings_reset")]
+    internal static partial uint rk_settings_reset(nint settings, Str key);
+
+    [LibraryImport(Library, EntryPoint = "rk_settings_is_locked")]
+    internal static partial byte rk_settings_is_locked(nint settings, Str key);
+
+    [LibraryImport(Library, EntryPoint = "rk_settings_on_change")]
+    internal static partial void rk_settings_on_change(nint settings, delegate* unmanaged[Cdecl]<Str, nint, void> callback, nint userdata, delegate* unmanaged[Cdecl]<nint, void> destroy);
+
+    [LibraryImport(Library, EntryPoint = "rk_settings_ref")]
+    internal static partial nint rk_settings_ref(nint settings);
+
+    [LibraryImport(Library, EntryPoint = "rk_settings_unref")]
+    internal static partial void rk_settings_unref(nint settings);
+
+    [LibraryImport(Library, EntryPoint = "rk_credentials_store")]
+    internal static partial uint rk_credentials_store(nint credentials, Str name, Str secret);
+
+    [LibraryImport(Library, EntryPoint = "rk_credentials_lookup")]
+    internal static partial nint rk_credentials_lookup(nint credentials, Str name);
+
+    [LibraryImport(Library, EntryPoint = "rk_credentials_remove")]
+    internal static partial uint rk_credentials_remove(nint credentials, Str name);
+
+    [LibraryImport(Library, EntryPoint = "rk_credentials_list")]
+    internal static partial nint rk_credentials_list(nint credentials);
+
+    [LibraryImport(Library, EntryPoint = "rk_credentials_ref")]
+    internal static partial nint rk_credentials_ref(nint credentials);
+
+    [LibraryImport(Library, EntryPoint = "rk_credentials_unref")]
+    internal static partial void rk_credentials_unref(nint credentials);
+
+    [LibraryImport(Library, EntryPoint = "rk_credential_found")]
+    internal static partial byte rk_credential_found(nint credential);
+
+    [LibraryImport(Library, EntryPoint = "rk_credential_secret")]
+    internal static partial OwnedString rk_credential_secret(nint credential);
+
+    [LibraryImport(Library, EntryPoint = "rk_credential_error_message")]
+    internal static partial OwnedString rk_credential_error_message(nint credential);
+
+    [LibraryImport(Library, EntryPoint = "rk_credential_ref")]
+    internal static partial nint rk_credential_ref(nint credential);
+
+    [LibraryImport(Library, EntryPoint = "rk_credential_unref")]
+    internal static partial void rk_credential_unref(nint credential);
+
+    [LibraryImport(Library, EntryPoint = "rk_credential_names_count")]
+    internal static partial nint rk_credential_names_count(nint names);
+
+    [LibraryImport(Library, EntryPoint = "rk_credential_names_name")]
+    internal static partial OwnedString rk_credential_names_name(nint names, nint index);
+
+    [LibraryImport(Library, EntryPoint = "rk_credential_names_error_message")]
+    internal static partial OwnedString rk_credential_names_error_message(nint names);
+
+    [LibraryImport(Library, EntryPoint = "rk_credential_names_ref")]
+    internal static partial nint rk_credential_names_ref(nint names);
+
+    [LibraryImport(Library, EntryPoint = "rk_credential_names_unref")]
+    internal static partial void rk_credential_names_unref(nint names);
+
+    [LibraryImport(Library, EntryPoint = "rk_wake_lock_new")]
+    internal static partial nint rk_wake_lock_new(uint kind, Str reason);
+
+    [LibraryImport(Library, EntryPoint = "rk_wake_lock_stop")]
+    internal static partial void rk_wake_lock_stop(nint @lock);
+
+    [LibraryImport(Library, EntryPoint = "rk_wake_lock_is_held")]
+    internal static partial byte rk_wake_lock_is_held(nint @lock);
+
+    [LibraryImport(Library, EntryPoint = "rk_wake_lock_ref")]
+    internal static partial nint rk_wake_lock_ref(nint @lock);
+
+    [LibraryImport(Library, EntryPoint = "rk_wake_lock_unref")]
+    internal static partial void rk_wake_lock_unref(nint @lock);
+
+    [LibraryImport(Library, EntryPoint = "rk_message_args_new")]
+    internal static partial nint rk_message_args_new();
+
+    [LibraryImport(Library, EntryPoint = "rk_message_args_set_text")]
+    internal static partial void rk_message_args_set_text(nint args, Str name, Str value);
+
+    [LibraryImport(Library, EntryPoint = "rk_message_args_set_int")]
+    internal static partial void rk_message_args_set_int(nint args, Str name, long value);
+
+    [LibraryImport(Library, EntryPoint = "rk_message_args_set_double")]
+    internal static partial void rk_message_args_set_double(nint args, Str name, double value);
+
+    [LibraryImport(Library, EntryPoint = "rk_message_args_free")]
+    internal static partial void rk_message_args_free(nint args);
+
+    [LibraryImport(Library, EntryPoint = "rk_text_list_new")]
+    internal static partial nint rk_text_list_new();
+
+    [LibraryImport(Library, EntryPoint = "rk_text_list_append")]
+    internal static partial void rk_text_list_append(nint list, Str item);
+
+    [LibraryImport(Library, EntryPoint = "rk_text_list_format")]
+    internal static partial OwnedString rk_text_list_format(nint list, uint style);
+
+    [LibraryImport(Library, EntryPoint = "rk_text_list_free")]
+    internal static partial void rk_text_list_free(nint list);
 
     [LibraryImport(Library, EntryPoint = "rk_image_new_file")]
     internal static partial nint rk_image_new_file(Str path);
@@ -1255,13 +1498,14 @@ internal static unsafe class Trampolines
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    internal static void LaunchFn0(nint context, Str* arguments, nint argumentsCount, nint userdata)
+    internal static void ActivationFn0(nint app, nint activation, nint userdata)
     {
         Reclaimer.Drain();
-        var contextLent = new Context(context);
+        var appLent = new RunningApp(app);
+        var activationLent = new Activation(activation);
         try
         {
-            Closures.Get<LaunchCallback>(userdata, 0)(contextLent, Interop.ReadAll(arguments, argumentsCount));
+            Closures.Get<ActivationCallback>(userdata, 0)(appLent, activationLent);
         }
         catch (Exception exception)
         {
@@ -1269,7 +1513,22 @@ internal static unsafe class Trampolines
         }
         finally
         {
-            contextLent.Expire();
+            appLent.Expire();
+            activationLent.Expire();
+        }
+    }
+
+    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
+    internal static void SettingFn0(Str key, nint userdata)
+    {
+        Reclaimer.Drain();
+        try
+        {
+            Closures.Get<SettingCallback>(userdata, 0)(Interop.Read(key));
+        }
+        catch (Exception exception)
+        {
+            Closures.Fail(exception);
         }
     }
 

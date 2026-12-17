@@ -4,11 +4,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use rikka_bus::{
-    Apply, EventSink, Handler, Notifier, Picture, Rule, Service, Signals, StartError, Watch,
+    Apply, Bus, EventSink, Handler, Notifier, Picture, Rule, Service, Signals, StartError, Watch,
 };
 use rikka_sync::Mutex;
 use zbus::Connection;
-use zbus::connection::Builder;
 use zbus::message::Message;
 
 use crate::proxies::{ITEM, WATCHER, WatcherProxy};
@@ -21,12 +20,6 @@ const NAME_PREFIX: &str = "org.kde.StatusNotifierItem";
 const NEW_ICON: &str = "NewIcon";
 const NEW_TITLE: &str = "NewTitle";
 const NEW_TOOLTIP: &str = "NewToolTip";
-
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub enum Bus {
-    Session,
-    Address(String),
-}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct PublishedItem {
@@ -122,10 +115,7 @@ impl Handler for Publishing {
         notifier: Notifier<Publishing>,
         _events: &EventSink<Pressed>,
     ) -> Result<Publishing, StartError> {
-        let connection = match bus {
-            Bus::Session => zbus::block_on(Connection::session())?,
-            Bus::Address(address) => zbus::block_on(Builder::address(address.as_str()).build())?,
-        };
+        let connection = bus.connect()?;
         let arrivals = notifier.clone();
         let watcher = Signals::new()
             .rule(

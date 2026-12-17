@@ -240,26 +240,6 @@ public final class WindowBuilder implements AutoCloseable {
     }
 
     /**
-     * Receives later starts of a single-instance application; the first window with this
-     * callback gets them.
-     *
-     * @param callback Receives the arguments of a later start of a single-instance application.
-     */
-    public WindowBuilder onLaunch(LaunchCallback callback) {
-        Objects.requireNonNull(callback, "callback");
-        try {
-            MemorySegment self = handle.raw();
-            MemorySegment userdata = Handle.retain(callback);
-            Native.RK_WINDOW_BUILDER_ON_LAUNCH.invokeExact(self, Trampolines.LAUNCH_FN_0, userdata, Trampolines.DESTROY);
-        } catch (Throwable failure) {
-            throw Native.rethrow(failure);
-        } finally {
-            Reference.reachabilityFence(this);
-        }
-        return this;
-    }
-
-    /**
      * Binds a key chord anywhere in the window.
      *
      * @param key the key

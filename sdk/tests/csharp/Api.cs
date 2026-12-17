@@ -206,7 +206,7 @@ internal static class Program
     private static void HandingOverConsumesTheBuilder()
     {
         var window = new WindowBuilder(view => { });
-        using var app = new App("org.rikka.sdk.test").AddWindow(window).SetSingleInstance(false);
+        using var app = new App("org.rikka.sdk.test").AddWindow(window).SetKeepRunning(false);
         Throws<ObjectDisposedException>(() => window.SetTitle("Again"));
         Throws<ArgumentNullException>(() => app.AddWindow(null!));
     }
@@ -236,6 +236,91 @@ internal static class Program
         try
         {
             Sdk.OpenUrl("example.org");
+            Check(false);
+        }
+        catch (RikkaException exception)
+        {
+            Check(exception.Status == Status.Failed);
+        }
+    }
+
+    private const string SettingsManifest = """
+        id = "org.rikka.sdk.Settings"
+        name = "Settings test"
+
+        [[settings]]
+        key = "font_size"
+        default = 14
+        minimum = 8
+        maximum = 72
+        """;
+
+    private const string English = """
+        greeting = "Hello, {name}"
+        files = "{count, plural, one {# file} other {# files}}"
+        """;
+
+    private const string Japanese = """
+        greeting = "こんにちは、{name}"
+        files = "{count, plural, other {# 件}}"
+        """;
+
+    private static void SettingsKeepValuesWithinTheirRange()
+    {
+        using var app = App.FromManifest(SettingsManifest);
+        using var settings = app.Settings;
+        Check(settings.GetInt("font_size") == 14);
+        settings.SetInt("font_size", 20);
+        Check(settings.GetInt("font_size") == 20);
+        try
+        {
+            settings.SetInt("font_size", 200);
+            Check(false);
+        }
+        catch (RikkaException exception)
+        {
+            Check(exception.Status == Status.Invalid);
+        }
+        Check(settings.GetInt("font_size") == 20);
+        settings.Reset("font_size");
+        Check(settings.GetInt("font_size") == 14);
+        Check(!settings.IsLocked("font_size"));
+    }
+
+    private static void MessagesAndNumbersFollowTheChosenLanguage()
+    {
+        using var app = new App("org.rikka.sdk.test")
+            .AddCatalog("en.toml", English)
+            .AddCatalog("ja.toml", Japanese);
+        using var args = new MessageArgs().SetText("name", "Rikka").SetInt("count", 1200);
+        using var fruit = new TextList().Append("apples").Append("pears").Append("plums");
+        Sdk.SetLanguage("en");
+        Check(Sdk.Language() == "en");
+        Check(Sdk.TrWith("greeting", args) == "Hello, Rikka");
+        Check(Sdk.TrWith("files", args) == "1,200 files");
+        Check(Sdk.Tr("missing.key") == "missing.key");
+        Check(Sdk.FormatNumber(1234.5, 0, 2) == "1,234.5");
+        Check(Sdk.FormatPercent(0.25, 0) == "25%");
+        Check(Sdk.FormatCurrency(9.5, "USD") == "$9.50");
+        Check(Sdk.FormatBytes(1536, ByteUnits.Binary) == "1.5\u00a0KiB");
+        Check(Sdk.FormatDuration(3_723_000, DurationStyle.Digital) == "1:02:03");
+        Check(fruit.Format(ListStyle.Conjunction) == "apples, pears, and plums");
+        Sdk.SetLanguage("ja-JP");
+        Check(Sdk.Language() == "ja");
+        Check(Sdk.TrWith("files", args) == "1,200 件");
+        Sdk.SetLanguage("en");
+    }
+
+    private static void CredentialsWithoutAKeyringSayWhy()
+    {
+        using var app = new App("org.rikka.sdk.test");
+        using var credentials = app.Credentials;
+        using var credential = credentials.Lookup("account");
+        Check(!credential.Found);
+        Check(credential.ErrorMessage.Length > 0);
+        try
+        {
+            credentials.Store("account", "secret");
             Check(false);
         }
         catch (RikkaException exception)
@@ -286,6 +371,9 @@ internal static class Program
         ImagesShareOneReference();
         MissingSoundsFailAndKeepSettings();
         OpeningARelativeUrlThrows();
+        SettingsKeepValuesWithinTheirRange();
+        MessagesAndNumbersFollowTheChosenLanguage();
+        CredentialsWithoutAKeyringSayWhy();
         RunningWithoutADisplayThrows();
         if (failures > 0)
         {

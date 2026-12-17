@@ -4,6 +4,7 @@ pub mod embedded;
 mod error;
 mod instance;
 mod launch;
+mod lifecycle;
 mod preload;
 pub mod prelude;
 mod sender;
@@ -22,6 +23,7 @@ use win32 as backend;
 pub use app::App;
 pub use error::{Error, Result, SendError};
 pub use instance::Instance;
+pub use lifecycle::{Dispatcher, Residency, dispatcher, quit};
 pub use sender::Sender;
 pub use window::{Factory, IntoWindows, Opening, Window, WindowParent, WindowShape, open_window};
 

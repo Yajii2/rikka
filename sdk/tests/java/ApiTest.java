@@ -7,22 +7,30 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import os.rikka.App;
 import os.rikka.ButtonVariant;
+import os.rikka.ByteUnits;
 import os.rikka.CheckState;
 import os.rikka.Color;
 import os.rikka.ColorRole;
 import os.rikka.Context;
+import os.rikka.Credential;
+import os.rikka.Credentials;
+import os.rikka.DurationStyle;
 import os.rikka.FileChooser;
 import os.rikka.FileChooserPurpose;
 import os.rikka.Fit;
 import os.rikka.Image;
 import os.rikka.KeyCode;
+import os.rikka.ListStyle;
+import os.rikka.MessageArgs;
 import os.rikka.Modifier;
 import os.rikka.PlaybackState;
 import os.rikka.Rikka;
 import os.rikka.RikkaException;
+import os.rikka.Settings;
 import os.rikka.Sound;
 import os.rikka.Status;
 import os.rikka.TextDocument;
+import os.rikka.TextList;
 import os.rikka.TextRole;
 import os.rikka.ThemeCatalog;
 import os.rikka.UnsavedAnswer;
@@ -206,7 +214,7 @@ public final class ApiTest {
 
     private static void handingOverConsumesTheBuilder() {
         WindowBuilder window = new WindowBuilder(view -> {});
-        try (App app = new App("org.rikka.sdk.test").addWindow(window).singleInstance(false)) {
+        try (App app = new App("org.rikka.sdk.test").addWindow(window).keepRunning(false)) {
             throwing(IllegalStateException.class, () -> window.title("Again"), "handed-over builder");
             throwing(NullPointerException.class, () -> app.addWindow(null), "null builder");
         }
@@ -238,6 +246,86 @@ public final class ApiTest {
             check(false, "a relative URL is refused");
         } catch (RikkaException failure) {
             check(failure.status() == Status.FAILED, "a refused URL fails");
+        }
+    }
+
+    private static final String SETTINGS_MANIFEST = """
+            id = "org.rikka.sdk.Settings"
+            name = "Settings test"
+
+            [[settings]]
+            key = "font_size"
+            default = 14
+            minimum = 8
+            maximum = 72
+            """;
+
+    private static final String ENGLISH = """
+            greeting = "Hello, {name}"
+            files = "{count, plural, one {# file} other {# files}}"
+            """;
+
+    private static final String JAPANESE = """
+            greeting = "こんにちは、{name}"
+            files = "{count, plural, other {# 件}}"
+            """;
+
+    private static void settingsKeepValuesWithinTheirRange() {
+        App app = App.fromManifest(SETTINGS_MANIFEST);
+        try (app;
+                Settings settings = app.getSettings()) {
+            check(settings.getInt("font_size") == 14, "the default");
+            settings.setInt("font_size", 20);
+            check(settings.getInt("font_size") == 20, "a written value");
+            try {
+                settings.setInt("font_size", 200);
+                check(false, "a value out of range is refused");
+            } catch (RikkaException refused) {
+                check(refused.status() == Status.INVALID, "an invalid value");
+            }
+            check(settings.getInt("font_size") == 20, "a refused value changes nothing");
+            settings.reset("font_size");
+            check(settings.getInt("font_size") == 14, "a reset value");
+            check(!settings.isLocked("font_size"), "an unlocked setting");
+        }
+    }
+
+    private static void messagesAndNumbersFollowTheChosenLanguage() {
+        App app = new App("org.rikka.sdk.test").addCatalog("en.toml", ENGLISH).addCatalog("ja.toml", JAPANESE);
+        try (app;
+                MessageArgs args = new MessageArgs().text("name", "Rikka").intValue("count", 1200);
+                TextList fruit = new TextList().append("apples").append("pears").append("plums")) {
+            Rikka.setLanguage("en");
+            check(Rikka.language().equals("en"), "the chosen language");
+            check(Rikka.trWith("greeting", args).equals("Hello, Rikka"), "a substituted message");
+            check(Rikka.trWith("files", args).equals("1,200 files"), "a plural message");
+            check(Rikka.tr("missing.key").equals("missing.key"), "a missing key reads as itself");
+            check(Rikka.formatNumber(1234.5, 0, 2).equals("1,234.5"), "a number");
+            check(Rikka.formatPercent(0.25, 0).equals("25%"), "a percentage");
+            check(Rikka.formatCurrency(9.5, "USD").equals("$9.50"), "an amount of money");
+            check(Rikka.formatBytes(1536, ByteUnits.BINARY).equals("1.5\u00a0KiB"), "a size");
+            check(Rikka.formatDuration(3_723_000, DurationStyle.DIGITAL).equals("1:02:03"), "a duration");
+            check(fruit.format(ListStyle.CONJUNCTION).equals("apples, pears, and plums"), "a list");
+            Rikka.setLanguage("ja-JP");
+            check(Rikka.language().equals("ja"), "the closest catalog");
+            check(Rikka.trWith("files", args).equals("1,200 件"), "a Japanese plural");
+            Rikka.setLanguage("en");
+        }
+    }
+
+    private static void credentialsWithoutAKeyringSayWhy() {
+        App app = new App("org.rikka.sdk.test");
+        try (app;
+                Credentials credentials = app.getCredentials();
+                Credential credential = credentials.lookup("account")) {
+            check(!credential.isFound(), "nothing is found");
+            check(!credential.getErrorMessage().isEmpty(), "the failure says why");
+            try {
+                credentials.store("account", "secret");
+                check(false, "storing fails without a keyring");
+            } catch (RikkaException failure) {
+                check(failure.status() == Status.FAILED, "a failed store");
+            }
         }
     }
 
@@ -294,6 +382,9 @@ public final class ApiTest {
         imagesShareOneReference();
         missingSoundsFailAndKeepSettings();
         openingARelativeUrlThrows();
+        settingsKeepValuesWithinTheirRange();
+        messagesAndNumbersFollowTheChosenLanguage();
+        credentialsWithoutAKeyringSayWhy();
         themeCatalogListsRikkaThemesFirst();
         runningWithoutADisplayThrows();
         if (failures > 0) {

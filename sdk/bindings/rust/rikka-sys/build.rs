@@ -5,7 +5,7 @@ use std::env;
 use std::path::Path;
 
 const LIBRARY: &str = "rikka";
-const VERSION: &str = "0.3.0";
+const VERSION: &str = "0.4.0";
 const LIBRARY_DIR: &str = "RIKKA_LIB_DIR";
 const DOCS_RS: &str = "DOCS_RS";
 

@@ -18,6 +18,7 @@ use crate::device::RendererStart;
 use crate::error::{Error, Result};
 use crate::instance::Policy;
 use crate::launch::Launch;
+use crate::lifecycle::{self, Lifetime};
 use crate::tasks::{LoopEvent, LoopProxy, LoopReceiver, LoopSink, WindowId};
 use crate::win32::clock::Clock;
 use crate::win32::drag::{DragLoop, Dragging};
@@ -41,6 +42,8 @@ pub(crate) struct Runner {
     hosting: Hosting,
     dragging: Dragging,
     policy: Option<Policy>,
+    initial: Option<LaunchRequest>,
+    lifetime: Lifetime,
     proxy: LoopProxy,
     mailbox: LoopReceiver,
     wake: EventFd,
@@ -65,6 +68,8 @@ impl Runner {
             appearance,
             windows,
             policy,
+            initial,
+            lifetime,
             proxy,
             mailbox,
             wake,
@@ -84,6 +89,8 @@ impl Runner {
             hosting,
             dragging: Dragging::default(),
             policy,
+            initial,
+            lifetime,
             proxy,
             mailbox,
             wake,
@@ -101,11 +108,20 @@ impl Runner {
 
     pub(crate) fn start(&mut self) -> Result<()> {
         window::accept_window_requests();
+        lifecycle::install(&self.proxy);
         self.open_pending()?;
-        if self.hosting.is_empty() {
+        if let Some(initial) = self.initial.take() {
+            self.opened(initial);
+        }
+        self.settle_lifetime();
+        Ok(())
+    }
+
+    fn settle_lifetime(&mut self) {
+        let windowless = self.hosting.is_empty() && self.pending.is_empty();
+        if self.lifetime.ends(windowless, Instant::now()) {
             self.exiting = true;
         }
-        Ok(())
     }
 
     pub(crate) fn exiting(&self) -> bool {
@@ -129,6 +145,7 @@ impl Runner {
     }
 
     pub(crate) fn finish(mut self) -> Result<()> {
+        lifecycle::uninstall();
         self.dragging.release();
         self.hosting.shutdown();
         match self.error.take() {
@@ -299,6 +316,7 @@ impl Runner {
         if self.hosting.iter().any(|(_, hosted)| hosted.awaits_frame()) {
             self.clock.arm();
         }
+        self.settle_lifetime();
         let hinted = outcome.wake.delay().map(|delay| Instant::now() + delay);
         let woken = hosting::next_wake(&self.hosting);
         let scrolling = self
@@ -319,12 +337,15 @@ impl Runner {
             .chain(woken)
             .chain(carried)
             .chain(scrolling)
+            .chain(self.lifetime.deadline())
             .min()
     }
 
     fn user_event(&mut self, event: LoopEvent) {
         match event {
             LoopEvent::Opened(open) => self.opened(*open),
+            LoopEvent::Run(work) => work(),
+            LoopEvent::Present(id) => self.present(id),
             LoopEvent::Message(message) => {
                 self.hosting.deliver(&message.window, message.inbound);
                 self.touch(message.window);
@@ -434,11 +455,25 @@ impl Runner {
             }
             return;
         }
-        let Some(Policy::Windows(make)) = &self.policy else {
-            return;
-        };
-        let windows = make(open);
-        self.open_requested(windows);
+        match &self.policy {
+            Some(Policy::Windows(make)) => {
+                let windows = make(open);
+                self.open_requested(windows);
+            }
+            Some(Policy::Activate(handler)) => {
+                handler(open);
+                self.lifetime.activated();
+                let windows = window::take_requested_windows();
+                self.open_requested(windows);
+            }
+            Some(Policy::Single) | None => {}
+        }
+    }
+
+    fn present(&self, id: WindowId) {
+        if let Some(hosted) = self.hosting.get(&id) {
+            bring_forward(hosted.state.hwnd());
+        }
     }
 
     fn open_pending(&mut self) -> Result<()> {
@@ -649,9 +684,6 @@ impl Runner {
         self.dragging.window_gone(id);
         self.modals.retain(|(window, _)| *window != id);
         drop(self.hosting.remove(&id));
-        if self.hosting.is_empty() {
-            self.exiting = true;
-        }
     }
 
     fn after_frame(&mut self) {

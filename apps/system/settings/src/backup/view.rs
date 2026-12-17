@@ -1,12 +1,10 @@
 use std::collections::BTreeSet;
 
 use rikka_app::prelude::*;
-use rikka_backup::Bundle;
-use rikka_secrets::schema;
 use rikka_widgets::{column, row};
 use settings_backup::Published;
 
-use crate::backup::component::{Backup, Report, Work};
+use crate::backup::component::{Backup, Opened, Report, Work};
 use crate::keyring::app_named;
 use crate::notice::notice;
 
@@ -142,7 +140,7 @@ fn export(backup: &Backup) -> impl View {
 
 fn restore(backup: &Backup) -> impl View {
     let body: Element = match (&backup.opened, &backup.chosen) {
-        (Some(opened), _) => motion::swap(OPENED, contents(backup, &opened.bundle)),
+        (Some(opened), _) => motion::swap(OPENED, contents(backup, opened)),
         (None, Some(path)) => column! {
             if backup.account.as_ref().is_ok_and(|account| account.dirs.pending() == *path) {
                 notice(MaterialSymbol::INSTALL_DESKTOP, palette().accent, tr!("settings.backup.waiting"));
@@ -190,19 +188,12 @@ fn restore(backup: &Backup) -> impl View {
     section(tr!("settings.backup.restore"), body)
 }
 
-fn contents(backup: &Backup, bundle: &Bundle) -> impl View {
+fn contents(backup: &Backup, opened: &Opened) -> impl View {
+    let bundle = &opened.bundle;
     let apps: BTreeSet<String> = bundle
         .credentials
         .iter()
-        .map(|credential| {
-            app_named(
-                credential
-                    .attributes
-                    .get(schema::ATTRIBUTE)
-                    .map(String::as_str),
-            )
-            .to_string()
-        })
+        .map(|credential| app_named(&credential.attributes, &opened.apps).to_string())
         .collect();
     let apps = apps.into_iter().collect::<Vec<_>>().join(", ");
     let created = jiff::Timestamp::from_second(bundle.origin.created as i64)

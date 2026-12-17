@@ -1,3 +1,4 @@
+mod app;
 mod desktop;
 mod remote;
 mod seam;
@@ -22,6 +23,7 @@ pub(crate) fn run(command: Command, printer: Printer) -> Result<()> {
         Command::Desktop(command) => desktop::run(command, printer),
         Command::Remote(command) => remote::run(command, printer),
         Command::Seam(command) => seam::run(command, printer),
+        Command::App(command) => app::run(command, printer),
         Command::Completions { shell } => {
             let mut script = Vec::new();
             cli_command::write_completions(shell, &mut script);

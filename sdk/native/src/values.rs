@@ -9,6 +9,16 @@ pub(crate) fn symbol(name: &str) -> MaterialSymbol {
         .unwrap_or_else(|| violation(format!("`{name}` is not a Material Symbols name")))
 }
 
+/// The item at an index the caller promised is below the count.
+pub(crate) fn indexed<'a, T>(items: &'a [T], index: usize, what: &str) -> &'a T {
+    items.get(index).unwrap_or_else(|| {
+        violation(format!(
+            "{what} {index} is past the {} there are",
+            items.len()
+        ))
+    })
+}
+
 pub(crate) fn finite(value: f64, what: &str) -> f64 {
     if !value.is_finite() {
         violation(format!("the {what} {value} is not finite"));

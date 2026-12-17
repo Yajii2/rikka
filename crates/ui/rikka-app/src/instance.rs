@@ -13,6 +13,7 @@ pub struct Instance {
 pub(crate) enum Policy {
     Single,
     Windows(Box<dyn Fn(LaunchRequest) -> Vec<Opening>>),
+    Activate(Box<dyn Fn(LaunchRequest)>),
 }
 
 impl Instance {
@@ -34,6 +35,7 @@ impl std::fmt::Debug for Instance {
         let policy = match self.policy {
             Policy::Single => "single",
             Policy::Windows(_) => "windows",
+            Policy::Activate(_) => "activate",
         };
         f.debug_struct("Instance").field("policy", &policy).finish()
     }

@@ -165,12 +165,5 @@ fn apply_locale(store: &Store) -> bool {
     let Some(tag) = language::selected(store) else {
         return false;
     };
-    let before = rikka_i18n::current_locale();
-    match rikka_i18n::set_language(&tag) {
-        Some(locale) => locale != before,
-        None => {
-            tracing::debug!("no catalog for `{tag}`, keeping current locale");
-            false
-        }
-    }
+    rikka_i18n::follow_desktop_language(&tag)
 }

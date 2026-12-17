@@ -2,10 +2,32 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use rikka::{
-    App, ButtonVariant, CheckState, ColorRole, Element, FileChooser, FileChooserPurpose, Fit,
-    Gradient, Image, KeyCode, Modifiers, PlaybackState, SPACE_LOOSE, SPACE_SNUG, Sound, Status,
-    TextDocument, TextRole, UnsavedAnswer, Video, View, Window, WindowBuilder, WindowRequest,
+    App, ButtonVariant, ByteUnits, CheckState, ColorRole, Credentials, DurationStyle, Element,
+    FileChooser, FileChooserPurpose, Fit, Gradient, Image, KeyCode, ListStyle, MessageArgs,
+    Modifiers, PlaybackState, SPACE_LOOSE, SPACE_SNUG, Settings, Sound, Status, TextDocument,
+    TextList, TextRole, UnsavedAnswer, Video, View, WakeLock, Window, WindowBuilder, WindowRequest,
 };
+
+const SETTINGS_MANIFEST: &str = r#"
+id = "org.rikka.sdk.Settings"
+name = "Settings test"
+
+[[settings]]
+key = "font_size"
+default = 14
+minimum = 8
+maximum = 72
+"#;
+
+const ENGLISH: &str = r#"
+greeting = "Hello, {name}"
+files = "{count, plural, one {# file} other {# files}}"
+"#;
+
+const JAPANESE: &str = r#"
+greeting = "こんにちは、{name}"
+files = "{count, plural, other {# 件}}"
+"#;
 
 struct Notes {
     document: TextDocument,
@@ -266,6 +288,67 @@ fn running_without_a_display_fails() {
 }
 
 #[test]
+fn settings_keep_values_within_their_range() {
+    let app = App::from_manifest(SETTINGS_MANIFEST);
+    let settings = app.settings();
+    assert_eq!(settings.get_int("font_size"), 14);
+    settings.set_int("font_size", 20).unwrap();
+    assert_eq!(settings.get_int("font_size"), 20);
+    let refused = settings.set_int("font_size", 200).unwrap_err();
+    assert_eq!(refused.status(), Status::Invalid);
+    assert_eq!(settings.get_int("font_size"), 20);
+    settings.reset("font_size").unwrap();
+    assert_eq!(settings.get_int("font_size"), 14);
+    assert!(!settings.is_locked("font_size"));
+}
+
+#[test]
+fn messages_and_numbers_follow_the_chosen_language() {
+    let _app = App::new("org.rikka.sdk.test")
+        .add_catalog("en.toml", ENGLISH)
+        .add_catalog("ja.toml", JAPANESE);
+    rikka::set_language("en");
+    assert_eq!(rikka::language(), "en");
+    let args = MessageArgs::new().text("name", "Rikka").int("count", 1200);
+    assert_eq!(rikka::tr_with("greeting", &args), "Hello, Rikka");
+    assert_eq!(rikka::tr_with("files", &args), "1,200 files");
+    assert_eq!(rikka::tr("missing.key"), "missing.key");
+    assert_eq!(rikka::format_number(1234.5, 0, 2), "1,234.5");
+    assert_eq!(rikka::format_percent(0.25, 0), "25%");
+    assert_eq!(rikka::format_currency(9.5, "USD"), "$9.50");
+    assert_eq!(rikka::format_bytes(1536, ByteUnits::Binary), "1.5\u{a0}KiB");
+    assert_eq!(
+        rikka::format_duration(3_723_000, DurationStyle::Digital),
+        "1:02:03"
+    );
+    let mut fruit = TextList::new()
+        .append("apples")
+        .append("pears")
+        .append("plums");
+    assert_eq!(
+        fruit.format(ListStyle::Conjunction),
+        "apples, pears, and plums"
+    );
+
+    rikka::set_language("ja-JP");
+    assert_eq!(rikka::language(), "ja");
+    assert_eq!(rikka::tr_with("files", &args), "1,200 件");
+    rikka::set_language("en");
+}
+
+#[test]
+fn credentials_without_a_keyring_say_why() {
+    let credentials = App::new("org.rikka.sdk.test").credentials();
+    let credential = credentials.lookup("account");
+    assert!(!credential.found());
+    assert!(!credential.error_message().is_empty());
+    assert_eq!(
+        credentials.store("account", "secret").unwrap_err().status(),
+        Status::Failed
+    );
+}
+
+#[test]
 fn flags_combine_and_open_enums_hold_any_value() {
     let chord = Modifiers::CONTROL | Modifiers::SHIFT;
     assert!(chord.contains(Modifiers::SHIFT));
@@ -280,6 +363,9 @@ fn the_library_matches_the_bindings() {
     assert_thread_safe::<Window>();
     assert_thread_safe::<Image>();
     assert_thread_safe::<Sound>();
+    assert_thread_safe::<Settings>();
+    assert_thread_safe::<Credentials>();
+    assert_thread_safe::<WakeLock>();
     assert_thread_safe::<rikka::Error>();
 }
 

@@ -4,6 +4,7 @@ mod desktop;
 mod display_power;
 mod environment;
 mod gestures;
+mod kept_awake;
 mod kind;
 mod lock;
 mod nice;
@@ -38,6 +39,7 @@ pub(crate) use desktop::{Desktop, FIRST_LOCKER_TIMEOUT, LOCKER_TIMEOUT};
 pub(crate) use display_power::Slumber;
 pub(crate) use environment::DESKTOP_NAME;
 pub(crate) use gestures::Swipes;
+pub(crate) use kept_awake::KeptAwake;
 pub(crate) use kind::{SessionBus, SessionKind};
 pub(crate) use lock::Guarded;
 pub(crate) use nice::NiceCapability;
@@ -75,6 +77,7 @@ pub(crate) struct Session {
     pub(crate) pointing: pointer::Pointing,
     pub(crate) claims: Claims,
     pub(crate) screen_keyboard: ScreenKeyboard,
+    pub(crate) kept_awake: KeptAwake,
     desktop: Desktop,
     program: Program,
     pub(crate) standing: SessionKind,
@@ -143,6 +146,7 @@ impl Session {
         {
             screen_keyboard.attach(context.publisher().clone());
         }
+        let kept_awake = KeptAwake::start(reactor, &standing);
         Ok(Self {
             seam,
             workspaces,
@@ -153,6 +157,7 @@ impl Session {
             pointing,
             claims: Claims::default(),
             screen_keyboard,
+            kept_awake,
             slumber,
             standing,
             desktop,

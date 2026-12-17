@@ -41,6 +41,7 @@ rikka_library(
         "//crates/daemons/rikka-location",
         "//crates/daemons/rikka-power",
         "//crates/daemons/rikka-rtkit",
+        "//crates/daemons/rikka-screensaver",
         "//crates/daemons/rikka-tray",
         "//crates/desktop/rikka-open",
         "//crates/desktop/rikka-xcursor",

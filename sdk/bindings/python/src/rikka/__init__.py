@@ -18,16 +18,20 @@ from typing import Final, TypeAlias, TypeVar, overload
 
 from . import _native, _runtime
 
-__version__: Final = "0.3.0"
+__version__: Final = "0.4.0"
 
 __all__ = [
     "ActionCallback",
+    "Activation",
+    "ActivationCallback",
+    "ActivationTrigger",
     "Align",
     "AnchorEdge",
     "App",
     "Axis",
     "BoolCallback",
     "ButtonVariant",
+    "ByteUnits",
     "CORNER_CONTROL",
     "CORNER_DETAIL",
     "CORNER_ITEM",
@@ -39,8 +43,13 @@ __all__ = [
     "Command",
     "Container",
     "Context",
+    "Credential",
+    "CredentialNames",
+    "Credentials",
     "CursorShape",
+    "DateLength",
     "DoubleCallback",
+    "DurationStyle",
     "Element",
     "EmbeddedSurface",
     "EmbeddedSurfaceBuilder",
@@ -57,13 +66,15 @@ __all__ = [
     "ItemCallback",
     "Justification",
     "KeyCode",
-    "LaunchCallback",
+    "ListStyle",
+    "MessageArgs",
     "Modifiers",
     "NONE",
     "PathsCallback",
     "PlaybackState",
     "PointerButton",
     "Rect",
+    "RunningApp",
     "SPACE_HAIR",
     "SPACE_LOOSE",
     "SPACE_NONE",
@@ -72,6 +83,8 @@ __all__ = [
     "SPACE_SNUG",
     "SPACE_TIGHT",
     "SPACE_WIDE",
+    "SettingCallback",
+    "Settings",
     "ShapeCallback",
     "SizeClass",
     "Sound",
@@ -81,6 +94,7 @@ __all__ = [
     "TextAlignment",
     "TextCallback",
     "TextDocument",
+    "TextList",
     "TextRole",
     "TextTone",
     "ThemeBackground",
@@ -95,14 +109,31 @@ __all__ = [
     "VulkanDevice",
     "VulkanImage",
     "VulkanSemaphoreCallback",
+    "WakeKind",
+    "WakeLock",
     "Window",
     "WindowBuilder",
     "WindowRequest",
     "WorkCallback",
+    "format_bytes",
+    "format_currency",
+    "format_date",
+    "format_date_time",
+    "format_duration",
+    "format_integer",
+    "format_number",
+    "format_percent",
+    "format_relative_time",
+    "format_time",
+    "language",
     "last_error",
     "open_file",
     "open_url",
+    "quit",
+    "set_language",
     "text_width",
+    "tr",
+    "tr_with",
     "version",
 ]
 
@@ -238,6 +269,10 @@ class Status(enum.IntEnum):
     CANCELLED = 5
     #: It failed for another reason; :func:`last_error` says why.
     FAILED = 6
+    #: An administrator locked the setting.
+    LOCKED = 7
+    #: The value is outside what the setting accepts.
+    INVALID = 8
 
 
 class Align(enum.IntEnum):
@@ -463,6 +498,76 @@ class PlaybackState(enum.IntEnum):
     FAILED = 4
 
 
+class ActivationTrigger(enum.IntEnum):
+    """What started an application or brought it forward."""
+
+    #: The person started it without asking for anything in particular.
+    LAUNCH = 0
+    #: It was asked to open local files; :meth:`Activation.file` names them.
+    FILES = 1
+    #: It was asked to open an address of a scheme it handles; :attr:`Activation.uri` names it.
+    URI = 2
+    #: The person picked an action its manifest declares; :attr:`Activation.action` names it.
+    ACTION = 3
+    #: The desktop started it at login.
+    STARTUP = 4
+
+
+class WakeKind(enum.IntEnum):
+    """What a :class:`WakeLock` keeps awake."""
+
+    #: The display stays on, the session stays unlocked and the computer does not sleep.
+    DISPLAY = 0
+    #: The computer does not sleep; the display may still turn off.
+    SYSTEM = 1
+
+
+class DateLength(enum.IntEnum):
+    """How long a formatted date or time reads."""
+
+    #: Numeric, as in 3/14/24, or hours and minutes.
+    SHORT = 0
+    #: Abbreviated, as in Mar 14, 2024, or hours, minutes and seconds.
+    MEDIUM = 1
+    #: Spelled out, as in March 14, 2024.
+    LONG = 2
+    #: Spelled out with the weekday, as in Thursday, March 14, 2024.
+    FULL = 3
+
+
+class ByteUnits(enum.IntEnum):
+    """The units a byte count is shown in."""
+
+    #: Powers of 1000: kB, MB, GB.
+    DECIMAL = 0
+    #: Powers of 1024: KiB, MiB, GiB.
+    BINARY = 1
+
+
+class DurationStyle(enum.IntEnum):
+    """How a formatted duration reads."""
+
+    #: As in 1 hour, 2 minutes, 3 seconds.
+    LONG = 0
+    #: As in 1 hr, 2 min, 3 sec.
+    SHORT = 1
+    #: As in 1h 2m 3s.
+    NARROW = 2
+    #: As in 1:02:03.
+    DIGITAL = 3
+
+
+class ListStyle(enum.IntEnum):
+    """How the items of a :class:`TextList` join."""
+
+    #: All of them, as in a, b, and c.
+    CONJUNCTION = 0
+    #: One of them, as in a, b, or c.
+    DISJUNCTION = 1
+    #: Measurements, as in 5 ft, 2 in.
+    UNIT = 2
+
+
 class Command(enum.IntEnum):
     """A standard command, bound to the desktop's usual keys."""
 
@@ -643,10 +748,16 @@ IndexCallback: TypeAlias = Callable[["Context", int], object]
 #:
 #: ``height``: Logical height.
 ShapeCallback: TypeAlias = Callable[["Context", float, float, bool, bool], object]
-#: Receives the arguments of a later start of a single-instance application.
+#: Reacts to the application starting or being started again.
 #:
-#: ``arguments``: The command-line arguments, program name excluded.
-LaunchCallback: TypeAlias = Callable[["Context", list[str]], object]
+#: ``app``: The running application.
+#:
+#: ``activation``: Why it was started.
+ActivationCallback: TypeAlias = Callable[["RunningApp", "Activation"], object]
+#: Reacts to a setting changing, whether this program, another one or the person changed it.
+#:
+#: ``key``: The setting's key.
+SettingCallback: TypeAlias = Callable[[str], object]
 #: Receives text that may be absent.
 #:
 #: ``present``: Whether there was text.
@@ -689,7 +800,8 @@ _BoolCallbackT = TypeVar("_BoolCallbackT", bound=BoolCallback)
 _DoubleCallbackT = TypeVar("_DoubleCallbackT", bound=DoubleCallback)
 _IndexCallbackT = TypeVar("_IndexCallbackT", bound=IndexCallback)
 _ShapeCallbackT = TypeVar("_ShapeCallbackT", bound=ShapeCallback)
-_LaunchCallbackT = TypeVar("_LaunchCallbackT", bound=LaunchCallback)
+_ActivationCallbackT = TypeVar("_ActivationCallbackT", bound=ActivationCallback)
+_SettingCallbackT = TypeVar("_SettingCallbackT", bound=SettingCallback)
 _TextCallbackT = TypeVar("_TextCallbackT", bound=TextCallback)
 _FilesCallbackT = TypeVar("_FilesCallbackT", bound=FilesCallback)
 _PathsCallbackT = TypeVar("_PathsCallbackT", bound=PathsCallback)
@@ -702,7 +814,8 @@ _ElementT = TypeVar("_ElementT", bound="Element")
 
 
 class App(_runtime.Handle):
-    """An application: its identity and first windows.
+    """An application: its identity, first windows and services. It runs once per person: starting
+    it again activates the running one through :meth:`App.on_activate`.
 
     It owns its native object until it is consumed or released.
     """
@@ -710,27 +823,54 @@ class App(_runtime.Handle):
     __slots__ = ()
     _release = _native.rk_app_free
 
-    def __init__(self, id: str, *, single_instance: bool | None = None) -> None:
-        """Makes an application.
+    def __init__(self, id: str, *, keep_running: bool | None = None) -> None:
+        """Makes an application without a manifest. Its only setting is language, and the desktop
+        lists it only through a desktop entry installed by other means.
 
         Args:
             id: The reverse-DNS application id, such as org.example.notes; it names the desktop
                 entry and the bus name on Linux, and the AppUserModelID and instance pipe on Windows.
-            single_instance: Makes later starts hand their arguments to the running instance's
-                :meth:`WindowBuilder.on_launch` callback instead of starting anew.
+            keep_running: Sets whether the application keeps running without windows until
+                :func:`quit`; false unless set, so it ends when its last window closes.
         """
         self._attach(_native.rk_app_new(_runtime.text(id)))
-        if single_instance is not None:
-            self.set_single_instance(single_instance)
+        if keep_running is not None:
+            self.set_keep_running(keep_running)
 
-    def set_single_instance(self, single: bool) -> None:
-        """Makes later starts hand their arguments to the running instance's
-        :meth:`WindowBuilder.on_launch` callback instead of starting anew.
+    @classmethod
+    def from_manifest(cls, manifest: str) -> App:
+        """Makes an application from its manifest: id, name, icon, settings, actions, file types
+        and URI schemes. When it runs, it registers whatever of that the desktop lacks, for the
+        person running it, unless the system already lists it.
+
+        Args:
+            manifest: The TOML text of the manifest, usually embedded in the program; an invalid
+                manifest aborts.
         """
-        _native.rk_app_set_single_instance(self._handle, bool(single))
+        return cls._adopt(_native.rk_app_new_manifest(_runtime.text(manifest)))
+
+    def on_activate(self, callback: ActivationCallback) -> ActivationCallback:
+        """Runs a callback each time the application starts or is started again, after the windows
+        of :meth:`App.add_window` opened on its first start. Without a callback, a later start
+        brings the first window forward, or opens those windows again when none is open.
+
+        Args:
+            callback: Reacts to the application starting or being started again.
+        """
+        _runtime.expect_callable(callback)
+        self_arg = self._handle
+        userdata = _runtime.register(callback)
+        _native.rk_app_on_activate(self_arg, _activation_fn_0, userdata, _destroy)
+        return callback
+
+    def set_keep_running(self, keep: bool) -> None:
+        """Sets whether the application keeps running without windows until :func:`quit`; false
+        unless set, so it ends when its last window closes.
+        """
+        _native.rk_app_set_keep_running(self._handle, bool(keep))
 
     def add_window(self, window: WindowBuilder) -> None:
-        """Adds a window opened when the application starts.
+        """Adds a window opened when the application first starts.
 
         Args:
             window: It is consumed.
@@ -740,8 +880,50 @@ class App(_runtime.Handle):
         window_raw = window._take()
         _native.rk_app_add_window(self_arg, window_raw)
 
+    def add_catalog(self, name: str, text: str) -> None:
+        """Adds a translation catalog for :func:`tr`: TOML whose keys are message keys.
+
+        Args:
+            name: The catalog's file name, such as ja.toml or pt-BR.toml, which names its language.
+            text: The catalog; invalid TOML or messages abort.
+        """
+        _native.rk_app_add_catalog(self._handle, _runtime.text(name), _runtime.text(text))
+
+    def add_catalog_folder(self, path: str) -> None:
+        """Adds the translation catalogs of a folder: every file named like a catalog of
+        :meth:`App.add_catalog`. Files that cannot be read are skipped and logged.
+        """
+        _native.rk_app_add_catalog_folder(self._handle, _runtime.text(path))
+
+    @property
+    def settings(self) -> Settings:
+        """The application's settings."""
+        return Settings._adopt(_native.rk_app_settings(self._handle))
+
+    @property
+    def credentials(self) -> Credentials:
+        """The secrets the application keeps."""
+        return Credentials._adopt(_native.rk_app_credentials(self._handle))
+
+    @property
+    def data_folder(self) -> str:
+        """The folder for the application's files the person would miss, created on first read."""
+        return _native.take_string(_native.rk_app_data_folder(self._handle))
+
+    @property
+    def cache_folder(self) -> str:
+        """The folder for files the application can make again, created on first read."""
+        return _native.take_string(_native.rk_app_cache_folder(self._handle))
+
+    @property
+    def state_folder(self) -> str:
+        """The folder for state kept across starts, such as history and window positions, created
+        on first read.
+        """
+        return _native.take_string(_native.rk_app_state_folder(self._handle))
+
     def run(self) -> None:
-        """Runs the application on the calling thread until its last window closes.
+        """Runs the application on the calling thread until it ends.
 
         Raises:
             Error: With the failing status.
@@ -880,19 +1062,6 @@ class WindowBuilder(_runtime.Handle):
         self_arg = self._handle
         userdata = _runtime.register(callback)
         _native.rk_window_builder_on_shape(self_arg, _shape_fn_0, userdata, _destroy)
-        return callback
-
-    def on_launch(self, callback: LaunchCallback) -> LaunchCallback:
-        """Receives later starts of a single-instance application; the first window with this
-        callback gets them.
-
-        Args:
-            callback: Receives the arguments of a later start of a single-instance application.
-        """
-        _runtime.expect_callable(callback)
-        self_arg = self._handle
-        userdata = _runtime.register(callback)
-        _native.rk_window_builder_on_launch(self_arg, _launch_fn_0, userdata, _destroy)
         return callback
 
     @overload
@@ -1112,6 +1281,485 @@ class Window(_runtime.Counted):
         Thread-safe.
         """
         _native.rk_window_set_title(self._handle, _runtime.text(title))
+
+    def present(self) -> None:
+        """Brings the window forward and focuses it, as far as the desktop allows.
+
+        Thread-safe.
+        """
+        _native.rk_window_present(self._handle)
+
+
+class Activation(_runtime.Lent):
+    """Why the application started or was brought forward.
+
+    It is lent to a callback and valid only while the callback runs.
+    """
+
+    __slots__ = ()
+
+    @property
+    def kind(self) -> ActivationTrigger:
+        """What it was asked to do."""
+        return ActivationTrigger(_native.rk_activation_kind(self._handle))
+
+    @property
+    def is_first(self) -> bool:
+        """Whether this is the application's first activation since it started."""
+        return _native.rk_activation_is_first(self._handle)
+
+    @property
+    def argument_count(self) -> int:
+        """How many command-line arguments came with it, the SDK's own excluded."""
+        return _native.rk_activation_argument_count(self._handle)
+
+    def argument(self, index: int) -> str:
+        """A command-line argument.
+
+        Args:
+            index: Below :attr:`Activation.argument_count`.
+        """
+        return _native.take_string(_native.rk_activation_argument(self._handle, index))
+
+    @property
+    def file_count(self) -> int:
+        """How many local files it was asked to open."""
+        return _native.rk_activation_file_count(self._handle)
+
+    def file(self, index: int) -> str:
+        """The absolute path of a file it was asked to open.
+
+        Args:
+            index: Below :attr:`Activation.file_count`.
+        """
+        return _native.take_string(_native.rk_activation_file(self._handle, index))
+
+    @property
+    def uri(self) -> str:
+        """The address it was asked to open; empty unless :attr:`Activation.kind` is
+        :attr:`ActivationTrigger.URI`.
+        """
+        return _native.take_string(_native.rk_activation_uri(self._handle))
+
+    @property
+    def action(self) -> str:
+        """The id of the manifest action picked; empty unless :attr:`Activation.kind` is
+        :attr:`ActivationTrigger.ACTION`.
+        """
+        return _native.take_string(_native.rk_activation_action(self._handle))
+
+    @property
+    def working_directory(self) -> str:
+        """The working directory of the start that asked; empty when unknown."""
+        return _native.take_string(_native.rk_activation_working_directory(self._handle))
+
+
+class RunningApp(_runtime.Lent):
+    """The running application.
+
+    It is lent to a callback and valid only while the callback runs.
+    """
+
+    __slots__ = ()
+
+    def open_window(self, window: WindowBuilder) -> None:
+        """Opens a window; the first one opened comes forward with the activation.
+
+        Args:
+            window: It is consumed.
+        """
+        _runtime.expect(window, WindowBuilder)
+        self_arg = self._handle
+        window_raw = window._take()
+        _native.rk_running_app_open_window(self_arg, window_raw)
+
+    @property
+    def window_count(self) -> int:
+        """How many of the application's windows are open."""
+        return _native.rk_running_app_window_count(self._handle)
+
+    def window(self, index: int) -> Window:
+        """An open window, the earliest opened first.
+
+        Args:
+            index: Below :attr:`RunningApp.window_count`.
+        """
+        return Window._adopt(_native.rk_running_app_window(self._handle, index))
+
+
+class Settings(_runtime.Counted):
+    """The application's settings: the keys its manifest declares, plus language, which
+    :func:`set_language` writes. They persist across starts, an administrator may preset or lock
+    them, and the desktop's Settings can edit them. Views run again when one changes. Naming a
+    key the manifest does not declare, or reading it as another type than its default's, aborts.
+
+    It holds one reference to a native object usable from any thread.
+    """
+
+    __slots__ = ()
+    _release = _native.rk_settings_unref
+
+    def get_bool(self, key: str) -> bool:
+        """Reads a setting whose default is true or false.
+
+        Thread-safe.
+        """
+        return _native.rk_settings_get_bool(self._handle, _runtime.text(key))
+
+    def get_int(self, key: str) -> int:
+        """Reads a setting whose default is a whole number.
+
+        Thread-safe.
+        """
+        return _native.rk_settings_get_int(self._handle, _runtime.text(key))
+
+    def get_double(self, key: str) -> float:
+        """Reads a setting whose default is a fractional number.
+
+        Thread-safe.
+        """
+        return _native.rk_settings_get_double(self._handle, _runtime.text(key))
+
+    def get_string(self, key: str) -> str:
+        """Reads a setting whose default is text.
+
+        Thread-safe.
+        """
+        return _native.take_string(
+            _native.rk_settings_get_string(self._handle, _runtime.text(key)),
+        )
+
+    def get_json(self, key: str) -> str:
+        """Reads a setting whose default is a list or table, as JSON.
+
+        Thread-safe.
+        """
+        return _native.take_string(_native.rk_settings_get_json(self._handle, _runtime.text(key)))
+
+    def set_bool(self, key: str, value: bool) -> None:
+        """Writes a setting whose default is true or false.
+
+        Thread-safe.
+
+        Raises:
+            Error: With the failing status.
+        """
+        _check(_native.rk_settings_set_bool(self._handle, _runtime.text(key), bool(value)))
+
+    def set_int(self, key: str, value: int) -> None:
+        """Writes a setting whose default is a whole number; :attr:`Status.INVALID` when outside
+        its range or choices.
+
+        Thread-safe.
+
+        Raises:
+            Error: With the failing status.
+        """
+        _check(_native.rk_settings_set_int(self._handle, _runtime.text(key), value))
+
+    def set_double(self, key: str, value: float) -> None:
+        """Writes a setting whose default is a fractional number; :attr:`Status.INVALID` when
+        outside its range or choices.
+
+        Thread-safe.
+
+        Raises:
+            Error: With the failing status.
+        """
+        _check(_native.rk_settings_set_double(self._handle, _runtime.text(key), value))
+
+    def set_string(self, key: str, value: str) -> None:
+        """Writes a setting whose default is text; :attr:`Status.INVALID` when not one of its
+        choices.
+
+        Thread-safe.
+
+        Raises:
+            Error: With the failing status.
+        """
+        _check(_native.rk_settings_set_string(
+            self._handle,
+            _runtime.text(key),
+            _runtime.text(value),
+        ))
+
+    def set_json(self, key: str, json: str) -> None:
+        """Writes a setting whose default is a list or table.
+
+        Thread-safe.
+
+        Args:
+            json: The value as JSON; :attr:`Status.INVALID` when it is not a value of the setting's
+                type.
+
+        Raises:
+            Error: With the failing status.
+        """
+        _check(_native.rk_settings_set_json(self._handle, _runtime.text(key), _runtime.text(json)))
+
+    def reset(self, key: str) -> None:
+        """Returns a setting to its default, or to the value an administrator presets.
+
+        Thread-safe.
+
+        Raises:
+            Error: With the failing status.
+        """
+        _check(_native.rk_settings_reset(self._handle, _runtime.text(key)))
+
+    def is_locked(self, key: str) -> bool:
+        """Whether an administrator locked a setting, so writing it fails with
+        :attr:`Status.LOCKED`.
+
+        Thread-safe.
+        """
+        return _native.rk_settings_is_locked(self._handle, _runtime.text(key))
+
+    def on_change(self, callback: SettingCallback) -> SettingCallback:
+        """Runs a callback on the application thread after any setting changes, replacing the
+        previous one.
+
+        Thread-safe.
+
+        Args:
+            callback: Reacts to a setting changing, whether this program, another one or the person
+                changed it. It may run on any thread.
+        """
+        _runtime.expect_callable(callback)
+        self_arg = self._handle
+        userdata = _runtime.register(callback)
+        _native.rk_settings_on_change(self_arg, _setting_fn_0, userdata, _destroy)
+        return callback
+
+
+class Credentials(_runtime.Counted):
+    """The passwords, tokens and keys the application keeps in the desktop's keyring, or Windows'
+    Credential Manager, apart from other applications' secrets. Each call waits for the keyring,
+    which may first ask the person to unlock it, so call them on a background thread.
+
+    It holds one reference to a native object usable from any thread.
+    """
+
+    __slots__ = ()
+    _release = _native.rk_credentials_unref
+
+    def store(self, name: str, secret: str) -> None:
+        """Keeps a secret, replacing the one kept under the same name. :attr:`Status.CANCELLED`
+        when the person declined to unlock the keyring.
+
+        Thread-safe.
+
+        Args:
+            name: Names the secret within the application, such as an account.
+
+        Raises:
+            Error: With the failing status.
+        """
+        _check(_native.rk_credentials_store(
+            self._handle,
+            _runtime.text(name),
+            _runtime.text(secret),
+        ))
+
+    def lookup(self, name: str) -> Credential:
+        """Looks up a secret.
+
+        Thread-safe.
+        """
+        return Credential._adopt(_native.rk_credentials_lookup(self._handle, _runtime.text(name)))
+
+    def remove(self, name: str) -> None:
+        """Forgets a secret; forgetting a name nothing is kept under succeeds.
+
+        Thread-safe.
+
+        Raises:
+            Error: With the failing status.
+        """
+        _check(_native.rk_credentials_remove(self._handle, _runtime.text(name)))
+
+    def list(self) -> CredentialNames:
+        """Lists the names secrets are kept under.
+
+        Thread-safe.
+        """
+        return CredentialNames._adopt(_native.rk_credentials_list(self._handle))
+
+
+class Credential(_runtime.Counted):
+    """The outcome of :meth:`Credentials.lookup`.
+
+    It holds one reference to a native object usable from any thread.
+    """
+
+    __slots__ = ()
+    _release = _native.rk_credential_unref
+
+    @property
+    def found(self) -> bool:
+        """Whether a secret is kept under the name.
+
+        Thread-safe.
+        """
+        return _native.rk_credential_found(self._handle)
+
+    @property
+    def secret(self) -> str:
+        """The secret; empty unless found.
+
+        Thread-safe.
+        """
+        return _native.take_string(_native.rk_credential_secret(self._handle))
+
+    @property
+    def error_message(self) -> str:
+        """Why the keyring could not be read; empty when it was.
+
+        Thread-safe.
+        """
+        return _native.take_string(_native.rk_credential_error_message(self._handle))
+
+
+class CredentialNames(_runtime.Counted):
+    """The outcome of :meth:`Credentials.list`.
+
+    It holds one reference to a native object usable from any thread.
+    """
+
+    __slots__ = ()
+    _release = _native.rk_credential_names_unref
+
+    @property
+    def count(self) -> int:
+        """How many names there are.
+
+        Thread-safe.
+        """
+        return _native.rk_credential_names_count(self._handle)
+
+    def name(self, index: int) -> str:
+        """A name, in alphabetical order.
+
+        Thread-safe.
+
+        Args:
+            index: Below :attr:`CredentialNames.count`.
+        """
+        return _native.take_string(_native.rk_credential_names_name(self._handle, index))
+
+    @property
+    def error_message(self) -> str:
+        """Why the keyring could not be read; empty when it was.
+
+        Thread-safe.
+        """
+        return _native.take_string(_native.rk_credential_names_error_message(self._handle))
+
+
+class WakeLock(_runtime.Counted):
+    """Keeps the display or the computer awake while held, as during playback, a presentation or a
+    download.
+
+    It holds one reference to a native object usable from any thread.
+    """
+
+    __slots__ = ()
+    _release = _native.rk_wake_lock_unref
+
+    def __init__(self, kind: WakeKind, reason: str) -> None:
+        """Starts keeping the display or the computer awake.
+
+        Thread-safe.
+
+        Args:
+            reason: Why, in words the desktop may show, such as Playing a video.
+        """
+        self._attach(_native.rk_wake_lock_new(WakeKind(kind), _runtime.text(reason)))
+
+    def stop(self) -> None:
+        """Stops keeping it awake; releasing the last reference does too.
+
+        Thread-safe.
+        """
+        _native.rk_wake_lock_stop(self._handle)
+
+    @property
+    def is_held(self) -> bool:
+        """Whether it keeps the display or computer awake: false once stopped, or when the system
+        refused.
+
+        Thread-safe.
+        """
+        return _native.rk_wake_lock_is_held(self._handle)
+
+
+class MessageArgs(_runtime.Handle):
+    """Named arguments for :func:`tr_with`.
+
+    It owns its native object until it is consumed or released.
+    """
+
+    __slots__ = ()
+    _release = _native.rk_message_args_free
+
+    def __init__(
+        self,
+        *,
+        text: tuple[str, str] | None = None,
+        int: tuple[str, int] | None = None,
+        double: tuple[str, float] | None = None,
+    ) -> None:
+        """Makes an empty set of arguments.
+
+        Args:
+            text: Sets a text argument, used as it is or chosen on by select.
+            int: Sets a whole-number argument, for plural, number, or for date and time as
+                milliseconds since 1970-01-01 UTC.
+            double: Sets a fractional argument, for plural and number.
+        """
+        self._attach(_native.rk_message_args_new())
+        if text is not None:
+            self.set_text(*text)
+        if int is not None:
+            self.set_int(*int)
+        if double is not None:
+            self.set_double(*double)
+
+    def set_text(self, name: str, value: str) -> None:
+        """Sets a text argument, used as it is or chosen on by select."""
+        _native.rk_message_args_set_text(self._handle, _runtime.text(name), _runtime.text(value))
+
+    def set_int(self, name: str, value: int) -> None:
+        """Sets a whole-number argument, for plural, number, or for date and time as milliseconds
+        since 1970-01-01 UTC.
+        """
+        _native.rk_message_args_set_int(self._handle, _runtime.text(name), value)
+
+    def set_double(self, name: str, value: float) -> None:
+        """Sets a fractional argument, for plural and number."""
+        _native.rk_message_args_set_double(self._handle, _runtime.text(name), value)
+
+
+class TextList(_runtime.Handle):
+    """Items joined into one phrase by :meth:`TextList.format`.
+
+    It owns its native object until it is consumed or released.
+    """
+
+    __slots__ = ()
+    _release = _native.rk_text_list_free
+
+    def __init__(self) -> None:
+        """Makes an empty list."""
+        self._attach(_native.rk_text_list_new())
+
+    def append(self, item: str) -> None:
+        """Appends an item."""
+        _native.rk_text_list_append(self._handle, _runtime.text(item))
+
+    def format(self, style: ListStyle) -> str:
+        """Joins the items in the application's language, as in a, b, and c."""
+        return _native.take_string(_native.rk_text_list_format(self._handle, ListStyle(style)))
 
 
 class Image(_runtime.Counted):
@@ -3987,6 +4635,165 @@ def text_width(text: str, size: float) -> float:
     return _native.rk_text_width(_runtime.text(text), size)
 
 
+def quit() -> None:
+    """Ends the application once the current callback returns, closing its windows."""
+    _native.rk_quit()
+
+
+def tr(key: str) -> str:
+    """Translates a message of the application's catalogs into its language.
+
+    Thread-safe.
+
+    Args:
+        key: The message's key; a key no catalog has reads as itself.
+    """
+    return _native.take_string(_native.rk_tr(_runtime.text(key)))
+
+
+def tr_with(key: str, args: MessageArgs) -> str:
+    """Translates a message with arguments. Messages name them in braces: {name}, {count, plural,
+    one {# file} other {# files}}, {kind, select, folder {...} other {...}}, {total, number},
+    {share, number, percent}, {when, date, long} or {when, time, short}.
+
+    Thread-safe.
+
+    Args:
+        key: The message's key; a key no catalog has reads as itself.
+    """
+    return _native.take_string(
+        _native.rk_tr_with(_runtime.text(key), _runtime.handle_of(args, MessageArgs)),
+    )
+
+
+def language() -> str:
+    """The application's language, a BCP 47 tag such as ja or pt-BR.
+
+    Thread-safe.
+    """
+    return _native.take_string(_native.rk_language())
+
+
+def set_language(tag: str) -> None:
+    """Shows the application in another language than the desktop's and remembers the choice in the
+    language setting; views run again.
+
+    Args:
+        tag: A BCP 47 tag such as ja; the closest language the catalogs offer is used. Empty
+            follows the desktop's language again.
+    """
+    _native.rk_set_language(_runtime.text(tag))
+
+
+def format_number(value: float, minimum_fraction_digits: int, maximum_fraction_digits: int) -> str:
+    """Formats a number in the application's language, as in 1,234.5 or 1.234,5.
+
+    Thread-safe.
+
+    Args:
+        minimum_fraction_digits: At most maximum_fraction_digits.
+        maximum_fraction_digits: At most 20; the number rounds half away from zero to it.
+    """
+    return _native.take_string(
+        _native.rk_format_number(value, minimum_fraction_digits, maximum_fraction_digits),
+    )
+
+
+def format_integer(value: int) -> str:
+    """Formats a whole number in the application's language, as in 1,234,567.
+
+    Thread-safe.
+    """
+    return _native.take_string(_native.rk_format_integer(value))
+
+
+def format_percent(ratio: float, maximum_fraction_digits: int) -> str:
+    """Formats a ratio as a percentage in the application's language: 0.25 reads as 25%.
+
+    Thread-safe.
+
+    Args:
+        maximum_fraction_digits: At most 20.
+    """
+    return _native.take_string(_native.rk_format_percent(ratio, maximum_fraction_digits))
+
+
+def format_currency(amount: float, currency: str) -> str:
+    """Formats an amount of money in the application's language, as in $1,234.50.
+
+    Thread-safe.
+
+    Args:
+        currency: An ISO 4217 code such as EUR or JPY; anything else aborts.
+    """
+    return _native.take_string(_native.rk_format_currency(amount, _runtime.text(currency)))
+
+
+def format_date(time: int, length: DateLength) -> str:
+    """Formats the date of a moment in the local time zone.
+
+    Thread-safe.
+
+    Args:
+        time: Milliseconds since 1970-01-01 UTC.
+    """
+    return _native.take_string(_native.rk_format_date(time, DateLength(length)))
+
+
+def format_time(time: int, length: DateLength) -> str:
+    """Formats the time of day of a moment in the local time zone.
+
+    Thread-safe.
+
+    Args:
+        time: Milliseconds since 1970-01-01 UTC.
+        length: :attr:`DateLength.SHORT` shows hours and minutes, longer ones seconds too.
+    """
+    return _native.take_string(_native.rk_format_time(time, DateLength(length)))
+
+
+def format_date_time(time: int, date_length: DateLength, time_length: DateLength) -> str:
+    """Formats the date and time of day of a moment in the local time zone.
+
+    Thread-safe.
+
+    Args:
+        time: Milliseconds since 1970-01-01 UTC.
+        time_length: :attr:`DateLength.SHORT` shows hours and minutes, longer ones seconds too.
+    """
+    return _native.take_string(
+        _native.rk_format_date_time(time, DateLength(date_length), DateLength(time_length)),
+    )
+
+
+def format_relative_time(time: int) -> str:
+    """Formats a moment relative to now in its largest whole unit, as in 3 hours ago, yesterday or
+    in 2 weeks.
+
+    Thread-safe.
+
+    Args:
+        time: Milliseconds since 1970-01-01 UTC.
+    """
+    return _native.take_string(_native.rk_format_relative_time(time))
+
+
+def format_bytes(bytes: int, units: ByteUnits) -> str:
+    """Formats a size in bytes, as in 1.5 MB.
+
+    Thread-safe.
+    """
+    return _native.take_string(_native.rk_format_bytes(bytes, ByteUnits(units)))
+
+
+def format_duration(milliseconds: int, style: DurationStyle) -> str:
+    """Formats a duration in hours, minutes and seconds, as in 1 hour, 2 minutes.
+
+    Thread-safe.
+    """
+    return _native.take_string(_native.rk_format_duration(milliseconds, DurationStyle(style)))
+
+
 @_native.ViewFn
 def _view_fn_0(view, userdata) -> None:
     _runtime.drain()
@@ -4083,16 +4890,27 @@ def _shape_fn_0(context, width, height, maximized, fullscreen, userdata) -> None
         context_lent._expire()
 
 
-@_native.LaunchFn
-def _launch_fn_0(context, arguments, arguments_count, userdata) -> None:
+@_native.ActivationFn
+def _activation_fn_0(app, activation, userdata) -> None:
     _runtime.drain()
-    context_lent = Context._lend(context)
+    app_lent = RunningApp._lend(app)
+    activation_lent = Activation._lend(activation)
     try:
-        _runtime.closure(userdata, 0)(context_lent, _runtime.read_all(arguments, arguments_count))
+        _runtime.closure(userdata, 0)(app_lent, activation_lent)
     except BaseException:
         _runtime.report()
     finally:
-        context_lent._expire()
+        app_lent._expire()
+        activation_lent._expire()
+
+
+@_native.SettingFn
+def _setting_fn_0(key, userdata) -> None:
+    _runtime.drain()
+    try:
+        _runtime.closure(userdata, 0)(_runtime.read(key))
+    except BaseException:
+        _runtime.report()
 
 
 @_native.TextFn

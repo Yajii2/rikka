@@ -219,6 +219,79 @@ void opening_a_relative_url_throws() {
     }
 }
 
+constexpr std::string_view settings_manifest = R"(
+id = "org.rikka.sdk.Settings"
+name = "Settings test"
+
+[[settings]]
+key = "font_size"
+default = 14
+minimum = 8
+maximum = 72
+)";
+
+constexpr std::string_view english = R"(
+greeting = "Hello, {name}"
+files = "{count, plural, one {# file} other {# files}}"
+)";
+
+constexpr std::string_view japanese = R"(
+greeting = "こんにちは、{name}"
+files = "{count, plural, other {# 件}}"
+)";
+
+void settings_keep_values_within_their_range() {
+    rikka::App app = rikka::App::from_manifest(settings_manifest);
+    rikka::Settings settings = app.settings();
+    CHECK(settings.get_int("font_size") == 14);
+    settings.set_int("font_size", 20);
+    CHECK(settings.get_int("font_size") == 20);
+    try {
+        settings.set_int("font_size", 200);
+        CHECK(false);
+    } catch (const rikka::Error& error) {
+        CHECK(error.status() == rikka::Status::invalid);
+    }
+    CHECK(settings.get_int("font_size") == 20);
+    settings.reset("font_size");
+    CHECK(settings.get_int("font_size") == 14);
+    CHECK(!settings.is_locked("font_size"));
+}
+
+void messages_and_numbers_follow_the_chosen_language() {
+    rikka::App app = rikka::App("org.rikka.sdk.test").add_catalog("en.toml", english).add_catalog("ja.toml", japanese);
+    rikka::MessageArgs args = rikka::MessageArgs().text("name", "Rikka").int_("count", 1200);
+    rikka::TextList fruit = rikka::TextList().append("apples").append("pears").append("plums");
+    rikka::set_language("en");
+    CHECK(rikka::language() == "en");
+    CHECK(rikka::tr_with("greeting", args) == "Hello, Rikka");
+    CHECK(rikka::tr_with("files", args) == "1,200 files");
+    CHECK(rikka::tr("missing.key") == "missing.key");
+    CHECK(rikka::format_number(1234.5, 0, 2) == "1,234.5");
+    CHECK(rikka::format_percent(0.25, 0) == "25%");
+    CHECK(rikka::format_currency(9.5, "USD") == "$9.50");
+    CHECK(rikka::format_bytes(1536, rikka::ByteUnits::binary) == "1.5\u00a0KiB");
+    CHECK(rikka::format_duration(3'723'000, rikka::DurationStyle::digital) == "1:02:03");
+    CHECK(fruit.format(rikka::ListStyle::conjunction) == "apples, pears, and plums");
+    rikka::set_language("ja-JP");
+    CHECK(rikka::language() == "ja");
+    CHECK(rikka::tr_with("files", args) == "1,200 件");
+    rikka::set_language("en");
+}
+
+void credentials_without_a_keyring_say_why() {
+    rikka::Credentials credentials = rikka::App("org.rikka.sdk.test").credentials();
+    rikka::Credential credential = credentials.lookup("account");
+    CHECK(!credential.found());
+    CHECK(!credential.error_message().empty());
+    try {
+        credentials.store("account", "secret");
+        CHECK(false);
+    } catch (const rikka::Error& error) {
+        CHECK(error.status() == rikka::Status::failed);
+    }
+}
+
 void running_without_a_display_throws() {
     int destroyed = 0;
     Notes notes;
@@ -246,6 +319,9 @@ int main() {
     images_share_one_reference();
     missing_sounds_fail_and_keep_settings();
     opening_a_relative_url_throws();
+    settings_keep_values_within_their_range();
+    messages_and_numbers_follow_the_chosen_language();
+    credentials_without_a_keyring_say_why();
     running_without_a_display_throws();
     if (failures > 0) {
         std::fprintf(stderr, "%d checks failed\n", failures);

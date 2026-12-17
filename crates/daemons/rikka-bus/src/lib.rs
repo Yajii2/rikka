@@ -1,3 +1,4 @@
+mod bus;
 mod event_sink;
 mod fault;
 mod managed;
@@ -12,6 +13,7 @@ mod signals;
 pub mod login;
 pub mod polkit;
 
+pub use bus::Bus;
 pub use event_sink::EventSink;
 pub use fault::{Daemon, DaemonError, Fault, RemoteError, remote_error};
 pub use managed::{ManagedObjects, ObjectChanges};

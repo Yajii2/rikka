@@ -1,3 +1,4 @@
+use rikka_bus::Bus;
 use rikka_private_bus::PrivateBus;
 use rikka_settings::Layers;
 
@@ -15,6 +16,15 @@ pub(crate) enum SessionBus {
 }
 
 impl SessionKind {
+    /// The bus session services join, if the session has one.
+    pub(crate) fn bus(&self) -> Option<Bus> {
+        match (self.is_login(), self.bus_address()) {
+            (true, _) => Some(Bus::Session),
+            (false, Some(address)) => Some(Bus::Address(address.to_owned())),
+            (false, None) => None,
+        }
+    }
+
     pub(crate) fn is_login(&self) -> bool {
         matches!(self, SessionKind::Login)
     }

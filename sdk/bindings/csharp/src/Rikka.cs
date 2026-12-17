@@ -18,7 +18,7 @@ public static unsafe class Sdk
     /// <summary>
     /// The version of librikka this binding declares, packed as major &lt;&lt; 22 | minor &lt;&lt; 12 | patch.
     /// </summary>
-    public const uint BindingVersion = 12288;
+    public const uint BindingVersion = 16384;
 
     /// <summary>
     /// As an index: nothing is selected.
@@ -170,6 +170,244 @@ public static unsafe class Sdk
             return Native.rk_text_width(new Str(textBytes, (nuint)textUtf8.Length), size);
         }
     }
+
+    /// <summary>
+    /// Ends the application once the current callback returns, closing its windows.
+    /// </summary>
+    public static void Quit()
+    {
+        Native.rk_quit();
+    }
+
+    /// <summary>
+    /// <para>
+    /// Translates a message of the application's catalogs into its language.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="key">The message's key; a key no catalog has reads as itself.</param>
+    public static string Tr(string key)
+    {
+        Span<byte> keyUtf8 = Interop.Utf8(key, stackalloc byte[Interop.StackLimit], nameof(key));
+        fixed (byte* keyBytes = keyUtf8)
+        {
+            return Interop.Take(Native.rk_tr(new Str(keyBytes, (nuint)keyUtf8.Length)));
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// Translates a message with arguments. Messages name them in braces: {name}, {count, plural, one {#
+    /// file} other {# files}}, {kind, select, folder {...} other {...}}, {total, number}, {share, number,
+    /// percent}, {when, date, long} or {when, time, short}.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="key">The message's key; a key no catalog has reads as itself.</param>
+    /// <param name="args">The args.</param>
+    public static string TrWith(string key, MessageArgs args)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        Span<byte> keyUtf8 = Interop.Utf8(key, stackalloc byte[Interop.StackLimit], nameof(key));
+        using var argsLease = args.handle.Lease();
+        fixed (byte* keyBytes = keyUtf8)
+        {
+            return Interop.Take(Native.rk_tr_with(new Str(keyBytes, (nuint)keyUtf8.Length), argsLease.Raw));
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// The application's language, a BCP 47 tag such as ja or pt-BR.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    public static string Language()
+    {
+        return Interop.Take(Native.rk_language());
+    }
+
+    /// <summary>
+    /// Shows the application in another language than the desktop's and remembers the choice in the language
+    /// setting; views run again.
+    /// </summary>
+    /// <param name="tag">
+    /// A BCP 47 tag such as ja; the closest language the catalogs offer is used. Empty follows the desktop's
+    /// language again.
+    /// </param>
+    public static void SetLanguage(string tag)
+    {
+        Span<byte> tagUtf8 = Interop.Utf8(tag, stackalloc byte[Interop.StackLimit], nameof(tag));
+        fixed (byte* tagBytes = tagUtf8)
+        {
+            Native.rk_set_language(new Str(tagBytes, (nuint)tagUtf8.Length));
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// Formats a number in the application's language, as in 1,234.5 or 1.234,5.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="value">The value.</param>
+    /// <param name="minimumFractionDigits">At most maximum_fraction_digits.</param>
+    /// <param name="maximumFractionDigits">At most 20; the number rounds half away from zero to it.</param>
+    public static string FormatNumber(double value, uint minimumFractionDigits, uint maximumFractionDigits)
+    {
+        return Interop.Take(Native.rk_format_number(value, minimumFractionDigits, maximumFractionDigits));
+    }
+
+    /// <summary>
+    /// <para>
+    /// Formats a whole number in the application's language, as in 1,234,567.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="value">The value.</param>
+    public static string FormatInteger(long value)
+    {
+        return Interop.Take(Native.rk_format_integer(value));
+    }
+
+    /// <summary>
+    /// <para>
+    /// Formats a ratio as a percentage in the application's language: 0.25 reads as 25%.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="ratio">The ratio.</param>
+    /// <param name="maximumFractionDigits">At most 20.</param>
+    public static string FormatPercent(double ratio, uint maximumFractionDigits)
+    {
+        return Interop.Take(Native.rk_format_percent(ratio, maximumFractionDigits));
+    }
+
+    /// <summary>
+    /// <para>
+    /// Formats an amount of money in the application's language, as in $1,234.50.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="amount">The amount.</param>
+    /// <param name="currency">An ISO 4217 code such as EUR or JPY; anything else aborts.</param>
+    public static string FormatCurrency(double amount, string currency)
+    {
+        Span<byte> currencyUtf8 = Interop.Utf8(currency, stackalloc byte[Interop.StackLimit], nameof(currency));
+        fixed (byte* currencyBytes = currencyUtf8)
+        {
+            return Interop.Take(Native.rk_format_currency(amount, new Str(currencyBytes, (nuint)currencyUtf8.Length)));
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// Formats the date of a moment in the local time zone.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="time">Milliseconds since 1970-01-01 UTC.</param>
+    /// <param name="length">The length.</param>
+    public static string FormatDate(long time, DateLength length)
+    {
+        return Interop.Take(Native.rk_format_date(time, (uint)length));
+    }
+
+    /// <summary>
+    /// <para>
+    /// Formats the time of day of a moment in the local time zone.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="time">Milliseconds since 1970-01-01 UTC.</param>
+    /// <param name="length">
+    /// <see cref="DateLength.Short"/> shows hours and minutes, longer ones seconds too.
+    /// </param>
+    public static string FormatTime(long time, DateLength length)
+    {
+        return Interop.Take(Native.rk_format_time(time, (uint)length));
+    }
+
+    /// <summary>
+    /// <para>
+    /// Formats the date and time of day of a moment in the local time zone.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="time">Milliseconds since 1970-01-01 UTC.</param>
+    /// <param name="dateLength">The date length.</param>
+    /// <param name="timeLength">
+    /// <see cref="DateLength.Short"/> shows hours and minutes, longer ones seconds too.
+    /// </param>
+    public static string FormatDateTime(long time, DateLength dateLength, DateLength timeLength)
+    {
+        return Interop.Take(Native.rk_format_date_time(time, (uint)dateLength, (uint)timeLength));
+    }
+
+    /// <summary>
+    /// <para>
+    /// Formats a moment relative to now in its largest whole unit, as in 3 hours ago, yesterday or in 2
+    /// weeks.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="time">Milliseconds since 1970-01-01 UTC.</param>
+    public static string FormatRelativeTime(long time)
+    {
+        return Interop.Take(Native.rk_format_relative_time(time));
+    }
+
+    /// <summary>
+    /// <para>
+    /// Formats a size in bytes, as in 1.5 MB.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="bytes">The bytes.</param>
+    /// <param name="units">The units.</param>
+    public static string FormatBytes(ulong bytes, ByteUnits units)
+    {
+        return Interop.Take(Native.rk_format_bytes(bytes, (uint)units));
+    }
+
+    /// <summary>
+    /// <para>
+    /// Formats a duration in hours, minutes and seconds, as in 1 hour, 2 minutes.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="milliseconds">The milliseconds.</param>
+    /// <param name="style">The style.</param>
+    public static string FormatDuration(ulong milliseconds, DurationStyle style)
+    {
+        return Interop.Take(Native.rk_format_duration(milliseconds, (uint)style));
+    }
 }
 
 /// <summary>
@@ -230,6 +468,14 @@ public enum Status : uint
     /// It failed for another reason; <see cref="Sdk.LastError"/> says why.
     /// </summary>
     Failed = 6,
+    /// <summary>
+    /// An administrator locked the setting.
+    /// </summary>
+    Locked = 7,
+    /// <summary>
+    /// The value is outside what the setting accepts.
+    /// </summary>
+    Invalid = 8,
 }
 
 /// <summary>
@@ -559,6 +805,134 @@ public enum PlaybackState : uint
 }
 
 /// <summary>
+/// What started an application or brought it forward.
+/// </summary>
+
+public enum ActivationTrigger : uint
+{
+    /// <summary>
+    /// The person started it without asking for anything in particular.
+    /// </summary>
+    Launch = 0,
+    /// <summary>
+    /// It was asked to open local files; <see cref="Activation.File"/> names them.
+    /// </summary>
+    Files = 1,
+    /// <summary>
+    /// It was asked to open an address of a scheme it handles; <see cref="Activation.Uri"/> names it.
+    /// </summary>
+    Uri = 2,
+    /// <summary>
+    /// The person picked an action its manifest declares; <see cref="Activation.Action"/> names it.
+    /// </summary>
+    Action = 3,
+    /// <summary>
+    /// The desktop started it at login.
+    /// </summary>
+    Startup = 4,
+}
+
+/// <summary>
+/// What a <see cref="WakeLock"/> keeps awake.
+/// </summary>
+
+public enum WakeKind : uint
+{
+    /// <summary>
+    /// The display stays on, the session stays unlocked and the computer does not sleep.
+    /// </summary>
+    Display = 0,
+    /// <summary>
+    /// The computer does not sleep; the display may still turn off.
+    /// </summary>
+    System = 1,
+}
+
+/// <summary>
+/// How long a formatted date or time reads.
+/// </summary>
+
+public enum DateLength : uint
+{
+    /// <summary>
+    /// Numeric, as in 3/14/24, or hours and minutes.
+    /// </summary>
+    Short = 0,
+    /// <summary>
+    /// Abbreviated, as in Mar 14, 2024, or hours, minutes and seconds.
+    /// </summary>
+    Medium = 1,
+    /// <summary>
+    /// Spelled out, as in March 14, 2024.
+    /// </summary>
+    Long = 2,
+    /// <summary>
+    /// Spelled out with the weekday, as in Thursday, March 14, 2024.
+    /// </summary>
+    Full = 3,
+}
+
+/// <summary>
+/// The units a byte count is shown in.
+/// </summary>
+
+public enum ByteUnits : uint
+{
+    /// <summary>
+    /// Powers of 1000: kB, MB, GB.
+    /// </summary>
+    Decimal = 0,
+    /// <summary>
+    /// Powers of 1024: KiB, MiB, GiB.
+    /// </summary>
+    Binary = 1,
+}
+
+/// <summary>
+/// How a formatted duration reads.
+/// </summary>
+
+public enum DurationStyle : uint
+{
+    /// <summary>
+    /// As in 1 hour, 2 minutes, 3 seconds.
+    /// </summary>
+    Long = 0,
+    /// <summary>
+    /// As in 1 hr, 2 min, 3 sec.
+    /// </summary>
+    Short = 1,
+    /// <summary>
+    /// As in 1h 2m 3s.
+    /// </summary>
+    Narrow = 2,
+    /// <summary>
+    /// As in 1:02:03.
+    /// </summary>
+    Digital = 3,
+}
+
+/// <summary>
+/// How the items of a <see cref="TextList"/> join.
+/// </summary>
+
+public enum ListStyle : uint
+{
+    /// <summary>
+    /// All of them, as in a, b, and c.
+    /// </summary>
+    Conjunction = 0,
+    /// <summary>
+    /// One of them, as in a, b, or c.
+    /// </summary>
+    Disjunction = 1,
+    /// <summary>
+    /// Measurements, as in 5 ft, 2 in.
+    /// </summary>
+    Unit = 2,
+}
+
+/// <summary>
 /// A standard command, bound to the desktop's usual keys.
 /// </summary>
 
@@ -787,11 +1161,17 @@ public delegate void IndexCallback(Context context, int index);
 public delegate void ShapeCallback(Context context, float width, float height, bool maximized, bool fullscreen);
 
 /// <summary>
-/// Receives the arguments of a later start of a single-instance application.
+/// Reacts to the application starting or being started again.
 /// </summary>
-/// <param name="context">The context.</param>
-/// <param name="arguments">The command-line arguments, program name excluded.</param>
-public delegate void LaunchCallback(Context context, IReadOnlyList<string> arguments);
+/// <param name="app">The running application.</param>
+/// <param name="activation">Why it was started.</param>
+public delegate void ActivationCallback(RunningApp app, Activation activation);
+
+/// <summary>
+/// Reacts to a setting changing, whether this program, another one or the person changed it.
+/// </summary>
+/// <param name="key">The setting's key.</param>
+public delegate void SettingCallback(string key);
 
 /// <summary>
 /// Receives text that may be absent.
@@ -854,7 +1234,8 @@ public delegate void VulkanCommandsCallback(ulong commandBuffer);
 
 /// <summary>
 /// <para>
-/// An application: its identity and first windows.
+/// An application: its identity, first windows and services. It runs once per person: starting it again
+/// activates the running one through <see cref="App.OnActivate"/>.
 /// </para>
 /// <para>
 /// It owns its native object until it is handed over or disposed; the finalizer frees an object never handed
@@ -873,7 +1254,8 @@ public sealed unsafe class App : IDisposable
     private static NativeHandle Handle(nint raw) => new(raw, &Native.rk_app_free, false, nameof(App));
 
     /// <summary>
-    /// Makes an application.
+    /// Makes an application without a manifest. Its only setting is language, and the desktop lists it only
+    /// through a desktop entry installed by other means.
     /// </summary>
     /// <param name="id">
     /// The reverse-DNS application id, such as org.example.notes; it names the desktop entry and the bus name
@@ -889,19 +1271,51 @@ public sealed unsafe class App : IDisposable
     }
 
     /// <summary>
-    /// Makes later starts hand their arguments to the running instance's <see cref="WindowBuilder.OnLaunch"/>
-    /// callback instead of starting anew.
+    /// Makes an application from its manifest: id, name, icon, settings, actions, file types and URI schemes.
+    /// When it runs, it registers whatever of that the desktop lacks, for the person running it, unless the
+    /// system already lists it.
     /// </summary>
-    /// <param name="single">The single.</param>
-    public App SetSingleInstance(bool single)
+    /// <param name="manifest">
+    /// The TOML text of the manifest, usually embedded in the program; an invalid manifest aborts.
+    /// </param>
+    public static App FromManifest(string manifest)
     {
+        Span<byte> manifestUtf8 = Interop.Utf8(manifest, stackalloc byte[Interop.StackLimit], nameof(manifest));
+        fixed (byte* manifestBytes = manifestUtf8)
+        {
+            return Adopt(Native.rk_app_new_manifest(new Str(manifestBytes, (nuint)manifestUtf8.Length)));
+        }
+    }
+
+    /// <summary>
+    /// Runs a callback each time the application starts or is started again, after the windows of <see
+    /// cref="App.AddWindow"/> opened on its first start. Without a callback, a later start brings the first
+    /// window forward, or opens those windows again when none is open.
+    /// </summary>
+    /// <param name="callback">Reacts to the application starting or being started again.</param>
+    public App OnActivate(ActivationCallback callback)
+    {
+        ArgumentNullException.ThrowIfNull(callback);
         using var self = handle.Lease();
-        Native.rk_app_set_single_instance(self.Raw, single ? (byte)1 : (byte)0);
+        nint userdata = Closures.Retain(callback);
+        Native.rk_app_on_activate(self.Raw, &Trampolines.ActivationFn0, userdata, &Closures.Destroy);
         return this;
     }
 
     /// <summary>
-    /// Adds a window opened when the application starts.
+    /// Sets whether the application keeps running without windows until <see cref="Sdk.Quit"/>; false unless
+    /// set, so it ends when its last window closes.
+    /// </summary>
+    /// <param name="keep">The keep.</param>
+    public App SetKeepRunning(bool keep)
+    {
+        using var self = handle.Lease();
+        Native.rk_app_set_keep_running(self.Raw, keep ? (byte)1 : (byte)0);
+        return this;
+    }
+
+    /// <summary>
+    /// Adds a window opened when the application first starts.
     /// </summary>
     /// <param name="window">It is consumed.</param>
     public App AddWindow(WindowBuilder window)
@@ -914,7 +1328,105 @@ public sealed unsafe class App : IDisposable
     }
 
     /// <summary>
-    /// Runs the application on the calling thread until its last window closes.
+    /// Adds a translation catalog for <see cref="Sdk.Tr"/>: TOML whose keys are message keys.
+    /// </summary>
+    /// <param name="name">
+    /// The catalog's file name, such as ja.toml or pt-BR.toml, which names its language.
+    /// </param>
+    /// <param name="text">The catalog; invalid TOML or messages abort.</param>
+    public App AddCatalog(string name, string text)
+    {
+        using var self = handle.Lease();
+        Span<byte> nameUtf8 = Interop.Utf8(name, stackalloc byte[Interop.StackLimit], nameof(name));
+        Span<byte> textUtf8 = Interop.Utf8(text, stackalloc byte[Interop.StackLimit], nameof(text));
+        fixed (byte* nameBytes = nameUtf8)
+        {
+            fixed (byte* textBytes = textUtf8)
+            {
+                Native.rk_app_add_catalog(self.Raw, new Str(nameBytes, (nuint)nameUtf8.Length), new Str(textBytes, (nuint)textUtf8.Length));
+            }
+        }
+        return this;
+    }
+
+    /// <summary>
+    /// Adds the translation catalogs of a folder: every file named like a catalog of <see
+    /// cref="App.AddCatalog"/>. Files that cannot be read are skipped and logged.
+    /// </summary>
+    /// <param name="path">The path.</param>
+    public App AddCatalogFolder(string path)
+    {
+        using var self = handle.Lease();
+        Span<byte> pathUtf8 = Interop.Utf8(path, stackalloc byte[Interop.StackLimit], nameof(path));
+        fixed (byte* pathBytes = pathUtf8)
+        {
+            Native.rk_app_add_catalog_folder(self.Raw, new Str(pathBytes, (nuint)pathUtf8.Length));
+        }
+        return this;
+    }
+
+    /// <summary>
+    /// The application's settings.
+    /// </summary>
+    public Settings Settings
+    {
+        get
+        {
+            using var self = handle.Lease();
+            return global::Rikka.Settings.Adopt(Native.rk_app_settings(self.Raw));
+        }
+    }
+
+    /// <summary>
+    /// The secrets the application keeps.
+    /// </summary>
+    public Credentials Credentials
+    {
+        get
+        {
+            using var self = handle.Lease();
+            return global::Rikka.Credentials.Adopt(Native.rk_app_credentials(self.Raw));
+        }
+    }
+
+    /// <summary>
+    /// The folder for the application's files the person would miss, created on first read.
+    /// </summary>
+    public string DataFolder
+    {
+        get
+        {
+            using var self = handle.Lease();
+            return Interop.Take(Native.rk_app_data_folder(self.Raw));
+        }
+    }
+
+    /// <summary>
+    /// The folder for files the application can make again, created on first read.
+    /// </summary>
+    public string CacheFolder
+    {
+        get
+        {
+            using var self = handle.Lease();
+            return Interop.Take(Native.rk_app_cache_folder(self.Raw));
+        }
+    }
+
+    /// <summary>
+    /// The folder for state kept across starts, such as history and window positions, created on first read.
+    /// </summary>
+    public string StateFolder
+    {
+        get
+        {
+            using var self = handle.Lease();
+            return Interop.Take(Native.rk_app_state_folder(self.Raw));
+        }
+    }
+
+    /// <summary>
+    /// Runs the application on the calling thread until it ends.
     /// </summary>
     /// <exception cref="RikkaException">It failed; the exception carries the status.</exception>
     public void Run()
@@ -1101,21 +1613,6 @@ public sealed unsafe class WindowBuilder : IDisposable
         using var self = handle.Lease();
         nint userdata = Closures.Retain(callback);
         Native.rk_window_builder_on_shape(self.Raw, &Trampolines.ShapeFn0, userdata, &Closures.Destroy);
-        return this;
-    }
-
-    /// <summary>
-    /// Receives later starts of a single-instance application; the first window with this callback gets them.
-    /// </summary>
-    /// <param name="callback">
-    /// Receives the arguments of a later start of a single-instance application.
-    /// </param>
-    public WindowBuilder OnLaunch(LaunchCallback callback)
-    {
-        ArgumentNullException.ThrowIfNull(callback);
-        using var self = handle.Lease();
-        nint userdata = Closures.Retain(callback);
-        Native.rk_window_builder_on_launch(self.Raw, &Trampolines.LaunchFn0, userdata, &Closures.Destroy);
         return this;
     }
 
@@ -1407,6 +1904,20 @@ public sealed unsafe class Window : IDisposable, IEquatable<Window>
     }
 
     /// <summary>
+    /// <para>
+    /// Brings the window forward and focuses it, as far as the desktop allows.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    public void Present()
+    {
+        using var self = handle.Lease();
+        Native.rk_window_present(self.Raw);
+    }
+
+    /// <summary>
     /// Releases the native object now; a disposed or handed-over object refuses further use.
     /// </summary>
     public void Dispose() => handle.Dispose();
@@ -1424,6 +1935,1028 @@ public sealed unsafe class Window : IDisposable, IEquatable<Window>
 
     /// <inheritdoc/>
     public override int GetHashCode() => handle.DangerousGetHandle().GetHashCode();
+}
+
+/// <summary>
+/// <para>
+/// Why the application started or was brought forward.
+/// </para>
+/// <para>
+/// It is lent to a callback and valid only while the callback runs.
+/// </para>
+/// </summary>
+
+public sealed unsafe class Activation
+{
+    private nint raw;
+
+    internal Activation(nint raw) => this.raw = raw;
+
+    private nint Raw =>
+        raw != 0 ? raw : throw new InvalidOperationException("rikka: a Activation is valid only while its callback runs");
+
+    internal void Expire() => raw = 0;
+
+    /// <summary>
+    /// What it was asked to do.
+    /// </summary>
+    public ActivationTrigger Kind
+    {
+        get
+        {
+            return (ActivationTrigger)Native.rk_activation_kind(Raw);
+        }
+    }
+
+    /// <summary>
+    /// Whether this is the application's first activation since it started.
+    /// </summary>
+    public bool IsFirst
+    {
+        get
+        {
+            return Native.rk_activation_is_first(Raw) != 0;
+        }
+    }
+
+    /// <summary>
+    /// How many command-line arguments came with it, the SDK's own excluded.
+    /// </summary>
+    public int ArgumentCount
+    {
+        get
+        {
+            return checked((int)Native.rk_activation_argument_count(Raw));
+        }
+    }
+
+    /// <summary>
+    /// A command-line argument.
+    /// </summary>
+    /// <param name="index">Below <see cref="Activation.ArgumentCount"/>.</param>
+    public string Argument(int index)
+    {
+        return Interop.Take(Native.rk_activation_argument(Raw, (nint)index));
+    }
+
+    /// <summary>
+    /// How many local files it was asked to open.
+    /// </summary>
+    public int FileCount
+    {
+        get
+        {
+            return checked((int)Native.rk_activation_file_count(Raw));
+        }
+    }
+
+    /// <summary>
+    /// The absolute path of a file it was asked to open.
+    /// </summary>
+    /// <param name="index">Below <see cref="Activation.FileCount"/>.</param>
+    public string File(int index)
+    {
+        return Interop.Take(Native.rk_activation_file(Raw, (nint)index));
+    }
+
+    /// <summary>
+    /// The address it was asked to open; empty unless <see cref="Activation.Kind"/> is <see
+    /// cref="ActivationTrigger.Uri"/>.
+    /// </summary>
+    public string Uri
+    {
+        get
+        {
+            return Interop.Take(Native.rk_activation_uri(Raw));
+        }
+    }
+
+    /// <summary>
+    /// The id of the manifest action picked; empty unless <see cref="Activation.Kind"/> is <see
+    /// cref="ActivationTrigger.Action"/>.
+    /// </summary>
+    public string Action
+    {
+        get
+        {
+            return Interop.Take(Native.rk_activation_action(Raw));
+        }
+    }
+
+    /// <summary>
+    /// The working directory of the start that asked; empty when unknown.
+    /// </summary>
+    public string WorkingDirectory
+    {
+        get
+        {
+            return Interop.Take(Native.rk_activation_working_directory(Raw));
+        }
+    }
+}
+
+/// <summary>
+/// <para>
+/// The running application.
+/// </para>
+/// <para>
+/// It is lent to a callback and valid only while the callback runs.
+/// </para>
+/// </summary>
+
+public sealed unsafe class RunningApp
+{
+    private nint raw;
+
+    internal RunningApp(nint raw) => this.raw = raw;
+
+    private nint Raw =>
+        raw != 0 ? raw : throw new InvalidOperationException("rikka: a RunningApp is valid only while its callback runs");
+
+    internal void Expire() => raw = 0;
+
+    /// <summary>
+    /// Opens a window; the first one opened comes forward with the activation.
+    /// </summary>
+    /// <param name="window">It is consumed.</param>
+    public void OpenWindow(WindowBuilder window)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        nint self = Raw;
+        nint windowRaw = window.handle.Take();
+        Native.rk_running_app_open_window(self, windowRaw);
+    }
+
+    /// <summary>
+    /// How many of the application's windows are open.
+    /// </summary>
+    public int WindowCount
+    {
+        get
+        {
+            return checked((int)Native.rk_running_app_window_count(Raw));
+        }
+    }
+
+    /// <summary>
+    /// An open window, the earliest opened first.
+    /// </summary>
+    /// <param name="index">Below <see cref="RunningApp.WindowCount"/>.</param>
+    public Window Window(int index)
+    {
+        return global::Rikka.Window.Adopt(Native.rk_running_app_window(Raw, (nint)index));
+    }
+}
+
+/// <summary>
+/// <para>
+/// The application's settings: the keys its manifest declares, plus language, which <see
+/// cref="Sdk.SetLanguage"/> writes. They persist across starts, an administrator may preset or lock them, and
+/// the desktop's Settings can edit them. Views run again when one changes. Naming a key the manifest does not
+/// declare, or reading it as another type than its default's, aborts.
+/// </para>
+/// <para>
+/// It holds one reference to a native object usable from any thread; disposing it or the finalizer drops the
+/// reference.
+/// </para>
+/// </summary>
+
+public sealed unsafe class Settings : IDisposable, IEquatable<Settings>
+{
+    internal readonly NativeHandle handle;
+
+    private Settings(NativeHandle handle) => this.handle = handle;
+
+    internal static Settings Adopt(nint raw) => new(Handle(raw));
+
+    private static NativeHandle Handle(nint raw) => new(raw, &Native.rk_settings_unref, false, nameof(Settings));
+
+    /// <summary>
+    /// <para>
+    /// Reads a setting whose default is true or false.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="key">The key.</param>
+    public bool GetBool(string key)
+    {
+        using var self = handle.Lease();
+        Span<byte> keyUtf8 = Interop.Utf8(key, stackalloc byte[Interop.StackLimit], nameof(key));
+        fixed (byte* keyBytes = keyUtf8)
+        {
+            return Native.rk_settings_get_bool(self.Raw, new Str(keyBytes, (nuint)keyUtf8.Length)) != 0;
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// Reads a setting whose default is a whole number.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="key">The key.</param>
+    public long GetInt(string key)
+    {
+        using var self = handle.Lease();
+        Span<byte> keyUtf8 = Interop.Utf8(key, stackalloc byte[Interop.StackLimit], nameof(key));
+        fixed (byte* keyBytes = keyUtf8)
+        {
+            return Native.rk_settings_get_int(self.Raw, new Str(keyBytes, (nuint)keyUtf8.Length));
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// Reads a setting whose default is a fractional number.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="key">The key.</param>
+    public double GetDouble(string key)
+    {
+        using var self = handle.Lease();
+        Span<byte> keyUtf8 = Interop.Utf8(key, stackalloc byte[Interop.StackLimit], nameof(key));
+        fixed (byte* keyBytes = keyUtf8)
+        {
+            return Native.rk_settings_get_double(self.Raw, new Str(keyBytes, (nuint)keyUtf8.Length));
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// Reads a setting whose default is text.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="key">The key.</param>
+    public string GetString(string key)
+    {
+        using var self = handle.Lease();
+        Span<byte> keyUtf8 = Interop.Utf8(key, stackalloc byte[Interop.StackLimit], nameof(key));
+        fixed (byte* keyBytes = keyUtf8)
+        {
+            return Interop.Take(Native.rk_settings_get_string(self.Raw, new Str(keyBytes, (nuint)keyUtf8.Length)));
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// Reads a setting whose default is a list or table, as JSON.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="key">The key.</param>
+    public string GetJson(string key)
+    {
+        using var self = handle.Lease();
+        Span<byte> keyUtf8 = Interop.Utf8(key, stackalloc byte[Interop.StackLimit], nameof(key));
+        fixed (byte* keyBytes = keyUtf8)
+        {
+            return Interop.Take(Native.rk_settings_get_json(self.Raw, new Str(keyBytes, (nuint)keyUtf8.Length)));
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// Writes a setting whose default is true or false.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="key">The key.</param>
+    /// <param name="value">The value.</param>
+    /// <exception cref="RikkaException">It failed; the exception carries the status.</exception>
+    public void SetBool(string key, bool value)
+    {
+        using var self = handle.Lease();
+        Span<byte> keyUtf8 = Interop.Utf8(key, stackalloc byte[Interop.StackLimit], nameof(key));
+        fixed (byte* keyBytes = keyUtf8)
+        {
+            Native.Check(Native.rk_settings_set_bool(self.Raw, new Str(keyBytes, (nuint)keyUtf8.Length), value ? (byte)1 : (byte)0));
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// Writes a setting whose default is a whole number; <see cref="Status.Invalid"/> when outside its range
+    /// or choices.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="key">The key.</param>
+    /// <param name="value">The value.</param>
+    /// <exception cref="RikkaException">It failed; the exception carries the status.</exception>
+    public void SetInt(string key, long value)
+    {
+        using var self = handle.Lease();
+        Span<byte> keyUtf8 = Interop.Utf8(key, stackalloc byte[Interop.StackLimit], nameof(key));
+        fixed (byte* keyBytes = keyUtf8)
+        {
+            Native.Check(Native.rk_settings_set_int(self.Raw, new Str(keyBytes, (nuint)keyUtf8.Length), value));
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// Writes a setting whose default is a fractional number; <see cref="Status.Invalid"/> when outside its
+    /// range or choices.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="key">The key.</param>
+    /// <param name="value">The value.</param>
+    /// <exception cref="RikkaException">It failed; the exception carries the status.</exception>
+    public void SetDouble(string key, double value)
+    {
+        using var self = handle.Lease();
+        Span<byte> keyUtf8 = Interop.Utf8(key, stackalloc byte[Interop.StackLimit], nameof(key));
+        fixed (byte* keyBytes = keyUtf8)
+        {
+            Native.Check(Native.rk_settings_set_double(self.Raw, new Str(keyBytes, (nuint)keyUtf8.Length), value));
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// Writes a setting whose default is text; <see cref="Status.Invalid"/> when not one of its choices.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="key">The key.</param>
+    /// <param name="value">The value.</param>
+    /// <exception cref="RikkaException">It failed; the exception carries the status.</exception>
+    public void SetString(string key, string value)
+    {
+        using var self = handle.Lease();
+        Span<byte> keyUtf8 = Interop.Utf8(key, stackalloc byte[Interop.StackLimit], nameof(key));
+        Span<byte> valueUtf8 = Interop.Utf8(value, stackalloc byte[Interop.StackLimit], nameof(value));
+        fixed (byte* keyBytes = keyUtf8)
+        {
+            fixed (byte* valueBytes = valueUtf8)
+            {
+                Native.Check(Native.rk_settings_set_string(self.Raw, new Str(keyBytes, (nuint)keyUtf8.Length), new Str(valueBytes, (nuint)valueUtf8.Length)));
+            }
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// Writes a setting whose default is a list or table.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="key">The key.</param>
+    /// <param name="json">
+    /// The value as JSON; <see cref="Status.Invalid"/> when it is not a value of the setting's type.
+    /// </param>
+    /// <exception cref="RikkaException">It failed; the exception carries the status.</exception>
+    public void SetJson(string key, string json)
+    {
+        using var self = handle.Lease();
+        Span<byte> keyUtf8 = Interop.Utf8(key, stackalloc byte[Interop.StackLimit], nameof(key));
+        Span<byte> jsonUtf8 = Interop.Utf8(json, stackalloc byte[Interop.StackLimit], nameof(json));
+        fixed (byte* keyBytes = keyUtf8)
+        {
+            fixed (byte* jsonBytes = jsonUtf8)
+            {
+                Native.Check(Native.rk_settings_set_json(self.Raw, new Str(keyBytes, (nuint)keyUtf8.Length), new Str(jsonBytes, (nuint)jsonUtf8.Length)));
+            }
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// Returns a setting to its default, or to the value an administrator presets.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="key">The key.</param>
+    /// <exception cref="RikkaException">It failed; the exception carries the status.</exception>
+    public void Reset(string key)
+    {
+        using var self = handle.Lease();
+        Span<byte> keyUtf8 = Interop.Utf8(key, stackalloc byte[Interop.StackLimit], nameof(key));
+        fixed (byte* keyBytes = keyUtf8)
+        {
+            Native.Check(Native.rk_settings_reset(self.Raw, new Str(keyBytes, (nuint)keyUtf8.Length)));
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// Whether an administrator locked a setting, so writing it fails with <see cref="Status.Locked"/>.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="key">The key.</param>
+    public bool IsLocked(string key)
+    {
+        using var self = handle.Lease();
+        Span<byte> keyUtf8 = Interop.Utf8(key, stackalloc byte[Interop.StackLimit], nameof(key));
+        fixed (byte* keyBytes = keyUtf8)
+        {
+            return Native.rk_settings_is_locked(self.Raw, new Str(keyBytes, (nuint)keyUtf8.Length)) != 0;
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// Runs a callback on the application thread after any setting changes, replacing the previous one.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="callback">
+    /// Reacts to a setting changing, whether this program, another one or the person changed it. It may run
+    /// on any thread.
+    /// </param>
+    public void OnChange(SettingCallback callback)
+    {
+        ArgumentNullException.ThrowIfNull(callback);
+        using var self = handle.Lease();
+        nint userdata = Closures.Retain(callback);
+        Native.rk_settings_on_change(self.Raw, &Trampolines.SettingFn0, userdata, &Closures.Destroy);
+    }
+
+    /// <summary>
+    /// Releases the native object now; a disposed or handed-over object refuses further use.
+    /// </summary>
+    public void Dispose() => handle.Dispose();
+
+    /// <summary>
+    /// Whether both hold the same native object.
+    /// </summary>
+    /// <param name="other">The object to compare with.</param>
+    /// <returns>Whether they are the same object.</returns>
+    public bool Equals(Settings? other) =>
+        other is not null && other.handle.DangerousGetHandle() == handle.DangerousGetHandle();
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => Equals(obj as Settings);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => handle.DangerousGetHandle().GetHashCode();
+}
+
+/// <summary>
+/// <para>
+/// The passwords, tokens and keys the application keeps in the desktop's keyring, or Windows' Credential
+/// Manager, apart from other applications' secrets. Each call waits for the keyring, which may first ask the
+/// person to unlock it, so call them on a background thread.
+/// </para>
+/// <para>
+/// It holds one reference to a native object usable from any thread; disposing it or the finalizer drops the
+/// reference.
+/// </para>
+/// </summary>
+
+public sealed unsafe class Credentials : IDisposable, IEquatable<Credentials>
+{
+    internal readonly NativeHandle handle;
+
+    private Credentials(NativeHandle handle) => this.handle = handle;
+
+    internal static Credentials Adopt(nint raw) => new(Handle(raw));
+
+    private static NativeHandle Handle(nint raw) => new(raw, &Native.rk_credentials_unref, false, nameof(Credentials));
+
+    /// <summary>
+    /// <para>
+    /// Keeps a secret, replacing the one kept under the same name. <see cref="Status.Cancelled"/> when the
+    /// person declined to unlock the keyring.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="name">Names the secret within the application, such as an account.</param>
+    /// <param name="secret">The secret.</param>
+    /// <exception cref="RikkaException">It failed; the exception carries the status.</exception>
+    public void Store(string name, string secret)
+    {
+        using var self = handle.Lease();
+        Span<byte> nameUtf8 = Interop.Utf8(name, stackalloc byte[Interop.StackLimit], nameof(name));
+        Span<byte> secretUtf8 = Interop.Utf8(secret, stackalloc byte[Interop.StackLimit], nameof(secret));
+        fixed (byte* nameBytes = nameUtf8)
+        {
+            fixed (byte* secretBytes = secretUtf8)
+            {
+                Native.Check(Native.rk_credentials_store(self.Raw, new Str(nameBytes, (nuint)nameUtf8.Length), new Str(secretBytes, (nuint)secretUtf8.Length)));
+            }
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// Looks up a secret.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="name">The name.</param>
+    public Credential Lookup(string name)
+    {
+        using var self = handle.Lease();
+        Span<byte> nameUtf8 = Interop.Utf8(name, stackalloc byte[Interop.StackLimit], nameof(name));
+        fixed (byte* nameBytes = nameUtf8)
+        {
+            return global::Rikka.Credential.Adopt(Native.rk_credentials_lookup(self.Raw, new Str(nameBytes, (nuint)nameUtf8.Length)));
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// Forgets a secret; forgetting a name nothing is kept under succeeds.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="name">The name.</param>
+    /// <exception cref="RikkaException">It failed; the exception carries the status.</exception>
+    public void Remove(string name)
+    {
+        using var self = handle.Lease();
+        Span<byte> nameUtf8 = Interop.Utf8(name, stackalloc byte[Interop.StackLimit], nameof(name));
+        fixed (byte* nameBytes = nameUtf8)
+        {
+            Native.Check(Native.rk_credentials_remove(self.Raw, new Str(nameBytes, (nuint)nameUtf8.Length)));
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// Lists the names secrets are kept under.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    public CredentialNames List()
+    {
+        using var self = handle.Lease();
+        return global::Rikka.CredentialNames.Adopt(Native.rk_credentials_list(self.Raw));
+    }
+
+    /// <summary>
+    /// Releases the native object now; a disposed or handed-over object refuses further use.
+    /// </summary>
+    public void Dispose() => handle.Dispose();
+
+    /// <summary>
+    /// Whether both hold the same native object.
+    /// </summary>
+    /// <param name="other">The object to compare with.</param>
+    /// <returns>Whether they are the same object.</returns>
+    public bool Equals(Credentials? other) =>
+        other is not null && other.handle.DangerousGetHandle() == handle.DangerousGetHandle();
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => Equals(obj as Credentials);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => handle.DangerousGetHandle().GetHashCode();
+}
+
+/// <summary>
+/// <para>
+/// The outcome of <see cref="Credentials.Lookup"/>.
+/// </para>
+/// <para>
+/// It holds one reference to a native object usable from any thread; disposing it or the finalizer drops the
+/// reference.
+/// </para>
+/// </summary>
+
+public sealed unsafe class Credential : IDisposable, IEquatable<Credential>
+{
+    internal readonly NativeHandle handle;
+
+    private Credential(NativeHandle handle) => this.handle = handle;
+
+    internal static Credential Adopt(nint raw) => new(Handle(raw));
+
+    private static NativeHandle Handle(nint raw) => new(raw, &Native.rk_credential_unref, false, nameof(Credential));
+
+    /// <summary>
+    /// <para>
+    /// Whether a secret is kept under the name.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    public bool Found
+    {
+        get
+        {
+            using var self = handle.Lease();
+            return Native.rk_credential_found(self.Raw) != 0;
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// The secret; empty unless found.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    public string Secret
+    {
+        get
+        {
+            using var self = handle.Lease();
+            return Interop.Take(Native.rk_credential_secret(self.Raw));
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// Why the keyring could not be read; empty when it was.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    public string ErrorMessage
+    {
+        get
+        {
+            using var self = handle.Lease();
+            return Interop.Take(Native.rk_credential_error_message(self.Raw));
+        }
+    }
+
+    /// <summary>
+    /// Releases the native object now; a disposed or handed-over object refuses further use.
+    /// </summary>
+    public void Dispose() => handle.Dispose();
+
+    /// <summary>
+    /// Whether both hold the same native object.
+    /// </summary>
+    /// <param name="other">The object to compare with.</param>
+    /// <returns>Whether they are the same object.</returns>
+    public bool Equals(Credential? other) =>
+        other is not null && other.handle.DangerousGetHandle() == handle.DangerousGetHandle();
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => Equals(obj as Credential);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => handle.DangerousGetHandle().GetHashCode();
+}
+
+/// <summary>
+/// <para>
+/// The outcome of <see cref="Credentials.List"/>.
+/// </para>
+/// <para>
+/// It holds one reference to a native object usable from any thread; disposing it or the finalizer drops the
+/// reference.
+/// </para>
+/// </summary>
+
+public sealed unsafe class CredentialNames : IDisposable, IEquatable<CredentialNames>
+{
+    internal readonly NativeHandle handle;
+
+    private CredentialNames(NativeHandle handle) => this.handle = handle;
+
+    internal static CredentialNames Adopt(nint raw) => new(Handle(raw));
+
+    private static NativeHandle Handle(nint raw) => new(raw, &Native.rk_credential_names_unref, false, nameof(CredentialNames));
+
+    /// <summary>
+    /// <para>
+    /// How many names there are.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    public int Count
+    {
+        get
+        {
+            using var self = handle.Lease();
+            return checked((int)Native.rk_credential_names_count(self.Raw));
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// A name, in alphabetical order.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="index">Below <see cref="CredentialNames.Count"/>.</param>
+    public string Name(int index)
+    {
+        using var self = handle.Lease();
+        return Interop.Take(Native.rk_credential_names_name(self.Raw, (nint)index));
+    }
+
+    /// <summary>
+    /// <para>
+    /// Why the keyring could not be read; empty when it was.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    public string ErrorMessage
+    {
+        get
+        {
+            using var self = handle.Lease();
+            return Interop.Take(Native.rk_credential_names_error_message(self.Raw));
+        }
+    }
+
+    /// <summary>
+    /// Releases the native object now; a disposed or handed-over object refuses further use.
+    /// </summary>
+    public void Dispose() => handle.Dispose();
+
+    /// <summary>
+    /// Whether both hold the same native object.
+    /// </summary>
+    /// <param name="other">The object to compare with.</param>
+    /// <returns>Whether they are the same object.</returns>
+    public bool Equals(CredentialNames? other) =>
+        other is not null && other.handle.DangerousGetHandle() == handle.DangerousGetHandle();
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => Equals(obj as CredentialNames);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => handle.DangerousGetHandle().GetHashCode();
+}
+
+/// <summary>
+/// <para>
+/// Keeps the display or the computer awake while held, as during playback, a presentation or a download.
+/// </para>
+/// <para>
+/// It holds one reference to a native object usable from any thread; disposing it or the finalizer drops the
+/// reference.
+/// </para>
+/// </summary>
+
+public sealed unsafe class WakeLock : IDisposable, IEquatable<WakeLock>
+{
+    internal readonly NativeHandle handle;
+
+    private WakeLock(NativeHandle handle) => this.handle = handle;
+
+    internal static WakeLock Adopt(nint raw) => new(Handle(raw));
+
+    private static NativeHandle Handle(nint raw) => new(raw, &Native.rk_wake_lock_unref, false, nameof(WakeLock));
+
+    /// <summary>
+    /// <para>
+    /// Starts keeping the display or the computer awake.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    /// <param name="kind">The kind.</param>
+    /// <param name="reason">Why, in words the desktop may show, such as Playing a video.</param>
+    public WakeLock(WakeKind kind, string reason)
+    {
+        Span<byte> reasonUtf8 = Interop.Utf8(reason, stackalloc byte[Interop.StackLimit], nameof(reason));
+        fixed (byte* reasonBytes = reasonUtf8)
+        {
+            handle = Handle(Native.rk_wake_lock_new((uint)kind, new Str(reasonBytes, (nuint)reasonUtf8.Length)));
+        }
+    }
+
+    /// <summary>
+    /// <para>
+    /// Stops keeping it awake; releasing the last reference does too.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    public void Stop()
+    {
+        using var self = handle.Lease();
+        Native.rk_wake_lock_stop(self.Raw);
+    }
+
+    /// <summary>
+    /// <para>
+    /// Whether it keeps the display or computer awake: false once stopped, or when the system refused.
+    /// </para>
+    /// <para>
+    /// Thread-safe.
+    /// </para>
+    /// </summary>
+    public bool IsHeld
+    {
+        get
+        {
+            using var self = handle.Lease();
+            return Native.rk_wake_lock_is_held(self.Raw) != 0;
+        }
+    }
+
+    /// <summary>
+    /// Releases the native object now; a disposed or handed-over object refuses further use.
+    /// </summary>
+    public void Dispose() => handle.Dispose();
+
+    /// <summary>
+    /// Whether both hold the same native object.
+    /// </summary>
+    /// <param name="other">The object to compare with.</param>
+    /// <returns>Whether they are the same object.</returns>
+    public bool Equals(WakeLock? other) =>
+        other is not null && other.handle.DangerousGetHandle() == handle.DangerousGetHandle();
+
+    /// <inheritdoc/>
+    public override bool Equals(object? obj) => Equals(obj as WakeLock);
+
+    /// <inheritdoc/>
+    public override int GetHashCode() => handle.DangerousGetHandle().GetHashCode();
+}
+
+/// <summary>
+/// <para>
+/// Named arguments for <see cref="Sdk.TrWith"/>.
+/// </para>
+/// <para>
+/// It owns its native object until it is handed over or disposed; the finalizer frees an object never handed
+/// over.
+/// </para>
+/// </summary>
+
+public sealed unsafe class MessageArgs : IDisposable
+{
+    internal readonly NativeHandle handle;
+
+    private MessageArgs(NativeHandle handle) => this.handle = handle;
+
+    internal static MessageArgs Adopt(nint raw) => new(Handle(raw));
+
+    private static NativeHandle Handle(nint raw) => new(raw, &Native.rk_message_args_free, false, nameof(MessageArgs));
+
+    /// <summary>
+    /// Makes an empty set of arguments.
+    /// </summary>
+    public MessageArgs()
+    {
+        handle = Handle(Native.rk_message_args_new());
+    }
+
+    /// <summary>
+    /// Sets a text argument, used as it is or chosen on by select.
+    /// </summary>
+    /// <param name="name">The name.</param>
+    /// <param name="value">The value.</param>
+    public MessageArgs SetText(string name, string value)
+    {
+        using var self = handle.Lease();
+        Span<byte> nameUtf8 = Interop.Utf8(name, stackalloc byte[Interop.StackLimit], nameof(name));
+        Span<byte> valueUtf8 = Interop.Utf8(value, stackalloc byte[Interop.StackLimit], nameof(value));
+        fixed (byte* nameBytes = nameUtf8)
+        {
+            fixed (byte* valueBytes = valueUtf8)
+            {
+                Native.rk_message_args_set_text(self.Raw, new Str(nameBytes, (nuint)nameUtf8.Length), new Str(valueBytes, (nuint)valueUtf8.Length));
+            }
+        }
+        return this;
+    }
+
+    /// <summary>
+    /// Sets a whole-number argument, for plural, number, or for date and time as milliseconds since
+    /// 1970-01-01 UTC.
+    /// </summary>
+    /// <param name="name">The name.</param>
+    /// <param name="value">The value.</param>
+    public MessageArgs SetInt(string name, long value)
+    {
+        using var self = handle.Lease();
+        Span<byte> nameUtf8 = Interop.Utf8(name, stackalloc byte[Interop.StackLimit], nameof(name));
+        fixed (byte* nameBytes = nameUtf8)
+        {
+            Native.rk_message_args_set_int(self.Raw, new Str(nameBytes, (nuint)nameUtf8.Length), value);
+        }
+        return this;
+    }
+
+    /// <summary>
+    /// Sets a fractional argument, for plural and number.
+    /// </summary>
+    /// <param name="name">The name.</param>
+    /// <param name="value">The value.</param>
+    public MessageArgs SetDouble(string name, double value)
+    {
+        using var self = handle.Lease();
+        Span<byte> nameUtf8 = Interop.Utf8(name, stackalloc byte[Interop.StackLimit], nameof(name));
+        fixed (byte* nameBytes = nameUtf8)
+        {
+            Native.rk_message_args_set_double(self.Raw, new Str(nameBytes, (nuint)nameUtf8.Length), value);
+        }
+        return this;
+    }
+
+    /// <summary>
+    /// Releases the native object now; a disposed or handed-over object refuses further use.
+    /// </summary>
+    public void Dispose() => handle.Dispose();
+}
+
+/// <summary>
+/// <para>
+/// Items joined into one phrase by <see cref="TextList.Format"/>.
+/// </para>
+/// <para>
+/// It owns its native object until it is handed over or disposed; the finalizer frees an object never handed
+/// over.
+/// </para>
+/// </summary>
+
+public sealed unsafe class TextList : IDisposable
+{
+    internal readonly NativeHandle handle;
+
+    private TextList(NativeHandle handle) => this.handle = handle;
+
+    internal static TextList Adopt(nint raw) => new(Handle(raw));
+
+    private static NativeHandle Handle(nint raw) => new(raw, &Native.rk_text_list_free, false, nameof(TextList));
+
+    /// <summary>
+    /// Makes an empty list.
+    /// </summary>
+    public TextList()
+    {
+        handle = Handle(Native.rk_text_list_new());
+    }
+
+    /// <summary>
+    /// Appends an item.
+    /// </summary>
+    /// <param name="item">The item.</param>
+    public TextList Append(string item)
+    {
+        using var self = handle.Lease();
+        Span<byte> itemUtf8 = Interop.Utf8(item, stackalloc byte[Interop.StackLimit], nameof(item));
+        fixed (byte* itemBytes = itemUtf8)
+        {
+            Native.rk_text_list_append(self.Raw, new Str(itemBytes, (nuint)itemUtf8.Length));
+        }
+        return this;
+    }
+
+    /// <summary>
+    /// Joins the items in the application's language, as in a, b, and c.
+    /// </summary>
+    /// <param name="style">The style.</param>
+    public string Format(ListStyle style)
+    {
+        using var self = handle.Lease();
+        return Interop.Take(Native.rk_text_list_format(self.Raw, (uint)style));
+    }
+
+    /// <summary>
+    /// Releases the native object now; a disposed or handed-over object refuses further use.
+    /// </summary>
+    public void Dispose() => handle.Dispose();
 }
 
 /// <summary>
@@ -1574,7 +3107,7 @@ public sealed unsafe class Gradient : IDisposable, IEquatable<Gradient>
     public Gradient WithStop(float offset, Color color)
     {
         using var self = handle.Lease();
-        return Gradient.Adopt(Native.rk_gradient_with_stop(self.Raw, offset, Native.Color.From(color)));
+        return global::Rikka.Gradient.Adopt(Native.rk_gradient_with_stop(self.Raw, offset, Native.Color.From(color)));
     }
 
     /// <summary>
@@ -2047,7 +3580,7 @@ public sealed unsafe class SoundTags : IDisposable, IEquatable<SoundTags>
         get
         {
             using var self = handle.Lease();
-            return Image.Adopt(Native.rk_sound_tags_cover(self.Raw));
+            return global::Rikka.Image.Adopt(Native.rk_sound_tags_cover(self.Raw));
         }
     }
 
@@ -2881,7 +4414,7 @@ public sealed unsafe class Embedding : IDisposable, IEquatable<Embedding>
         ArgumentNullException.ThrowIfNull(surface);
         using var self = handle.Lease();
         nint surfaceRaw = surface.handle.Take();
-        return EmbeddedSurface.Adopt(Native.rk_embedding_open(self.Raw, surfaceRaw));
+        return global::Rikka.EmbeddedSurface.Adopt(Native.rk_embedding_open(self.Raw, surfaceRaw));
     }
 
     /// <summary>
@@ -3052,7 +4585,7 @@ public sealed unsafe class EmbeddedSurface : IDisposable, IEquatable<EmbeddedSur
         get
         {
             using var self = handle.Lease();
-            return Window.Adopt(Native.rk_embedded_surface_window(self.Raw));
+            return global::Rikka.Window.Adopt(Native.rk_embedded_surface_window(self.Raw));
         }
     }
 
@@ -3333,7 +4866,7 @@ public sealed unsafe class Context
     {
         get
         {
-            return Window.Adopt(Native.rk_window_ref(Native.rk_context_window(Raw)));
+            return global::Rikka.Window.Adopt(Native.rk_window_ref(Native.rk_context_window(Raw)));
         }
     }
 

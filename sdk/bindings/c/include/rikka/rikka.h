@@ -42,7 +42,7 @@ extern "C" {
 #define RK_MAKE_VERSION(major, minor, patch) \
     ((((uint32_t)(major)) << 22U) | (((uint32_t)(minor)) << 12U) | ((uint32_t)(patch)))
 #define RK_VERSION_MAJOR 0
-#define RK_VERSION_MINOR 3
+#define RK_VERSION_MINOR 4
 #define RK_VERSION_PATCH 0
 /**
  * The version this header declares.
@@ -243,6 +243,14 @@ typedef enum rk_status {
      * It failed for another reason; rk_last_error() says why.
      */
     RK_STATUS_FAILED = 6,
+    /**
+     * An administrator locked the setting.
+     */
+    RK_STATUS_LOCKED = 7,
+    /**
+     * The value is outside what the setting accepts.
+     */
+    RK_STATUS_INVALID = 8,
     RK_STATUS_FORCE32 = 0x7FFFFFFF
 } rk_status;
 
@@ -554,6 +562,128 @@ typedef enum rk_playback_state {
 } rk_playback_state;
 
 /**
+ * What started an application or brought it forward.
+ */
+typedef enum rk_activation_trigger {
+    /**
+     * The person started it without asking for anything in particular.
+     */
+    RK_ACTIVATION_TRIGGER_LAUNCH = 0,
+    /**
+     * It was asked to open local files; rk_activation_file() names them.
+     */
+    RK_ACTIVATION_TRIGGER_FILES = 1,
+    /**
+     * It was asked to open an address of a scheme it handles; rk_activation_uri() names it.
+     */
+    RK_ACTIVATION_TRIGGER_URI = 2,
+    /**
+     * The person picked an action its manifest declares; rk_activation_action() names it.
+     */
+    RK_ACTIVATION_TRIGGER_ACTION = 3,
+    /**
+     * The desktop started it at login.
+     */
+    RK_ACTIVATION_TRIGGER_STARTUP = 4,
+    RK_ACTIVATION_TRIGGER_FORCE32 = 0x7FFFFFFF
+} rk_activation_trigger;
+
+/**
+ * What a rk_wake_lock keeps awake.
+ */
+typedef enum rk_wake_kind {
+    /**
+     * The display stays on, the session stays unlocked and the computer does not sleep.
+     */
+    RK_WAKE_KIND_DISPLAY = 0,
+    /**
+     * The computer does not sleep; the display may still turn off.
+     */
+    RK_WAKE_KIND_SYSTEM = 1,
+    RK_WAKE_KIND_FORCE32 = 0x7FFFFFFF
+} rk_wake_kind;
+
+/**
+ * How long a formatted date or time reads.
+ */
+typedef enum rk_date_length {
+    /**
+     * Numeric, as in 3/14/24, or hours and minutes.
+     */
+    RK_DATE_LENGTH_SHORT = 0,
+    /**
+     * Abbreviated, as in Mar 14, 2024, or hours, minutes and seconds.
+     */
+    RK_DATE_LENGTH_MEDIUM = 1,
+    /**
+     * Spelled out, as in March 14, 2024.
+     */
+    RK_DATE_LENGTH_LONG = 2,
+    /**
+     * Spelled out with the weekday, as in Thursday, March 14, 2024.
+     */
+    RK_DATE_LENGTH_FULL = 3,
+    RK_DATE_LENGTH_FORCE32 = 0x7FFFFFFF
+} rk_date_length;
+
+/**
+ * The units a byte count is shown in.
+ */
+typedef enum rk_byte_units {
+    /**
+     * Powers of 1000: kB, MB, GB.
+     */
+    RK_BYTE_UNITS_DECIMAL = 0,
+    /**
+     * Powers of 1024: KiB, MiB, GiB.
+     */
+    RK_BYTE_UNITS_BINARY = 1,
+    RK_BYTE_UNITS_FORCE32 = 0x7FFFFFFF
+} rk_byte_units;
+
+/**
+ * How a formatted duration reads.
+ */
+typedef enum rk_duration_style {
+    /**
+     * As in 1 hour, 2 minutes, 3 seconds.
+     */
+    RK_DURATION_STYLE_LONG = 0,
+    /**
+     * As in 1 hr, 2 min, 3 sec.
+     */
+    RK_DURATION_STYLE_SHORT = 1,
+    /**
+     * As in 1h 2m 3s.
+     */
+    RK_DURATION_STYLE_NARROW = 2,
+    /**
+     * As in 1:02:03.
+     */
+    RK_DURATION_STYLE_DIGITAL = 3,
+    RK_DURATION_STYLE_FORCE32 = 0x7FFFFFFF
+} rk_duration_style;
+
+/**
+ * How the items of a rk_text_list join.
+ */
+typedef enum rk_list_style {
+    /**
+     * All of them, as in a, b, and c.
+     */
+    RK_LIST_STYLE_CONJUNCTION = 0,
+    /**
+     * One of them, as in a, b, or c.
+     */
+    RK_LIST_STYLE_DISJUNCTION = 1,
+    /**
+     * Measurements, as in 5 ft, 2 in.
+     */
+    RK_LIST_STYLE_UNIT = 2,
+    RK_LIST_STYLE_FORCE32 = 0x7FFFFFFF
+} rk_list_style;
+
+/**
  * A standard command, bound to the desktop's usual keys.
  */
 typedef enum rk_command {
@@ -698,7 +828,8 @@ enum {
 };
 
 /**
- * An application: its identity and first windows.
+ * An application: its identity, first windows and services. It runs once per person: starting
+ * it again activates the running one through rk_app_on_activate().
  *
  * Owned by whoever holds it until handed over; rk_app_free() destroys one that never was.
  */
@@ -726,6 +857,78 @@ typedef struct rk_file_chooser rk_file_chooser;
  * Reference-counted with rk_window_ref() and rk_window_unref(); usable from any thread.
  */
 typedef struct rk_window rk_window;
+
+/**
+ * Why the application started or was brought forward.
+ *
+ * Borrowed for the duration of the callback that receives it.
+ */
+typedef struct rk_activation rk_activation;
+
+/**
+ * The running application.
+ *
+ * Borrowed for the duration of the callback that receives it.
+ */
+typedef struct rk_running_app rk_running_app;
+
+/**
+ * The application's settings: the keys its manifest declares, plus language, which
+ * rk_set_language() writes. They persist across starts, an administrator may preset or lock
+ * them, and the desktop's Settings can edit them. Views run again when one changes. Naming a
+ * key the manifest does not declare, or reading it as another type than its default's, aborts.
+ *
+ * Reference-counted with rk_settings_ref() and rk_settings_unref(); usable from any thread.
+ */
+typedef struct rk_settings rk_settings;
+
+/**
+ * The passwords, tokens and keys the application keeps in the desktop's keyring, or Windows'
+ * Credential Manager, apart from other applications' secrets. Each call waits for the keyring,
+ * which may first ask the person to unlock it, so call them on a background thread.
+ *
+ * Reference-counted with rk_credentials_ref() and rk_credentials_unref(); usable from any
+ * thread.
+ */
+typedef struct rk_credentials rk_credentials;
+
+/**
+ * The outcome of rk_credentials_lookup().
+ *
+ * Reference-counted with rk_credential_ref() and rk_credential_unref(); usable from any thread.
+ */
+typedef struct rk_credential rk_credential;
+
+/**
+ * The outcome of rk_credentials_list().
+ *
+ * Reference-counted with rk_credential_names_ref() and rk_credential_names_unref(); usable from
+ * any thread.
+ */
+typedef struct rk_credential_names rk_credential_names;
+
+/**
+ * Keeps the display or the computer awake while held, as during playback, a presentation or a
+ * download.
+ *
+ * Reference-counted with rk_wake_lock_ref() and rk_wake_lock_unref(); usable from any thread.
+ */
+typedef struct rk_wake_lock rk_wake_lock;
+
+/**
+ * Named arguments for rk_tr_with().
+ *
+ * Owned by whoever holds it until handed over; rk_message_args_free() destroys one that never
+ * was.
+ */
+typedef struct rk_message_args rk_message_args;
+
+/**
+ * Items joined into one phrase by rk_text_list_format().
+ *
+ * Owned by whoever holds it until handed over; rk_text_list_free() destroys one that never was.
+ */
+typedef struct rk_text_list rk_text_list;
 
 /**
  * A picture to show: a file, encoded bytes or raw pixels.
@@ -909,12 +1112,21 @@ typedef void (*rk_index_fn)(rk_context *context, size_t index, void *userdata);
 typedef void (*rk_shape_fn)(rk_context *context, float width, float height, bool maximized, bool fullscreen, void *userdata);
 
 /**
- * Receives the arguments of a later start of a single-instance application.
+ * Reacts to the application starting or being started again.
  *
- * @param arguments The command-line arguments, program name excluded.
+ * @param app The running application.
+ * @param activation Why it was started.
  * @param userdata The userdata given with the closure.
  */
-typedef void (*rk_launch_fn)(rk_context *context, const rk_str *arguments, size_t arguments_count, void *userdata);
+typedef void (*rk_activation_fn)(rk_running_app *app, rk_activation *activation, void *userdata);
+
+/**
+ * Reacts to a setting changing, whether this program, another one or the person changed it.
+ *
+ * @param key The setting's key.
+ * @param userdata The userdata given with the closure.
+ */
+typedef void (*rk_setting_fn)(rk_str key, void *userdata);
 
 /**
  * Receives text that may be absent.
@@ -1031,7 +1243,154 @@ RK_API RK_NODISCARD rk_status rk_open_file(rk_str path);
 RK_API float rk_text_width(rk_str text, float size);
 
 /**
- * Makes an application.
+ * Ends the application once the current callback returns, closing its windows.
+ */
+RK_API void rk_quit(void);
+
+/**
+ * Translates a message of the application's catalogs into its language.
+ *
+ * Thread-safe.
+ *
+ * @param key The message's key; a key no catalog has reads as itself.
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_tr(rk_str key);
+
+/**
+ * Translates a message with arguments. Messages name them in braces: {name}, {count, plural,
+ * one {# file} other {# files}}, {kind, select, folder {...} other {...}}, {total, number},
+ * {share, number, percent}, {when, date, long} or {when, time, short}.
+ *
+ * Thread-safe.
+ *
+ * @param key The message's key; a key no catalog has reads as itself.
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_tr_with(rk_str key, rk_message_args *args);
+
+/**
+ * The application's language, a BCP 47 tag such as ja or pt-BR.
+ *
+ * Thread-safe.
+ *
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_language(void);
+
+/**
+ * Shows the application in another language than the desktop's and remembers the choice in the
+ * language setting; views run again.
+ *
+ * @param tag A BCP 47 tag such as ja; the closest language the catalogs offer is used. Empty
+ * follows the desktop's language again.
+ */
+RK_API void rk_set_language(rk_str tag);
+
+/**
+ * Formats a number in the application's language, as in 1,234.5 or 1.234,5.
+ *
+ * Thread-safe.
+ *
+ * @param minimum_fraction_digits At most maximum_fraction_digits.
+ * @param maximum_fraction_digits At most 20; the number rounds half away from zero to it.
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_format_number(double value, uint32_t minimum_fraction_digits, uint32_t maximum_fraction_digits);
+
+/**
+ * Formats a whole number in the application's language, as in 1,234,567.
+ *
+ * Thread-safe.
+ *
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_format_integer(int64_t value);
+
+/**
+ * Formats a ratio as a percentage in the application's language: 0.25 reads as 25%.
+ *
+ * Thread-safe.
+ *
+ * @param maximum_fraction_digits At most 20.
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_format_percent(double ratio, uint32_t maximum_fraction_digits);
+
+/**
+ * Formats an amount of money in the application's language, as in $1,234.50.
+ *
+ * Thread-safe.
+ *
+ * @param currency An ISO 4217 code such as EUR or JPY; anything else aborts.
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_format_currency(double amount, rk_str currency);
+
+/**
+ * Formats the date of a moment in the local time zone.
+ *
+ * Thread-safe.
+ *
+ * @param time Milliseconds since 1970-01-01 UTC.
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_format_date(int64_t time, rk_date_length length);
+
+/**
+ * Formats the time of day of a moment in the local time zone.
+ *
+ * Thread-safe.
+ *
+ * @param time Milliseconds since 1970-01-01 UTC.
+ * @param length RK_DATE_LENGTH_SHORT shows hours and minutes, longer ones seconds too.
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_format_time(int64_t time, rk_date_length length);
+
+/**
+ * Formats the date and time of day of a moment in the local time zone.
+ *
+ * Thread-safe.
+ *
+ * @param time Milliseconds since 1970-01-01 UTC.
+ * @param time_length RK_DATE_LENGTH_SHORT shows hours and minutes, longer ones seconds too.
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_format_date_time(int64_t time, rk_date_length date_length, rk_date_length time_length);
+
+/**
+ * Formats a moment relative to now in its largest whole unit, as in 3 hours ago, yesterday or
+ * in 2 weeks.
+ *
+ * Thread-safe.
+ *
+ * @param time Milliseconds since 1970-01-01 UTC.
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_format_relative_time(int64_t time);
+
+/**
+ * Formats a size in bytes, as in 1.5 MB.
+ *
+ * Thread-safe.
+ *
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_format_bytes(uint64_t bytes, rk_byte_units units);
+
+/**
+ * Formats a duration in hours, minutes and seconds, as in 1 hour, 2 minutes.
+ *
+ * Thread-safe.
+ *
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_format_duration(uint64_t milliseconds, rk_duration_style style);
+
+/**
+ * Makes an application without a manifest. Its only setting is language, and the desktop lists
+ * it only through a desktop entry installed by other means.
  *
  * @param id The reverse-DNS application id, such as org.example.notes; it names the desktop
  * entry and the bus name on Linux, and the AppUserModelID and instance pipe on Windows.
@@ -1040,20 +1399,92 @@ RK_API float rk_text_width(rk_str text, float size);
 RK_API RK_NODISCARD rk_app *rk_app_new(rk_str id);
 
 /**
- * Makes later starts hand their arguments to the running instance's
- * rk_window_builder_on_launch() callback instead of starting anew.
+ * Makes an application from its manifest: id, name, icon, settings, actions, file types and URI
+ * schemes. When it runs, it registers whatever of that the desktop lacks, for the person
+ * running it, unless the system already lists it.
+ *
+ * @param manifest The TOML text of the manifest, usually embedded in the program; an invalid
+ * manifest aborts.
+ * @return The caller owns the result; release it with rk_app_free().
  */
-RK_API void rk_app_set_single_instance(rk_app *app, bool single);
+RK_API RK_NODISCARD rk_app *rk_app_new_manifest(rk_str manifest);
 
 /**
- * Adds a window opened when the application starts.
+ * Runs a callback each time the application starts or is started again, after the windows of
+ * rk_app_add_window() opened on its first start. Without a callback, a later start brings the
+ * first window forward, or opens those windows again when none is open.
+ *
+ * @param callback Reacts to the application starting or being started again.
+ * @param userdata Passed to `callback`.
+ * @param destroy Called with `userdata` once the SDK no longer needs it; may be NULL.
+ */
+RK_API void rk_app_on_activate(rk_app *app, rk_activation_fn callback, void *userdata, rk_destroy_fn destroy);
+
+/**
+ * Sets whether the application keeps running without windows until rk_quit(); false unless set,
+ * so it ends when its last window closes.
+ */
+RK_API void rk_app_set_keep_running(rk_app *app, bool keep);
+
+/**
+ * Adds a window opened when the application first starts.
  *
  * @param window Ownership passes to the SDK.
  */
 RK_API void rk_app_add_window(rk_app *app, rk_window_builder *window);
 
 /**
- * Runs the application on the calling thread until its last window closes.
+ * Adds a translation catalog for rk_tr(): TOML whose keys are message keys.
+ *
+ * @param name The catalog's file name, such as ja.toml or pt-BR.toml, which names its language.
+ * @param text The catalog; invalid TOML or messages abort.
+ */
+RK_API void rk_app_add_catalog(rk_app *app, rk_str name, rk_str text);
+
+/**
+ * Adds the translation catalogs of a folder: every file named like a catalog of
+ * rk_app_add_catalog(). Files that cannot be read are skipped and logged.
+ */
+RK_API void rk_app_add_catalog_folder(rk_app *app, rk_str path);
+
+/**
+ * The application's settings.
+ *
+ * @return The caller owns the result; release it with rk_settings_unref().
+ */
+RK_API RK_NODISCARD rk_settings *rk_app_settings(rk_app *app);
+
+/**
+ * The secrets the application keeps.
+ *
+ * @return The caller owns the result; release it with rk_credentials_unref().
+ */
+RK_API RK_NODISCARD rk_credentials *rk_app_credentials(rk_app *app);
+
+/**
+ * The folder for the application's files the person would miss, created on first read.
+ *
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_app_data_folder(rk_app *app);
+
+/**
+ * The folder for files the application can make again, created on first read.
+ *
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_app_cache_folder(rk_app *app);
+
+/**
+ * The folder for state kept across starts, such as history and window positions, created on
+ * first read.
+ *
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_app_state_folder(rk_app *app);
+
+/**
+ * Runs the application on the calling thread until it ends.
  *
  * @param app Ownership passes to the SDK.
  * @return RK_STATUS_OK, or the failure; rk_last_error() describes it.
@@ -1149,16 +1580,6 @@ RK_API void rk_window_builder_on_focus_change(rk_window_builder *builder, rk_boo
  * @param destroy Called with `userdata` once the SDK no longer needs it; may be NULL.
  */
 RK_API void rk_window_builder_on_shape(rk_window_builder *builder, rk_shape_fn callback, void *userdata, rk_destroy_fn destroy);
-
-/**
- * Receives later starts of a single-instance application; the first window with this callback
- * gets them.
- *
- * @param callback Receives the arguments of a later start of a single-instance application.
- * @param userdata Passed to `callback`.
- * @param destroy Called with `userdata` once the SDK no longer needs it; may be NULL.
- */
-RK_API void rk_window_builder_on_launch(rk_window_builder *builder, rk_launch_fn callback, void *userdata, rk_destroy_fn destroy);
 
 /**
  * Binds a key chord anywhere in the window.
@@ -1275,6 +1696,13 @@ RK_API bool rk_window_is_open(rk_window *window);
 RK_API void rk_window_set_title(rk_window *window, rk_str title);
 
 /**
+ * Brings the window forward and focuses it, as far as the desktop allows.
+ *
+ * Thread-safe.
+ */
+RK_API void rk_window_present(rk_window *window);
+
+/**
  * Adds a reference to a window. Passing NULL returns NULL.
  *
  * Thread-safe.
@@ -1289,6 +1717,449 @@ RK_API rk_window *rk_window_ref(rk_window *window);
  * Thread-safe.
  */
 RK_API void rk_window_unref(rk_window *window);
+
+/**
+ * What it was asked to do.
+ */
+RK_API rk_activation_trigger rk_activation_kind(rk_activation *activation);
+
+/**
+ * Whether this is the application's first activation since it started.
+ */
+RK_API bool rk_activation_is_first(rk_activation *activation);
+
+/**
+ * How many command-line arguments came with it, the SDK's own excluded.
+ */
+RK_API size_t rk_activation_argument_count(rk_activation *activation);
+
+/**
+ * A command-line argument.
+ *
+ * @param index Below rk_activation_argument_count().
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_activation_argument(rk_activation *activation, size_t index);
+
+/**
+ * How many local files it was asked to open.
+ */
+RK_API size_t rk_activation_file_count(rk_activation *activation);
+
+/**
+ * The absolute path of a file it was asked to open.
+ *
+ * @param index Below rk_activation_file_count().
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_activation_file(rk_activation *activation, size_t index);
+
+/**
+ * The address it was asked to open; empty unless rk_activation_kind() is
+ * RK_ACTIVATION_TRIGGER_URI.
+ *
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_activation_uri(rk_activation *activation);
+
+/**
+ * The id of the manifest action picked; empty unless rk_activation_kind() is
+ * RK_ACTIVATION_TRIGGER_ACTION.
+ *
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_activation_action(rk_activation *activation);
+
+/**
+ * The working directory of the start that asked; empty when unknown.
+ *
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_activation_working_directory(rk_activation *activation);
+
+/**
+ * Opens a window; the first one opened comes forward with the activation.
+ *
+ * @param window Ownership passes to the SDK.
+ */
+RK_API void rk_running_app_open_window(rk_running_app *app, rk_window_builder *window);
+
+/**
+ * How many of the application's windows are open.
+ */
+RK_API size_t rk_running_app_window_count(rk_running_app *app);
+
+/**
+ * An open window, the earliest opened first.
+ *
+ * @param index Below rk_running_app_window_count().
+ * @return The caller owns the result; release it with rk_window_unref().
+ */
+RK_API RK_NODISCARD rk_window *rk_running_app_window(rk_running_app *app, size_t index);
+
+/**
+ * Reads a setting whose default is true or false.
+ *
+ * Thread-safe.
+ */
+RK_API bool rk_settings_get_bool(rk_settings *settings, rk_str key);
+
+/**
+ * Reads a setting whose default is a whole number.
+ *
+ * Thread-safe.
+ */
+RK_API int64_t rk_settings_get_int(rk_settings *settings, rk_str key);
+
+/**
+ * Reads a setting whose default is a fractional number.
+ *
+ * Thread-safe.
+ */
+RK_API double rk_settings_get_double(rk_settings *settings, rk_str key);
+
+/**
+ * Reads a setting whose default is text.
+ *
+ * Thread-safe.
+ *
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_settings_get_string(rk_settings *settings, rk_str key);
+
+/**
+ * Reads a setting whose default is a list or table, as JSON.
+ *
+ * Thread-safe.
+ *
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_settings_get_json(rk_settings *settings, rk_str key);
+
+/**
+ * Writes a setting whose default is true or false.
+ *
+ * Thread-safe.
+ *
+ * @return RK_STATUS_OK, or the failure; rk_last_error() describes it.
+ */
+RK_API RK_NODISCARD rk_status rk_settings_set_bool(rk_settings *settings, rk_str key, bool value);
+
+/**
+ * Writes a setting whose default is a whole number; RK_STATUS_INVALID when outside its range or
+ * choices.
+ *
+ * Thread-safe.
+ *
+ * @return RK_STATUS_OK, or the failure; rk_last_error() describes it.
+ */
+RK_API RK_NODISCARD rk_status rk_settings_set_int(rk_settings *settings, rk_str key, int64_t value);
+
+/**
+ * Writes a setting whose default is a fractional number; RK_STATUS_INVALID when outside its
+ * range or choices.
+ *
+ * Thread-safe.
+ *
+ * @return RK_STATUS_OK, or the failure; rk_last_error() describes it.
+ */
+RK_API RK_NODISCARD rk_status rk_settings_set_double(rk_settings *settings, rk_str key, double value);
+
+/**
+ * Writes a setting whose default is text; RK_STATUS_INVALID when not one of its choices.
+ *
+ * Thread-safe.
+ *
+ * @return RK_STATUS_OK, or the failure; rk_last_error() describes it.
+ */
+RK_API RK_NODISCARD rk_status rk_settings_set_string(rk_settings *settings, rk_str key, rk_str value);
+
+/**
+ * Writes a setting whose default is a list or table.
+ *
+ * Thread-safe.
+ *
+ * @param json The value as JSON; RK_STATUS_INVALID when it is not a value of the setting's
+ * type.
+ * @return RK_STATUS_OK, or the failure; rk_last_error() describes it.
+ */
+RK_API RK_NODISCARD rk_status rk_settings_set_json(rk_settings *settings, rk_str key, rk_str json);
+
+/**
+ * Returns a setting to its default, or to the value an administrator presets.
+ *
+ * Thread-safe.
+ *
+ * @return RK_STATUS_OK, or the failure; rk_last_error() describes it.
+ */
+RK_API RK_NODISCARD rk_status rk_settings_reset(rk_settings *settings, rk_str key);
+
+/**
+ * Whether an administrator locked a setting, so writing it fails with RK_STATUS_LOCKED.
+ *
+ * Thread-safe.
+ */
+RK_API bool rk_settings_is_locked(rk_settings *settings, rk_str key);
+
+/**
+ * Runs a callback on the application thread after any setting changes, replacing the previous
+ * one.
+ *
+ * Thread-safe.
+ *
+ * @param callback Reacts to a setting changing, whether this program, another one or the person
+ * changed it.
+ * @param userdata Passed to `callback`.
+ * @param destroy Called with `userdata` once the SDK no longer needs it; may be NULL. It may
+ * run on any thread.
+ */
+RK_API void rk_settings_on_change(rk_settings *settings, rk_setting_fn callback, void *userdata, rk_destroy_fn destroy);
+
+/**
+ * Adds a reference to a settings. Passing NULL returns NULL.
+ *
+ * Thread-safe.
+ *
+ * @return `settings` itself.
+ */
+RK_API rk_settings *rk_settings_ref(rk_settings *settings);
+
+/**
+ * Drops a reference to a settings; the last one destroys it. Passing NULL does nothing.
+ *
+ * Thread-safe.
+ */
+RK_API void rk_settings_unref(rk_settings *settings);
+
+/**
+ * Keeps a secret, replacing the one kept under the same name. RK_STATUS_CANCELLED when the
+ * person declined to unlock the keyring.
+ *
+ * Thread-safe.
+ *
+ * @param name Names the secret within the application, such as an account.
+ * @return RK_STATUS_OK, or the failure; rk_last_error() describes it.
+ */
+RK_API RK_NODISCARD rk_status rk_credentials_store(rk_credentials *credentials, rk_str name, rk_str secret);
+
+/**
+ * Looks up a secret.
+ *
+ * Thread-safe.
+ *
+ * @return The caller owns the result; release it with rk_credential_unref().
+ */
+RK_API RK_NODISCARD rk_credential *rk_credentials_lookup(rk_credentials *credentials, rk_str name);
+
+/**
+ * Forgets a secret; forgetting a name nothing is kept under succeeds.
+ *
+ * Thread-safe.
+ *
+ * @return RK_STATUS_OK, or the failure; rk_last_error() describes it.
+ */
+RK_API RK_NODISCARD rk_status rk_credentials_remove(rk_credentials *credentials, rk_str name);
+
+/**
+ * Lists the names secrets are kept under.
+ *
+ * Thread-safe.
+ *
+ * @return The caller owns the result; release it with rk_credential_names_unref().
+ */
+RK_API RK_NODISCARD rk_credential_names *rk_credentials_list(rk_credentials *credentials);
+
+/**
+ * Adds a reference to a credentials. Passing NULL returns NULL.
+ *
+ * Thread-safe.
+ *
+ * @return `credentials` itself.
+ */
+RK_API rk_credentials *rk_credentials_ref(rk_credentials *credentials);
+
+/**
+ * Drops a reference to a credentials; the last one destroys it. Passing NULL does nothing.
+ *
+ * Thread-safe.
+ */
+RK_API void rk_credentials_unref(rk_credentials *credentials);
+
+/**
+ * Whether a secret is kept under the name.
+ *
+ * Thread-safe.
+ */
+RK_API bool rk_credential_found(rk_credential *credential);
+
+/**
+ * The secret; empty unless found.
+ *
+ * Thread-safe.
+ *
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_credential_secret(rk_credential *credential);
+
+/**
+ * Why the keyring could not be read; empty when it was.
+ *
+ * Thread-safe.
+ *
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_credential_error_message(rk_credential *credential);
+
+/**
+ * Adds a reference to a credential. Passing NULL returns NULL.
+ *
+ * Thread-safe.
+ *
+ * @return `credential` itself.
+ */
+RK_API rk_credential *rk_credential_ref(rk_credential *credential);
+
+/**
+ * Drops a reference to a credential; the last one destroys it. Passing NULL does nothing.
+ *
+ * Thread-safe.
+ */
+RK_API void rk_credential_unref(rk_credential *credential);
+
+/**
+ * How many names there are.
+ *
+ * Thread-safe.
+ */
+RK_API size_t rk_credential_names_count(rk_credential_names *names);
+
+/**
+ * A name, in alphabetical order.
+ *
+ * Thread-safe.
+ *
+ * @param index Below rk_credential_names_count().
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_credential_names_name(rk_credential_names *names, size_t index);
+
+/**
+ * Why the keyring could not be read; empty when it was.
+ *
+ * Thread-safe.
+ *
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_credential_names_error_message(rk_credential_names *names);
+
+/**
+ * Adds a reference to a credential names. Passing NULL returns NULL.
+ *
+ * Thread-safe.
+ *
+ * @return `names` itself.
+ */
+RK_API rk_credential_names *rk_credential_names_ref(rk_credential_names *names);
+
+/**
+ * Drops a reference to a credential names; the last one destroys it. Passing NULL does nothing.
+ *
+ * Thread-safe.
+ */
+RK_API void rk_credential_names_unref(rk_credential_names *names);
+
+/**
+ * Starts keeping the display or the computer awake.
+ *
+ * Thread-safe.
+ *
+ * @param reason Why, in words the desktop may show, such as Playing a video.
+ * @return The caller owns the result; release it with rk_wake_lock_unref().
+ */
+RK_API RK_NODISCARD rk_wake_lock *rk_wake_lock_new(rk_wake_kind kind, rk_str reason);
+
+/**
+ * Stops keeping it awake; releasing the last reference does too.
+ *
+ * Thread-safe.
+ */
+RK_API void rk_wake_lock_stop(rk_wake_lock *lock);
+
+/**
+ * Whether it keeps the display or computer awake: false once stopped, or when the system
+ * refused.
+ *
+ * Thread-safe.
+ */
+RK_API bool rk_wake_lock_is_held(rk_wake_lock *lock);
+
+/**
+ * Adds a reference to a wake lock. Passing NULL returns NULL.
+ *
+ * Thread-safe.
+ *
+ * @return `lock` itself.
+ */
+RK_API rk_wake_lock *rk_wake_lock_ref(rk_wake_lock *lock);
+
+/**
+ * Drops a reference to a wake lock; the last one destroys it. Passing NULL does nothing.
+ *
+ * Thread-safe.
+ */
+RK_API void rk_wake_lock_unref(rk_wake_lock *lock);
+
+/**
+ * Makes an empty set of arguments.
+ *
+ * @return The caller owns the result; release it with rk_message_args_free().
+ */
+RK_API RK_NODISCARD rk_message_args *rk_message_args_new(void);
+
+/**
+ * Sets a text argument, used as it is or chosen on by select.
+ */
+RK_API void rk_message_args_set_text(rk_message_args *args, rk_str name, rk_str value);
+
+/**
+ * Sets a whole-number argument, for plural, number, or for date and time as milliseconds since
+ * 1970-01-01 UTC.
+ */
+RK_API void rk_message_args_set_int(rk_message_args *args, rk_str name, int64_t value);
+
+/**
+ * Sets a fractional argument, for plural and number.
+ */
+RK_API void rk_message_args_set_double(rk_message_args *args, rk_str name, double value);
+
+/**
+ * Destroys a message args that was never handed over. Passing NULL does nothing.
+ */
+RK_API void rk_message_args_free(rk_message_args *args);
+
+/**
+ * Makes an empty list.
+ *
+ * @return The caller owns the result; release it with rk_text_list_free().
+ */
+RK_API RK_NODISCARD rk_text_list *rk_text_list_new(void);
+
+/**
+ * Appends an item.
+ */
+RK_API void rk_text_list_append(rk_text_list *list, rk_str item);
+
+/**
+ * Joins the items in the application's language, as in a, b, and c.
+ *
+ * @return The caller owns the string; release it with rk_string_free().
+ */
+RK_API RK_NODISCARD rk_string rk_text_list_format(rk_text_list *list, rk_list_style style);
+
+/**
+ * Destroys a text list that was never handed over. Passing NULL does nothing.
+ */
+RK_API void rk_text_list_free(rk_text_list *list);
 
 /**
  * Refers to a picture file, decoded when first shown. SVG files stay sharp at every size.

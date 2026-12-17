@@ -852,10 +852,11 @@ fn result(spelling: &Spelling, function: &Function, expression: &str) -> (String
             }),
         ) => {
             let ty = spelling.class(class);
+            let namespace = pascal(&api.name);
             value(
                 ty.clone(),
                 format!(
-                    "{ty}.Adopt(Native.{}_{}({expression}))",
+                    "global::{namespace}.{ty}.Adopt(Native.{}_{}({expression}))",
                     api.abi_prefix,
                     abi::name(api, Origin::Lifecycle(class, Lifecycle::Ref))
                 ),
@@ -863,7 +864,11 @@ fn result(spelling: &Spelling, function: &Function, expression: &str) -> (String
         }
         (Return::Object(class), _) => {
             let ty = spelling.class(class);
-            value(ty.clone(), format!("{ty}.Adopt({expression})"))
+            let namespace = pascal(&api.name);
+            value(
+                ty.clone(),
+                format!("global::{namespace}.{ty}.Adopt({expression})"),
+            )
         }
     }
 }

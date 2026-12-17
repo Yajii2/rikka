@@ -186,6 +186,10 @@ pub enum Status {
     Cancelled = sys::RK_STATUS_CANCELLED,
     /// It failed for another reason; [`last_error`] says why.
     Failed = sys::RK_STATUS_FAILED,
+    /// An administrator locked the setting.
+    Locked = sys::RK_STATUS_LOCKED,
+    /// The value is outside what the setting accepts.
+    Invalid = sys::RK_STATUS_INVALID,
 }
 
 impl Status {
@@ -198,6 +202,8 @@ impl Status {
             sys::RK_STATUS_CLOSED => Self::Closed,
             sys::RK_STATUS_CANCELLED => Self::Cancelled,
             sys::RK_STATUS_FAILED => Self::Failed,
+            sys::RK_STATUS_LOCKED => Self::Locked,
+            sys::RK_STATUS_INVALID => Self::Invalid,
             _ => runtime::unknown("Status", raw),
         }
     }
@@ -213,6 +219,8 @@ impl fmt::Display for Status {
             Self::Closed => "closed",
             Self::Cancelled => "cancelled",
             Self::Failed => "failed",
+            Self::Locked => "locked",
+            Self::Invalid => "invalid",
         })
     }
 }
@@ -483,6 +491,95 @@ impl PlaybackState {
     }
 }
 
+/// What started an application or brought it forward.
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ActivationTrigger {
+    /// The person started it without asking for anything in particular.
+    Launch = sys::RK_ACTIVATION_TRIGGER_LAUNCH,
+    /// It was asked to open local files; [`Activation::file`] names them.
+    Files = sys::RK_ACTIVATION_TRIGGER_FILES,
+    /// It was asked to open an address of a scheme it handles; [`Activation::uri`] names it.
+    Uri = sys::RK_ACTIVATION_TRIGGER_URI,
+    /// The person picked an action its manifest declares; [`Activation::action`] names it.
+    Action = sys::RK_ACTIVATION_TRIGGER_ACTION,
+    /// The desktop started it at login.
+    Startup = sys::RK_ACTIVATION_TRIGGER_STARTUP,
+}
+
+impl ActivationTrigger {
+    fn from_raw(raw: sys::rk_activation_trigger) -> Self {
+        match raw {
+            sys::RK_ACTIVATION_TRIGGER_LAUNCH => Self::Launch,
+            sys::RK_ACTIVATION_TRIGGER_FILES => Self::Files,
+            sys::RK_ACTIVATION_TRIGGER_URI => Self::Uri,
+            sys::RK_ACTIVATION_TRIGGER_ACTION => Self::Action,
+            sys::RK_ACTIVATION_TRIGGER_STARTUP => Self::Startup,
+            _ => runtime::unknown("ActivationTrigger", raw),
+        }
+    }
+}
+
+/// What a [`WakeLock`] keeps awake.
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum WakeKind {
+    /// The display stays on, the session stays unlocked and the computer does not sleep.
+    Display = sys::RK_WAKE_KIND_DISPLAY,
+    /// The computer does not sleep; the display may still turn off.
+    System = sys::RK_WAKE_KIND_SYSTEM,
+}
+
+/// How long a formatted date or time reads.
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DateLength {
+    /// Numeric, as in 3/14/24, or hours and minutes.
+    Short = sys::RK_DATE_LENGTH_SHORT,
+    /// Abbreviated, as in Mar 14, 2024, or hours, minutes and seconds.
+    Medium = sys::RK_DATE_LENGTH_MEDIUM,
+    /// Spelled out, as in March 14, 2024.
+    Long = sys::RK_DATE_LENGTH_LONG,
+    /// Spelled out with the weekday, as in Thursday, March 14, 2024.
+    Full = sys::RK_DATE_LENGTH_FULL,
+}
+
+/// The units a byte count is shown in.
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ByteUnits {
+    /// Powers of 1000: kB, MB, GB.
+    Decimal = sys::RK_BYTE_UNITS_DECIMAL,
+    /// Powers of 1024: KiB, MiB, GiB.
+    Binary = sys::RK_BYTE_UNITS_BINARY,
+}
+
+/// How a formatted duration reads.
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DurationStyle {
+    /// As in 1 hour, 2 minutes, 3 seconds.
+    Long = sys::RK_DURATION_STYLE_LONG,
+    /// As in 1 hr, 2 min, 3 sec.
+    Short = sys::RK_DURATION_STYLE_SHORT,
+    /// As in 1h 2m 3s.
+    Narrow = sys::RK_DURATION_STYLE_NARROW,
+    /// As in 1:02:03.
+    Digital = sys::RK_DURATION_STYLE_DIGITAL,
+}
+
+/// How the items of a [`TextList`] join.
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ListStyle {
+    /// All of them, as in a, b, and c.
+    Conjunction = sys::RK_LIST_STYLE_CONJUNCTION,
+    /// One of them, as in a, b, or c.
+    Disjunction = sys::RK_LIST_STYLE_DISJUNCTION,
+    /// Measurements, as in 5 ft, 2 in.
+    Unit = sys::RK_LIST_STYLE_UNIT,
+}
+
 /// A standard command, bound to the desktop's usual keys.
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -690,7 +787,8 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
-/// An application: its identity and first windows.
+/// An application: its identity, first windows and services. It runs once per person: starting it
+/// again activates the running one through [`App::on_activate`].
 ///
 /// Dropping it releases what it owns.
 pub struct App {
@@ -698,7 +796,8 @@ pub struct App {
 }
 
 impl App {
-    /// Makes an application.
+    /// Makes an application without a manifest. Its only setting is language, and the desktop lists
+    /// it only through a desktop entry installed by other means.
     ///
     /// # Arguments
     ///
@@ -710,15 +809,52 @@ impl App {
         unsafe { Self::from_raw(raw) }
     }
 
-    /// Makes later starts hand their arguments to the running instance's
-    /// [`WindowBuilder::on_launch`] callback instead of starting anew.
+    /// Makes an application from its manifest: id, name, icon, settings, actions, file types and
+    /// URI schemes. When it runs, it registers whatever of that the desktop lacks, for the person
+    /// running it, unless the system already lists it.
+    ///
+    /// # Arguments
+    ///
+    /// * `manifest` - The TOML text of the manifest, usually embedded in the program; an invalid
+    ///   manifest aborts.
     #[must_use]
-    pub fn single_instance(self, single: bool) -> Self {
-        unsafe { sys::rk_app_set_single_instance(self.raw.as_ptr(), single) };
+    pub fn from_manifest(manifest: impl AsRef<str>) -> Self {
+        let raw = unsafe { sys::rk_app_new_manifest(runtime::text(manifest.as_ref())) };
+        unsafe { Self::from_raw(raw) }
+    }
+
+    /// Runs a callback each time the application starts or is started again, after the windows of
+    /// [`App::add_window`] opened on its first start. Without a callback, a later start brings the
+    /// first window forward, or opens those windows again when none is open.
+    ///
+    /// # Arguments
+    ///
+    /// * `callback` - Reacts to the application starting or being started again.
+    #[must_use]
+    pub fn on_activate<F>(self, callback: F) -> Self
+    where
+        F: Fn(&mut RunningApp, &mut Activation) + 'static,
+    {
+        unsafe {
+            sys::rk_app_on_activate(
+                self.raw.as_ptr(),
+                Some(trampolines::activation_fn::<(F,), 0>),
+                runtime::retain((callback,)),
+                Some(runtime::destroy::<(F,)>),
+            )
+        };
         self
     }
 
-    /// Adds a window opened when the application starts.
+    /// Sets whether the application keeps running without windows until [`quit`]; false unless set,
+    /// so it ends when its last window closes.
+    #[must_use]
+    pub fn keep_running(self, keep: bool) -> Self {
+        unsafe { sys::rk_app_set_keep_running(self.raw.as_ptr(), keep) };
+        self
+    }
+
+    /// Adds a window opened when the application first starts.
     ///
     /// # Arguments
     ///
@@ -729,7 +865,69 @@ impl App {
         self
     }
 
-    /// Runs the application on the calling thread until its last window closes.
+    /// Adds a translation catalog for [`tr`]: TOML whose keys are message keys.
+    ///
+    /// # Arguments
+    ///
+    /// * `name` - The catalog's file name, such as ja.toml or pt-BR.toml, which names its language.
+    /// * `text` - The catalog; invalid TOML or messages abort.
+    #[must_use]
+    pub fn add_catalog(self, name: impl AsRef<str>, text: impl AsRef<str>) -> Self {
+        unsafe {
+            sys::rk_app_add_catalog(
+                self.raw.as_ptr(),
+                runtime::text(name.as_ref()),
+                runtime::text(text.as_ref()),
+            )
+        };
+        self
+    }
+
+    /// Adds the translation catalogs of a folder: every file named like a catalog of
+    /// [`App::add_catalog`]. Files that cannot be read are skipped and logged.
+    #[must_use]
+    pub fn add_catalog_folder(self, path: impl AsRef<str>) -> Self {
+        unsafe { sys::rk_app_add_catalog_folder(self.raw.as_ptr(), runtime::text(path.as_ref())) };
+        self
+    }
+
+    /// The application's settings.
+    #[must_use]
+    pub fn settings(&self) -> Settings {
+        let raw = unsafe { sys::rk_app_settings(self.raw.as_ptr()) };
+        unsafe { Settings::from_raw(raw) }
+    }
+
+    /// The secrets the application keeps.
+    #[must_use]
+    pub fn credentials(&self) -> Credentials {
+        let raw = unsafe { sys::rk_app_credentials(self.raw.as_ptr()) };
+        unsafe { Credentials::from_raw(raw) }
+    }
+
+    /// The folder for the application's files the person would miss, created on first read.
+    #[must_use]
+    pub fn data_folder(&self) -> String {
+        let text = unsafe { sys::rk_app_data_folder(self.raw.as_ptr()) };
+        unsafe { runtime::take(text) }
+    }
+
+    /// The folder for files the application can make again, created on first read.
+    #[must_use]
+    pub fn cache_folder(&self) -> String {
+        let text = unsafe { sys::rk_app_cache_folder(self.raw.as_ptr()) };
+        unsafe { runtime::take(text) }
+    }
+
+    /// The folder for state kept across starts, such as history and window positions, created on
+    /// first read.
+    #[must_use]
+    pub fn state_folder(&self) -> String {
+        let text = unsafe { sys::rk_app_state_folder(self.raw.as_ptr()) };
+        unsafe { runtime::take(text) }
+    }
+
+    /// Runs the application on the calling thread until it ends.
     ///
     /// # Errors
     ///
@@ -938,28 +1136,6 @@ impl WindowBuilder {
             sys::rk_window_builder_on_shape(
                 self.raw.as_ptr(),
                 Some(trampolines::shape_fn::<(F,), 0>),
-                runtime::retain((callback,)),
-                Some(runtime::destroy::<(F,)>),
-            )
-        };
-        self
-    }
-
-    /// Receives later starts of a single-instance application; the first window with this callback
-    /// gets them.
-    ///
-    /// # Arguments
-    ///
-    /// * `callback` - Receives the arguments of a later start of a single-instance application.
-    #[must_use]
-    pub fn on_launch<F>(self, callback: F) -> Self
-    where
-        F: Fn(&mut Context, &[&str]) + 'static,
-    {
-        unsafe {
-            sys::rk_window_builder_on_launch(
-                self.raw.as_ptr(),
-                Some(trampolines::launch_fn::<(F,), 0>),
                 runtime::retain((callback,)),
                 Some(runtime::destroy::<(F,)>),
             )
@@ -1244,6 +1420,13 @@ impl Window {
         unsafe { sys::rk_window_set_title(self.raw.as_ptr(), runtime::text(title.as_ref())) };
     }
 
+    /// Brings the window forward and focuses it, as far as the desktop allows.
+    ///
+    /// Thread-safe.
+    pub fn present(&self) {
+        unsafe { sys::rk_window_present(self.raw.as_ptr()) };
+    }
+
     /// Takes over one reference to a handle from the C API.
     ///
     /// # Safety
@@ -1293,6 +1476,950 @@ impl fmt::Debug for Window {
 unsafe impl Send for Window {}
 
 unsafe impl Sync for Window {}
+
+/// Why the application started or was brought forward.
+///
+/// Lent to a callback for as long as it runs.
+pub struct Activation {
+    raw: NonNull<sys::rk_activation>,
+}
+
+impl Activation {
+    /// What it was asked to do.
+    #[must_use]
+    pub fn kind(&self) -> ActivationTrigger {
+        let raw = unsafe { sys::rk_activation_kind(self.raw.as_ptr()) };
+        ActivationTrigger::from_raw(raw)
+    }
+
+    /// Whether this is the application's first activation since it started.
+    #[must_use]
+    pub fn is_first(&self) -> bool {
+        unsafe { sys::rk_activation_is_first(self.raw.as_ptr()) }
+    }
+
+    /// How many command-line arguments came with it, the SDK's own excluded.
+    #[must_use]
+    pub fn argument_count(&self) -> usize {
+        unsafe { sys::rk_activation_argument_count(self.raw.as_ptr()) }
+    }
+
+    /// A command-line argument.
+    ///
+    /// # Arguments
+    ///
+    /// * `index` - Below [`Activation::argument_count`].
+    #[must_use]
+    pub fn argument(&self, index: usize) -> String {
+        let text = unsafe { sys::rk_activation_argument(self.raw.as_ptr(), index) };
+        unsafe { runtime::take(text) }
+    }
+
+    /// How many local files it was asked to open.
+    #[must_use]
+    pub fn file_count(&self) -> usize {
+        unsafe { sys::rk_activation_file_count(self.raw.as_ptr()) }
+    }
+
+    /// The absolute path of a file it was asked to open.
+    ///
+    /// # Arguments
+    ///
+    /// * `index` - Below [`Activation::file_count`].
+    #[must_use]
+    pub fn file(&self, index: usize) -> String {
+        let text = unsafe { sys::rk_activation_file(self.raw.as_ptr(), index) };
+        unsafe { runtime::take(text) }
+    }
+
+    /// The address it was asked to open; empty unless [`Activation::kind`] is
+    /// [`ActivationTrigger::Uri`].
+    #[must_use]
+    pub fn uri(&self) -> String {
+        let text = unsafe { sys::rk_activation_uri(self.raw.as_ptr()) };
+        unsafe { runtime::take(text) }
+    }
+
+    /// The id of the manifest action picked; empty unless [`Activation::kind`] is
+    /// [`ActivationTrigger::Action`].
+    #[must_use]
+    pub fn action(&self) -> String {
+        let text = unsafe { sys::rk_activation_action(self.raw.as_ptr()) };
+        unsafe { runtime::take(text) }
+    }
+
+    /// The working directory of the start that asked; empty when unknown.
+    #[must_use]
+    pub fn working_directory(&self) -> String {
+        let text = unsafe { sys::rk_activation_working_directory(self.raw.as_ptr()) };
+        unsafe { runtime::take(text) }
+    }
+
+    unsafe fn lent(raw: *mut sys::rk_activation) -> Self {
+        Self {
+            raw: runtime::handle(raw, "Activation"),
+        }
+    }
+
+    /// The handle for the C API, lent for as long as this object.
+    pub fn as_raw(&self) -> *mut sys::rk_activation {
+        self.raw.as_ptr()
+    }
+}
+
+impl fmt::Debug for Activation {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_tuple("Activation")
+            .field(&self.raw)
+            .finish()
+    }
+}
+
+/// The running application.
+///
+/// Lent to a callback for as long as it runs.
+pub struct RunningApp {
+    raw: NonNull<sys::rk_running_app>,
+}
+
+impl RunningApp {
+    /// Opens a window; the first one opened comes forward with the activation.
+    ///
+    /// # Arguments
+    ///
+    /// * `window` - It is consumed.
+    pub fn open_window(&self, window: WindowBuilder) {
+        unsafe { sys::rk_running_app_open_window(self.raw.as_ptr(), window.into_raw()) };
+    }
+
+    /// How many of the application's windows are open.
+    #[must_use]
+    pub fn window_count(&self) -> usize {
+        unsafe { sys::rk_running_app_window_count(self.raw.as_ptr()) }
+    }
+
+    /// An open window, the earliest opened first.
+    ///
+    /// # Arguments
+    ///
+    /// * `index` - Below [`RunningApp::window_count`].
+    #[must_use]
+    pub fn window(&self, index: usize) -> Window {
+        let raw = unsafe { sys::rk_running_app_window(self.raw.as_ptr(), index) };
+        unsafe { Window::from_raw(raw) }
+    }
+
+    unsafe fn lent(raw: *mut sys::rk_running_app) -> Self {
+        Self {
+            raw: runtime::handle(raw, "RunningApp"),
+        }
+    }
+
+    /// The handle for the C API, lent for as long as this object.
+    pub fn as_raw(&self) -> *mut sys::rk_running_app {
+        self.raw.as_ptr()
+    }
+}
+
+impl fmt::Debug for RunningApp {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_tuple("RunningApp")
+            .field(&self.raw)
+            .finish()
+    }
+}
+
+/// The application's settings: the keys its manifest declares, plus language, which
+/// [`set_language`] writes. They persist across starts, an administrator may preset or lock them,
+/// and the desktop's Settings can edit them. Views run again when one changes. Naming a key the
+/// manifest does not declare, or reading it as another type than its default's, aborts.
+///
+/// Clones share one reference-counted object, usable from any thread.
+pub struct Settings {
+    raw: NonNull<sys::rk_settings>,
+}
+
+impl Settings {
+    /// Reads a setting whose default is true or false.
+    ///
+    /// Thread-safe.
+    #[must_use]
+    pub fn get_bool(&self, key: impl AsRef<str>) -> bool {
+        unsafe { sys::rk_settings_get_bool(self.raw.as_ptr(), runtime::text(key.as_ref())) }
+    }
+
+    /// Reads a setting whose default is a whole number.
+    ///
+    /// Thread-safe.
+    #[must_use]
+    pub fn get_int(&self, key: impl AsRef<str>) -> i64 {
+        unsafe { sys::rk_settings_get_int(self.raw.as_ptr(), runtime::text(key.as_ref())) }
+    }
+
+    /// Reads a setting whose default is a fractional number.
+    ///
+    /// Thread-safe.
+    #[must_use]
+    pub fn get_double(&self, key: impl AsRef<str>) -> f64 {
+        unsafe { sys::rk_settings_get_double(self.raw.as_ptr(), runtime::text(key.as_ref())) }
+    }
+
+    /// Reads a setting whose default is text.
+    ///
+    /// Thread-safe.
+    #[must_use]
+    pub fn get_string(&self, key: impl AsRef<str>) -> String {
+        let text =
+            unsafe { sys::rk_settings_get_string(self.raw.as_ptr(), runtime::text(key.as_ref())) };
+        unsafe { runtime::take(text) }
+    }
+
+    /// Reads a setting whose default is a list or table, as JSON.
+    ///
+    /// Thread-safe.
+    #[must_use]
+    pub fn get_json(&self, key: impl AsRef<str>) -> String {
+        let text =
+            unsafe { sys::rk_settings_get_json(self.raw.as_ptr(), runtime::text(key.as_ref())) };
+        unsafe { runtime::take(text) }
+    }
+
+    /// Writes a setting whose default is true or false.
+    ///
+    /// Thread-safe.
+    ///
+    /// # Errors
+    ///
+    /// Fails with an [`Error`] that carries the [`Status`] the library reported.
+    pub fn set_bool(&self, key: impl AsRef<str>, value: bool) -> Result<(), Error> {
+        let status = unsafe {
+            sys::rk_settings_set_bool(self.raw.as_ptr(), runtime::text(key.as_ref()), value)
+        };
+        Error::check(status)
+    }
+
+    /// Writes a setting whose default is a whole number; [`Status::Invalid`] when outside its range
+    /// or choices.
+    ///
+    /// Thread-safe.
+    ///
+    /// # Errors
+    ///
+    /// Fails with an [`Error`] that carries the [`Status`] the library reported.
+    pub fn set_int(&self, key: impl AsRef<str>, value: i64) -> Result<(), Error> {
+        let status = unsafe {
+            sys::rk_settings_set_int(self.raw.as_ptr(), runtime::text(key.as_ref()), value)
+        };
+        Error::check(status)
+    }
+
+    /// Writes a setting whose default is a fractional number; [`Status::Invalid`] when outside its
+    /// range or choices.
+    ///
+    /// Thread-safe.
+    ///
+    /// # Errors
+    ///
+    /// Fails with an [`Error`] that carries the [`Status`] the library reported.
+    pub fn set_double(&self, key: impl AsRef<str>, value: f64) -> Result<(), Error> {
+        let status = unsafe {
+            sys::rk_settings_set_double(self.raw.as_ptr(), runtime::text(key.as_ref()), value)
+        };
+        Error::check(status)
+    }
+
+    /// Writes a setting whose default is text; [`Status::Invalid`] when not one of its choices.
+    ///
+    /// Thread-safe.
+    ///
+    /// # Errors
+    ///
+    /// Fails with an [`Error`] that carries the [`Status`] the library reported.
+    pub fn set_string(&self, key: impl AsRef<str>, value: impl AsRef<str>) -> Result<(), Error> {
+        let status = unsafe {
+            sys::rk_settings_set_string(
+                self.raw.as_ptr(),
+                runtime::text(key.as_ref()),
+                runtime::text(value.as_ref()),
+            )
+        };
+        Error::check(status)
+    }
+
+    /// Writes a setting whose default is a list or table.
+    ///
+    /// Thread-safe.
+    ///
+    /// # Arguments
+    ///
+    /// * `json` - The value as JSON; [`Status::Invalid`] when it is not a value of the setting's
+    ///   type.
+    ///
+    /// # Errors
+    ///
+    /// Fails with an [`Error`] that carries the [`Status`] the library reported.
+    pub fn set_json(&self, key: impl AsRef<str>, json: impl AsRef<str>) -> Result<(), Error> {
+        let status = unsafe {
+            sys::rk_settings_set_json(
+                self.raw.as_ptr(),
+                runtime::text(key.as_ref()),
+                runtime::text(json.as_ref()),
+            )
+        };
+        Error::check(status)
+    }
+
+    /// Returns a setting to its default, or to the value an administrator presets.
+    ///
+    /// Thread-safe.
+    ///
+    /// # Errors
+    ///
+    /// Fails with an [`Error`] that carries the [`Status`] the library reported.
+    pub fn reset(&self, key: impl AsRef<str>) -> Result<(), Error> {
+        let status =
+            unsafe { sys::rk_settings_reset(self.raw.as_ptr(), runtime::text(key.as_ref())) };
+        Error::check(status)
+    }
+
+    /// Whether an administrator locked a setting, so writing it fails with [`Status::Locked`].
+    ///
+    /// Thread-safe.
+    #[must_use]
+    pub fn is_locked(&self, key: impl AsRef<str>) -> bool {
+        unsafe { sys::rk_settings_is_locked(self.raw.as_ptr(), runtime::text(key.as_ref())) }
+    }
+
+    /// Runs a callback on the application thread after any setting changes, replacing the previous
+    /// one.
+    ///
+    /// Thread-safe.
+    ///
+    /// # Arguments
+    ///
+    /// * `callback` - Reacts to a setting changing, whether this program, another one or the person
+    ///   changed it. It may run on any thread.
+    pub fn on_change<F>(&self, callback: F)
+    where
+        F: Fn(&str) + Send + Sync + 'static,
+    {
+        unsafe {
+            sys::rk_settings_on_change(
+                self.raw.as_ptr(),
+                Some(trampolines::setting_fn::<(F,), 0>),
+                runtime::retain((callback,)),
+                Some(runtime::destroy::<(F,)>),
+            )
+        };
+    }
+
+    /// Takes over one reference to a handle from the C API.
+    ///
+    /// # Safety
+    ///
+    /// `raw` must carry a reference the caller owns; dropping the result releases it.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `raw` is null.
+    pub unsafe fn from_raw(raw: *mut sys::rk_settings) -> Self {
+        Self {
+            raw: runtime::handle(raw, "Settings"),
+        }
+    }
+
+    /// The handle for the C API; this object keeps its reference.
+    pub fn as_raw(&self) -> *mut sys::rk_settings {
+        self.raw.as_ptr()
+    }
+
+    /// Gives this object's reference to the caller, who must release it.
+    #[must_use]
+    pub fn into_raw(self) -> *mut sys::rk_settings {
+        ManuallyDrop::new(self).raw.as_ptr()
+    }
+}
+
+impl Clone for Settings {
+    fn clone(&self) -> Self {
+        let raw = unsafe { sys::rk_settings_ref(self.raw.as_ptr()) };
+        unsafe { Self::from_raw(raw) }
+    }
+}
+
+impl Drop for Settings {
+    fn drop(&mut self) {
+        unsafe { sys::rk_settings_unref(self.raw.as_ptr()) };
+    }
+}
+
+impl fmt::Debug for Settings {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.debug_tuple("Settings").field(&self.raw).finish()
+    }
+}
+
+unsafe impl Send for Settings {}
+
+unsafe impl Sync for Settings {}
+
+/// The passwords, tokens and keys the application keeps in the desktop's keyring, or Windows'
+/// Credential Manager, apart from other applications' secrets. Each call waits for the keyring,
+/// which may first ask the person to unlock it, so call them on a background thread.
+///
+/// Clones share one reference-counted object, usable from any thread.
+pub struct Credentials {
+    raw: NonNull<sys::rk_credentials>,
+}
+
+impl Credentials {
+    /// Keeps a secret, replacing the one kept under the same name. [`Status::Cancelled`] when the
+    /// person declined to unlock the keyring.
+    ///
+    /// Thread-safe.
+    ///
+    /// # Arguments
+    ///
+    /// * `name` - Names the secret within the application, such as an account.
+    ///
+    /// # Errors
+    ///
+    /// Fails with an [`Error`] that carries the [`Status`] the library reported.
+    pub fn store(&self, name: impl AsRef<str>, secret: impl AsRef<str>) -> Result<(), Error> {
+        let status = unsafe {
+            sys::rk_credentials_store(
+                self.raw.as_ptr(),
+                runtime::text(name.as_ref()),
+                runtime::text(secret.as_ref()),
+            )
+        };
+        Error::check(status)
+    }
+
+    /// Looks up a secret.
+    ///
+    /// Thread-safe.
+    #[must_use]
+    pub fn lookup(&self, name: impl AsRef<str>) -> Credential {
+        let raw =
+            unsafe { sys::rk_credentials_lookup(self.raw.as_ptr(), runtime::text(name.as_ref())) };
+        unsafe { Credential::from_raw(raw) }
+    }
+
+    /// Forgets a secret; forgetting a name nothing is kept under succeeds.
+    ///
+    /// Thread-safe.
+    ///
+    /// # Errors
+    ///
+    /// Fails with an [`Error`] that carries the [`Status`] the library reported.
+    pub fn remove(&self, name: impl AsRef<str>) -> Result<(), Error> {
+        let status =
+            unsafe { sys::rk_credentials_remove(self.raw.as_ptr(), runtime::text(name.as_ref())) };
+        Error::check(status)
+    }
+
+    /// Lists the names secrets are kept under.
+    ///
+    /// Thread-safe.
+    #[must_use]
+    pub fn list(&self) -> CredentialNames {
+        let raw = unsafe { sys::rk_credentials_list(self.raw.as_ptr()) };
+        unsafe { CredentialNames::from_raw(raw) }
+    }
+
+    /// Takes over one reference to a handle from the C API.
+    ///
+    /// # Safety
+    ///
+    /// `raw` must carry a reference the caller owns; dropping the result releases it.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `raw` is null.
+    pub unsafe fn from_raw(raw: *mut sys::rk_credentials) -> Self {
+        Self {
+            raw: runtime::handle(raw, "Credentials"),
+        }
+    }
+
+    /// The handle for the C API; this object keeps its reference.
+    pub fn as_raw(&self) -> *mut sys::rk_credentials {
+        self.raw.as_ptr()
+    }
+
+    /// Gives this object's reference to the caller, who must release it.
+    #[must_use]
+    pub fn into_raw(self) -> *mut sys::rk_credentials {
+        ManuallyDrop::new(self).raw.as_ptr()
+    }
+}
+
+impl Clone for Credentials {
+    fn clone(&self) -> Self {
+        let raw = unsafe { sys::rk_credentials_ref(self.raw.as_ptr()) };
+        unsafe { Self::from_raw(raw) }
+    }
+}
+
+impl Drop for Credentials {
+    fn drop(&mut self) {
+        unsafe { sys::rk_credentials_unref(self.raw.as_ptr()) };
+    }
+}
+
+impl fmt::Debug for Credentials {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_tuple("Credentials")
+            .field(&self.raw)
+            .finish()
+    }
+}
+
+unsafe impl Send for Credentials {}
+
+unsafe impl Sync for Credentials {}
+
+/// The outcome of [`Credentials::lookup`].
+///
+/// Clones share one reference-counted object, usable from any thread.
+pub struct Credential {
+    raw: NonNull<sys::rk_credential>,
+}
+
+impl Credential {
+    /// Whether a secret is kept under the name.
+    ///
+    /// Thread-safe.
+    #[must_use]
+    pub fn found(&self) -> bool {
+        unsafe { sys::rk_credential_found(self.raw.as_ptr()) }
+    }
+
+    /// The secret; empty unless found.
+    ///
+    /// Thread-safe.
+    #[must_use]
+    pub fn secret(&self) -> String {
+        let text = unsafe { sys::rk_credential_secret(self.raw.as_ptr()) };
+        unsafe { runtime::take(text) }
+    }
+
+    /// Why the keyring could not be read; empty when it was.
+    ///
+    /// Thread-safe.
+    #[must_use]
+    pub fn error_message(&self) -> String {
+        let text = unsafe { sys::rk_credential_error_message(self.raw.as_ptr()) };
+        unsafe { runtime::take(text) }
+    }
+
+    /// Takes over one reference to a handle from the C API.
+    ///
+    /// # Safety
+    ///
+    /// `raw` must carry a reference the caller owns; dropping the result releases it.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `raw` is null.
+    pub unsafe fn from_raw(raw: *mut sys::rk_credential) -> Self {
+        Self {
+            raw: runtime::handle(raw, "Credential"),
+        }
+    }
+
+    /// The handle for the C API; this object keeps its reference.
+    pub fn as_raw(&self) -> *mut sys::rk_credential {
+        self.raw.as_ptr()
+    }
+
+    /// Gives this object's reference to the caller, who must release it.
+    #[must_use]
+    pub fn into_raw(self) -> *mut sys::rk_credential {
+        ManuallyDrop::new(self).raw.as_ptr()
+    }
+}
+
+impl Clone for Credential {
+    fn clone(&self) -> Self {
+        let raw = unsafe { sys::rk_credential_ref(self.raw.as_ptr()) };
+        unsafe { Self::from_raw(raw) }
+    }
+}
+
+impl Drop for Credential {
+    fn drop(&mut self) {
+        unsafe { sys::rk_credential_unref(self.raw.as_ptr()) };
+    }
+}
+
+impl fmt::Debug for Credential {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_tuple("Credential")
+            .field(&self.raw)
+            .finish()
+    }
+}
+
+unsafe impl Send for Credential {}
+
+unsafe impl Sync for Credential {}
+
+/// The outcome of [`Credentials::list`].
+///
+/// Clones share one reference-counted object, usable from any thread.
+pub struct CredentialNames {
+    raw: NonNull<sys::rk_credential_names>,
+}
+
+impl CredentialNames {
+    /// How many names there are.
+    ///
+    /// Thread-safe.
+    #[must_use]
+    pub fn count(&self) -> usize {
+        unsafe { sys::rk_credential_names_count(self.raw.as_ptr()) }
+    }
+
+    /// A name, in alphabetical order.
+    ///
+    /// Thread-safe.
+    ///
+    /// # Arguments
+    ///
+    /// * `index` - Below [`CredentialNames::count`].
+    #[must_use]
+    pub fn name(&self, index: usize) -> String {
+        let text = unsafe { sys::rk_credential_names_name(self.raw.as_ptr(), index) };
+        unsafe { runtime::take(text) }
+    }
+
+    /// Why the keyring could not be read; empty when it was.
+    ///
+    /// Thread-safe.
+    #[must_use]
+    pub fn error_message(&self) -> String {
+        let text = unsafe { sys::rk_credential_names_error_message(self.raw.as_ptr()) };
+        unsafe { runtime::take(text) }
+    }
+
+    /// Takes over one reference to a handle from the C API.
+    ///
+    /// # Safety
+    ///
+    /// `raw` must carry a reference the caller owns; dropping the result releases it.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `raw` is null.
+    pub unsafe fn from_raw(raw: *mut sys::rk_credential_names) -> Self {
+        Self {
+            raw: runtime::handle(raw, "CredentialNames"),
+        }
+    }
+
+    /// The handle for the C API; this object keeps its reference.
+    pub fn as_raw(&self) -> *mut sys::rk_credential_names {
+        self.raw.as_ptr()
+    }
+
+    /// Gives this object's reference to the caller, who must release it.
+    #[must_use]
+    pub fn into_raw(self) -> *mut sys::rk_credential_names {
+        ManuallyDrop::new(self).raw.as_ptr()
+    }
+}
+
+impl Clone for CredentialNames {
+    fn clone(&self) -> Self {
+        let raw = unsafe { sys::rk_credential_names_ref(self.raw.as_ptr()) };
+        unsafe { Self::from_raw(raw) }
+    }
+}
+
+impl Drop for CredentialNames {
+    fn drop(&mut self) {
+        unsafe { sys::rk_credential_names_unref(self.raw.as_ptr()) };
+    }
+}
+
+impl fmt::Debug for CredentialNames {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_tuple("CredentialNames")
+            .field(&self.raw)
+            .finish()
+    }
+}
+
+unsafe impl Send for CredentialNames {}
+
+unsafe impl Sync for CredentialNames {}
+
+/// Keeps the display or the computer awake while held, as during playback, a presentation or a
+/// download.
+///
+/// Clones share one reference-counted object, usable from any thread.
+pub struct WakeLock {
+    raw: NonNull<sys::rk_wake_lock>,
+}
+
+impl WakeLock {
+    /// Starts keeping the display or the computer awake.
+    ///
+    /// Thread-safe.
+    ///
+    /// # Arguments
+    ///
+    /// * `reason` - Why, in words the desktop may show, such as Playing a video.
+    #[must_use]
+    pub fn new(kind: WakeKind, reason: impl AsRef<str>) -> Self {
+        let raw = unsafe {
+            sys::rk_wake_lock_new(kind as sys::rk_wake_kind, runtime::text(reason.as_ref()))
+        };
+        unsafe { Self::from_raw(raw) }
+    }
+
+    /// Stops keeping it awake; releasing the last reference does too.
+    ///
+    /// Thread-safe.
+    pub fn stop(&self) {
+        unsafe { sys::rk_wake_lock_stop(self.raw.as_ptr()) };
+    }
+
+    /// Whether it keeps the display or computer awake: false once stopped, or when the system
+    /// refused.
+    ///
+    /// Thread-safe.
+    #[must_use]
+    pub fn is_held(&self) -> bool {
+        unsafe { sys::rk_wake_lock_is_held(self.raw.as_ptr()) }
+    }
+
+    /// Takes over one reference to a handle from the C API.
+    ///
+    /// # Safety
+    ///
+    /// `raw` must carry a reference the caller owns; dropping the result releases it.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `raw` is null.
+    pub unsafe fn from_raw(raw: *mut sys::rk_wake_lock) -> Self {
+        Self {
+            raw: runtime::handle(raw, "WakeLock"),
+        }
+    }
+
+    /// The handle for the C API; this object keeps its reference.
+    pub fn as_raw(&self) -> *mut sys::rk_wake_lock {
+        self.raw.as_ptr()
+    }
+
+    /// Gives this object's reference to the caller, who must release it.
+    #[must_use]
+    pub fn into_raw(self) -> *mut sys::rk_wake_lock {
+        ManuallyDrop::new(self).raw.as_ptr()
+    }
+}
+
+impl Clone for WakeLock {
+    fn clone(&self) -> Self {
+        let raw = unsafe { sys::rk_wake_lock_ref(self.raw.as_ptr()) };
+        unsafe { Self::from_raw(raw) }
+    }
+}
+
+impl Drop for WakeLock {
+    fn drop(&mut self) {
+        unsafe { sys::rk_wake_lock_unref(self.raw.as_ptr()) };
+    }
+}
+
+impl fmt::Debug for WakeLock {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.debug_tuple("WakeLock").field(&self.raw).finish()
+    }
+}
+
+unsafe impl Send for WakeLock {}
+
+unsafe impl Sync for WakeLock {}
+
+/// Named arguments for [`tr_with`].
+///
+/// Dropping it releases what it owns.
+pub struct MessageArgs {
+    raw: NonNull<sys::rk_message_args>,
+}
+
+impl MessageArgs {
+    /// Makes an empty set of arguments.
+    #[must_use]
+    pub fn new() -> Self {
+        let raw = unsafe { sys::rk_message_args_new() };
+        unsafe { Self::from_raw(raw) }
+    }
+
+    /// Sets a text argument, used as it is or chosen on by select.
+    #[must_use]
+    pub fn text(self, name: impl AsRef<str>, value: impl AsRef<str>) -> Self {
+        unsafe {
+            sys::rk_message_args_set_text(
+                self.raw.as_ptr(),
+                runtime::text(name.as_ref()),
+                runtime::text(value.as_ref()),
+            )
+        };
+        self
+    }
+
+    /// Sets a whole-number argument, for plural, number, or for date and time as milliseconds since
+    /// 1970-01-01 UTC.
+    #[must_use]
+    pub fn int(self, name: impl AsRef<str>, value: i64) -> Self {
+        unsafe {
+            sys::rk_message_args_set_int(self.raw.as_ptr(), runtime::text(name.as_ref()), value)
+        };
+        self
+    }
+
+    /// Sets a fractional argument, for plural and number.
+    #[must_use]
+    pub fn double(self, name: impl AsRef<str>, value: f64) -> Self {
+        unsafe {
+            sys::rk_message_args_set_double(self.raw.as_ptr(), runtime::text(name.as_ref()), value)
+        };
+        self
+    }
+
+    /// Takes ownership of a handle from the C API.
+    ///
+    /// # Safety
+    ///
+    /// `raw` must be a handle the caller owns; dropping the result releases it.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `raw` is null.
+    pub unsafe fn from_raw(raw: *mut sys::rk_message_args) -> Self {
+        Self {
+            raw: runtime::handle(raw, "MessageArgs"),
+        }
+    }
+
+    /// The handle for the C API, still owned by this object.
+    pub fn as_raw(&self) -> *mut sys::rk_message_args {
+        self.raw.as_ptr()
+    }
+
+    /// Gives up ownership of the handle to the caller, who must release it.
+    #[must_use]
+    pub fn into_raw(self) -> *mut sys::rk_message_args {
+        ManuallyDrop::new(self).raw.as_ptr()
+    }
+}
+
+impl Drop for MessageArgs {
+    fn drop(&mut self) {
+        unsafe { sys::rk_message_args_free(self.raw.as_ptr()) };
+    }
+}
+
+impl fmt::Debug for MessageArgs {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_tuple("MessageArgs")
+            .field(&self.raw)
+            .finish()
+    }
+}
+
+impl Default for MessageArgs {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Items joined into one phrase by [`TextList::format`].
+///
+/// Dropping it releases what it owns.
+pub struct TextList {
+    raw: NonNull<sys::rk_text_list>,
+}
+
+impl TextList {
+    /// Makes an empty list.
+    #[must_use]
+    pub fn new() -> Self {
+        let raw = unsafe { sys::rk_text_list_new() };
+        unsafe { Self::from_raw(raw) }
+    }
+
+    /// Appends an item.
+    #[must_use]
+    pub fn append(self, item: impl AsRef<str>) -> Self {
+        unsafe { sys::rk_text_list_append(self.raw.as_ptr(), runtime::text(item.as_ref())) };
+        self
+    }
+
+    /// Joins the items in the application's language, as in a, b, and c.
+    #[must_use]
+    pub fn format(&mut self, style: ListStyle) -> String {
+        let text =
+            unsafe { sys::rk_text_list_format(self.raw.as_ptr(), style as sys::rk_list_style) };
+        unsafe { runtime::take(text) }
+    }
+
+    /// Takes ownership of a handle from the C API.
+    ///
+    /// # Safety
+    ///
+    /// `raw` must be a handle the caller owns; dropping the result releases it.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `raw` is null.
+    pub unsafe fn from_raw(raw: *mut sys::rk_text_list) -> Self {
+        Self {
+            raw: runtime::handle(raw, "TextList"),
+        }
+    }
+
+    /// The handle for the C API, still owned by this object.
+    pub fn as_raw(&self) -> *mut sys::rk_text_list {
+        self.raw.as_ptr()
+    }
+
+    /// Gives up ownership of the handle to the caller, who must release it.
+    #[must_use]
+    pub fn into_raw(self) -> *mut sys::rk_text_list {
+        ManuallyDrop::new(self).raw.as_ptr()
+    }
+}
+
+impl Drop for TextList {
+    fn drop(&mut self) {
+        unsafe { sys::rk_text_list_free(self.raw.as_ptr()) };
+    }
+}
+
+impl fmt::Debug for TextList {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.debug_tuple("TextList").field(&self.raw).finish()
+    }
+}
+
+impl Default for TextList {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 /// A picture to show: a file, encoded bytes or raw pixels.
 ///
@@ -5054,4 +6181,190 @@ pub fn open_file(path: impl AsRef<str>) -> Result<(), Error> {
 #[must_use]
 pub fn text_width(text: impl AsRef<str>, size: f32) -> f32 {
     unsafe { sys::rk_text_width(runtime::text(text.as_ref()), size) }
+}
+
+/// Ends the application once the current callback returns, closing its windows.
+pub fn quit() {
+    unsafe { sys::rk_quit() };
+}
+
+/// Translates a message of the application's catalogs into its language.
+///
+/// Thread-safe.
+///
+/// # Arguments
+///
+/// * `key` - The message's key; a key no catalog has reads as itself.
+#[must_use]
+pub fn tr(key: impl AsRef<str>) -> String {
+    let text = unsafe { sys::rk_tr(runtime::text(key.as_ref())) };
+    unsafe { runtime::take(text) }
+}
+
+/// Translates a message with arguments. Messages name them in braces: {name}, {count, plural, one
+/// {# file} other {# files}}, {kind, select, folder {...} other {...}}, {total, number}, {share,
+/// number, percent}, {when, date, long} or {when, time, short}.
+///
+/// Thread-safe.
+///
+/// # Arguments
+///
+/// * `key` - The message's key; a key no catalog has reads as itself.
+#[must_use]
+pub fn tr_with(key: impl AsRef<str>, args: &MessageArgs) -> String {
+    let text = unsafe { sys::rk_tr_with(runtime::text(key.as_ref()), args.as_raw()) };
+    unsafe { runtime::take(text) }
+}
+
+/// The application's language, a BCP 47 tag such as ja or pt-BR.
+///
+/// Thread-safe.
+#[must_use]
+pub fn language() -> String {
+    let text = unsafe { sys::rk_language() };
+    unsafe { runtime::take(text) }
+}
+
+/// Shows the application in another language than the desktop's and remembers the choice in the
+/// language setting; views run again.
+///
+/// # Arguments
+///
+/// * `tag` - A BCP 47 tag such as ja; the closest language the catalogs offer is used. Empty
+///   follows the desktop's language again.
+pub fn set_language(tag: impl AsRef<str>) {
+    unsafe { sys::rk_set_language(runtime::text(tag.as_ref())) };
+}
+
+/// Formats a number in the application's language, as in 1,234.5 or 1.234,5.
+///
+/// Thread-safe.
+///
+/// # Arguments
+///
+/// * `minimum_fraction_digits` - At most maximum_fraction_digits.
+/// * `maximum_fraction_digits` - At most 20; the number rounds half away from zero to it.
+#[must_use]
+pub fn format_number(
+    value: f64,
+    minimum_fraction_digits: u32,
+    maximum_fraction_digits: u32,
+) -> String {
+    let text =
+        unsafe { sys::rk_format_number(value, minimum_fraction_digits, maximum_fraction_digits) };
+    unsafe { runtime::take(text) }
+}
+
+/// Formats a whole number in the application's language, as in 1,234,567.
+///
+/// Thread-safe.
+#[must_use]
+pub fn format_integer(value: i64) -> String {
+    let text = unsafe { sys::rk_format_integer(value) };
+    unsafe { runtime::take(text) }
+}
+
+/// Formats a ratio as a percentage in the application's language: 0.25 reads as 25%.
+///
+/// Thread-safe.
+///
+/// # Arguments
+///
+/// * `maximum_fraction_digits` - At most 20.
+#[must_use]
+pub fn format_percent(ratio: f64, maximum_fraction_digits: u32) -> String {
+    let text = unsafe { sys::rk_format_percent(ratio, maximum_fraction_digits) };
+    unsafe { runtime::take(text) }
+}
+
+/// Formats an amount of money in the application's language, as in $1,234.50.
+///
+/// Thread-safe.
+///
+/// # Arguments
+///
+/// * `currency` - An ISO 4217 code such as EUR or JPY; anything else aborts.
+#[must_use]
+pub fn format_currency(amount: f64, currency: impl AsRef<str>) -> String {
+    let text = unsafe { sys::rk_format_currency(amount, runtime::text(currency.as_ref())) };
+    unsafe { runtime::take(text) }
+}
+
+/// Formats the date of a moment in the local time zone.
+///
+/// Thread-safe.
+///
+/// # Arguments
+///
+/// * `time` - Milliseconds since 1970-01-01 UTC.
+#[must_use]
+pub fn format_date(time: i64, length: DateLength) -> String {
+    let text = unsafe { sys::rk_format_date(time, length as sys::rk_date_length) };
+    unsafe { runtime::take(text) }
+}
+
+/// Formats the time of day of a moment in the local time zone.
+///
+/// Thread-safe.
+///
+/// # Arguments
+///
+/// * `time` - Milliseconds since 1970-01-01 UTC.
+/// * `length` - [`DateLength::Short`] shows hours and minutes, longer ones seconds too.
+#[must_use]
+pub fn format_time(time: i64, length: DateLength) -> String {
+    let text = unsafe { sys::rk_format_time(time, length as sys::rk_date_length) };
+    unsafe { runtime::take(text) }
+}
+
+/// Formats the date and time of day of a moment in the local time zone.
+///
+/// Thread-safe.
+///
+/// # Arguments
+///
+/// * `time` - Milliseconds since 1970-01-01 UTC.
+/// * `time_length` - [`DateLength::Short`] shows hours and minutes, longer ones seconds too.
+#[must_use]
+pub fn format_date_time(time: i64, date_length: DateLength, time_length: DateLength) -> String {
+    let text = unsafe {
+        sys::rk_format_date_time(
+            time,
+            date_length as sys::rk_date_length,
+            time_length as sys::rk_date_length,
+        )
+    };
+    unsafe { runtime::take(text) }
+}
+
+/// Formats a moment relative to now in its largest whole unit, as in 3 hours ago, yesterday or in 2
+/// weeks.
+///
+/// Thread-safe.
+///
+/// # Arguments
+///
+/// * `time` - Milliseconds since 1970-01-01 UTC.
+#[must_use]
+pub fn format_relative_time(time: i64) -> String {
+    let text = unsafe { sys::rk_format_relative_time(time) };
+    unsafe { runtime::take(text) }
+}
+
+/// Formats a size in bytes, as in 1.5 MB.
+///
+/// Thread-safe.
+#[must_use]
+pub fn format_bytes(bytes: u64, units: ByteUnits) -> String {
+    let text = unsafe { sys::rk_format_bytes(bytes, units as sys::rk_byte_units) };
+    unsafe { runtime::take(text) }
+}
+
+/// Formats a duration in hours, minutes and seconds, as in 1 hour, 2 minutes.
+///
+/// Thread-safe.
+#[must_use]
+pub fn format_duration(milliseconds: u64, style: DurationStyle) -> String {
+    let text = unsafe { sys::rk_format_duration(milliseconds, style as sys::rk_duration_style) };
+    unsafe { runtime::take(text) }
 }

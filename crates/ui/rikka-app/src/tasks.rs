@@ -48,6 +48,8 @@ impl rikka_wayland_client::Key for WindowId {
 pub(crate) enum LoopEvent {
     Opened(Box<rikka_instance::LaunchRequest>),
     Message(TaskMessage),
+    Run(Box<dyn FnOnce() + Send>),
+    Present(WindowId),
     #[cfg(unix)]
     Theme(Box<Theme>),
     #[cfg(unix)]

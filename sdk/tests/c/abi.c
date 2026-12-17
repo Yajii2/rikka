@@ -321,6 +321,84 @@ static void opening_rejects_what_cannot_be_opened(void) {
     CHECK(last_error_mentions("/nonexistent/picture.png"));
 }
 
+static const char SETTINGS_MANIFEST[] = "id = \"org.rikka.sdk.Settings\"\n"
+                                        "name = \"Settings test\"\n"
+                                        "[[settings]]\n"
+                                        "key = \"font_size\"\n"
+                                        "default = 14\n"
+                                        "minimum = 8\n"
+                                        "maximum = 72\n";
+
+static void settings_keep_values_within_their_range(void) {
+    rk_app *app = rk_app_new_manifest(rk_cstr(SETTINGS_MANIFEST));
+    rk_settings *settings = rk_app_settings(app);
+    CHECK(rk_settings_get_int(settings, RK_STR("font_size")) == 14);
+    CHECK(rk_settings_set_int(settings, RK_STR("font_size"), 20) == RK_STATUS_OK);
+    CHECK(rk_settings_get_int(settings, RK_STR("font_size")) == 20);
+    CHECK(rk_settings_set_int(settings, RK_STR("font_size"), 200) == RK_STATUS_INVALID);
+    CHECK(rk_settings_get_int(settings, RK_STR("font_size")) == 20);
+    CHECK(rk_settings_reset(settings, RK_STR("font_size")) == RK_STATUS_OK);
+    CHECK(rk_settings_get_int(settings, RK_STR("font_size")) == 14);
+    CHECK(!rk_settings_is_locked(settings, RK_STR("font_size")));
+    rk_settings_unref(settings);
+    rk_app_free(app);
+}
+
+static void messages_translate_in_the_chosen_language(void) {
+    rk_app *app = rk_app_new(RK_STR("org.rikka.sdk.test"));
+    rk_app_add_catalog(app, RK_STR("en.toml"),
+                       RK_STR("greeting = \"Hello, {name}\"\n"
+                              "files = \"{count, plural, one {# file} other {# files}}\"\n"));
+    rk_app_add_catalog(app, RK_STR("ja.toml"),
+                       RK_STR("greeting = \"こんにちは、{name}\"\n"
+                              "files = \"{count, plural, other {# 件}}\"\n"));
+    rk_set_language(RK_STR("en"));
+    CHECK(owned(rk_language(), "en"));
+    rk_message_args *args = rk_message_args_new();
+    rk_message_args_set_text(args, RK_STR("name"), RK_STR("Rikka"));
+    rk_message_args_set_int(args, RK_STR("count"), 1200);
+    CHECK(owned(rk_tr_with(RK_STR("greeting"), args), "Hello, Rikka"));
+    CHECK(owned(rk_tr_with(RK_STR("files"), args), "1,200 files"));
+    CHECK(owned(rk_tr(RK_STR("missing.key")), "missing.key"));
+    rk_set_language(RK_STR("ja-JP"));
+    CHECK(owned(rk_language(), "ja"));
+    CHECK(owned(rk_tr_with(RK_STR("files"), args), "1,200 件"));
+    rk_set_language(RK_STR("en"));
+    rk_message_args_free(args);
+    rk_app_free(app);
+}
+
+static void numbers_and_lists_follow_the_language(void) {
+    CHECK(owned(rk_format_number(1234.5, 0, 2), "1,234.5"));
+    CHECK(owned(rk_format_number(2, 2, 2), "2.00"));
+    CHECK(owned(rk_format_integer(-1234567), "-1,234,567"));
+    CHECK(owned(rk_format_percent(0.25, 0), "25%"));
+    CHECK(owned(rk_format_currency(9.5, RK_STR("USD")), "$9.50"));
+    CHECK(owned(rk_format_bytes(1536, RK_BYTE_UNITS_BINARY), "1.5\xc2\xa0KiB"));
+    CHECK(owned(rk_format_duration(3723000, RK_DURATION_STYLE_DIGITAL), "1:02:03"));
+    rk_text_list *list = rk_text_list_new();
+    rk_text_list_append(list, RK_STR("apples"));
+    rk_text_list_append(list, RK_STR("pears"));
+    rk_text_list_append(list, RK_STR("plums"));
+    CHECK(owned(rk_text_list_format(list, RK_LIST_STYLE_CONJUNCTION), "apples, pears, and plums"));
+    CHECK(owned(rk_text_list_format(list, RK_LIST_STYLE_DISJUNCTION), "apples, pears, or plums"));
+    rk_text_list_free(list);
+}
+
+static void credentials_without_a_keyring_say_why(void) {
+    rk_app *app = rk_app_new(RK_STR("org.rikka.sdk.test"));
+    rk_credentials *credentials = rk_app_credentials(app);
+    rk_credential *credential = rk_credentials_lookup(credentials, RK_STR("account"));
+    CHECK(!rk_credential_found(credential));
+    rk_string reason = rk_credential_error_message(credential);
+    CHECK(reason.length > 0);
+    rk_string_free(reason);
+    CHECK(rk_credentials_store(credentials, RK_STR("account"), RK_STR("secret")) == RK_STATUS_FAILED);
+    rk_credential_unref(credential);
+    rk_credentials_unref(credentials);
+    rk_app_free(app);
+}
+
 typedef void (*violation_fn)(void);
 
 static void invalid_utf8(void) {
@@ -375,6 +453,27 @@ static void absent_cover(void) {
     rk_image_unref(rk_sound_tags_cover(rk_sound_tags_new(RK_STR("/nonexistent.flac"), 64)));
 }
 
+static void unknown_setting(void) {
+    rk_settings_get_int(rk_app_settings(rk_app_new(RK_STR("org.rikka.sdk.test"))), RK_STR("nope"));
+}
+
+static void setting_of_another_type(void) {
+    rk_settings_get_bool(rk_app_settings(rk_app_new_manifest(rk_cstr(SETTINGS_MANIFEST))),
+                         RK_STR("font_size"));
+}
+
+static void invalid_manifest(void) {
+    rk_app_free(rk_app_new_manifest(RK_STR("id = 3")));
+}
+
+static void reversed_fraction_digits(void) {
+    rk_string_free(rk_format_number(1, 3, 2));
+}
+
+static void unknown_currency(void) {
+    rk_string_free(rk_format_currency(1, RK_STR("EURO")));
+}
+
 struct violation {
     const char *name;
     violation_fn run;
@@ -392,6 +491,12 @@ static const struct violation VIOLATIONS[] = {
     {"loud volume", loud_volume, "rikka: rk_sound_set_volume: the volume 2 is not between 0 and 1"},
     {"negative seek", negative_seek, "rikka: rk_video_seek: the position -1 is not a finite number of seconds of at least 0"},
     {"absent cover", absent_cover, "rikka: rk_sound_tags_cover: the sound has no cover; check has_cover first"},
+    {"unknown setting", unknown_setting, "rikka: rk_settings_get_int: `nope` is not a setting of org.rikka.sdk.test"},
+    {"setting of another type", setting_of_another_type, "rikka: rk_settings_get_bool: `font_size` holds Int, not Bool"},
+    {"invalid manifest", invalid_manifest, "rikka: rk_app_new_manifest: invalid manifest"},
+    {"reversed fraction digits", reversed_fraction_digits,
+     "rikka: rk_format_number: 3 to 2 fraction digits is not a range within 0 to 20"},
+    {"unknown currency", unknown_currency, "rikka: rk_format_currency: invalid currency code `EURO`"},
 };
 
 static void contract_violations_abort_with_a_diagnostic(void) {
@@ -441,6 +546,10 @@ int main(void) {
     missing_media_fails_at_once();
     sound_tags_read_titles_artists_and_covers();
     opening_rejects_what_cannot_be_opened();
+    settings_keep_values_within_their_range();
+    messages_translate_in_the_chosen_language();
+    numbers_and_lists_follow_the_language();
+    credentials_without_a_keyring_say_why();
     contract_violations_abort_with_a_diagnostic();
     running_without_a_display_fails_cleanly();
     if (failures > 0) {

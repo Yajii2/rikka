@@ -14,6 +14,10 @@ impl Secrets {
         block_on(crate::Secrets::shared()).map(Secrets)
     }
 
+    pub fn unlocked() -> Result<Secrets> {
+        block_on(crate::Secrets::unlocked()).map(Secrets)
+    }
+
     pub fn store(&self, entry: &Entry, label: &str, secret: &[u8]) -> Result<()> {
         block_on(self.0.store(entry, label, secret))
     }

@@ -29,7 +29,8 @@ final class Trampolines {
     static final MemorySegment DOUBLE_FN_0 = upcall("doubleFn0", FunctionDescriptor.ofVoid(ADDRESS, JAVA_DOUBLE, ADDRESS));
     static final MemorySegment INDEX_FN_0 = upcall("indexFn0", FunctionDescriptor.ofVoid(ADDRESS, JAVA_LONG, ADDRESS));
     static final MemorySegment SHAPE_FN_0 = upcall("shapeFn0", FunctionDescriptor.ofVoid(ADDRESS, JAVA_FLOAT, JAVA_FLOAT, JAVA_BOOLEAN, JAVA_BOOLEAN, ADDRESS));
-    static final MemorySegment LAUNCH_FN_0 = upcall("launchFn0", FunctionDescriptor.ofVoid(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
+    static final MemorySegment ACTIVATION_FN_0 = upcall("activationFn0", FunctionDescriptor.ofVoid(ADDRESS, ADDRESS, ADDRESS));
+    static final MemorySegment SETTING_FN_0 = upcall("settingFn0", FunctionDescriptor.ofVoid(STR, ADDRESS));
     static final MemorySegment TEXT_FN_0 = upcall("textFn0", FunctionDescriptor.ofVoid(ADDRESS, JAVA_BOOLEAN, STR, ADDRESS));
     static final MemorySegment FILES_FN_0 = upcall("filesFn0", FunctionDescriptor.ofVoid(ADDRESS, JAVA_INT, ADDRESS, JAVA_LONG, ADDRESS));
     static final MemorySegment PATHS_FN_0 = upcall("pathsFn0", FunctionDescriptor.ofVoid(ADDRESS, ADDRESS, JAVA_LONG, ADDRESS));
@@ -157,19 +158,26 @@ final class Trampolines {
         }
     }
 
-    static void launchFn0(
-            MemorySegment context,
-            MemorySegment arguments,
-            long argumentsCount,
-            MemorySegment userdata) {
+    static void activationFn0(MemorySegment app, MemorySegment activation, MemorySegment userdata) {
         Handle.drain();
-        Context contextLent = new Context(context);
+        RunningApp appLent = new RunningApp(app);
+        Activation activationLent = new Activation(activation);
         try {
-            Handle.<LaunchCallback>retained(userdata, 0).accept(contextLent, Native.readAll(arguments, argumentsCount));
+            Handle.<ActivationCallback>retained(userdata, 0).accept(appLent, activationLent);
         } catch (Throwable failure) {
             Handle.fail(failure);
         } finally {
-            contextLent.expire();
+            appLent.expire();
+            activationLent.expire();
+        }
+    }
+
+    static void settingFn0(MemorySegment key, MemorySegment userdata) {
+        Handle.drain();
+        try {
+            Handle.<SettingCallback>retained(userdata, 0).accept(Native.read(key));
+        } catch (Throwable failure) {
+            Handle.fail(failure);
         }
     }
 

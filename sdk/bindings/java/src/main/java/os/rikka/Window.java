@@ -95,6 +95,21 @@ public final class Window implements AutoCloseable {
     }
 
     /**
+     * Brings the window forward and focuses it, as far as the desktop allows.
+     *
+     * <p>Thread-safe.
+     */
+    public void present() {
+        try {
+            Native.RK_WINDOW_PRESENT.invokeExact(handle.raw());
+        } catch (Throwable failure) {
+            throw Native.rethrow(failure);
+        } finally {
+            Reference.reachabilityFence(this);
+        }
+    }
+
+    /**
      * Releases the native object now; a closed or handed-over object refuses further use.
      */
     @Override
