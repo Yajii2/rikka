@@ -18,18 +18,3 @@ sudo nixos-rebuild switch --flake /etc/nixos
 
 Rikka だけを更新する場合は、`sudo nix flake update` の代わりに
 `sudo nix flake update rikka` を実行します。
-
-## project-rikka/packages からの移行
-
-Rikka は以前 flake `github:project-rikka/packages` で配布していましたが、現在は
-`github:project-rikka/rikka` へ転送するだけで、いずれ削除します。
-
-1. `flake.nix` の input を変更します。
-
-   ```nix title="flake.nix"
-   rikka.url = "github:project-rikka/rikka";
-   ```
-
-2. `sudo nix flake update rikka` を実行します。
-3. [インストールの手順 5](/ja/installation/existing-nixos/#5-リビルド)
-   のバイナリキャッシュのオプションを付けて、一度リビルドします。

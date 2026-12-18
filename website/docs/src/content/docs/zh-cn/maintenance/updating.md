@@ -17,17 +17,3 @@ sudo nixos-rebuild switch --flake /etc/nixos
 ```
 
 如果只想更新 Rikka，请用 `sudo nix flake update rikka` 代替 `sudo nix flake update`。
-
-## 从 project-rikka/packages 迁移
-
-Rikka 以前通过 flake `github:project-rikka/packages` 发布，它现在只转发到
-`github:project-rikka/rikka`，之后将被删除。
-
-1. 在 `flake.nix` 中修改 input：
-
-   ```nix title="flake.nix"
-   rikka.url = "github:project-rikka/rikka";
-   ```
-
-2. 运行 `sudo nix flake update rikka`。
-3. 带上[安装第 5 步](/zh-cn/installation/existing-nixos/#5-重新构建)中的二进制缓存选项重新构建一次。

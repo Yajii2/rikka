@@ -1,5 +1,4 @@
 mod cachix;
-mod forwarding;
 mod git;
 mod github;
 mod handoff;
@@ -54,7 +53,6 @@ struct Work {
     windows: PathBuf,
     client: PathBuf,
     live: PathBuf,
-    forwarding: PathBuf,
     root: PathBuf,
 }
 
@@ -70,7 +68,6 @@ impl Work {
             windows: root.join("windows"),
             client: root.join("client"),
             live: root.join("live"),
-            forwarding: root.join("packages"),
             root: root.to_owned(),
         }
     }
@@ -233,7 +230,6 @@ fn publish(workspace: &Path, work: &Work, dry_run: bool) -> Result<()> {
     }
     git.push_release(&plan.commit, &version.tag())?;
     github.publish(&title, &files)?;
-    forwarding::forward(workspace, &work.forwarding)?;
     println!("released {title}; pull {BRANCH} for its release commit");
     Ok(())
 }
